@@ -2,9 +2,10 @@
 name = "analytics-mcp"
 description = "MCP server for Google Analytics"
 version = "0.8.0"
-# Lower bound of 3.10 due to the 'mcp' dependency:
-# https://github.com/modelcontextprotocol/python-sdk/blob/main/pyproject.toml
-requires-python = ">=3.10"
+# Lower bound of 3.11: filelock has no fixed release for Python 3.10
+# (CVE-2026-112907 and related filelock CVEs are fixed in 4.2.1,
+# which requires Python >=3.11), so 3.10 would pin vulnerable 4.1.0.
+requires-python = ">=3.11"
 license = "Apache-2.0"
 readme = "README.md"
 dependencies = [
@@ -21,7 +22,6 @@ classifiers = [
     "Intended Audience :: Developers",
     "Intended Audience :: End Users/Desktop",
     "Programming Language :: Python",
-    "Programming Language :: Python :: 3.10",
     "Programming Language :: Python :: 3.11",
     "Programming Language :: Python :: 3.12",
     "Programming Language :: Python :: 3.13",
