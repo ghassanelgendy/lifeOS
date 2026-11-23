@@ -36,8 +36,13 @@ describe('PageWidgetsSection', () => {
     fireEvent.click(timelineSwitch);
     expect(useUIStore.getState().pageWidgetVisible.sleep.timeline).toBe(false);
 
-    // Move "Sleep stages hypnogram" up to first slot
-    fireEvent.click(screen.getByRole('button', { name: 'Move Sleep stages hypnogram up' }));
+    // Move "Sleep stages hypnogram" up to first slot (two clicks: timeline
+    // starts at index 2 in the current sleep defaults, so one move only
+    // swaps it past "sessions" into index 1)
+    const moveUp = screen.getByRole('button', { name: 'Move Sleep stages hypnogram up' });
+    fireEvent.click(moveUp);
+    expect(useUIStore.getState().pageWidgetOrder.sleep[1]).toBe('timeline');
+    fireEvent.click(moveUp);
     expect(useUIStore.getState().pageWidgetOrder.sleep[0]).toBe('timeline');
 
     // Compact keeps essential Sleep widgets (score & sessions)
