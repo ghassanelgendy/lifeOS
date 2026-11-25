@@ -1,9 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
-import type { DayOverride, PlanDay, PlanMeal, TrainingPlan } from '../types/bioPlan';
+import { planWithFoods } from '../lib/nutrition';
+import type { DayOverride, PlanDay, TrainingPlan } from '../types/bioPlan';
 
-const PLAN_KEY = ['bio-plan'];
+export const PLAN_KEY = ['bio-plan'];
 const OVERRIDE_KEY = ['bio-day-overrides'];
 
 /** The whole plan in one request (egress budget). null = no plan yet. */
@@ -14,11 +15,11 @@ export function useTrainingPlan() {
     queryFn: async () => {
       const { data, error } = await supabase
         .from('training_plans')
-        .select('*, plan_days(*), plan_meals(*)')
+        .select('*, plan_days(*), plan_meals(*, meal_items(food_id, amount, food:foods(*)))')
         .eq('user_id', user!.id)
         .maybeSingle();
       if (error) throw error;
-      return data as TrainingPlan | null;
+      return data && planWithFoods(data as TrainingPlan);
     },
     enabled: !!user?.id,
   });
@@ -44,10 +45,9 @@ export function useDayOverrides(from: string, to: string) {
 }
 
 type PlanFields = Partial<Omit<TrainingPlan, 'id' | 'plan_days' | 'plan_meals'>>;
-export type MealInput = Omit<PlanMeal, 'id'> & { id?: string };
 
-/** One Supabase write, then refetch the query it changed. */
-export function usePlanWrite<T>(key: string[], write: (input: T, userId: string) => PromiseLike<{ error: unknown }>) {
+/** One Supabase write, then refetch the queries it changed. */
+export function usePlanWrite<T>(keys: string[][], write: (input: T, userId: string) => PromiseLike<{ error: unknown }>) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({
@@ -56,33 +56,27 @@ export function usePlanWrite<T>(key: string[], write: (input: T, userId: string)
       const { error } = await write(input, user.id);
       if (error) throw error;
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: key }),
+    onSuccess: () => Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
   });
 }
 
 export const useSavePlan = () =>
-  usePlanWrite<PlanFields>(PLAN_KEY, (fields, user_id) =>
+  usePlanWrite<PlanFields>([PLAN_KEY], (fields, user_id) =>
     supabase
       .from('training_plans')
       .upsert({ ...fields, user_id, updated_at: new Date().toISOString() }, { onConflict: 'user_id' }));
 
 export const useSavePlanDay = () =>
-  usePlanWrite<Omit<PlanDay, 'id'>>(PLAN_KEY, (day, user_id) =>
+  usePlanWrite<Omit<PlanDay, 'id'>>([PLAN_KEY], (day, user_id) =>
     supabase.from('plan_days').upsert({ ...day, user_id }, { onConflict: 'plan_id,weekday' }));
 
-export const useSaveMeal = () =>
-  usePlanWrite<MealInput>(PLAN_KEY, ({ id, ...meal }, user_id) =>
-    id
-      ? supabase.from('plan_meals').update(meal).eq('id', id)
-      : supabase.from('plan_meals').insert({ ...meal, user_id }));
-
 export const useDeleteMeal = () =>
-  usePlanWrite<string>(PLAN_KEY, (id) => supabase.from('plan_meals').delete().eq('id', id));
+  usePlanWrite<string>([PLAN_KEY], (id) => supabase.from('plan_meals').delete().eq('id', id));
 
 export const useSaveOverride = () =>
-  usePlanWrite<Omit<DayOverride, 'id'>>(OVERRIDE_KEY, (override, user_id) =>
+  usePlanWrite<Omit<DayOverride, 'id'>>([OVERRIDE_KEY], (override, user_id) =>
     supabase.from('day_overrides').upsert({ ...override, user_id }, { onConflict: 'user_id,date' }));
 
 export const useClearOverride = () =>
-  usePlanWrite<string>(OVERRIDE_KEY, (date, user_id) =>
+  usePlanWrite<string>([OVERRIDE_KEY], (date, user_id) =>
     supabase.from('day_overrides').delete().eq('user_id', user_id).eq('date', date));

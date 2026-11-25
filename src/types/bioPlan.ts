@@ -21,6 +21,26 @@ export interface PlanMeal {
   protein_g: number | null;
   carbs_g: number | null;
   fat_g: number | null;
+  /** Present when the meal is built from foods */
+  meal_items?: MealItem[];
+}
+
+/** Macros are for `per_amount` of `unit` */
+export interface Food {
+  id: string;
+  name: string;
+  per_amount: number;
+  unit: string;
+  kcal: number;
+  protein_g: number;
+  carbs_g: number;
+  fat_g: number;
+}
+
+export interface MealItem {
+  food_id: string;
+  amount: number;
+  food: Food;
 }
 
 export interface TrainingPlan {

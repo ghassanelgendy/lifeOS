@@ -7,6 +7,7 @@ import { Segmented } from '../components/ui/Segmented';
 import { TodayView } from '../components/health/TodayView';
 import { PlanView } from '../components/health/PlanView';
 import { ExercisePlan } from '../components/health/ExercisePlan';
+import { FoodLibrary } from '../components/health/FoodLibrary';
 import { useSavePlan, useTrainingPlan } from '../hooks/useBioPlan';
 import Scans from './Health';
 
@@ -52,6 +53,7 @@ export default function Health() {
         <div className="space-y-6">
           <PlanView plan={plan} />
           <ExercisePlan plan={plan} />
+          <FoodLibrary />
         </div>
       )}
     </div>

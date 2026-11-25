@@ -1,15 +1,16 @@
 import { useState } from 'react';
-import { Input, Modal, Select, TextArea } from '../ui';
+import { Input, Modal, Select } from '../ui';
 import { Button } from '../ui/Button';
 import { Card, ListRow, SectionTitle } from '../ui/Card';
 import { Switch } from '../ui/Switch';
 import { cn } from '../ui/cn';
-import { useDeleteMeal, useSaveMeal, useSavePlan, useSavePlanDay } from '../../hooks/useBioPlan';
+import { useSavePlan, useSavePlanDay } from '../../hooks/useBioPlan';
 import { formatTime, mealsFor, WEEK_ORDER, WEEKDAYS } from '../../lib/bioPlan';
 import { useUIStore } from '../../stores/useUIStore';
 import type { DayKind, PlanMeal, TrainingPlan } from '../../types/bioPlan';
 import { FormActions } from './FormActions';
 import { MealList } from './MealList';
+import { MealForm } from './MealForm';
 
 type Editing =
   | { type: 'day'; weekday: number }
@@ -189,64 +190,6 @@ function RulesForm({ plan, onClose }: { plan: TrainingPlan; onClose: () => void 
           ))}
         </div>
         <FormActions pending={save.isPending} failed={save.isError} onCancel={onClose} />
-      </form>
-    </Modal>
-  );
-}
-
-function MealForm({ plan, kind, meal, onClose }: { plan: TrainingPlan; kind: DayKind; meal?: PlanMeal; onClose: () => void }) {
-  const save = useSaveMeal();
-  const remove = useDeleteMeal();
-  const [timeLabel, setTimeLabel] = useState(meal?.time_label ?? '');
-  const [items, setItems] = useState(meal?.items ?? '');
-  const [order, setOrder] = useState(String(meal?.sort_order ?? mealsFor(plan, kind).length + 1));
-  const [macros, setMacros] = useState({
-    kcal: str(meal?.kcal), protein_g: str(meal?.protein_g), carbs_g: str(meal?.carbs_g), fat_g: str(meal?.fat_g),
-  });
-  const macroLabels: [keyof typeof macros, string][] = [
-    ['kcal', 'Calories (kcal)'], ['protein_g', 'Protein (g)'], ['carbs_g', 'Carbs (g)'], ['fat_g', 'Fat (g)'],
-  ];
-
-  return (
-    <Modal isOpen onClose={onClose} title={meal ? 'Edit meal' : 'Add meal'}>
-      <form
-        className="space-y-4"
-        onSubmit={(e) => {
-          e.preventDefault();
-          if (!items.trim()) return;
-          save.mutate({
-            id: meal?.id,
-            plan_id: plan.id,
-            day_kind: kind,
-            sort_order: num(order) ?? 0,
-            time_label: timeLabel.trim(),
-            items: items.trim(),
-            kcal: num(macros.kcal),
-            protein_g: num(macros.protein_g),
-            carbs_g: num(macros.carbs_g),
-            fat_g: num(macros.fat_g),
-          }, { onSuccess: onClose });
-        }}
-      >
-        <Input label="When" placeholder="Breakfast" value={timeLabel} onChange={(e) => setTimeLabel(e.target.value)} />
-        <TextArea label="Food" required value={items} onChange={(e) => setItems(e.target.value)} />
-        <div className="grid grid-cols-2 gap-3">
-          {macroLabels.map(([key, label]) => (
-            <Input key={key} label={label} type="number" min={0} value={macros[key]}
-              onChange={(e) => setMacros({ ...macros, [key]: e.target.value })} />
-          ))}
-          <Input label="Order in the day" type="number" min={0} value={order} onChange={(e) => setOrder(e.target.value)} />
-        </div>
-        <FormActions
-          pending={save.isPending || remove.isPending}
-          failed={save.isError || remove.isError}
-          onCancel={onClose}
-          extra={meal && (
-            <Button type="button" variant="destructive" onClick={() => remove.mutate(meal.id, { onSuccess: onClose })}>
-              Delete meal
-            </Button>
-          )}
-        />
       </form>
     </Modal>
   );

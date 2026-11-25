@@ -1,3 +1,4 @@
+import { Circle, CircleCheck } from 'lucide-react';
 import { cn } from '../ui/cn';
 import { Card, ListRow } from '../ui/Card';
 import type { PlanMeal } from '../../types/bioPlan';
@@ -10,11 +11,13 @@ const macros = (m: PlanMeal) =>
     m.fat_g != null && `${m.fat_g} g fat`,
   ].filter(Boolean).join(', ');
 
-export function MealList({ meals, onPress, hidden }: {
+export function MealList({ meals, onPress, hidden, eaten }: {
   meals: PlanMeal[];
   onPress?: (meal: PlanMeal) => void;
   /** Privacy mode */
   hidden?: boolean;
+  /** Ids of ticked-off meals. When set, rows show a tick and pressing one toggles it. */
+  eaten?: string[];
 }) {
   return (
     <Card className="overflow-hidden">
@@ -24,6 +27,10 @@ export function MealList({ meals, onPress, hidden }: {
           key={m.id}
           onPress={onPress && (() => onPress(m))}
           className="py-3"
+          aria-pressed={eaten ? eaten.includes(m.id) : undefined}
+          leading={eaten && (eaten.includes(m.id)
+            ? <CircleCheck size={22} aria-hidden="true" className="text-success" />
+            : <Circle size={22} aria-hidden="true" />)}
           title={<span className="block whitespace-normal font-medium">{m.time_label || 'Meal'}</span>}
           subtitle={
             <span className={cn('block whitespace-normal', hidden && 'blur-sm')}>

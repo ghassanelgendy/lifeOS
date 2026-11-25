@@ -79,24 +79,24 @@ export function useDayLogs(date: string) {
 export type ExerciseInput = Omit<Exercise, 'id'> & { id?: string };
 
 export const useSaveExercise = () =>
-  usePlanWrite<ExerciseInput>(LIBRARY_KEY, ({ id, ...exercise }, user_id) =>
+  usePlanWrite<ExerciseInput>([LIBRARY_KEY], ({ id, ...exercise }, user_id) =>
     id
       ? supabase.from('exercises').update(exercise).eq('id', id)
       : supabase.from('exercises').insert({ ...exercise, user_id }));
 
 export const useDeleteExercise = () =>
-  usePlanWrite<string>(EXERCISE_KEY, (id) => supabase.from('exercises').delete().eq('id', id));
+  usePlanWrite<string>([EXERCISE_KEY], (id) => supabase.from('exercises').delete().eq('id', id));
 
 export type SlotInput = Omit<PlanExercise, 'id'> & { id?: string };
 
 export const useSaveSlot = () =>
-  usePlanWrite<SlotInput>(SLOTS_KEY, ({ id, ...slot }, user_id) =>
+  usePlanWrite<SlotInput>([SLOTS_KEY], ({ id, ...slot }, user_id) =>
     id
       ? supabase.from('plan_exercises').update(slot).eq('id', id)
       : supabase.from('plan_exercises').insert({ ...slot, user_id }));
 
 export const useDeleteSlot = () =>
-  usePlanWrite<string>(SLOTS_KEY, (id) => supabase.from('plan_exercises').delete().eq('id', id));
+  usePlanWrite<string>([SLOTS_KEY], (id) => supabase.from('plan_exercises').delete().eq('id', id));
 
 export interface SessionInput {
   date: string;
@@ -107,7 +107,7 @@ export interface SessionInput {
 
 /** Replaces one exercise's sets for a date: upsert first, so a failure never loses logged sets. */
 export const useSaveSets = () =>
-  usePlanWrite<SessionInput>(LOGS_KEY, async ({ date, exercise_id, plan_exercise_id, sets }, user_id) => {
+  usePlanWrite<SessionInput>([LOGS_KEY], async ({ date, exercise_id, plan_exercise_id, sets }, user_id) => {
     if (sets.length > 0) {
       const rows = sets.map((s, i) => ({ ...s, user_id, date, exercise_id, plan_exercise_id, set_number: i + 1 }));
       const saved = await supabase.from('set_logs').upsert(rows, { onConflict: 'user_id,date,exercise_id,set_number' });

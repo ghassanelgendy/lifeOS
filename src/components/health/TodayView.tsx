@@ -8,6 +8,7 @@ import { IconButton } from '../ui/IconButton';
 import { Segmented } from '../ui/Segmented';
 import { cn } from '../ui/cn';
 import { useClearOverride, useDayOverrides, useSaveOverride } from '../../hooks/useBioPlan';
+import { useMealLogs, useToggleMeal } from '../../hooks/useFood';
 import { formatHijri, formatTime, mealTotals, resolveDay } from '../../lib/bioPlan';
 import { useUIStore } from '../../stores/useUIStore';
 import type { DayOverride, TrainingPlan } from '../../types/bioPlan';
@@ -30,14 +31,20 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const overrideFor = (d: Date) => overrides.find((o) => o.date === iso(d));
   const override = overrideFor(date);
   const day = resolveDay(date, plan, override);
-  const totals = mealTotals(day.meals);
   const isToday = isSameDay(date, today);
+  const canLog = selected <= iso(today);
+  const mealLogs = useMealLogs(selected);
+  const toggleMeal = useToggleMeal();
+  const eatenIds = mealLogs.data ?? [];
+  // Past days and today count what was ticked off; future days show what is planned.
+  const totals = mealTotals(canLog ? day.meals.filter((m) => eatenIds.includes(m.id)) : day.meals);
+  const planned = mealTotals(day.meals);
 
   const stats = [
-    { label: 'kcal', value: totals.kcal, target: plan.target_kcal },
-    { label: 'g protein', value: totals.protein, target: plan.target_protein_g },
-    { label: 'g carbs', value: totals.carbs, target: plan.target_carbs_g },
-    { label: 'g fat', value: totals.fat, target: plan.target_fat_g },
+    { label: 'kcal', value: totals.kcal, target: plan.target_kcal ?? planned.kcal },
+    { label: 'g protein', value: totals.protein, target: plan.target_protein_g ?? planned.protein },
+    { label: 'g carbs', value: totals.carbs, target: plan.target_carbs_g ?? planned.carbs },
+    { label: 'g fat', value: totals.fat, target: plan.target_fat_g ?? planned.fat },
   ];
 
   return (
@@ -82,7 +89,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
         </Card>
 
         {day.workout && (
-          <WorkoutSection workout={day.workout} date={selected} canLog={selected <= iso(today)} />
+          <WorkoutSection workout={day.workout} date={selected} canLog={canLog} />
         )}
 
         <section>
@@ -120,12 +127,25 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
               <div key={s.label} className="min-w-0">
                 <p className="text-title font-bold tabular-nums text-ink">{s.value}</p>
                 <p className="text-caption text-ink-3">{s.label}</p>
-                {s.target != null && <p className="text-caption tabular-nums text-ink-3">of {s.target}</p>}
+                <p className="text-caption tabular-nums text-ink-3">of {s.target}</p>
               </div>
             ))}
+            <p className="col-span-4 pt-2 text-caption tabular-nums text-ink-3">
+              {canLog ? 'Eaten. ' : ''}Planned: {planned.kcal} kcal, {planned.protein} g protein
+            </p>
           </Card>
         )}
-        <MealList meals={day.meals} hidden={privacy} />
+        <MealList
+          meals={day.meals}
+          hidden={privacy}
+          eaten={canLog && mealLogs.data ? eatenIds : undefined}
+          onPress={canLog && mealLogs.data && !toggleMeal.isPending
+            ? (m) => toggleMeal.mutate({ date: selected, meal_id: m.id, eaten: !eatenIds.includes(m.id) })
+            : undefined}
+        />
+        {(mealLogs.isError || toggleMeal.isError) && (
+          <p role="alert" className="pt-2 text-label text-danger">Meal ticks did not sync. Try again.</p>
+        )}
       </section>
 
       {editing && (

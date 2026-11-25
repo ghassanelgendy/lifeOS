@@ -646,6 +646,18 @@ The system shall show the sets of the last session and shall suggest the next we
 #### FR-HEALTH-014: Workout Data Ownership
 `exercises`, `plan_exercises` and `set_logs` shall enforce row-level security limited to the owner.
 
+#### FR-HEALTH-015: Food Library
+Users shall be able to manage foods with calories, protein, carbs and fat for a stated amount and unit. A food used in a meal shall not be deletable.
+
+#### FR-HEALTH-016: Meals Built from Foods
+A meal with foods shall calculate its description and macros from them; a meal without foods shall keep the typed values.
+
+#### FR-HEALTH-017: Meal Ticks and Daily Totals
+Users shall be able to tick off meals for today or a past date, and see eaten totals against daily targets and the planned totals. Future dates show planned totals.
+
+#### FR-HEALTH-018: Food Data Ownership
+`foods`, `meal_items` and `meal_logs` shall enforce row-level security limited to the owner.
+
 ---
 
 ### 3.10 Notes & Knowledge Management
