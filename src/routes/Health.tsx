@@ -23,7 +23,8 @@ import { Modal, Button, AddButton, Input, ConfirmSheet, SectionLoader } from '..
 import { useUIStore } from '../stores/useUIStore';
 import type { InBodyScan, CreateInput } from '../types/schema';
 
-export default function Health() {
+/** InBody scans. `embedded` drops the page chrome when shown as a tab. */
+export default function Health({ embedded = false }: { embedded?: boolean }) {
   const { data: scans = [], isLoading } = useInBodyScans();
   const { metrics } = useHealthMetrics();
   const createMutation = useCreateInBodyScan();
@@ -112,13 +113,17 @@ export default function Health() {
   }
 
   return (
-    <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
+    <div className={cn("space-y-6 w-full", !embedded && "max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12")}>
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight">Health & Bio-Metrics</h1>
-          <p className="text-muted-foreground">Track your body composition with InBody scans</p>
-        </div>
+        {embedded ? (
+          <h2 className="text-lg font-semibold">InBody scans</h2>
+        ) : (
+          <div>
+            <h1 className="text-3xl font-bold tracking-tight">Health & Bio-Metrics</h1>
+            <p className="text-muted-foreground">Track your body composition with InBody scans</p>
+          </div>
+        )}
         <AddButton onClick={() => handleOpenModal()} label="Add InBody scan" />
       </div>
 

@@ -1,0 +1,189 @@
+import { useState } from 'react';
+import { addDays, format, isSameDay, parseISO, startOfWeek } from 'date-fns';
+import { ChevronLeft, ChevronRight, Dumbbell, Moon } from 'lucide-react';
+import { Input, Modal } from '../ui';
+import { Button } from '../ui/Button';
+import { Card, SectionTitle } from '../ui/Card';
+import { IconButton } from '../ui/IconButton';
+import { Segmented } from '../ui/Segmented';
+import { cn } from '../ui/cn';
+import { useClearOverride, useDayOverrides, useSaveOverride } from '../../hooks/useBioPlan';
+import { formatHijri, formatTime, mealTotals, resolveDay } from '../../lib/bioPlan';
+import { useUIStore } from '../../stores/useUIStore';
+import type { DayOverride, TrainingPlan } from '../../types/bioPlan';
+import { FormActions } from './FormActions';
+import { MealList } from './MealList';
+
+const iso = (d: Date) => format(d, 'yyyy-MM-dd');
+
+export function TodayView({ plan }: { plan: TrainingPlan }) {
+  const privacy = useUIStore((s) => s.privacyMode);
+  const [today] = useState(() => new Date());
+  const [selected, setSelected] = useState(() => iso(today));
+  const [editing, setEditing] = useState(false);
+
+  const date = parseISO(selected);
+  const weekStart = startOfWeek(date, { weekStartsOn: 6 });
+  const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
+  const { data: overrides = [], isError } = useDayOverrides(iso(week[0]), iso(week[6]));
+  const overrideFor = (d: Date) => overrides.find((o) => o.date === iso(d));
+  const override = overrideFor(date);
+  const day = resolveDay(date, plan, override);
+  const totals = mealTotals(day.meals);
+  const isToday = isSameDay(date, today);
+
+  const stats = [
+    { label: 'kcal', value: totals.kcal, target: plan.target_kcal },
+    { label: 'g protein', value: totals.protein, target: plan.target_protein_g },
+    { label: 'g carbs', value: totals.carbs, target: plan.target_carbs_g },
+    { label: 'g fat', value: totals.fat, target: plan.target_fat_g },
+  ];
+
+  return (
+    <div className="grid items-start gap-6 lg:grid-cols-2">
+      <div className="min-w-0 space-y-6">
+        <Card className="ds-enter p-4 sm:p-6">
+          <div className="flex items-center gap-2">
+            <div className="min-w-0 flex-1">
+              <h2 className="text-title font-semibold text-ink">
+                {isToday ? `Today, ${format(date, 'd MMMM')}` : format(date, 'EEEE, d MMMM')}
+              </h2>
+              <p className="text-label text-ink-3">{formatHijri(day.hijri)}</p>
+            </div>
+            <IconButton label="Previous day" onClick={() => setSelected(iso(addDays(date, -1)))}>
+              <ChevronLeft size={18} />
+            </IconButton>
+            <IconButton label="Next day" onClick={() => setSelected(iso(addDays(date, 1)))}>
+              <ChevronRight size={18} />
+            </IconButton>
+          </div>
+
+          <p className="mt-6 text-display font-bold text-ink">{day.workout ?? 'Rest day'}</p>
+          <ul className="mt-2 space-y-2 text-body text-ink-2">
+            {day.gymTime && (
+              <li className="flex items-center gap-2">
+                <Dumbbell size={18} aria-hidden="true" />
+                Gym at {formatTime(day.gymTime)}
+              </li>
+            )}
+            <li className="flex items-center gap-2">
+              <Moon size={18} aria-hidden="true" className={cn(day.fasting && 'text-warning')} />
+              {day.fasting ? 'Fasting' : 'Not fasting'}
+              {day.reason && ` (${day.reason})`}
+            </li>
+          </ul>
+
+          <div className="mt-6 flex flex-wrap gap-2">
+            <Button variant="secondary" onClick={() => setEditing(true)}>Change this day</Button>
+            {!isToday && <Button variant="ghost" onClick={() => setSelected(iso(today))}>Back to today</Button>}
+          </div>
+          {isError && <p role="alert" className="mt-3 text-label text-danger">Day changes did not load. This shows the plan only.</p>}
+        </Card>
+
+        <section>
+          <SectionTitle>This week</SectionTitle>
+          <Card className="grid grid-cols-7 gap-1 p-1">
+            {week.map((d) => {
+              const r = resolveDay(d, plan, overrideFor(d));
+              const on = iso(d) === selected;
+              return (
+                <button
+                  key={iso(d)}
+                  type="button"
+                  data-ds
+                  aria-pressed={on}
+                  aria-label={`${format(d, 'EEEE d MMMM')}, ${r.workout ?? 'rest'}${r.fasting ? ', fasting' : ''}`}
+                  onClick={() => setSelected(iso(d))}
+                  className={cn('ds-t flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-control px-0.5',
+                    on ? 'bg-sunken text-ink' : 'text-ink-2 hover:bg-hover')}
+                >
+                  <span className={cn('text-caption', isSameDay(d, today) && 'font-bold text-ink')}>{format(d, 'EEE')}</span>
+                  <span className="line-clamp-2 w-full text-center text-caption font-semibold">{r.workout ?? 'Rest'}</span>
+                  <Moon size={14} aria-hidden="true" className={cn(r.fasting ? 'text-warning' : 'invisible')} />
+                </button>
+              );
+            })}
+          </Card>
+        </section>
+      </div>
+
+      <section className="min-w-0">
+        <SectionTitle>{day.fasting ? 'Meals for a fasting day' : 'Meals for a non-fasting day'}</SectionTitle>
+        {day.meals.length > 0 && (
+          <Card className={cn('mb-3 grid grid-cols-4 p-4 text-center', privacy && 'blur-sm')}>
+            {stats.map((s) => (
+              <div key={s.label} className="min-w-0">
+                <p className="text-title font-bold tabular-nums text-ink">{s.value}</p>
+                <p className="text-caption text-ink-3">{s.label}</p>
+                {s.target != null && <p className="text-caption tabular-nums text-ink-3">of {s.target}</p>}
+              </div>
+            ))}
+          </Card>
+        )}
+        <MealList meals={day.meals} hidden={privacy} />
+      </section>
+
+      {editing && (
+        <OverrideForm date={selected} plan={plan} override={override} onClose={() => setEditing(false)} />
+      )}
+    </div>
+  );
+}
+
+type Choice = 'plan' | 'yes' | 'no';
+
+function OverrideForm({ date, plan, override, onClose }: {
+  date: string;
+  plan: TrainingPlan;
+  override?: DayOverride;
+  onClose: () => void;
+}) {
+  const save = useSaveOverride();
+  const clear = useClearOverride();
+  const planned = resolveDay(parseISO(date), plan);
+  const [fasting, setFasting] = useState<Choice>(override?.fasting == null ? 'plan' : override.fasting ? 'yes' : 'no');
+  const [workout, setWorkout] = useState(override?.workout_type ?? planned.workout ?? '');
+  const [time, setTime] = useState(override?.gym_time?.slice(0, 5) ?? '');
+
+  const submit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const sameWorkout = workout.trim() === (planned.workout ?? '');
+    const next = {
+      date,
+      fasting: fasting === 'plan' ? null : fasting === 'yes',
+      workout_type: sameWorkout ? null : workout.trim(),
+      gym_time: time || null,
+    };
+    const empty = next.fasting === null && next.workout_type === null && next.gym_time === null;
+    if (empty) clear.mutate(date, { onSuccess: onClose });
+    else save.mutate(next, { onSuccess: onClose });
+  };
+
+  return (
+    <Modal isOpen onClose={onClose} title={format(parseISO(date), 'EEEE, d MMMM')}>
+      <form onSubmit={submit} className="space-y-4">
+        <div className="space-y-1.5">
+          <p className="text-label font-medium text-ink-2">Fasting</p>
+          <Segmented<Choice>
+            label="Fasting"
+            value={fasting}
+            onChange={setFasting}
+            options={[{ value: 'plan', label: 'Follow plan' }, { value: 'yes', label: 'Fasting' }, { value: 'no', label: 'Not fasting' }]}
+          />
+        </div>
+        <Input label="Workout (empty for rest)" value={workout} onChange={(e) => setWorkout(e.target.value)} />
+        <Input label="Gym time (empty to follow the plan)" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+        <FormActions
+          pending={save.isPending || clear.isPending}
+          failed={save.isError || clear.isError}
+          onCancel={onClose}
+          extra={override && (
+            <Button type="button" variant="outline" onClick={() => clear.mutate(date, { onSuccess: onClose })}>
+              Reset to plan
+            </Button>
+          )}
+        />
+      </form>
+    </Modal>
+  );
+}

@@ -33,7 +33,7 @@ import Dashboard from './routes/Dashboard';
 import Tasks from './routes/Tasks';
 import WeeklyPlanner from './routes/WeeklyPlanner';
 import Focus from './routes/Focus';
-import Health from './routes/Health';
+import Health from './routes/Health.platform';
 import CalendarPage from './routes/Calendar';
 import Notes from './routes/Notes';
 import Finance from './routes/Finance';

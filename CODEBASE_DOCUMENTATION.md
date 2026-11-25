@@ -492,6 +492,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/routes/Habits.tsx](#src-routes-habits-tsx)
 - [src/routes/Habits.web.tsx](#src-routes-habits-web-tsx)
 - [src/routes/Health.tsx](#src-routes-health-tsx)
+- [Bio-Metrics plan](#bio-metrics-plan)
 - [src/routes/Landing.tsx](#src-routes-landing-tsx)
 - [src/routes/Login.tsx](#src-routes-login-tsx)
 - [src/routes/Notes.ios.tsx](#src-routes-notes-ios-tsx)
@@ -6525,6 +6526,19 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 **Lines:** 1601
 
 ---
+
+<a name="bio-metrics-plan"></a>
+### Bio-Metrics plan
+
+**File Purpose:** The `/health` page on web and desktop. `src/routes/Health.web.tsx` holds the Today, Plan and Scans tabs; `Health.ios.tsx` still renders only the InBody scans in `Health.tsx`.
+
+- `src/components/health/TodayView.tsx`: selected day, week strip, meals with totals, per-date override form.
+- `src/components/health/PlanView.tsx`: edits the training week, fasting rules, gym times, targets and meals.
+- `src/components/health/MealList.tsx`, `FormActions.tsx`: shared list and form row.
+- `src/hooks/useBioPlan.ts`: React Query reads and writes (one nested request for the plan; no polling; writes need a connection).
+- `src/lib/bioPlan.ts`: pure Hijri and fasting rules, day resolution, macro totals. Tests in `bioPlan.test.ts`.
+- `src/types/bioPlan.ts`: plan types.
+- `supabase/migrations/20261125000000_biometrics_plan.sql`: owner-only tables for the plan.
 
 <a name="src-routes-health-tsx"></a>
 ### src/routes/Health.tsx

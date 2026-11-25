@@ -619,6 +619,21 @@ The system shall support InBody data synchronization via Supabase Edge Function 
 #### FR-HEALTH-005: Metric Comparison
 The system shall show metric deltas (improvements/declines) between consecutive scans.
 
+#### FR-HEALTH-006: Daily Plan View
+On web and desktop the system shall show, for a selected date, the fasting state and its reason, the gym time, the workout or rest, the meals and their macro totals.
+
+#### FR-HEALTH-007: Training Week, Meals and Targets
+Users shall be able to edit a weekly training schedule, gym times for fasting and non-fasting days, meals for each kind of day and daily macro targets.
+
+#### FR-HEALTH-008: Fasting Rules
+The system shall derive fasting days from chosen weekdays, the white days (Hijri 13-15) and Ramadan using the Umm al-Qura calendar with an offset of up to two days, and shall not plan a fast on Eid al-Fitr, Eid al-Adha or 11-13 Dhu al-Hijjah.
+
+#### FR-HEALTH-009: Per-Date Override
+Users shall be able to change the fasting state, workout and gym time of one date and reset it to the plan.
+
+#### FR-HEALTH-010: Plan Data Ownership
+Plan tables (`training_plans`, `plan_days`, `plan_meals`, `day_overrides`) shall enforce row-level security limited to the owner.
+
 ---
 
 ### 3.10 Notes & Knowledge Management
