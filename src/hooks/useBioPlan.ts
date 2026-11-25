@@ -47,7 +47,7 @@ type PlanFields = Partial<Omit<TrainingPlan, 'id' | 'plan_days' | 'plan_meals'>>
 export type MealInput = Omit<PlanMeal, 'id'> & { id?: string };
 
 /** One Supabase write, then refetch the query it changed. */
-function usePlanWrite<T>(key: string[], write: (input: T, userId: string) => PromiseLike<{ error: unknown }>) {
+export function usePlanWrite<T>(key: string[], write: (input: T, userId: string) => PromiseLike<{ error: unknown }>) {
   const { user } = useAuth();
   const queryClient = useQueryClient();
   return useMutation({

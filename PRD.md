@@ -231,6 +231,7 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 - InBody sync via Edge Function (external API integration)
 - Health dashboard with latest metrics and improvement/decline indicators
 - Bio-Metrics plan (web and desktop): a Today view with fasting state, gym time, workout and meals; a weekly training schedule; fasting rules (weekly days, white days 13-15, Ramadan, no fasting on Eid or the days of Tashreeq, moon-sighting offset); meals and targets for fasting and non-fasting days; a per-date override. iOS shows InBody scans only for now.
+- Workouts (web and desktop): an exercise library; sets, rep range and rest for each workout; set logging in reps and kg; last-session values; a swap for one day; a heavier weight suggested when every planned set reaches the top of the rep range.
 
 ### 5.9 Notes & Knowledge
 **Purpose:** Personal knowledge base.

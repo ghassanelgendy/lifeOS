@@ -634,6 +634,18 @@ Users shall be able to change the fasting state, workout and gym time of one dat
 #### FR-HEALTH-010: Plan Data Ownership
 Plan tables (`training_plans`, `plan_days`, `plan_meals`, `day_overrides`) shall enforce row-level security limited to the owner.
 
+#### FR-HEALTH-011: Exercise Library and Workout Exercises
+Users shall be able to manage exercises and set, for each workout name, its exercises with sets, rep range, rest and order. An exercise with logged sets shall not be deletable.
+
+#### FR-HEALTH-012: Set Logging
+Users shall be able to log reps and weight per set for today or a past date, and swap a planned exercise for another on that date.
+
+#### FR-HEALTH-013: Progression Hint
+The system shall show the sets of the last session and shall suggest the next weight step only when at least the planned number of sets at the heaviest weight reached the top of the rep range.
+
+#### FR-HEALTH-014: Workout Data Ownership
+`exercises`, `plan_exercises` and `set_logs` shall enforce row-level security limited to the owner.
+
 ---
 
 ### 3.10 Notes & Knowledge Management

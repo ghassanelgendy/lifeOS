@@ -13,6 +13,7 @@ import { useUIStore } from '../../stores/useUIStore';
 import type { DayOverride, TrainingPlan } from '../../types/bioPlan';
 import { FormActions } from './FormActions';
 import { MealList } from './MealList';
+import { WorkoutSection } from './WorkoutSection';
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd');
 
@@ -79,6 +80,10 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
           </div>
           {isError && <p role="alert" className="mt-3 text-label text-danger">Day changes did not load. This shows the plan only.</p>}
         </Card>
+
+        {day.workout && (
+          <WorkoutSection workout={day.workout} date={selected} canLog={selected <= iso(today)} />
+        )}
 
         <section>
           <SectionTitle>This week</SectionTitle>

@@ -6539,6 +6539,10 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - `src/lib/bioPlan.ts`: pure Hijri and fasting rules, day resolution, macro totals. Tests in `bioPlan.test.ts`.
 - `src/types/bioPlan.ts`: plan types.
 - `supabase/migrations/20261125000000_biometrics_plan.sql`: owner-only tables for the plan.
+- `src/components/health/WorkoutSection.tsx`: the selected day's exercises, last-session values, swap and set logging.
+- `src/components/health/ExercisePlan.tsx`: exercise library and the exercises of each workout.
+- `src/hooks/useWorkouts.ts`, `src/lib/workout.ts` (tests in `workout.test.ts`), `src/types/workout.ts`: queries, progression rules, types.
+- `supabase/migrations/20261125010000_biometrics_exercises.sql`: owner-only `exercises`, `plan_exercises`, `set_logs`.
 
 <a name="src-routes-health-tsx"></a>
 ### src/routes/Health.tsx

@@ -6,6 +6,7 @@ import { EmptyState } from '../components/ui/EmptyState';
 import { Segmented } from '../components/ui/Segmented';
 import { TodayView } from '../components/health/TodayView';
 import { PlanView } from '../components/health/PlanView';
+import { ExercisePlan } from '../components/health/ExercisePlan';
 import { useSavePlan, useTrainingPlan } from '../hooks/useBioPlan';
 import Scans from './Health';
 
@@ -48,7 +49,10 @@ export default function Health() {
       ) : tab === 'today' ? (
         <TodayView plan={plan} />
       ) : (
-        <PlanView plan={plan} />
+        <div className="space-y-6">
+          <PlanView plan={plan} />
+          <ExercisePlan plan={plan} />
+        </div>
       )}
     </div>
   );
