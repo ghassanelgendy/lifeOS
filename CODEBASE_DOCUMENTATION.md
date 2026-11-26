@@ -5560,10 +5560,9 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 <a name="src-lib-attachments-ts"></a>
 ### src/lib/attachments.ts
 
-**File Purpose:** Utility library module. Provides helper functions, client configuration, or domain-specific logic.
+**File Purpose:** Image attachments. Validates files and uploads them to Cloudflare R2 with a short-lived link from the `r2-presign` function; falls back to a data URL. No storage key is held in the client.
 
 **Functions & Classes:**
-- `R2_PUBLIC_BASE_URL` (React Component)
 - `validateImageFile` (Function)
 - `fileToDataUrl` (Function)
 - `generateAttachmentKey` (Function)
@@ -7522,11 +7521,9 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 <a name="supabase-functions-r2-presign-index-ts"></a>
 ### supabase/functions/r2-presign/index.ts
 
-**File Purpose:** Supabase Edge Function. Serverless function running on Deno for backend operations, notifications, and integrations.
+**File Purpose:** Gives a signed-in user a five-minute R2 upload link for one image of up to 15 MB, under a key that carries the user's id. `upload.ts` holds the rules, `sign.ts` the signing (tests in `src/lib/r2Upload.test.ts`). R2 credentials come from Edge Function secrets. Deploy with the "Deploy Supabase function" workflow.
 
-**Functions & Classes:** None (configuration or re-export module)
-
-**Lines:** 82
+**Functions & Classes:** None (request handler)
 
 ---
 
