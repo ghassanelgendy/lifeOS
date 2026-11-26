@@ -16,7 +16,11 @@ export function periodEnd(start: Date, period: GroceryPeriod): Date {
 export const periodFactor = (start: Date, period: GroceryPeriod) =>
   differenceInCalendarDays(periodEnd(start, period), start) / 7;
 
-export const scaled = (weekly: number, factor: number) => round2(weekly * factor);
+/** A whole weekly amount stays whole, rounded up: nobody buys part of an egg. */
+export function scaled(weekly: number, factor: number) {
+  const amount = round2(weekly * factor);
+  return Number.isInteger(weekly) ? Math.ceil(amount) : amount;
+}
 
 /** null when no item has a price. */
 export function totalPrice(items: GroceryItem[], factor: number): number | null {

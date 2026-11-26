@@ -28,6 +28,8 @@ describe('grocery', () => {
     expect(periodFactor(start, 'biweekly')).toBe(2);
     expect(periodFactor(new Date(2027, 1, 1), 'monthly')).toBe(4);
     expect(scaled(21, periodFactor(new Date(2026, 11, 1), 'monthly'))).toBe(93);
+    expect(scaled(12, 30 / 7)).toBe(52);
+    expect(scaled(1.5, 30 / 7)).toBe(6.43);
   });
 
   it('totals only priced items', () => {

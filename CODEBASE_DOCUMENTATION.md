@@ -6546,6 +6546,9 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - `src/components/health/FoodLibrary.tsx`, `MealForm.tsx`: food library and the meal builder.
 - `src/hooks/useFood.ts`, `src/lib/nutrition.ts` (tests in `nutrition.test.ts`): food, meal and meal-tick queries; macro calculation.
 - `supabase/migrations/20261125020000_biometrics_food.sql`: owner-only `foods`, `meal_items`, `meal_logs`.
+- `src/components/health/GroceryView.tsx`: Grocery tab; shopping-task form, current periods and item list.
+- `src/hooks/useGrocery.ts`, `src/lib/grocery.ts` (tests in `grocery.test.ts`), `src/types/grocery.ts`: queries, period scaling, fill from meals, types.
+- `supabase/migrations/20261126000000_biometrics_grocery.sql`: owner-only `grocery_items`, `grocery_runs`; `create_grocery_list` function; `repeat_grocery_list` trigger on `tasks`.
 
 <a name="src-routes-health-tsx"></a>
 ### src/routes/Health.tsx

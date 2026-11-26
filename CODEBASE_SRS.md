@@ -658,6 +658,18 @@ Users shall be able to tick off meals for today or a past date, and see eaten to
 #### FR-HEALTH-018: Food Data Ownership
 `foods`, `meal_items` and `meal_logs` shall enforce row-level security limited to the owner.
 
+#### FR-HEALTH-019: Grocery Items
+Users shall be able to manage grocery items with a weekly amount, unit and optional price in EGP, and fill them from the foods in the next seven days of meals.
+
+#### FR-HEALTH-020: Grocery Task
+The system shall create one task in a "Grocery" list with each item as a subtask, for a weekly, biweekly or monthly period, scaling amounts and prices by the days covered. It shall not create a task overlapping the dates of an existing grocery task.
+
+#### FR-HEALTH-021: Repeating Grocery Task
+When a repeating grocery task is completed, the database shall create the next period's task with its subtasks, skipping periods already over. A failure shall not block completing the task.
+
+#### FR-HEALTH-022: Grocery Data Ownership
+`grocery_items` and `grocery_runs` shall enforce row-level security limited to the owner.
+
 ---
 
 ### 3.10 Notes & Knowledge Management

@@ -105,7 +105,9 @@ begin
   insert into public.tasks (user_id, title, list_id, parent_id, sort_order, priority, is_completed, recurrence, tag_ids)
     select
       p_user,
-      i.name || ': ' || trim_scale(round(i.quantity * v_factor, 2)) || ' ' || i.unit
+      -- A whole weekly amount stays whole, rounded up.
+      i.name || ': ' || trim_scale(case when i.quantity = trunc(i.quantity)
+          then ceil(round(i.quantity * v_factor, 2)) else round(i.quantity * v_factor, 2) end) || ' ' || i.unit
         || coalesce(' (about ' || round(i.price_egp * v_factor) || ' EGP)', ''),
       v_list, v_task, row_number() over (order by i.name), 'none', false, 'none', '{}'
     from public.grocery_items i where i.user_id = p_user;
