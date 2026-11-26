@@ -277,7 +277,7 @@ export default function NotesWeb() {
 
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
+      if ((e.metaKey || e.ctrlKey) && e.key?.toLowerCase() === 's') {
         e.preventDefault();
         if (isDirty) void handleSave();
       }

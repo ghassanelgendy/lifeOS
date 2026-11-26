@@ -2,6 +2,15 @@ name: UI audit (BrowserStack)
 
 on:
   workflow_dispatch:
+    inputs:
+      device:
+        description: 'iPhone to test, with its iOS version'
+        type: choice
+        default: 'iPhone SE 2022|15'
+        options:
+          - 'iPhone SE 2022|15'
+          - 'iPhone 15|17'
+          - 'iPhone 15 Pro Max|17'
   schedule:
     - cron: '0 3 * * 5' # weekly, about 100 minutes in total
 
@@ -14,18 +23,11 @@ concurrency:
 
 jobs:
   audit:
-    name: ${{ matrix.device }}
+    name: ${{ inputs.device || 'iPhone SE 2022|15' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 33 # three phones in turn stay within 100 minutes
-    strategy:
-      fail-fast: false
-      max-parallel: 1 # raise if your BrowserStack plan allows more parallel sessions
-      matrix:
-        include:
-          - { device: 'iPhone SE 2022', os: '15' }
-          - { device: 'iPhone 15', os: '17' }
-          - { device: 'iPhone 15 Pro Max', os: '17' }
+    timeout-minutes: 100
     env:
+      TARGET: ${{ inputs.device || 'iPhone SE 2022|15' }}
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
     steps:
@@ -55,23 +57,23 @@ jobs:
         with:
           local-testing: start
           local-identifier: random
-      - name: Audit Bio-Metrics (web build)
+      - name: Read the chosen phone
+        run: |
+          echo "DEVICE=${TARGET%|*}" >> "$GITHUB_ENV"
+          echo "OS_VERSION=${TARGET#*|}" >> "$GITHUB_ENV"
+      - name: Audit all iOS screens
         run: node tools/ui-audit/run.mjs
         env:
-          DEVICE: ${{ matrix.device }}
-          OS_VERSION: ${{ matrix.os }}
-          AUDIT_BASE: http://bs-local.com:4174
-          ROUTES: /health
-          REPORT_DIR: report/bio
-          BUDGET_MINUTES: '7'
-      - name: Audit all iOS screens
+          REPORT_DIR: report/ios
+          BUDGET_MINUTES: '78'
+      - name: Audit Bio-Metrics (web build)
         if: ${{ !cancelled() }}
         run: node tools/ui-audit/run.mjs
         env:
-          DEVICE: ${{ matrix.device }}
-          OS_VERSION: ${{ matrix.os }}
-          REPORT_DIR: report/ios
-          BUDGET_MINUTES: '17'
+          AUDIT_BASE: http://bs-local.com:4174
+          ROUTES: /health
+          REPORT_DIR: report/bio
+          BUDGET_MINUTES: '10'
       - uses: browserstack/github-actions/setup-local@master
         if: always()
         with:
@@ -79,5 +81,5 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: ui-audit-${{ matrix.device }}
+          name: ui-audit-report
           path: report/
