@@ -7,7 +7,8 @@ const env = process.env;
 const local = env.AUDIT_LOCAL === '1'; // run against Chrome on this machine, to test the runner
 const base = env.AUDIT_BASE ?? (local ? 'http://127.0.0.1:4173' : 'http://bs-local.com:4173'); // iOS cannot use "localhost" through the tunnel
 const device = { deviceName: env.DEVICE ?? 'iPhone 15', osVersion: env.OS_VERSION ?? '17' };
-const deadline = Date.now() + Number(env.BUDGET_MINUTES ?? 320) * 60_000;
+const deadline = Date.now() + Number(env.BUDGET_MINUTES ?? 17) * 60_000;
+const reportDir = env.REPORT_DIR ?? 'report';
 const maxDepth = Number(env.MAX_DEPTH ?? 3);
 const publicRoutes = ['/login', '/signup', '/forgot-password', '/reset-password'];
 const appRoutes = ['dashboard', 'tasks', 'quran', 'azkar', 'qadaa', 'weekly-planner', 'focus', 'health', 'habits', 'points', 'calendar', 'notes', 'finance', 'screentime', 'sleep', 'analytics', 'settings', 'chat'].map((r) => '/' + r);
@@ -22,7 +23,7 @@ const errors = [];
 const coverage = [];
 let blockedWrites = 0;
 let driver;
-fs.mkdirSync('report', { recursive: true });
+fs.mkdirSync(reportDir, { recursive: true });
 
 async function start() {
   const builder = new Builder();
@@ -76,7 +77,7 @@ async function check(route, steps, moment) {
   const fresh = found.filter((f) => !findings.has([route, f.type, f.element, f.text].join('|')));
   if (!fresh.length) return;
   const shot = `${String(findings.size).padStart(5, '0')}${route.replace(/\W+/g, '_')}.png`;
-  fs.writeFileSync(`report/${shot}`, await driver.takeScreenshot(), 'base64');
+  fs.writeFileSync(`${reportDir}/${shot}`, await driver.takeScreenshot(), 'base64');
   for (const f of fresh) findings.set([route, f.type, f.element, f.text].join('|'), { route, steps: steps.join(' → '), shot, ...f });
 }
 
@@ -155,7 +156,7 @@ function skipReason(c) {
   return null;
 }
 
-async function crawl(route) {
+async function crawl(route, routeDeadline) {
   const stats = { route, found: 0, tested: 0, skipped: [], failed: [], untested: 0 };
   coverage.push(stats);
   await load(route);
@@ -176,7 +177,7 @@ async function crawl(route) {
   await discover([]);
   let dirty = false;
   while (queue.length) {
-    if (Date.now() > deadline) break;
+    if (Date.now() > routeDeadline) break;
     const { control, trail } = queue.shift();
     const name = `${control.kind} "${control.label}"`;
     const why = skipReason(control);
@@ -232,22 +233,23 @@ function writeReport() {
     '',
     ...errors.map((e) => `- ${cell(e)}`),
   ].join('\n');
-  fs.writeFileSync('report/report.md', head);
-  fs.writeFileSync('report/report.json', JSON.stringify({ device, findings: all, coverage, errors }, null, 2));
+  fs.writeFileSync(`${reportDir}/report.md`, head);
+  fs.writeFileSync(`${reportDir}/report.json`,JSON.stringify({ device, findings: all, coverage, errors }, null, 2));
   return head;
 }
 
 try {
   await start();
   let signedIn = false;
-  for (const route of routes) {
+  for (const [index, route] of routes.entries()) {
     if (Date.now() > deadline) break;
     try {
       if (appRoutes.includes(route) && !signedIn) {
         await signIn();
         signedIn = true;
       }
-      await crawl(route);
+      // Share the time left between the screens left, so early screens cannot use it all.
+      await crawl(route, Date.now() + (deadline - Date.now()) / (routes.length - index));
     } catch (e) {
       errors.push(`${route}: ${oneLine(e)}`);
       if (/write guard/.test(oneLine(e))) break;

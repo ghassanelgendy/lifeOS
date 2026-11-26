@@ -3,7 +3,7 @@ name: UI audit (BrowserStack)
 on:
   workflow_dispatch:
   schedule:
-    - cron: '0 3 * * 5' # weekly: a full crawl takes hours of device time
+    - cron: '0 3 * * 5' # weekly, about 100 minutes in total
 
 permissions:
   contents: read
@@ -16,7 +16,7 @@ jobs:
   audit:
     name: ${{ matrix.device }}
     runs-on: ubuntu-latest
-    timeout-minutes: 355
+    timeout-minutes: 33 # three phones in turn stay within 100 minutes
     strategy:
       fail-fast: false
       max-parallel: 1 # raise if your BrowserStack plan allows more parallel sessions
@@ -37,13 +37,16 @@ jobs:
           cache: pnpm
       - run: pnpm install --no-frozen-lockfile
       - run: pnpm build:ios
+      # The Bio-Metrics plan views exist only in the web build.
+      - run: pnpm exec vite build --outDir dist-web
       - name: Install audit runner
         run: npm install --no-package-lock
         working-directory: tools/ui-audit
       - name: Serve the build
         run: |
           node tools/ui-audit/serve.mjs dist &
-          npx --yes wait-on http://127.0.0.1:4173
+          PORT=4174 node tools/ui-audit/serve.mjs dist-web &
+          npx --yes wait-on http://127.0.0.1:4173 http://127.0.0.1:4174
       - uses: browserstack/github-actions/setup-env@master
         with:
           username: ${{ secrets.BROWSERSTACK_USERNAME }}
@@ -52,12 +55,23 @@ jobs:
         with:
           local-testing: start
           local-identifier: random
-      - name: Audit every screen and control
+      - name: Audit Bio-Metrics (web build)
         run: node tools/ui-audit/run.mjs
         env:
           DEVICE: ${{ matrix.device }}
           OS_VERSION: ${{ matrix.os }}
-          BUDGET_MINUTES: '320'
+          AUDIT_BASE: http://bs-local.com:4174
+          ROUTES: /health
+          REPORT_DIR: report/bio
+          BUDGET_MINUTES: '7'
+      - name: Audit all iOS screens
+        if: ${{ !cancelled() }}
+        run: node tools/ui-audit/run.mjs
+        env:
+          DEVICE: ${{ matrix.device }}
+          OS_VERSION: ${{ matrix.os }}
+          REPORT_DIR: report/ios
+          BUDGET_MINUTES: '17'
       - uses: browserstack/github-actions/setup-local@master
         if: always()
         with:

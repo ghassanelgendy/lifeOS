@@ -17,4 +17,4 @@ http.createServer((req, res) => {
   } else {
     fs.createReadStream(file).pipe(res);
   }
-}).listen(4173);
+}).listen(Number(process.env.PORT ?? 4173));
