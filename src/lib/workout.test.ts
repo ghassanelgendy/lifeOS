@@ -37,6 +37,14 @@ describe('workout rules', () => {
     expect(suggestWeight(sets, slot, 5)).toBe(45);
   });
 
+  it('moves a pyramid up when each set reaches its own target', () => {
+    const pyramid = { sets: 3, rep_max: 12, rep_targets: [12, 10, 8] };
+    const hit = [log('d', 3, 8, 30), log('d', 1, 12, 20), log('d', 2, 10, 25)];
+    expect(suggestWeight(hit, pyramid, 2.5)).toBe(32.5);
+    expect(suggestWeight([hit[1], hit[2], log('d', 3, 7, 30)], pyramid, 2.5)).toBeNull();
+    expect(suggestWeight(hit.slice(1), pyramid, 2.5)).toBeNull();
+  });
+
   it('describes sets grouped by weight', () => {
     expect(describeSets([log('d', 1, 12, 35), log('d', 2, 8, 40), log('d', 3, 7, 40)]))
       .toBe('35 kg x 12; 40 kg x 8, 7');

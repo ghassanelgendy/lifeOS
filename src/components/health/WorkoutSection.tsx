@@ -5,7 +5,7 @@ import { Button } from '../ui/Button';
 import { Card, ListRow, SectionTitle } from '../ui/Card';
 import { cn } from '../ui/cn';
 import { useDayLogs, useExercises, usePlanExercises, useSaveSets, useSetLogs } from '../../hooks/useWorkouts';
-import { describeSets, lastSession, setsOn, slotsFor, suggestWeight } from '../../lib/workout';
+import { describeSets, describeSlot, lastSession, setsOn, slotsFor, suggestWeight } from '../../lib/workout';
 import { useUIStore } from '../../stores/useUIStore';
 import type { Exercise, PlanExercise, SetLog } from '../../types/workout';
 import { FormActions } from './FormActions';
@@ -52,13 +52,18 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
               <ListRow
                 key={slot.id}
                 className="py-3"
+                leading={exercise?.image_urls?.[0] && (
+                  <img src={exercise.image_urls[0]} alt="" loading="lazy"
+                    className="h-14 w-14 rounded-control bg-sunken object-cover" />
+                )}
                 onPress={canLog && exercise && logs.data ? () => setOpen(slot.id) : undefined}
                 title={<span className="block whitespace-normal font-medium">{exercise?.name ?? 'Exercise'}</span>}
                 subtitle={
                   <span className={cn('block whitespace-normal tabular-nums', privacy && 'blur-sm')}>
                     <span className="block">
-                      {slot.sets} sets of {slot.rep_min} to {slot.rep_max} reps, rest {slot.rest_seconds} s
+                      {describeSlot(slot)}, rest {slot.rest_seconds} s
                     </span>
+                    {slot.note && <span className="block">{slot.note}</span>}
                     {done.length > 0 ? (
                       <span className="block text-success">Done: {describeSets(done)}</span>
                     ) : (
@@ -68,7 +73,11 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
                             Last, {format(parseISO(last[0].date), 'd MMM')}: {describeSets(last)}
                           </span>
                         )}
-                        {next != null && <span className="block font-semibold text-ink">Try {next} kg</span>}
+                        {next != null && (
+                          <span className="block font-semibold text-ink">
+                            {slot.rep_targets?.length ? `Add ${exercise!.increment_kg} kg to each set` : `Try ${next} kg`}
+                          </span>
+                        )}
                       </>
                     )}
                   </span>
@@ -114,7 +123,10 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onClose }: {
       ? done.map((s) => ({ weight: String(s.weight_kg), reps: String(s.reps) }))
       // New session: weight starts from the suggestion or last time; reps are typed.
       : Array.from({ length: slot.sets }, (_, i) => ({
-          weight: String(next ?? last[i]?.weight_kg ?? last[last.length - 1]?.weight_kg ?? ''),
+          // A pyramid keeps its steps: each set moves up from its own last weight.
+          weight: String(slot.rep_targets?.length
+            ? (last[i] ? last[i].weight_kg + (next != null ? exercise.increment_kg : 0) : '')
+            : next ?? last[i]?.weight_kg ?? last[last.length - 1]?.weight_kg ?? ''),
           reps: '',
         }))
   );
@@ -133,6 +145,22 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onClose }: {
           save.mutate({ date, exercise_id: exercise.id, plan_exercise_id: slot.id, sets }, { onSuccess: onClose });
         }}
       >
+        {exercise.image_urls && exercise.image_urls.length > 0 && (
+          <div className="grid grid-cols-2 gap-2">
+            {exercise.image_urls.map((url, i) => (
+              <img key={url} src={url} alt={`${exercise.name}, ${i === 0 ? 'start' : 'end'} position`}
+                loading="lazy" className="w-full rounded-control bg-sunken" />
+            ))}
+          </div>
+        )}
+        {exercise.instructions && exercise.instructions.length > 0 && (
+          <details className="text-label text-ink-2">
+            <summary className="flex min-h-11 cursor-pointer items-center font-medium">How to do it</summary>
+            <ol className="list-decimal space-y-2 ps-5">
+              {exercise.instructions.map((step) => <li key={step}>{step}</li>)}
+            </ol>
+          </details>
+        )}
         {done.length === 0 && (
           <Select
             label="Exercise (swap for this day)"
@@ -146,7 +174,7 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onClose }: {
           <div key={i} className="grid grid-cols-2 gap-3">
             <Input id={`w${i}`} label={`Set ${i + 1} weight (kg)`} type="number" inputMode="decimal" min={0} step="0.25"
               value={row.weight} onChange={(e) => edit(i, 'weight', e.target.value)} />
-            <Input id={`r${i}`} label={`Set ${i + 1} reps`} type="number" inputMode="numeric" min={0}
+            <Input id={`r${i}`} label={slot.rep_targets?.[i] ? `Set ${i + 1} reps (aim ${slot.rep_targets[i]})` : `Set ${i + 1} reps`} type="number" inputMode="numeric" min={0}
               value={row.reps} onChange={(e) => edit(i, 'reps', e.target.value)} />
           </div>
         ))}

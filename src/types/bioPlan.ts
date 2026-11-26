@@ -21,6 +21,7 @@ export interface PlanMeal {
   protein_g: number | null;
   carbs_g: number | null;
   fat_g: number | null;
+  image_url?: string | null;
   /** Present when the meal is built from foods */
   meal_items?: MealItem[];
 }

@@ -16,7 +16,7 @@ export function useExercises() {
   return useQuery({
     queryKey: [...LIBRARY_KEY, user?.id],
     queryFn: async () => {
-      const { data, error } = await supabase.from('exercises').select('id, name, muscle_group, increment_kg')
+      const { data, error } = await supabase.from('exercises').select('id, name, muscle_group, increment_kg, image_urls, instructions')
         .eq('user_id', user!.id).order('name');
       if (error) throw error;
       return (data ?? []) as Exercise[];

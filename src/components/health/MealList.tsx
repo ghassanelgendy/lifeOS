@@ -31,6 +31,10 @@ export function MealList({ meals, onPress, hidden, eaten }: {
           leading={eaten && (eaten.includes(m.id)
             ? <CircleCheck size={22} aria-hidden="true" className="text-success" />
             : <Circle size={22} aria-hidden="true" />)}
+          trailing={m.image_url && (
+            <img src={m.image_url} alt="" loading="lazy"
+              className={cn('h-14 w-14 rounded-control bg-sunken object-cover', hidden && 'blur-sm')} />
+          )}
           title={<span className="block whitespace-normal font-medium">{m.time_label || 'Meal'}</span>}
           subtitle={
             <span className={cn('block whitespace-normal', hidden && 'blur-sm')}>

@@ -1,0 +1,29 @@
+name: Load private data
+
+# Manual only. Runs the SQL held in the PRIVATE_SEED_SQL secret in one transaction.
+# Set the secret just before running and delete it afterwards. The SQL is never printed.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apply-migrations
+
+jobs:
+  load:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Load
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PRIVATE_SEED_SQL: ${{ secrets.PRIVATE_SEED_SQL }}
+        run: |
+          set -euo pipefail
+          [ -n "$PRIVATE_SEED_SQL" ] || { echo "Set the PRIVATE_SEED_SQL secret first"; exit 1; }
+          # Only counts and short errors reach the log: no statement text, no row details.
+          printf '%s' "$PRIVATE_SEED_SQL" | psql "$SUPABASE_DB_URL" -q -tA \
+            -v ON_ERROR_STOP=1 -v VERBOSITY=terse --single-transaction

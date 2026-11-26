@@ -3,6 +3,8 @@ export interface Exercise {
   name: string;
   muscle_group: string | null;
   increment_kg: number;
+  image_urls?: string[];
+  instructions?: string[];
 }
 
 export interface PlanExercise {
@@ -16,6 +18,9 @@ export interface PlanExercise {
   rep_min: number;
   rep_max: number;
   rest_seconds: number;
+  /** Reps for each set in order (a pyramid); null = any reps in the range */
+  rep_targets?: number[] | null;
+  note?: string | null;
 }
 
 export interface SetLog {

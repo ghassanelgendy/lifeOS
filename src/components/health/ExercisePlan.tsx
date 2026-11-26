@@ -5,7 +5,7 @@ import { Card, ListRow, SectionTitle } from '../ui/Card';
 import {
   useDeleteExercise, useDeleteSlot, useExercises, usePlanExercises, useSaveExercise, useSaveSlot,
 } from '../../hooks/useWorkouts';
-import { sameWorkout, slotsFor } from '../../lib/workout';
+import { describeSlot, sameWorkout, slotsFor } from '../../lib/workout';
 import { WEEK_ORDER } from '../../lib/bioPlan';
 import type { TrainingPlan } from '../../types/bioPlan';
 import type { Exercise, PlanExercise } from '../../types/workout';
@@ -49,7 +49,7 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
                 <ListRow
                   key={slot.id}
                   title={exercises.find((e) => e.id === slot.exercise_id)?.name ?? 'Exercise'}
-                  subtitle={`${slot.sets} sets of ${slot.rep_min} to ${slot.rep_max} reps, rest ${slot.rest_seconds} s`}
+                  subtitle={`${describeSlot(slot)}, rest ${slot.rest_seconds} s`}
                   onPress={() => setEditing({ type: 'slot', workout, slot })}
                 />
               ))}
@@ -174,6 +174,9 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
             sets: Number(values.sets),
             rep_min: Number(values.rep_min),
             rep_max: Number(values.rep_max),
+            // Per-set targets no longer fit once the sets or range are changed.
+            rep_targets: slot && Number(values.sets) === slot.sets && Number(values.rep_min) === slot.rep_min
+              && Number(values.rep_max) === slot.rep_max ? slot.rep_targets ?? null : null,
             rest_seconds: Number(values.rest_seconds),
             sort_order: Number(values.sort_order),
           }, { onSuccess: onClose });

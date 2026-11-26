@@ -670,6 +670,12 @@ When a repeating grocery task is completed, the database shall create the next p
 #### FR-HEALTH-022: Grocery Data Ownership
 `grocery_items` and `grocery_runs` shall enforce row-level security limited to the owner.
 
+#### FR-HEALTH-023: Exercise and Meal Photos
+Exercises may carry photos and written steps, shown in the day's workout and its logging form. Meals may carry a photo.
+
+#### FR-HEALTH-024: Per-Set Rep Targets
+A planned exercise may set a rep target for each set. A heavier weight shall be suggested only when every set reached its target, keeping each set's weight step.
+
 ---
 
 ### 3.10 Notes & Knowledge Management
