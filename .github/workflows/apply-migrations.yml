@@ -1,0 +1,38 @@
+name: Apply Supabase migrations
+
+# Manual only. Runs the chosen migration files in one transaction, so either all
+# of them apply or none do. Files must be safe to run again.
+on:
+  workflow_dispatch:
+    inputs:
+      pattern:
+        description: 'File name start, for example 20261125'
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: apply-migrations
+
+jobs:
+  apply:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply
+        env:
+          SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PATTERN: ${{ inputs.pattern }}
+        run: |
+          set -euo pipefail
+          [[ "$PATTERN" =~ ^[0-9]{8,14}$ ]] || { echo "Pattern must be 8 to 14 digits"; exit 1; }
+          shopt -s nullglob
+          files=(supabase/migrations/"$PATTERN"*.sql)
+          [ ${#files[@]} -gt 0 ] || { echo "No files match"; exit 1; }
+          args=()
+          for f in "${files[@]}"; do echo "Applying $f"; args+=(-f "$f"); done
+          # The API reloads its table list so the app sees new tables at once.
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --single-transaction "${args[@]}" -c "notify pgrst, 'reload schema'"
