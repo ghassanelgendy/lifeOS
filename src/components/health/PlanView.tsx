@@ -8,6 +8,8 @@ import { useSavePlan, useSavePlanDay } from '../../hooks/useBioPlan';
 import { formatTime, mealsFor, WEEK_ORDER, WEEKDAYS } from '../../lib/bioPlan';
 import { useUIStore } from '../../stores/useUIStore';
 import type { DayKind, PlanMeal, TrainingPlan } from '../../types/bioPlan';
+import { ChoiceField } from './ChoiceField';
+import { workoutChoices } from './choices';
 import { FormActions } from './FormActions';
 import { MealList } from './MealList';
 import { MealForm } from './MealForm';
@@ -100,7 +102,7 @@ function DayForm({ plan, weekday, onClose }: { plan: TrainingPlan; weekday: numb
           );
         }}
       >
-        <Input label="Workout (empty for rest)" value={workout} onChange={(e) => setWorkout(e.target.value)} />
+        <ChoiceField label="Workout" emptyLabel="Rest day" options={workoutChoices(plan)} value={workout} onChange={setWorkout} />
         <Input label="Gym time (empty for the usual time)" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         <FormActions pending={save.isPending} failed={save.isError} onCancel={onClose} />
       </form>

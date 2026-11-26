@@ -673,6 +673,15 @@ When a repeating grocery task is completed, the database shall create the next p
 #### FR-HEALTH-023: Exercise and Meal Photos
 Exercises may carry photos and written steps, shown in the day's workout and its logging form. Meals may carry a photo.
 
+#### FR-HEALTH-025: Exercise Guide
+An exercise shall show a looping demonstration from its photos (pausable, and still when reduced motion is requested), the muscles worked and the written technique, on any day and in the library.
+
+#### FR-HEALTH-026: Meal Foods
+A meal built from foods shall show each food with its photo, amount, calories and protein.
+
+#### FR-HEALTH-027: Choice Lists
+Workout names, muscle groups, units, meal times and grocery items shall be chosen from lists, with a typed value allowed when none fits.
+
 #### FR-HEALTH-024: Per-Set Rep Targets
 A planned exercise may set a rep target for each set. A heavier weight shall be suggested only when every set reached its target, keeping each set's weight step.
 

@@ -8,6 +8,8 @@ import { useFoods, useSaveMeal } from '../../hooks/useFood';
 import { mealsFor } from '../../lib/bioPlan';
 import { describePortions, portionMacros } from '../../lib/nutrition';
 import type { DayKind, PlanMeal, TrainingPlan } from '../../types/bioPlan';
+import { ChoiceField } from './ChoiceField';
+import { MEAL_TIMES } from './choices';
 import { FormActions } from './FormActions';
 
 const num = (s: string) => (s.trim() === '' ? null : Math.max(0, Math.round(Number(s))));
@@ -74,7 +76,7 @@ export function MealForm({ plan, kind, meal, onClose }: {
           }, { onSuccess: onClose });
         }}
       >
-        <Input label="When" placeholder="Breakfast" value={timeLabel} onChange={(e) => setTimeLabel(e.target.value)} />
+        <ChoiceField label="When" options={MEAL_TIMES} value={timeLabel} onChange={setTimeLabel} />
 
         {rows.map((row, i) => {
           const food = foods.find((f) => f.id === row.food_id);

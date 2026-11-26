@@ -8,6 +8,7 @@ import { useDayLogs, useExercises, usePlanExercises, useSaveSets, useSetLogs } f
 import { describeSets, describeSlot, lastSession, setsOn, slotsFor, suggestWeight } from '../../lib/workout';
 import { useUIStore } from '../../stores/useUIStore';
 import type { Exercise, PlanExercise, SetLog } from '../../types/workout';
+import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
 
 /** The exercises of one date's workout, with last-time values and set logging. */
@@ -56,7 +57,8 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
                   <img src={exercise.image_urls[0]} alt="" loading="lazy"
                     className="h-14 w-14 rounded-control bg-sunken object-cover" />
                 )}
-                onPress={canLog && exercise && logs.data ? () => setOpen(slot.id) : undefined}
+                // A future day cannot be logged yet; its row opens the technique only.
+                onPress={exercise && (!canLog || logs.data) ? () => setOpen(slot.id) : undefined}
                 title={<span className="block whitespace-normal font-medium">{exercise?.name ?? 'Exercise'}</span>}
                 subtitle={
                   <span className={cn('block whitespace-normal tabular-nums', privacy && 'blur-sm')}>
@@ -88,7 +90,12 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
         )}
       </Card>
       {/* Waits for the logs so a swapped exercise opens with its own last-time values. */}
-      {openSlot && openExercise && logs.data && (
+      {openSlot && openExercise && !canLog && (
+        <Modal isOpen onClose={() => setOpen(null)} title={openExercise.name}>
+          <ExerciseGuide exercise={openExercise} />
+        </Modal>
+      )}
+      {openSlot && openExercise && canLog && logs.data && (
         <LogForm
           key={`${openSlot.id}:${openExercise.id}`}
           date={date}
@@ -145,22 +152,7 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onClose }: {
           save.mutate({ date, exercise_id: exercise.id, plan_exercise_id: slot.id, sets }, { onSuccess: onClose });
         }}
       >
-        {exercise.image_urls && exercise.image_urls.length > 0 && (
-          <div className="grid grid-cols-2 gap-2">
-            {exercise.image_urls.map((url, i) => (
-              <img key={url} src={url} alt={`${exercise.name}, ${i === 0 ? 'start' : 'end'} position`}
-                loading="lazy" className="w-full rounded-control bg-sunken" />
-            ))}
-          </div>
-        )}
-        {exercise.instructions && exercise.instructions.length > 0 && (
-          <details className="text-label text-ink-2">
-            <summary className="flex min-h-11 cursor-pointer items-center font-medium">How to do it</summary>
-            <ol className="list-decimal space-y-2 ps-5">
-              {exercise.instructions.map((step) => <li key={step}>{step}</li>)}
-            </ol>
-          </details>
-        )}
+        <ExerciseGuide key={exercise.id} exercise={exercise} />
         {done.length === 0 && (
           <Select
             label="Exercise (swap for this day)"

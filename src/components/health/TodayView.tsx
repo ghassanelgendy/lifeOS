@@ -12,6 +12,8 @@ import { useMealLogs, useToggleMeal } from '../../hooks/useFood';
 import { formatHijri, formatTime, mealTotals, resolveDay } from '../../lib/bioPlan';
 import { useUIStore } from '../../stores/useUIStore';
 import type { DayOverride, TrainingPlan } from '../../types/bioPlan';
+import { ChoiceField } from './ChoiceField';
+import { workoutChoices } from './choices';
 import { FormActions } from './FormActions';
 import { MealList } from './MealList';
 import { WorkoutSection } from './WorkoutSection';
@@ -88,10 +90,6 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
           {isError && <p role="alert" className="mt-3 text-label text-danger">Day changes did not load. This shows the plan only.</p>}
         </Card>
 
-        {day.workout && (
-          <WorkoutSection workout={day.workout} date={selected} canLog={canLog} />
-        )}
-
         <section>
           <SectionTitle>This week</SectionTitle>
           <Card className="grid grid-cols-7 gap-1 p-1">
@@ -117,6 +115,10 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
             })}
           </Card>
         </section>
+
+        {day.workout && (
+          <WorkoutSection workout={day.workout} date={selected} canLog={canLog} />
+        )}
       </div>
 
       <section className="min-w-0">
@@ -196,7 +198,7 @@ function OverrideForm({ date, plan, override, onClose }: {
             options={[{ value: 'plan', label: 'Follow plan' }, { value: 'yes', label: 'Fasting' }, { value: 'no', label: 'Not fasting' }]}
           />
         </div>
-        <Input label="Workout (empty for rest)" value={workout} onChange={(e) => setWorkout(e.target.value)} />
+        <ChoiceField label="Workout" emptyLabel="Rest day" options={workoutChoices(plan)} value={workout} onChange={setWorkout} />
         <Input label="Gym time (empty to follow the plan)" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         <FormActions
           pending={save.isPending || clear.isPending}

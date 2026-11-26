@@ -22,6 +22,8 @@ export interface PlanMeal {
   carbs_g: number | null;
   fat_g: number | null;
   image_url?: string | null;
+  /** Swaps and reminders */
+  note?: string | null;
   /** Present when the meal is built from foods */
   meal_items?: MealItem[];
 }
@@ -36,6 +38,8 @@ export interface Food {
   protein_g: number;
   carbs_g: number;
   fat_g: number;
+  image_url?: string | null;
+  image_credit?: string | null;
 }
 
 export interface MealItem {

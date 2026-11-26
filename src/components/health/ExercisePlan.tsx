@@ -9,6 +9,9 @@ import { describeSlot, sameWorkout, slotsFor } from '../../lib/workout';
 import { WEEK_ORDER } from '../../lib/bioPlan';
 import type { TrainingPlan } from '../../types/bioPlan';
 import type { Exercise, PlanExercise } from '../../types/workout';
+import { ChoiceField } from './ChoiceField';
+import { MUSCLE_GROUPS } from './choices';
+import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
 
 type Editing =
@@ -71,6 +74,9 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
           {exercises.map((exercise) => (
             <ListRow
               key={exercise.id}
+              leading={exercise.image_urls?.[0] && (
+                <img src={exercise.image_urls[0]} alt="" loading="lazy" className="h-12 w-12 rounded-control bg-sunken object-cover" />
+              )}
               title={exercise.name}
               subtitle={exercise.muscle_group ?? undefined}
               onPress={() => setEditing({ type: 'exercise', exercise })}
@@ -109,8 +115,9 @@ function ExerciseForm({ exercise, onClose }: { exercise?: Exercise; onClose: () 
           );
         }}
       >
+        {exercise && <ExerciseGuide exercise={exercise} />}
         <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
-        <Input label="Muscle group" value={group} onChange={(e) => setGroup(e.target.value)} />
+        <ChoiceField label="Muscle group" emptyLabel="Not set" options={MUSCLE_GROUPS} value={group} onChange={setGroup} />
         <Input label="Weight step (kg)" type="number" min={0.25} step="0.25" value={step}
           onChange={(e) => setStep(e.target.value)} />
         {remove.isError && (

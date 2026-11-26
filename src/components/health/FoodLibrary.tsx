@@ -4,6 +4,8 @@ import { Button } from '../ui/Button';
 import { Card, ListRow, SectionTitle } from '../ui/Card';
 import { useDeleteFood, useFoods, useSaveFood } from '../../hooks/useFood';
 import type { Food } from '../../types/bioPlan';
+import { ChoiceField } from './ChoiceField';
+import { UNITS } from './choices';
 import { FormActions } from './FormActions';
 
 /** Plan tab: the foods that meals are built from. */
@@ -23,6 +25,9 @@ export function FoodLibrary() {
           <ListRow
             key={food.id}
             className="py-3"
+            leading={food.image_url && (
+              <img src={food.image_url} alt="" loading="lazy" className="h-12 w-12 rounded-control bg-sunken object-cover" />
+            )}
             title={food.name}
             subtitle={
               <span className="block whitespace-normal tabular-nums">
@@ -75,10 +80,16 @@ function FoodForm({ food, onClose }: { food?: Food; onClose: () => void }) {
           }, { onSuccess: onClose });
         }}
       >
+        {food?.image_url && (
+          <figure>
+            <img src={food.image_url} alt={food.name} className="h-40 w-full rounded-card bg-sunken object-cover" />
+            {food.image_credit && <figcaption className="pt-1 text-caption text-ink-3">Photo: {food.image_credit}</figcaption>}
+          </figure>
+        )}
         <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
         <div className="grid grid-cols-2 gap-3">
           {field('per_amount', 'Values are for', 0.01)}
-          <Input label="Unit (g, ml, piece)" required value={unit} onChange={(e) => setUnit(e.target.value)} />
+          <ChoiceField label="Unit" required options={UNITS} value={unit} onChange={setUnit} />
           {field('kcal', 'Calories (kcal)')}
           {field('protein_g', 'Protein (g)')}
           {field('carbs_g', 'Carbs (g)')}

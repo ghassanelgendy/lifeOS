@@ -13,7 +13,7 @@ export function useFoods() {
     queryKey: [...FOOD_KEY, user?.id],
     queryFn: async () => {
       const { data, error } = await supabase.from('foods')
-        .select('id, name, per_amount, unit, kcal, protein_g, carbs_g, fat_g')
+        .select('id, name, per_amount, unit, kcal, protein_g, carbs_g, fat_g, image_url, image_credit')
         .eq('user_id', user!.id).order('name');
       if (error) throw error;
       return (data ?? []) as Food[];

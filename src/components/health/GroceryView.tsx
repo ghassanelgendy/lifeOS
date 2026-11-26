@@ -11,10 +11,13 @@ import {
   useCreateGroceryList, useDeleteGroceryItem, useFillGroceryItems, useGroceryItems,
   useGroceryRuns, useSaveGroceryItem, useStopRepeat,
 } from '../../hooks/useGrocery';
+import { useFoods } from '../../hooks/useFood';
 import { fillFromNeeds, periodEnd, periodFactor, scaled, totalPrice, weeklyNeeds } from '../../lib/grocery';
 import { useUIStore } from '../../stores/useUIStore';
 import type { TrainingPlan } from '../../types/bioPlan';
 import type { GroceryItem, GroceryPeriod } from '../../types/grocery';
+import { ChoiceField } from './ChoiceField';
+import { UNITS } from './choices';
 import { FormActions } from './FormActions';
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd');
@@ -144,6 +147,7 @@ export function GroceryView({ plan }: { plan: TrainingPlan }) {
 function ItemForm({ item, onClose }: { item?: GroceryItem; onClose: () => void }) {
   const save = useSaveGroceryItem();
   const remove = useDeleteGroceryItem();
+  const foods = useFoods();
   const [name, setName] = useState(item?.name ?? '');
   const [quantity, setQuantity] = useState(String(item?.quantity ?? ''));
   const [unit, setUnit] = useState(item?.unit ?? 'g');
@@ -165,11 +169,12 @@ function ItemForm({ item, onClose }: { item?: GroceryItem; onClose: () => void }
           }, { onSuccess: onClose });
         }}
       >
-        <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
+        <ChoiceField label="Item" required value={name} onChange={setName}
+          options={(foods.data ?? []).map((f) => f.name)} />
         <div className="grid grid-cols-2 gap-3">
           <Input label="Amount for a week" type="number" inputMode="decimal" required min={0.01} step="0.01"
             value={quantity} onChange={(e) => setQuantity(e.target.value)} />
-          <Input label="Unit (g, ml, piece)" required value={unit} onChange={(e) => setUnit(e.target.value)} />
+          <ChoiceField label="Unit" required options={UNITS} value={unit} onChange={setUnit} />
         </div>
         <Input label="Price of that amount, EGP (optional)" type="number" inputMode="decimal" min={0} step="0.01"
           value={price} onChange={(e) => setPrice(e.target.value)} />

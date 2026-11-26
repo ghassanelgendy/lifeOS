@@ -5,6 +5,8 @@ export interface Exercise {
   increment_kg: number;
   image_urls?: string[];
   instructions?: string[];
+  primary_muscles?: string[];
+  secondary_muscles?: string[];
 }
 
 export interface PlanExercise {
