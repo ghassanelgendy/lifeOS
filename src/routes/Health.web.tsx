@@ -8,10 +8,11 @@ import { TodayView } from '../components/health/TodayView';
 import { PlanView } from '../components/health/PlanView';
 import { ExercisePlan } from '../components/health/ExercisePlan';
 import { FoodLibrary } from '../components/health/FoodLibrary';
+import { GroceryView } from '../components/health/GroceryView';
 import { useSavePlan, useTrainingPlan } from '../hooks/useBioPlan';
 import Scans from './Health';
 
-type Tab = 'today' | 'plan' | 'scans';
+type Tab = 'today' | 'plan' | 'grocery' | 'scans';
 
 export default function Health() {
   const [tab, setTab] = useState<Tab>('today');
@@ -28,7 +29,7 @@ export default function Health() {
             label="Bio-Metrics section"
             value={tab}
             onChange={setTab}
-            options={[{ value: 'today', label: 'Today' }, { value: 'plan', label: 'Plan' }, { value: 'scans', label: 'Scans' }]}
+            options={[{ value: 'today', label: 'Today' }, { value: 'plan', label: 'Plan' }, { value: 'grocery', label: 'Grocery' },{ value: 'scans', label: 'Scans' }]}
           />
         }
       />
@@ -49,6 +50,8 @@ export default function Health() {
         </Card>
       ) : tab === 'today' ? (
         <TodayView plan={plan} />
+      ) : tab === 'grocery' ? (
+        <GroceryView plan={plan} />
       ) : (
         <div className="space-y-6">
           <PlanView plan={plan} />
