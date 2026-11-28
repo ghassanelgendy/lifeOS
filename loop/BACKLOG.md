@@ -130,7 +130,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Acceptance: `Dashboard` android variant using M3 cards/lists/tokens, pull-to-refresh, verified with demo-mode screenshots in light and dark.
 - Smoke routes: /dashboard
 
-### T-015 [todo] Port Tasks (M3)
+### T-015 [blocked] Port Tasks (M3)
 - Acceptance: tasks list/detail/create with M3 list items, FAB (extended → collapses on scroll), bottom-sheet editor, swipe actions with haptics; demo-mode screenshots.
 - Smoke routes: /tasks
 

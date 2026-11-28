@@ -287,3 +287,16 @@ completed: agent made no commit. Agent's last words:
 - **Before restarting:** pause the loop until then, as T-016 to T-019 also ask for screenshots. Set T-014 (blocked for the same reason) back to `[todo]`, and check T-015's status, since further failed attempts will block it too.
 - **No code this run:** I didn't start the Tasks port because it couldn't be committed as done, and the earlier notes suggest uncommitted work gets discarded.
 ```
+
+### T-015 attempt 3 failed (20261128-185427-T-015)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-015 is blocked and not done.** I changed and committed nothing, so `git status` was clean when checked; I ran no typecheck, lint, tests, APK build or smoke test.
+- **Blocker:** acceptance needs demo-mode screenshots, but `scripts/loop/claude-settings.json` still allows only `bash scripts/android/build-apk.sh` with no arguments. I didn't retry the demo build or work around the permissions, and signed out, `/tasks` only shows the login screen.
+- **Fix (human), either:** add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` and `"Bash(bash scripts/android/build-apk.sh DEMO=1)"` to its `allow` list, or remove the screenshot requirement from T-014 onward and check those screens on a phone yourself.
+- **Before restarting:** pause the loop until that's done, since T-016 to T-019 also ask for screenshots. This is the third attempt, so set T-015 (and T-014) back to `[todo]` if marked blocked.
+- **Expect:** the demo APK has never been built, so the first build may need fixes. T-014 also asks for dark-mode screenshots, and `bs-smoke.mjs` has no dark-mode option yet.
+```
+
+**Marked blocked after 3 attempts.**
