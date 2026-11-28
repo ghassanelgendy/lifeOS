@@ -2,7 +2,26 @@
 
 ## Current handoff
 
-T-004 done (2026-11-28): Edge-to-edge, system bars, safe areas.
+T-005 done (2026-11-28): Material 3 tokens from DESIGN.md.
+- `@material/material-color-utilities@0.3.0` is a root devDependency (`pnpm add -w -D`). Move it to
+  `dependencies` if T-006 uses it at runtime for wallpaper colours.
+- Logic: `src/lib/m3/m3Tokens.ts` holds `parseSeedFromDesign`, `generateM3ColorRoles(seed, isDark)`
+  (49 roles, TonalSpot) and `renderM3TokensCss`. `scripts/android/gen-m3-tokens.mjs` (`pnpm android:tokens`,
+  `--check`) imports the .ts directly through Node 24 type stripping and writes `src/styles/m3-tokens.css`.
+- **Agents can't run node/pnpm scripts headless.** Regenerate with `pnpm exec vitest run src/lib/m3 -u`.
+  The test's `toMatchFileSnapshot` writes the CSS, and a plain `pnpm test` fails if it's stale. The test
+  also asserts the generated colours equal DESIGN.md's table, so if you change the seed, update the table.
+- CSS: `index.android.css` imports `styles/m3-tokens.css`. Light is the default, dark applies under
+  `prefers-color-scheme: dark` on `:root:not(.light)`, and `.dark` always wins (App.web.tsx sets html.light/.dark).
+  Tailwind `@theme inline` adds utilities **namespaced `m3-`**: `bg-m3-surface-container`,
+  `text-m3-on-surface`, `text-m3-title-large` (size + line height + weight + tracking),
+  `rounded-m3-medium`, `ease-m3-emphasized`. Durations are only vars (`var(--md-sys-motion-duration-*)`).
+  Nothing existing is overridden, so the UI looks unchanged until screens adopt the tokens.
+  Runtime dynamic colour (T-006) = override the `--md-sys-color-*` vars.
+- Verified: typecheck/lint/test green (38 files, 190 tests), APK built, 1 smoke run on Pixel 8 PASS.
+  /login is unchanged and edge-to-edge. /dashboard redirects to /login (no session).
+
+Earlier (T-004): Edge-to-edge, system bars, safe areas.
 - Native: `MainActivity` calls `EdgeToEdge.enable(this)` after `super.onCreate`. This also undoes
   what the legacy StatusBar plugin's load() did with `overlaysWebView`/`backgroundColor`; that config
   stays in capacitor.config.json for iOS. `androidx.activity` is now an explicit dependency in

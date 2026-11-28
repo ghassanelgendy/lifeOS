@@ -446,6 +446,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/logger.ts](#src-lib-logger-ts)
 - [src/lib/androidAuth.ts](#src-lib-androidauth-ts)
 - [src/lib/androidSystemBars.ts](#src-lib-androidsystembars-ts)
+- [src/lib/m3/m3Tokens.ts](#src-lib-m3-m3tokens-ts)
 - [src/lib/demo/ (Android demo mode)](#src-lib-demo)
 - [src/lib/nativeBridge.ts](#src-lib-nativebridge-ts)
 - [src/lib/offlineSync.ts](#src-lib-offlinesync-ts)
@@ -5735,6 +5736,18 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 **Function Details:**
 - **`systemBarsStyleForTheme`** — Dark app theme → `DARK` (light icons); light → `LIGHT` (dark icons).
 - **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and pake (iOS keeps `@capacitor/status-bar`).
+
+---
+
+<a name="src-lib-m3-m3tokens-ts"></a>
+### src/lib/m3/m3Tokens.ts
+
+**File Purpose:** Material 3 design tokens for the Android app, generated from DESIGN.md (seed `#3B82F6`, TonalSpot) with Google's `@material/material-color-utilities`. `scripts/android/gen-m3-tokens.mjs` (`pnpm android:tokens`) writes `src/styles/m3-tokens.css`, which only `src/index.android.css` imports. That file holds every color role as `--md-sys-color-*`. Light is the default. Dark applies under `prefers-color-scheme: dark` unless `<html>` is `.light`, and always under `.dark`. It also holds the type scale (`--md-sys-typescale-*`), shape (`--md-sys-shape-corner-*`) and motion (`--md-sys-motion-easing/duration-*`) tokens. A Tailwind 4 `@theme inline` block adds utilities namespaced `m3-` (`bg-m3-surface-container`, `text-m3-on-surface`, `text-m3-title-large`, `rounded-m3-large`, `ease-m3-emphasized`). Nothing existing is overridden. Web, iOS and pake never load these tokens.
+
+**Function Details:**
+- **`parseSeedFromDesign`** — Reads the seed hex from DESIGN.md's `Seed:` line.
+- **`generateM3ColorRoles`** — All color roles for a seed, light or dark (reusable for runtime dynamic color).
+- **`renderM3TokensCss`** — The full generated stylesheet. `m3Tokens.test.ts` snapshots the roles and checks them against the DESIGN.md table. It fails if the committed CSS is out of date (`pnpm exec vitest run src/lib/m3 -u` regenerates it too).
 
 ---
 

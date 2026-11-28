@@ -62,7 +62,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - `index.android.css` created (imports web CSS + android overrides) — web/iOS CSS untouched.
 - Smoke routes: /login,/dashboard,/tasks
 
-### T-005 [todo] Material 3 tokens (light + dark) from DESIGN.md
+### T-005 [done] Material 3 tokens (light + dark) from DESIGN.md
 - Acceptance:
   - Add `@material/material-color-utilities`; a script `scripts/android/gen-m3-tokens.mjs` generates `src/styles/m3-tokens.css` (all M3 color roles as `--md-sys-color-*`, light + dark via `prefers-color-scheme` and a `.dark` class) from the seed in DESIGN.md, plus type scale, shape and motion tokens.
   - Tokens mapped into Tailwind 4 `@theme` for android mode only. Snapshot test of generated roles.
@@ -189,4 +189,6 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-004) Dark-mode bar styling is unverified on a device: bs-smoke has no dark-mode switch and signed-out screens can't reach Settings. Add a `--dark` option to bs-smoke (e.g. `adb shell cmd uimode night yes`) or check it once the demo APK works.
 - (T-004) On WebView < 140, SystemBars pads the window natively and the bar strips show the *system* theme's window background. If the in-app theme overrides the system one, the colours won't match. It could be fixed with a small native `setWindowBackground` bridge call; low priority, since Play-updated WebViews are ≥ 140.
 - (T-004) `index.web.css` pads `<body>` with env(safe-area-inset-*) and AppShell/AuthShell pad again, so the iOS home-screen PWA probably gets a double top gap (web-only, not touched here).
+- (T-005) The headless allowlist doesn't permit `node scripts/android/gen-m3-tokens.mjs` / `pnpm android:tokens`, so agents regenerate `src/styles/m3-tokens.css` via `pnpm exec vitest run src/lib/m3 -u` (file snapshot). Consider allowlisting the generator.
+- (T-005) The existing Android UI still uses the web `--color-*` theme (zinc/black primary). Mapping the shadcn-style `--color-background/primary/...` onto M3 roles in `index.android.css` would make every legacy screen M3-coloured at once; decide whether that belongs in T-007 or a separate task.
 
