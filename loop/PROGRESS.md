@@ -508,3 +508,14 @@ spacing is reset. Duplicate titles are hidden on Focus, Points and Analytics. Az
 - **Next attempt:** apply the stash, run `bs-smoke.mjs <apk> --routes "/quran,/azkar,/weekly-planner,/analytics" --offline`, and inspect the light and dark screenshots. Also check Qadaa, Focus, Points and Chat.
 - **For you:** if that skip works, `--offline` could unblock screenshots for T-014 to T-020 without the demo APK, though only with empty account data. Review the script change first, since it adds a new way for headless runs to reach signed-in screens.
 ```
+
+### T-024 attempt 1 failed (20261128-232202-T-024)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-024 is not finished, and nothing is committed.** `bash scripts/android/make-keystore.sh` was refused with "requires approval", so no keystore, signed APK or `apksigner` check exists; T-024 stays `[todo]` and the changes are in the working tree.
+- **Written:** release signing config, R8 and keep rules, `make-keystore.sh` (never run), release handling in `build-apk.sh` (`lifeos-latest.apk` now stays debug), `bs-smoke.mjs --native`, and docs.
+- **Verified:** typecheck, lint (2 warnings) and 384 tests pass; the debug APK builds; `gradlew :app:assembleRelease` produces an unsigned 9.5 MB R8 APK.
+- **Device check:** that unsigned APK (which BrowserStack re-signs) passed on Pixel 8 (Android 14) and Galaxy S21 (Android 11), signed out; relaunch screenshots came up in landscape, as an earlier debug run did. Plugin calls under R8, the signed build and the release path of `build-apk.sh` are untested.
+- **For you:** follow the first T-024 item in `loop/APPROVALS.md` (run the script yourself or allowlist the two commands, keeping the uncommitted changes), then back up the keystore and properties file as described there.
+```
