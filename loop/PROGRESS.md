@@ -235,3 +235,18 @@ completed: agent made no commit. Agent's last words:
 - **For you:** add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to `scripts/loop/claude-settings.json`. `bs-smoke.mjs` also has no dark-mode option, so extend it, check dark mode on a phone, or waive that requirement.
 - **Then:** re-run T-014, keeping the uncommitted changes. Details are in `loop/APPROVALS.md`; later screen-porting tasks will likely hit the same block.
 ```
+
+### T-014 attempt 2 failed (20261128-185210-T-014)
+
+```
+completed: agent made no commit. Agent's last words:
+Writing up the blocker now; no further work is needed in this run.
+
+**T-014 is blocked and not done. I changed and committed nothing, and the tree is clean.**
+
+- **Blocker:** acceptance needs demo-mode screenshots in light and dark. `bash scripts/android/build-apk.sh DEMO=1` returned "This command requires approval", and the allowlist has only the no-argument build. I didn't try to get around it.
+- **Fix (human):** add `"Bash(bash scripts/android/build-apk.sh DEMO=1)"` to `allow` in `scripts/loop/claude-settings.json` (see T-003 in `loop/APPROVALS.md`). Do this before the next attempt, or stop the loop: one more failure marks T-014 blocked (default limit 3). T-015 onward ask for similar screenshots.
+- **Dark mode:** `bs-smoke.mjs` has no option for it. The next run is allowed to edit that script and add one (untested).
+- **Previous work:** the supervisor's reset after a failed attempt discards uncommitted code, so I didn't rebuild the Dashboard only to lose it.
+- **Not run:** typecheck, lint, tests, APK build and smoke test.
+```
