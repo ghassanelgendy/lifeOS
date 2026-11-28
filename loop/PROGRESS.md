@@ -357,3 +357,17 @@ completed: agent made no commit. Agent's last words:
 - **Fix:** pause the loop, add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list, and commit the edit (the supervisor stashes uncommitted changes when a task starts). Or change T-014 onward so you check the screenshots on a phone and they can be pending at commit.
 - **Then:** set T-014, T-015, T-016 and, if blocked, T-017 back to `[todo]`. This is T-017's second attempt, so one more failure should block it; T-018 and T-019 also require screenshots. Notes say the demo APK has never been built, so it may need fixes.
 ```
+
+### T-017 attempt 3 failed (20261128-185724-T-017)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-017 is blocked and not done.** I changed no files, committed nothing, and ran no typecheck, lint, tests, APK build or smoke test.
+
+- **Blocker:** T-017 requires `/finance` screenshots, but signed-out smoke runs have landed on `/login`. They need the demo APK, whose build was denied in attempt 1. `claude-settings.json` still doesn't allow it, so I didn't retry it or use the script's `DEMO=1` argument form to get around that.
+- **No code:** the supervisor discards a failed attempt's changes, and committing without screenshots would get the task marked done if the gate passed.
+- **Human fix:** pause the loop; in `scripts/loop/claude-settings.json`, allow `Bash(DEMO=1 bash scripts/android/build-apk.sh)` (T-003 in `loop/APPROVALS.md`); commit; build and smoke-test the demo once, as it has never been built.
+- **Then:** reset T-014 to T-017 to `[todo]` and clear their attempt counts in the loop's `state.json`. T-018 and T-019 also require screenshots. Alternatively, change the acceptance so you check screenshots on a phone after commit.
+```
+
+**Marked blocked after 3 attempts.**

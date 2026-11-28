@@ -138,7 +138,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Smoke routes: /habits
 - Acceptance: M3 cards + checkbox/toggle states, streaks, haptic on completion; screenshots.
 
-### T-017 [todo] Port Finance (M3)
+### T-017 [blocked] Port Finance (M3)
 - Smoke routes: /finance
 - Acceptance: M3 lists, segmented buttons for periods, charts themed with M3 tokens, SMS-imported transactions badged; screenshots.
 
