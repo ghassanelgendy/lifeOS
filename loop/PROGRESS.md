@@ -519,3 +519,14 @@ completed: agent made no commit. Agent's last words:
 - **Device check:** that unsigned APK (which BrowserStack re-signs) passed on Pixel 8 (Android 14) and Galaxy S21 (Android 11), signed out; relaunch screenshots came up in landscape, as an earlier debug run did. Plugin calls under R8, the signed build and the release path of `build-apk.sh` are untested.
 - **For you:** follow the first T-024 item in `loop/APPROVALS.md` (run the script yourself or allowlist the two commands, keeping the uncommitted changes), then back up the keystore and properties file as described there.
 ```
+
+### T-024 attempt 2 failed (20261128-233657-T-024)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-024 is not finished and nothing is committed.** The allowlist refused `bash scripts/android/make-keystore.sh` and `BUILD_TYPE=release bash scripts/android/build-apk.sh`, so there is no keystore, signed APK or `apksigner` check.
+
+- **Saved:** signing config, R8 rules, both scripts, `bs-smoke.mjs --native`, docs and the backup note are in stash `cbf39aeb12c130946dec83f695701c5d428e1990` (`T-024-wip-attempt2`). Run `git stash apply` on it; don't rewrite.
+- **Verified:** typecheck, lint (2 warnings), 384 tests and the debug build pass. The unsigned R8 APK, built with Gradle, shows login on Pixel 8 and Galaxy S23. With WebView debugging temporarily on (since reverted), both passed `/`, `/login` and 8 plugin calls. As shipped, smoke can't attach to the release WebView. The signed path is untested.
+- **For you, before attempt 3 (else T-024 is blocked):** add both commands as `Bash(...)` allow entries in `scripts/loop/claude-settings.json`, or stop the loop, apply the stash and run them in that order. Then back up `lifeos-release.keystore` and `keystore.properties`. Details: `loop/T-024-HANDOFF.md`.
+```
