@@ -1240,6 +1240,9 @@ The Android application shall provide a custom Capacitor plugin `LifeOSAndroidBr
 #### FR-AND-004: Native Android Start and Sign-in Flow
 On the native Android app (`Capacitor.getPlatform() === 'android'`), `/` shall redirect to the dashboard (or the user's default tab) when a session exists, and to `/login` otherwise. The web build shall keep the marketing landing page. Google OAuth shall redirect to `lifeos://auth/callback`. The app shall handle that link from `appUrlOpen` and from `App.getLaunchUrl()` on cold start, set up the session (`exchangeCodeForSession` for `?code=`, `setSession` for implicit-flow tokens), and then open `/dashboard`. Each callback URL shall be handled only once. Sessions shall persist across restarts through WebView localStorage.
 
+#### FR-AND-005: Android Debug Demo Mode (screenshot harness)
+A debug Android build made with `DEMO=1` (`VITE_DEMO_MODE=1`) shall start with a fake signed-in session and in-memory fixture data for tasks, habits, finance, calendar, health, sleep, notes and settings (`src/lib/demo/`). In this mode the app shall make no network calls to Supabase. The build shall get no real backend config, and native workers shall not be configured. Demo mode shall turn on only when the Vite mode is `android` and the build type is `debug`. Release, web, iOS, pake and normal Android builds shall behave the same as without it.
+
 #### FR-DL-005: InBody Sync Integration
 Supabase Edge Function shall sync InBody data from external APIs.
 

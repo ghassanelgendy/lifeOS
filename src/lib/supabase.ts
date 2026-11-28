@@ -1,13 +1,17 @@
 import { createClient } from '@supabase/supabase-js';
 import { installApiLimiter } from './api-limiter';
+import { DEMO_ANON_KEY, DEMO_MODE, DEMO_STORAGE_KEY, DEMO_SUPABASE_URL, seedDemoSession } from './demo/demoMode';
 
 // Install egress circuit-breaker BEFORE creating the Supabase client
 // so the Supabase SDK's internal fetch calls are also gated.
 installApiLimiter();
 
 // Access environment variables securely
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
+// Android debug demo mode (src/lib/demo): fake session + in-memory backend, never the real project.
+const supabaseUrl = DEMO_MODE ? DEMO_SUPABASE_URL : import.meta.env.VITE_SUPABASE_URL;
+const supabaseAnonKey = DEMO_MODE
+  ? DEMO_ANON_KEY
+  : import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY;
 
 if (typeof window !== 'undefined' && supabaseUrl && supabaseAnonKey) {
   try {
@@ -28,6 +32,11 @@ if (typeof window !== 'undefined' && supabaseUrl && supabaseAnonKey) {
 // Initialize Supabase client
 // You can pass a generic <Database> type here if you have generated types
 const storage = typeof window !== 'undefined' ? window.localStorage : undefined;
+if (DEMO_MODE) seedDemoSession(storage);
+
+// Demo fixtures live in a lazily-loaded chunk, so normal builds never load them.
+const demoFetch: typeof fetch = (input, init) =>
+  import('./demo/demoBackend').then((m) => m.getDemoBackend().fetch(input, init));
 
 export const supabase = createClient(
   supabaseUrl || 'https://placeholder-lifeos.supabase.co',
@@ -38,5 +47,7 @@ export const supabase = createClient(
     autoRefreshToken: true,
     detectSessionInUrl: true,
     ...(storage ? { storage } : {}),
+    ...(DEMO_MODE ? { storageKey: DEMO_STORAGE_KEY } : {}),
   },
+  ...(DEMO_MODE ? { global: { fetch: demoFetch } } : {}),
 });

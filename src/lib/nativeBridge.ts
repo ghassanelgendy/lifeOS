@@ -9,6 +9,7 @@ import { Badge } from '@capawesome/capacitor-badge';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
+import { DEMO_MODE } from './demo/demoMode';
 import { getCurrentWirdInfo, advanceWirdOnHabitComplete } from '../../lib/quran-memorizer/src/services/quranData';
 
 // Trigger device haptics
@@ -944,6 +945,7 @@ export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>
 
 export async function syncAndroidNativeBridge(userId: string) {
   if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+  if (DEMO_MODE) return; // demo builds must never hand native workers a backend to upload to
   try {
     const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vlbgxbzwasgpbfzfabnl.supabase.co';
     const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY || '';

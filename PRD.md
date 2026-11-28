@@ -554,6 +554,7 @@ On Reconnect:
 - Target: Android 7.0+ (API 24+)
 - Router: BrowserRouter
 - Start & sign-in: no marketing landing page — `/` opens the dashboard when signed in, otherwise `/login`. Email/password sign-in runs inside the WebView. Google sign-in opens the system browser and returns through `lifeos://auth/callback`, which becomes a Supabase session (`src/lib/androidAuth.ts`). The session is stored in WebView localStorage, so it survives app restarts.
+- Demo build (debug only, for screenshots): `DEMO=1 bash scripts/android/build-apk.sh` makes `lifeos-demo-latest.apk`. It opens already signed in as a demo user, with sample tasks, habits, finance, calendar, health, sleep, notes and settings. All data stays in memory and nothing is sent to Supabase. Release builds can't turn it on.
 - Native SMS Broadcast Receiver (`SmsBroadcastReceiver`): Intercepts incoming bank SMS alerts and posts them directly to `/functions/v1/process-sms` with zero user configuration.
 - Native Background Screen Time Worker (`ScreenTimeWorker`): Background WorkManager periodic worker (every 4 hours) querying `UsageStatsManager` for daily app usage and syncing with `/functions/v1/upload-screentime`.
 - App Shortcuts: Android static `shortcuts.xml` long-press launcher shortcuts for Add Expense, Brain Dump, New Task, and Quran.

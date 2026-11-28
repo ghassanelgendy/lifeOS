@@ -445,6 +445,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/listIdFromTagIds.ts](#src-lib-listidfromtagids-ts)
 - [src/lib/logger.ts](#src-lib-logger-ts)
 - [src/lib/androidAuth.ts](#src-lib-androidauth-ts)
+- [src/lib/demo/ (Android demo mode)](#src-lib-demo)
 - [src/lib/nativeBridge.ts](#src-lib-nativebridge-ts)
 - [src/lib/offlineSync.ts](#src-lib-offlinesync-ts)
 - [src/lib/otaUpdater.ts](#src-lib-otaupdater-ts)
@@ -5722,6 +5723,19 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - **`parseAuthCallbackUrl`** — Parses a `lifeos://` callback URL into a PKCE code, implicit-flow tokens or an error. Returns null for links that aren't auth callbacks.
 - **`completeAuthCallback`** — Calls `exchangeCodeForSession` or `setSession`. Returns an error message, or null on success.
 - **`handleAuthDeepLink`** — Parses and completes a callback, handling each URL only once (a cold-start launch URL and `appUrlOpen` can both report the same link).
+
+---
+
+<a name="src-lib-demo"></a>
+### src/lib/demo/ (Android demo mode)
+
+**File Purpose:** Debug-only Android "demo mode" for real-device screenshots of signed-in screens without touching production. Built with `DEMO=1 bash scripts/android/build-apk.sh` → `/mnt/data/lifeos-apk/lifeos-demo-latest.apk`; smoke-tested with `node scripts/android/bs-smoke.mjs --demo`.
+
+**Function Details:**
+- **`demoMode.ts` — `isDemoModeEnabled` / `DEMO_MODE`** — On only when Vite mode is `android`, `VITE_DEMO_MODE=1` and `VITE_ANDROID_BUILD_TYPE=debug` (the build script refuses `DEMO=1` for release). Also builds the fake demo user/session (unsigned JWT, 10-year expiry) and `seedDemoSession` writes it to localStorage under `sb-demo-auth-token`.
+- **`demoFixtures.ts` — `buildDemoFixtures`** — In-memory rows for tasks, lists, tags, habits + logs, transactions, banks, calendar events, InBody scans, sleep stages, notes + folders and `user_app_settings`. Dates are relative to today.
+- **`demoBackend.ts` — `createDemoBackend`** — A `fetch` that answers PostgREST (`/rest/v1`: filters `eq/neq/gt/gte/lt/lte/is/in/like/ilike/cs/ov`, `not.`, `or/and`, order, limit/offset, single/maybeSingle, counts, insert/upsert/update/delete), GoTrue (`/auth/v1`), Storage and Edge Function calls from memory. It never touches the network.
+- **Wiring (`src/lib/supabase.ts`)** — In demo mode the client uses the `.invalid` demo URL and the demo storage key, and gets `global.fetch` = the demo backend. The backend is loaded via dynamic import, so normal builds never load the fixtures. `syncAndroidNativeBridge` does nothing in demo mode. The demo build gets no real backend config.
 
 ---
 

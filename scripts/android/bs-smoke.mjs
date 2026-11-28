@@ -3,6 +3,9 @@
 //
 //   node scripts/android/bs-smoke.mjs <apk> [--devices "Google Pixel 8:14.0,Samsung Galaxy S24:14.0"]
 //                                     [--routes "/,/tasks"] [--out DIR]
+//   node scripts/android/bs-smoke.mjs --demo [--routes "/dashboard,/tasks"]
+//     --demo uses the demo-mode APK ($APK_OUT/lifeos-demo-latest.apk, built with
+//     `DEMO=1 bash scripts/android/build-apk.sh`): fake signed-in session + fixture data.
 //
 // For each device: launch the app, confirm it stays in the foreground, switch into the
 // Capacitor WebView, confirm the React root rendered real content, visit each route and
@@ -19,9 +22,12 @@ const opt = (name, def) => {
   const i = args.indexOf(`--${name}`);
   return i >= 0 ? args[i + 1] : def;
 };
-const apk = args.find((a) => a.endsWith('.apk'));
+const demo = args.includes('--demo');
+const DEMO_APK = path.join(process.env.APK_OUT || '/mnt/data/lifeos-apk', 'lifeos-demo-latest.apk');
+const apk = args.find((a) => a.endsWith('.apk')) || (demo ? DEMO_APK : undefined);
 if (!apk || !fs.existsSync(apk)) {
-  console.error('usage: bs-smoke.mjs <apk> [--devices ...] [--routes ...] [--out DIR]');
+  console.error('usage: bs-smoke.mjs <apk>|--demo [--devices ...] [--routes ...] [--out DIR]');
+  if (demo) console.error(`demo APK not found at ${apk} — build it with: DEMO=1 bash scripts/android/build-apk.sh`);
   process.exit(2);
 }
 const devices = opt('devices', process.env.BS_DEVICES || 'Google Pixel 8:14.0')
@@ -54,7 +60,7 @@ const scrub = (s) => String(s).replace(/[A-Za-z0-9]{20}/g, '***'); // never leak
 async function upload(file) {
   const form = new FormData();
   form.append('file', new Blob([fs.readFileSync(file)]), path.basename(file));
-  form.append('custom_id', 'lifeos-android');
+  form.append('custom_id', demo ? 'lifeos-android-demo' : 'lifeos-android');
   const r = await fetch('https://api-cloud.browserstack.com/app-automate/upload', {
     method: 'POST', headers: { Authorization: AUTH }, body: form,
   });

@@ -2,7 +2,29 @@
 
 ## Current handoff
 
-T-002 done (2026-11-28): Native start and sign-in flow on Android.
+T-003 done (2026-11-28): Debug demo mode for screenshots of signed-in screens.
+- `src/lib/demo/`: `demoMode.ts` holds the guard, `isDemoModeEnabled`. It needs MODE=android,
+  VITE_DEMO_MODE=1 and VITE_ANDROID_BUILD_TYPE=debug. The same file has the fake session (unsigned
+  JWT) and the seed. `demoFixtures.ts` builds the in-memory rows. `demoBackend.ts` is a fake
+  PostgREST/GoTrue `fetch`.
+- `src/lib/supabase.ts`: in demo mode the client uses the `https://demo.lifeos.invalid` URL, storage
+  key `sb-demo-auth-token`, and `global.fetch` set to the demo backend (loaded by dynamic import,
+  so normal bundles only get an unused lazy chunk). `syncAndroidNativeBridge` returns early in demo
+  mode.
+- `build-apk.sh`: `DEMO=1` (env or arg) → `lifeos-demo-latest.apk`. Refused for release. Demo
+  builds never source the secrets env. The script now always exports
+  `VITE_ANDROID_BUILD_TYPE=$BUILD_TYPE` and unsets `VITE_DEMO_MODE` for normal builds.
+  `bs-smoke.mjs --demo` uses the demo APK.
+- Verified: typecheck/lint/test green (36 files, 180 tests). `demoWiring.test.ts` loads the real
+  supabase.ts under stubbed envs and checks that demo mode makes zero network calls. The normal APK
+  builds.
+- NOT verified: the demo APK was never built or smoked. The headless allowlist only permits the
+  exact `bash scripts/android/build-apk.sh`, so `DEMO=1 …` is denied. An entry is queued in
+  APPROVALS.md. Until a human adds it, later runs can't take demo screenshots. If the first demo
+  smoke shows a blank or broken screen, look at which `/rest/v1` query pattern the fake backend
+  doesn't handle (unknown operators match all rows).
+
+Earlier (T-002): Native start and sign-in flow on Android.
 - Android mode has no `App.android.tsx`; it uses `App.web.tsx`. Changes there are gated by
   `isAndroidNative()` (`src/lib/androidAuth.ts`), so web behaviour doesn't change.
   - `PublicHome`: signed-out users go to `/login` on Android (signed-in users already went to the

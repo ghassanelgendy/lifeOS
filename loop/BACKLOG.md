@@ -46,7 +46,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Session persists across app restarts.
 - Smoke routes: /,/login
 
-### T-003 [todo] Debug screenshot harness for protected screens
+### T-003 [done] Debug screenshot harness for protected screens
 - Why: real-device screenshots of signed-in screens without touching production data.
 - Acceptance:
   - A debug-only flag (`VITE_DEMO_MODE=1`, honoured only when `import.meta.env.MODE === 'android'` and never in release builds) boots with a fake signed-in session and in-memory fixture data for tasks, habits, finance, calendar, health, sleep, notes, settings — no network calls to Supabase in this mode.
@@ -182,4 +182,6 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 ---
 
 ## Discovered (agents append here; a human promotes items to tasks)
+- (T-003) Demo mode: realtime `supabase.channel()` subscriptions (useFinance, useAzkar) still try to open a websocket to `wss://demo.lifeos.invalid`. It fails harmlessly (no DNS) but retries with backoff. Consider skipping channel setup when `DEMO_MODE`.
+- (T-003) Demo fixtures don't cover prayer_habits/prayer_logs, points, screentime, quran or workouts. Extend `src/lib/demo/demoFixtures.ts` when those screens get ported. Unknown tables return `[]`.
 
