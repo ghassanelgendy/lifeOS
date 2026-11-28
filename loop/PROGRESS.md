@@ -346,3 +346,14 @@ completed: agent made no commit. Agent's last words:
 - **Option 2:** change the porting tasks' acceptance so you check screenshots on a phone and they can stay pending at commit time.
 - **Before more runs:** pause the loop until one fix is in, since T-018 and T-019 also require screenshots. Then set T-014, T-015, T-016 and, if marked blocked, T-017 back to `[todo]`.
 ```
+
+### T-017 attempt 2 failed (20261128-185646-T-017)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-017 is blocked and not done.** I changed and committed nothing (`git status --short` was clean), and ran no typecheck, lint, tests, APK build or smoke test.
+- **Blocker:** the task requires Finance screenshots, and signed-out smoke runs have been landing on `/login`. The loop's allowlist (`scripts/loop/claude-settings.json`) still permits only the plain APK build, not the demo build with sample data. I didn't retry the denied command or work around it.
+- **Why no code:** `supervisor.py` runs `git reset --hard` after a failed attempt, so an uncommitted Finance port would be lost.
+- **Fix:** pause the loop, add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list, and commit the edit (the supervisor stashes uncommitted changes when a task starts). Or change T-014 onward so you check the screenshots on a phone and they can be pending at commit.
+- **Then:** set T-014, T-015, T-016 and, if blocked, T-017 back to `[todo]`. This is T-017's second attempt, so one more failure should block it; T-018 and T-019 also require screenshots. Notes say the demo APK has never been built, so it may need fixes.
+```
