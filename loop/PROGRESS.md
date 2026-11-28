@@ -322,3 +322,16 @@ completed: agent made no commit. Agent's last words:
 - **Before more runs:** pause the loop until that's fixed, or T-016 to T-019 are likely to fail the same way. Then set T-014, T-015 and, if marked blocked, T-016 back to `[todo]`.
 - **Expect:** earlier notes say the demo APK has never been built, so the first build may need fixes.
 ```
+
+### T-016 attempt 3 failed (20261128-185550-T-016)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-016 is blocked and not done.** I changed and committed nothing, `git status --short` showed a clean tree, and I ran no typecheck, lint, tests, APK build or smoke test.
+- **Blocker:** acceptance needs Habits screenshots, but signed-out smoke runs have sent app screens to `/login`. `scripts/loop/claude-settings.json` still allows only the plain APK build, not the demo build, and its git log shows no change for this. I didn't retry the denied command or work around it.
+- **Fix (human), option 1:** add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list (T-003 in `loop/APPROVALS.md`). The demo APK has never been built, so it may need fixes.
+- **Fix, option 2:** change the porting tasks' acceptance to say screenshots are checked by you on a phone and may stay pending at commit time.
+- **Before restarting:** pause the loop until one fix is in, then set T-014, T-015 and T-016 (if now marked blocked) back to `[todo]`. T-017 to T-019 also require screenshots.
+```
+
+**Marked blocked after 3 attempts.**

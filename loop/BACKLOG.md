@@ -134,7 +134,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Acceptance: tasks list/detail/create with M3 list items, FAB (extended → collapses on scroll), bottom-sheet editor, swipe actions with haptics; demo-mode screenshots.
 - Smoke routes: /tasks
 
-### T-016 [todo] Port Habits (M3)
+### T-016 [blocked] Port Habits (M3)
 - Smoke routes: /habits
 - Acceptance: M3 cards + checkbox/toggle states, streaks, haptic on completion; screenshots.
 
