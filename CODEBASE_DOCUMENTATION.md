@@ -444,6 +444,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/icalSubscribe.ts](#src-lib-icalsubscribe-ts)
 - [src/lib/listIdFromTagIds.ts](#src-lib-listidfromtagids-ts)
 - [src/lib/logger.ts](#src-lib-logger-ts)
+- [src/lib/androidAuth.ts](#src-lib-androidauth-ts)
 - [src/lib/nativeBridge.ts](#src-lib-nativebridge-ts)
 - [src/lib/offlineSync.ts](#src-lib-offlinesync-ts)
 - [src/lib/otaUpdater.ts](#src-lib-otaupdater-ts)
@@ -2448,6 +2449,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - `ProtectedRoute` (React Component)
 - `RequireGuest` (React Component)
 - `PublicHome` (React Component)
+- `AndroidAuthDeepLinks` (React Component)
 - `UserAppSettingsBridge` (React Component)
 - `ThemeSync` (React Component)
 - `AppInner` (React Component)
@@ -2463,7 +2465,8 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 **Function Details:**
 - **`ProtectedRoute`** — React component rendering UI for ProtectedRoute.
 - **`RequireGuest`** — React component rendering UI for RequireGuest.
-- **`PublicHome`** — React component rendering UI for PublicHome.
+- **`PublicHome`** — React component rendering UI for PublicHome. Shows the landing page to signed-out users on the web; on native Android it redirects them to `/login` instead.
+- **`AndroidAuthDeepLinks`** — Android only. Listens for `lifeos://auth/callback` (from `appUrlOpen` or the cold-start launch URL), sets up the Supabase session through `src/lib/androidAuth.ts`, and then opens `/dashboard`.
 - **`UserAppSettingsBridge`** — React component rendering UI for UserAppSettingsBridge.
 - **`ThemeSync`** — React component rendering UI for ThemeSync.
 - **`ProtectedRoute`** — Utility function for protected route.
@@ -5706,6 +5709,19 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - **`clearSystemLogs`** — Utility function for clear system logs.
 
 **Lines:** 55
+
+---
+
+<a name="src-lib-androidauth-ts"></a>
+### src/lib/androidAuth.ts
+
+**File Purpose:** Android (Capacitor) sign-in helpers. Turns the Google OAuth return link `lifeos://auth/callback` into a Supabase session.
+
+**Function Details:**
+- **`isAndroidNative`** — True when running in the native Android app.
+- **`parseAuthCallbackUrl`** — Parses a `lifeos://` callback URL into a PKCE code, implicit-flow tokens or an error. Returns null for links that aren't auth callbacks.
+- **`completeAuthCallback`** — Calls `exchangeCodeForSession` or `setSession`. Returns an error message, or null on success.
+- **`handleAuthDeepLink`** — Parses and completes a callback, handling each URL only once (a cold-start launch URL and `appUrlOpen` can both report the same link).
 
 ---
 

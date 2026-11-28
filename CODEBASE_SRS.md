@@ -1237,6 +1237,9 @@ The Android native application shall implement `ScreenTimeWorker` via Android `W
 #### FR-AND-003: Native Android Bridge Plugin
 The Android application shall provide a custom Capacitor plugin `LifeOSAndroidBridge` allowing the web runtime to synchronize authenticated user credentials, query automation status (SMS & UsageStats permissions), request system usage access settings, and trigger immediate screen time uploads.
 
+#### FR-AND-004: Native Android Start and Sign-in Flow
+On the native Android app (`Capacitor.getPlatform() === 'android'`), `/` shall redirect to the dashboard (or the user's default tab) when a session exists, and to `/login` otherwise. The web build shall keep the marketing landing page. Google OAuth shall redirect to `lifeos://auth/callback`. The app shall handle that link from `appUrlOpen` and from `App.getLaunchUrl()` on cold start, set up the session (`exchangeCodeForSession` for `?code=`, `setSession` for implicit-flow tokens), and then open `/dashboard`. Each callback URL shall be handled only once. Sessions shall persist across restarts through WebView localStorage.
+
 #### FR-DL-005: InBody Sync Integration
 Supabase Edge Function shall sync InBody data from external APIs.
 

@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, HashRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom';
+import { App as CapacitorApp } from '@capacitor/app';
 import { Analytics } from '@vercel/analytics/react';
 import { useUIStore } from './stores/useUIStore';
 import { useEffectiveTheme } from './lib/theme';
@@ -16,6 +17,7 @@ import { useAzkarRealtime } from './hooks/useAzkar';
 import { usePakeLocalNotifications } from './hooks/usePakeLocalNotifications';
 import { useNativeTraySync } from './hooks/useNativeTraySync';
 import { syncAndroidNativeBridge } from './lib/nativeBridge';
+import { isAndroidNative, handleAuthDeepLink } from './lib/androidAuth';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { useUserAppSettingsSync } from './hooks/useUserAppSettingsSync';
@@ -86,10 +88,43 @@ function PublicHome() {
   }, []);
 
   if (loading) return <LoadingScreen />;
-  if (!user) return <Landing />;
+  // The Android app has no marketing page: signed-out users go straight to sign-in.
+  if (!user) return isAndroidNative() ? <Navigate to="/login" replace /> : <Landing />;
   
   const dest = defaultTab && defaultTab !== 'dashboard' ? `/${defaultTab}` : '/dashboard';
   return <Navigate to={dest} replace />;
+}
+
+/**
+ * Android only: Google OAuth comes back as `lifeos://auth/callback…` (see src/lib/androidAuth.ts).
+ * Listens for the deep link (and the cold-start launch URL) and turns it into a session.
+ */
+function AndroidAuthDeepLinks() {
+  const navigate = useNavigate();
+  useEffect(() => {
+    if (!isAndroidNative()) return;
+    let cancelled = false;
+    const onUrl = (url: string) => {
+      void handleAuthDeepLink(supabase, url).then((result) => {
+        if (!result || cancelled) return;
+        if (result.ok) {
+          navigate('/dashboard', { replace: true });
+        } else {
+          console.error('Google sign-in callback failed:', result.message);
+          navigate('/login', { replace: true });
+        }
+      });
+    };
+    const listener = CapacitorApp.addListener('appUrlOpen', (event) => onUrl(event.url));
+    void CapacitorApp.getLaunchUrl()
+      .then((launch) => { if (launch?.url) onUrl(launch.url); })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+      void listener.then((l) => l.remove());
+    };
+  }, [navigate]);
+  return null;
 }
 
 function UserAppSettingsBridge() {
@@ -446,6 +481,7 @@ function AppInner() {
       <Router>
         <FaviconSync />
         <GoogleAnalyticsTracker />
+        <AndroidAuthDeepLinks />
         <Routes>
           <Route path="/" element={<PublicHome />} />
           <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />

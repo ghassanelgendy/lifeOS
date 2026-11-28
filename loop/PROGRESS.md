@@ -2,11 +2,24 @@
 
 ## Current handoff
 
-T-001 done (2026-11-28): CLAUDE.md now documents `mode=android` (→ `*.android.*`, web fallback,
-`index.android.css` fallback) and `pnpm dev:android` / `build:android` / `android:apk`. Docs-only.
-Verified: typecheck/lint/test green (33 files, 139 tests), APK built, 1 smoke run on Pixel 8 PASS
-on `/` — still shows the web landing page with a light status-bar strip and content under it
-(expected; T-002/T-004). Loop pipeline proven end to end.
+T-002 done (2026-11-28): Native start and sign-in flow on Android.
+- Android mode has no `App.android.tsx`; it uses `App.web.tsx`. Changes there are gated by
+  `isAndroidNative()` (`src/lib/androidAuth.ts`), so web behaviour doesn't change.
+  - `PublicHome`: signed-out users go to `/login` on Android (signed-in users already went to the
+    dashboard or their default tab).
+  - `AndroidAuthDeepLinks` (inside the Router): `appUrlOpen` and `App.getLaunchUrl()` →
+    `handleAuthDeepLink` → `exchangeCodeForSession` or `setSession` → `/dashboard`. Each URL is
+    handled once.
+- Google OAuth: `AuthContext.signInWithGoogle` already uses `redirectTo: lifeos://auth/callback` on
+  native. Capacitor's `Bridge.launchIntent` opens the external Supabase/Google URL in the system
+  browser (Google blocks OAuth inside a WebView). No `@capacitor/browser` was added.
+- Supabase redirect allowlist entry queued in APPROVALS.md. The Google round-trip is NOT verified on
+  a device yet: it needs a real Google account and the allowlist entry.
+- Verified: typecheck/lint/test green (34 files, 149 tests), APK built, 1 smoke run on Pixel 8 PASS.
+  `/` ends at `https://localhost/login`, and the login screen renders cleanly in light mode.
+  Dark mode and status-bar styling are left to T-004.
+
+Earlier (T-001): CLAUDE.md documents the android Vite mode; loop pipeline proven end to end.
 Gotchas: the Bash tool here rejects `source …` and multi-command subshells with `${PIPESTATUS}`;
 run `pnpm typecheck`, `pnpm lint`, `pnpm test` as separate calls. `pnpm test`'s tail is jsdom perf
 noise — grep for `Test Files|Tests ` to see the result. Lint has 2 pre-existing warnings (0 errors).

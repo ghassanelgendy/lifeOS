@@ -38,7 +38,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - No other files change except loop/PROGRESS.md and loop/BACKLOG.md.
 - Smoke routes: /
 
-### T-002 [todo] Native start + auth flow on Android
+### T-002 [done] Native start + auth flow on Android
 - Why: the APK currently opens the web marketing landing page.
 - Acceptance:
   - On Android (`Capacitor.isNativePlatform()` and platform android) `/` redirects to `/dashboard` when signed in, else `/login`; web keeps the landing page (look at how `App.ios.tsx` does this).
