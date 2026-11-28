@@ -7,6 +7,8 @@ Format: `- [ ] (T-xxx) what — why — exact command / SQL / dashboard step`
 
 ## Queue
 
+- [ ] (T-007) **Acceptance item not met: the new navigation shell has not been seen on a device.** Every smoke route redirects to /login without a session, and the demo APK is still blocked (see T-003 below). Unblock T-003, then run `DEMO=1 bash scripts/android/build-apk.sh` and `node scripts/android/bs-smoke.mjs --demo --routes "/dashboard,/tasks,/habits,/finance"`, or sign in on a phone. Check the four destinations and the More sheet (open, drag to close, tap an item), the top bar colour change on scroll, nothing under the status or gesture bars, the Dashboard + button sitting above the bottom bar, the Tasks lists drawer, and dark mode.
+
 - [ ] (T-010) Check the permissions screen on a real phone (smoke runs can't sign in or tap system dialogs). Install the APK from a browser or file manager (not adb), sign in, and check the screen appears once. Tap each Allow and check the row turns "Allowed" when you return. On Android 13+/15+, check that a blocked Bank SMS request shows the "Allow restricted settings" steps and that they work. Also check dark mode, and Settings → Connect Devices & Sync → App permissions.
 
 - [ ] (T-006) Check wallpaper colours on a real Android 12+ phone. Pick a strongly coloured wallpaper (green or red), open the app → Settings → Connect Devices & Sync → App permissions, and check the buttons follow it in light and dark. Change the wallpaper while the app is in the background and return. Then turn off Settings → Appearance → Wallpaper colours and check the brand blue comes back.

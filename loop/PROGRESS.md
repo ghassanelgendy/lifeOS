@@ -2,7 +2,19 @@
 
 ## Current handoff
 
-T-006 done (2026-11-28): dynamic color (Material You).
+T-007 done in code (2026-11-28), **new shell not yet seen on a device** (see APPROVALS T-007).
+- `components/AppShell.android.tsx` + `components/m3/{TopAppBar,NavigationBar,BottomSheet}.tsx` + `lib/androidNav.ts`.
+  Web shell untouched; the only web-file change hides Settings › Mobile Navigation behind `isAndroidNative()`.
+- T-008: the More sheet is local state in the shell (vaul; Escape/drag/scrim close it, system back doesn't yet).
+  Destination links push history. The top bar Back uses `history.state.idx`.
+- T-009: no haptics added. Motion so far is only `.m3-fade-through` (opacity only: a transform would trap
+  fixed overlays such as the Tasks lists drawer).
+- T-014+: don't use `ui/cn` / `lib/utils` `cn` for `m3-` type + colour classes (tailwind-merge may drop one); use `clsx`.
+  `index.android.css` lifts `[data-fab-container]` and zeroes `<main>` bottom padding when the bar is visible.
+- Verified: typecheck/lint/test green (50 files, 294 tests, incl. jsdom shell tests), APK built, 1 smoke run on
+  Pixel 8 PASS, but all 4 routes → /login (screenshot checked: app boots, login is fine).
+
+Earlier: T-006 done (2026-11-28): dynamic color (Material You).
 - Native `SystemPalettes.java` → plugin `getSystemPalettes` ({palettes: null} below API 31).
 - JS: `src/lib/m3/dynamicColor.ts` (palette → roles, error roles stay seed) → `src/lib/androidDynamicColor.ts` injects
   `<style id="m3-dynamic-color">`; `useAndroidDynamicColor` (in ThemeSync) runs it at start and on resume.

@@ -449,6 +449,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/androidPermissions/](#src-lib-androidpermissions)
 - [src/lib/androidSystemBars.ts](#src-lib-androidsystembars-ts)
 - [src/lib/m3/m3Tokens.ts](#src-lib-m3-m3tokens-ts)
+- [src/components/AppShell.android.tsx (Android app shell)](#src-components-appshell-android)
 - [src/lib/demo/ (Android demo mode)](#src-lib-demo)
 - [src/lib/nativeBridge.ts](#src-lib-nativebridge-ts)
 - [src/lib/offlineSync.ts](#src-lib-offlinesync-ts)
@@ -5807,6 +5808,18 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`renderDynamicColorCss`** — The override stylesheet for light, system dark and `.dark`.
 - **`syncAndroidDynamicColor`** — Applies or removes the override; no-op off Android. The color library is loaded lazily.
 - **`useAndroidDynamicColor`** (`hooks/`) — Runs the sync at startup, on setting change and on resume. The setting is `useDynamicColorStore` (device-local), shown by `components/settings/AndroidDynamicColorSetting.tsx`.
+
+---
+
+<a name="src-components-appshell-android"></a>
+### src/components/AppShell.android.tsx, src/components/m3/ and src/lib/androidNav.ts
+
+**File Purpose:** The Android app shell: Material 3 small top app bar, routed content (inside `PullToRefresh`), navigation bar and the "More" bottom sheet. It replaces the web drawer, sidebar and tab bar in android mode only.
+
+**Function Details:**
+- **`AppShell`** — Mounts the same global modals as the web shell and listens for `lifeos:openBrainDump` / `lifeos:openAIChat`. Resets scroll on navigation and sets `data-nav-bar` (used by `index.android.css` to lift the Dashboard FAB).
+- **`TopAppBar`, `NavigationBar` / `NavigationBarItem`, `BottomSheet`** (`components/m3/`) — M3 primitives; the sheet is built on `vaul`.
+- **`androidNav.ts`** — Pure logic: primary destinations, `moreItems`, `screenTitle`, `showsNavigationBar`, `scrolledUnderAppBar` (ignores horizontal strips and small inner lists).
 
 ---
 

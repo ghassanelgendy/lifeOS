@@ -99,7 +99,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Unit test for palette → roles mapping.
 - Smoke routes: /dashboard
 
-### T-007 [todo] Bottom navigation shell (M3 NavigationBar) + top app bar
+### T-007 [done] Bottom navigation shell (M3 NavigationBar) + top app bar
 - Acceptance:
   - `AppShell.android.tsx`: M3 navigation bar with 5 destinations (Dashboard, Tasks, Habits, Finance, More); "More" opens an M3 modal bottom sheet/nav drawer listing the remaining routes. Active indicator pill, labels, 80dp height + bottom inset.
   - M3 small/center top app bar that changes container colour on scroll.
@@ -199,3 +199,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-011) Not verified on a device: the native token refresh round-trip and a real screen-time upload. Both need a signed-in real account on a device with Usage Access granted (BrowserStack can't grant it). Check logcat tags `LifeOSNativeSession` and `LifeOSScreenTimeSync`.
 - (T-005) The existing Android UI still uses the web `--color-*` theme (zinc/black primary). Mapping the shadcn-style `--color-background/primary/...` onto M3 roles in `index.android.css` would make every legacy screen M3-coloured at once; decide whether that belongs in T-007 or a separate task.
 
+- (T-007) DESIGN.md asks for a navigation rail at ≥ 600dp (tablets, foldables). `AppShell.android.tsx` shows the navigation bar at every width.
+- (T-007) The navigation bar stays above the keyboard (adjustResize). Consider hiding it while the keyboard is open.
+- (T-007) Screens still show their own large `<h1>` under the new top app bar (Tasks, Habits, ...). Remove them in the porting tasks (T-014 to T-021).
+- (T-007) The web shell's one-off "Wrapped is ready" toast isn't in the Android shell (More is badged instead); cover the notification in T-022.

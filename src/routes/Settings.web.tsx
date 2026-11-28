@@ -1011,7 +1011,8 @@ export default function SettingsPage() {
         </ul>
       </section>
 
-      {/* Mobile Navigation (hidden on desktop-width viewports) */}
+      {/* Mobile Navigation (hidden on desktop-width viewports, and in the APK whose navigation bar is fixed) */}
+      {!isAndroidNative() && (
       <section className="md:hidden rounded-xl border border-border bg-card overflow-hidden">
         <div className="p-4 border-b border-border">
           <h2 className="font-semibold">Mobile Navigation</h2>
@@ -1059,6 +1060,7 @@ export default function SettingsPage() {
           </p>
         </div>
       </section>
+      )}
       </div>
 
       {/* AI Integration & Model Fallbacks Section */}

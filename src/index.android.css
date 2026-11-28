@@ -42,3 +42,30 @@ body {
 html {
   background-color: var(--color-background);
 }
+
+/*
+ * Android app shell (AppShell.android.tsx).
+ */
+
+/* Destination switch: M3 fade-through. Opacity only, so no containing block traps fixed overlays. */
+@keyframes m3-fade-through {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.m3-fade-through {
+  animation: m3-fade-through var(--md-sys-motion-duration-standard) var(--md-sys-motion-easing-standard-decelerate);
+}
+@media (prefers-reduced-motion: reduce) {
+  .m3-fade-through { animation-duration: 100ms; }
+}
+
+/* The Dashboard FAB (portaled to <body>) is positioned for the web tab bar: sit 16dp above the 80dp bar. */
+body:has([data-nav-bar="visible"]) [data-fab-container] {
+  bottom: calc(80px + var(--safe-area-inset-bottom) + 16px) !important;
+  right: 16px !important;
+}
+
+/* The navigation bar already takes the bottom inset: screens inside the shell must not add it again. */
+[data-nav-bar="visible"] [data-lifeos-scroll-root] main {
+  padding-bottom: 0;
+}
