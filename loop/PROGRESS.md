@@ -311,3 +311,14 @@ completed: agent made no commit. Agent's last words:
 - **Fix (human):** add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to `allow` in `scripts/loop/claude-settings.json` (T-003 in `loop/APPROVALS.md`), or waive screenshots for the porting tasks and check them on a phone.
 - **Then:** pause the loop until fixed (T-017 to T-019 also ask for screenshots) and reset blocked tasks (T-014, T-015, and T-016 if marked) to `[todo]`. The demo APK has never been built, and `bs-smoke.mjs` has no dark-mode option for the dark-mode check.
 ```
+
+### T-016 attempt 2 failed (20261128-185532-T-016)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-016 is blocked and not done.** I made no edits or commits, and ran no typecheck, lint, tests, APK build or smoke test.
+- **Blocker:** acceptance needs Habits screenshots, and earlier handoff notes show signed-out smoke runs land on `/login`. `scripts/loop/claude-settings.json` still allows only the plain `bash scripts/android/build-apk.sh`, not the demo build. I didn't retry the denied command or work around the permission, and agents can't edit that file.
+- **Fix (human), either:** add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to its `allow` list (see T-003 in `loop/APPROVALS.md`), or remove the screenshot requirement from the porting tasks and check those screens on a phone.
+- **Before more runs:** pause the loop until that's fixed, or T-016 to T-019 are likely to fail the same way. Then set T-014, T-015 and, if marked blocked, T-016 back to `[todo]`.
+- **Expect:** earlier notes say the demo APK has never been built, so the first build may need fixes.
+```
