@@ -85,7 +85,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Optional one-time backfill of the last 60 days of inbox (READ_SMS) behind an explicit button.
 - Smoke routes: /finance
 
-### T-010 [todo] One-screen permissions onboarding
+### T-010 [done] One-screen permissions onboarding
 - Acceptance:
   - After first sign-in on Android: one screen, one row per capability with a single "Allow" tap each: Notifications (POST_NOTIFICATIONS), SMS (bank transactions), Usage access (screen time), Health Connect, Battery optimisation exemption (for reliable background sync). Each row shows live granted state on resume.
   - SMS row detects the sideload "restricted settings" block (permission request returns denied without a dialog on Android 13+/15+) and then shows exact steps + a button opening App info (`ACTION_APPLICATION_DETAILS_SETTINGS`): "⋮ → Allow restricted settings → come back and tap Allow". State plainly in-app that this step can't be automated.
@@ -184,6 +184,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 ---
 
 ## Discovered (agents append here; a human promotes items to tasks)
+- (T-010) Health Connect permissions work on Android 14+ only; on 9–13 the row says it needs Android 14. T-013 should add `androidx.health.connect:connect-client` support for older versions.
 - (T-012) SMS from a killed app are parsed only at the next app start (parsing is JS). A headless-WebView or notification ("3 bank messages waiting") hand-off would close the gap; fits T-022.
 - (T-012) Foreign-currency bank SMS are skipped (no currency column). Supporting them needs a schema decision. The shared amount rules can also pick a card number as the amount for non-EGP messages, which affects `process-sms` today.
 - (T-012) The shared parser defaults unknown banks to "QNB" and captures odd HSBC entities; the app overrides both, `process-sms` still doesn't.

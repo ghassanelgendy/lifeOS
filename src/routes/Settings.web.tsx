@@ -66,6 +66,7 @@ import { BankAccountsSettingsSection } from '../components/BankAccountsSettingsS
 import { QuranOfflineDownloader } from '../components/QuranOfflineDownloader';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 import { PageWidgetsSection } from '../components/settings/PageWidgetsSection';
+import { isAndroidNative } from '../lib/androidAuth';
 
 export interface SettingsNavItem {
   id: string;
@@ -685,7 +686,23 @@ export default function SettingsPage() {
             </p>
           </div>
         </div>
-        <div className="p-4">
+        <div className="p-4 space-y-3">
+          {isAndroidNative() && (
+            <Link
+              to="/permissions"
+              state={{ from: 'settings' }}
+              className="flex min-h-14 items-center gap-3 rounded-xl border border-border px-4 py-2 hover:bg-muted"
+            >
+              <Shield size={20} />
+              <span className="flex-1">
+                <span className="block font-medium">App permissions</span>
+                <span className="block text-xs text-muted-foreground">
+                  Notifications, bank SMS, usage access, Health Connect, battery
+                </span>
+              </span>
+              <ChevronRight size={18} className="rtl:rotate-180" />
+            </Link>
+          )}
           <DeviceSyncHub />
         </div>
       </section>

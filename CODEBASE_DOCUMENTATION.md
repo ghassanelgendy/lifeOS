@@ -446,6 +446,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/logger.ts](#src-lib-logger-ts)
 - [src/lib/androidAuth.ts](#src-lib-androidauth-ts)
 - [src/lib/androidNativeSession.ts](#src-lib-androidnativesession-ts)
+- [src/lib/androidPermissions/](#src-lib-androidpermissions)
 - [src/lib/androidSystemBars.ts](#src-lib-androidsystembars-ts)
 - [src/lib/m3/m3Tokens.ts](#src-lib-m3-m3tokens-ts)
 - [src/lib/demo/ (Android demo mode)](#src-lib-demo)
@@ -5756,6 +5757,19 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, parses, dedups, inserts and acknowledges.
 - **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and `fetchSmsImportContext` live in `useFinance.ts`.
 - **`AndroidSmsBackfill`** (`components/integrations/`) — The one-time "Import last 60 days" button in `DeviceSyncHub`.
+
+---
+
+<a name="src-lib-androidpermissions"></a>
+### src/lib/androidPermissions/ and src/routes/PermissionsOnboarding.android.tsx
+
+**File Purpose:** Android permissions onboarding (route `/permissions`, imported as `.platform`; the web file only redirects home). The native half is `Capabilities.java` behind `LifeOSAndroidBridge.getPermissionSnapshot` / `requestCapability` / `openSettingsScreen`, plus `HealthRationaleActivity` for Health Connect.
+
+**Function Details:**
+- **`helpAfterRequest`** — Which instructions a row shows after **Allow**, for example the sideload "restricted settings" steps for SMS.
+- **`allAvailableGranted`** — True when nothing is left to allow, which turns "Skip for now" into "Done".
+- **`shouldShowPermissionsOnboarding`** / **`markPermissionsOnboardingSeen`** — Once per user per install, Android only, never in demo mode.
+- **`AndroidOnboardingGate`** (`components/`) — Wraps the signed-in routes in `App.web.tsx` and redirects to `/permissions` on first sign-in.
 
 ---
 

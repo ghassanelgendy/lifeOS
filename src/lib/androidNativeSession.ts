@@ -17,6 +17,12 @@ import { registerPlugin } from '@capacitor/core';
 
 import type { ScreenTimeSyncStatus } from './screenTimeSyncStatus';
 import type { PendingSms } from './androidSms/ingest';
+import type {
+  CapabilityId,
+  CapabilityRequestResult,
+  PermissionSnapshot,
+  SettingsScreen,
+} from './androidPermissions/permissions';
 
 export type { ScreenTimeSyncState, ScreenTimeSyncStatus } from './screenTimeSyncStatus';
 
@@ -57,6 +63,11 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   /** Queues likely bank messages from the last `days` days of the inbox (needs READ_SMS). */
   backfillSms(options: { days: number }): Promise<{ scanned: number; queued: number }>;
   addListener(event: 'smsPending', listener: () => void): Promise<{ remove: () => Promise<void> }>;
+  /** Live granted state for the permissions screen. */
+  getPermissionSnapshot(): Promise<PermissionSnapshot>;
+  /** Shows the system dialog, or opens the matching settings screen. */
+  requestCapability(options: { capability: CapabilityId }): Promise<CapabilityRequestResult>;
+  openSettingsScreen(options: { screen: SettingsScreen }): Promise<void>;
 }
 
 export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');

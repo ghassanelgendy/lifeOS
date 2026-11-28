@@ -4,6 +4,7 @@ import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -21,6 +22,7 @@ import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 import org.json.JSONObject;
 
@@ -45,6 +47,20 @@ import java.util.concurrent.TimeUnit;
         @Permission(
             alias = "sms",
             strings = { Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS }
+        ),
+        @Permission(
+            alias = "notifications",
+            strings = { Manifest.permission.POST_NOTIFICATIONS }
+        ),
+        @Permission(
+            alias = "health",
+            strings = {
+                "android.permission.health.READ_STEPS",
+                "android.permission.health.READ_SLEEP",
+                "android.permission.health.READ_WEIGHT",
+                "android.permission.health.READ_EXERCISE",
+                "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+            }
         )
     }
 )
@@ -202,6 +218,125 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         ret.put("isConfigured", config.isComplete());
         ret.put("configuredUserId", config.userId);
         ret.put("lastScreenTimeSync", toJs(ScreenTimeSync.lastStatus(context)));
+        call.resolve(ret);
+    }
+
+    /** Live state of every capability on the permissions screen. */
+    @PluginMethod
+    public void getPermissionSnapshot(PluginCall call) {
+        Context context = getContext();
+        JSObject capabilities = new JSObject();
+        capabilities.put("notifications", Capabilities.notifications(context));
+        capabilities.put("sms", Capabilities.sms(context));
+        capabilities.put("usageAccess", Capabilities.usageAccess(context));
+        capabilities.put("healthConnect", Capabilities.healthConnect(context));
+        capabilities.put("battery", Capabilities.battery(context));
+
+        JSObject ret = new JSObject();
+        ret.put("sdkInt", Build.VERSION.SDK_INT);
+        ret.put("installedFromStore", Capabilities.installedFromStore(context));
+        ret.put("capabilities", capabilities);
+        call.resolve(ret);
+    }
+
+    /**
+     * The single "Allow" tap. Runtime permissions resolve after the system dialog with
+     * {granted, canAskAgain}; settings screens resolve at once with {openedSettings} and the web
+     * side re-reads the snapshot on resume.
+     */
+    @PluginMethod
+    public void requestCapability(PluginCall call) {
+        Context context = getContext();
+        String capability = call.getString("capability", "");
+        switch (capability) {
+            case "notifications":
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        && !Capabilities.has(context, Manifest.permission.POST_NOTIFICATIONS)) {
+                    requestPermissionForAlias("notifications", call, "capabilityPermissionCallback");
+                } else if (Capabilities.GRANTED.equals(Capabilities.notifications(context))) {
+                    resolveGranted(call, true, true);
+                } else {
+                    resolveOpened(call, Capabilities.openNotificationSettings(context));
+                }
+                break;
+            case "sms":
+                requestPermissionForAlias("sms", call, "capabilityPermissionCallback");
+                break;
+            case "healthConnect":
+                if (Build.VERSION.SDK_INT < Capabilities.HEALTH_MIN_SDK) {
+                    call.reject("Health Connect needs Android 14 or newer");
+                } else {
+                    requestPermissionForAlias("health", call, "capabilityPermissionCallback");
+                }
+                break;
+            case "usageAccess":
+                resolveOpened(call, Capabilities.openUsageAccessSettings(context));
+                break;
+            case "battery":
+                resolveOpened(call, Capabilities.requestBatteryExemption(context));
+                break;
+            default:
+                call.reject("Unknown capability");
+        }
+    }
+
+    @PermissionCallback
+    private void capabilityPermissionCallback(PluginCall call) {
+        Context context = getContext();
+        String capability = call.getString("capability", "");
+        String state;
+        String permission;
+        switch (capability) {
+            case "notifications":
+                state = Capabilities.notifications(context);
+                permission = Manifest.permission.POST_NOTIFICATIONS;
+                break;
+            case "sms":
+                state = Capabilities.sms(context);
+                permission = Manifest.permission.RECEIVE_SMS;
+                break;
+            default:
+                state = Capabilities.healthConnect(context);
+                permission = "android.permission.health.READ_STEPS";
+        }
+        // false after a denial means Android will not show the dialog again (or never did).
+        boolean canAskAgain = getActivity().shouldShowRequestPermissionRationale(permission);
+        resolveGranted(call, Capabilities.GRANTED.equals(state), canAskAgain);
+    }
+
+    @PluginMethod
+    public void openSettingsScreen(PluginCall call) {
+        Context context = getContext();
+        String screen = call.getString("screen", "");
+        boolean opened;
+        switch (screen) {
+            case "notifications":
+                opened = Capabilities.openNotificationSettings(context);
+                break;
+            case "health":
+                opened = Capabilities.openHealthSettings(context);
+                break;
+            default:
+                opened = Capabilities.openAppInfo(context);
+        }
+        if (opened) call.resolve();
+        else call.reject("Could not open Settings");
+    }
+
+    private static void resolveGranted(PluginCall call, boolean granted, boolean canAskAgain) {
+        JSObject ret = new JSObject();
+        ret.put("granted", granted);
+        ret.put("canAskAgain", canAskAgain);
+        call.resolve(ret);
+    }
+
+    private static void resolveOpened(PluginCall call, boolean opened) {
+        if (!opened) {
+            call.reject("Could not open Settings");
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("openedSettings", true);
         call.resolve(ret);
     }
 

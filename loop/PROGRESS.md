@@ -2,7 +2,22 @@
 
 ## Current handoff
 
-T-012 done (2026-11-28): bank SMS are parsed on the device.
+T-010 done (2026-11-28): permissions onboarding at `/permissions`.
+- UI: `routes/PermissionsOnboarding.{android,web}.tsx` (import via `.platform`; web redirects home). The route is public
+  (no account data), so bs-smoke can screenshot it signed out. `AndroidOnboardingGate` in App.web.tsx redirects once per
+  user per install (localStorage; off in demo mode). Settings.web has an Android-only "App permissions" link.
+- Native: `Capabilities.java` + plugin `getPermissionSnapshot` / `requestCapability` / `openSettingsScreen`. Decisions
+  (which help to show) are in `src/lib/androidPermissions/permissions.ts`.
+- Health Connect: permissions are declared and requested on **API 34+ only** (platform runtime permissions, no library).
+  `HealthRationaleActivity` + `ViewPermissionUsageActivity` alias exist. T-013 must add Android ≤13 support
+  (connect-client, minSdk 26, plus the `ACTION_SHOW_PERMISSIONS_RATIONALE` filter) and reuse these.
+- T-020/T-022: reuse this screen/bridge for permission status instead of adding new request code.
+- Verified: typecheck/lint/test green (46 files, 267 tests), JUnit green, APK built, 1 smoke run on Pixel 8 PASS
+  (screen looked right in light mode). NOT verified on a device: the Allow taps, restricted-settings help, resume refresh,
+  dark mode, first-sign-in redirect (see APPROVALS T-010).
+- Gotcha: pipes/redirects on `build-apk.sh` are denied; run exactly `bash scripts/android/build-apk.sh` from repo root.
+
+Earlier (T-012): T-012 done (2026-11-28): bank SMS are parsed on the device.
 - Native: `SmsBroadcastReceiver` → `SmsStore` (encrypted via `SecureStore`, wiped on sign-out; pure logic in `SmsQueue`) →
   one-off `SmsHandoffWorker` → `smsPending` event. Plugin: `getPendingSms`, `ackSms`, `backfillSms`. Nothing native uploads SMS.
   With no live WebView, messages wait for the next app start.

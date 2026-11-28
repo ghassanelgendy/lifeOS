@@ -55,6 +55,8 @@ import Landing from './routes/Landing';
 import QuranRoute from './routes/Quran';
 import Azkar from './routes/Azkar';
 import Qadaa from './routes/Qadaa';
+import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
+import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import './App.css';
 
 const persister = createSyncStoragePersister({
@@ -68,7 +70,7 @@ function ProtectedRoute() {
   const { user, loading } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/login" replace />;
-  return <MfaGate><Outlet /></MfaGate>;
+  return <MfaGate><AndroidOnboardingGate><Outlet /></AndroidOnboardingGate></MfaGate>;
 }
 
 function RequireGuest({ children }: { children: React.ReactNode }) {
@@ -496,6 +498,8 @@ function AppInner() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/wiki" element={<Wiki />} />
           <Route path="/wiki/:pageTitle" element={<Wiki />} />
+          {/* Android APK only (redirects home elsewhere). Outside AppShell: full screen, no account data. */}
+          <Route path="/permissions" element={<PermissionsOnboarding />} />
           <Route path="*" element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route path="dashboard" element={<Dashboard />} />
