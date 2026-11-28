@@ -276,3 +276,14 @@ completed: agent made no commit. Agent's last words:
 - **Before more runs:** pause the loop until then. T-014 was blocked after three attempts for this reason (set it back to `[todo]` after the fix), and later porting tasks that need signed-in screenshots will likely hit it too.
 - **Why no code:** earlier handoff notes show uncommitted work from a failed attempt gets discarded, so I didn't start the Tasks port.
 ```
+
+### T-015 attempt 2 failed (20261128-185401-T-015)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-015 is blocked and not done.** I changed and committed nothing, and ran no typecheck, lint, tests, APK build or smoke test.
+- **Blocker:** the acceptance criteria require demo-mode screenshots, but `scripts/loop/claude-settings.json` still allows only the no-argument APK build. I didn't retry the demo build or try another way around the permissions, and found no demo build among the allowed commands.
+- **Fix (human):** add `"Bash(bash scripts/android/build-apk.sh DEMO=1)"` and `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to its `allow` list (see T-003 in `loop/APPROVALS.md`), or remove the screenshot requirement from T-015. The demo smoke command is already allowed, but the demo build has never been run, so it may need fixes.
+- **Before restarting:** pause the loop until then, as T-016 to T-019 also ask for screenshots. Set T-014 (blocked for the same reason) back to `[todo]`, and check T-015's status, since further failed attempts will block it too.
+- **No code this run:** I didn't start the Tasks port because it couldn't be committed as done, and the earlier notes suggest uncommitted work gets discarded.
+```
