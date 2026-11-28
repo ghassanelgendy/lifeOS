@@ -424,3 +424,15 @@ completed: agent made no commit. Agent's last words:
 - **Fix (human):** pause the loop, add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list and commit it. Build and smoke-test the demo once, as notes say it has never been built. Or drop screenshots from acceptance and check on a phone.
 - **Then:** reset T-014 to T-019 to `[todo]` where blocked and clear their attempt counts. T-020 also requires screenshots.
 ```
+
+### T-019 attempt 2 failed (20261128-185954-T-019)
+
+```
+completed: agent made no commit. Agent's last words:
+* I changed and committed nothing (`git status --short` showed a clean tree), and ran no typecheck, lint, tests, APK build or smoke test.
+
+- **Blocker:** acceptance needs screenshots of `/health`, `/sleep` and `/screentime`. Signed-out app screens redirect to `/login`, so this needs the demo APK, and `scripts/loop/claude-settings.json` still doesn't allow that build. Attempt 1 was denied it; I didn't retry or work around the permission.
+- **Why no code:** `supervisor.py` hard-resets a failed attempt to its starting commit, so unverified work would be discarded.
+- **Fix (human):** pause the loop, add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list and commit it (T-003 in `loop/APPROVALS.md`). Then build and smoke-test the demo once by hand, since the notes say it has never been built. T-014 also needs dark-mode screenshots, and earlier notes say `bs-smoke.mjs` has no dark-mode option. Alternatively, drop screenshots from acceptance and check the screens on a phone.
+- **Then:** reset blocked tasks T-014 to T-019 to `[todo]` and clear their attempt counts. This is T-019's second attempt, so one more failure blocks it, and T-020 also asks for screenshots.
+```
