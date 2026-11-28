@@ -259,7 +259,9 @@ def run_claude(tid: str, title: str, run_id: str, resumed: bool) -> tuple[str, l
     lines: list[str] = []
     status = "completed"
     with open(raw, "w") as out:
-        p = subprocess.Popen(cmd, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+        p = subprocess.Popen(cmd, cwd=REPO, env=env, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True,
+                             start_new_session=True)
+        (STATE_DIR / "claude.pid").write_text(str(p.pid))
         deadline = time.time() + RUN_TIMEOUT
         assert p.stdout
         for line in p.stdout:
@@ -440,6 +442,27 @@ def write_run_log(run_id, tid, title, outcome, summary, cost, details) -> None:
         f"## Agent summary\n\n{summary or '(none)'}\n\n## Supervisor\n\n{details}\n")
 
 
+def kill_orphan() -> None:
+    """A crashed supervisor can leave its claude run alive; never let two runs share the worktree."""
+    pidf = STATE_DIR / "claude.pid"
+    if not pidf.exists():
+        return
+    try:
+        pid = int(pidf.read_text())
+        cmdline = Path(f"/proc/{pid}/cmdline").read_bytes()
+        if b"claude" in cmdline:
+            os.killpg(pid, 15)
+            time.sleep(5)
+            try:
+                os.killpg(pid, 9)
+            except ProcessLookupError:
+                pass
+            log(f"killed orphaned claude run (pid {pid}) from a previous supervisor")
+    except (ValueError, FileNotFoundError, ProcessLookupError, PermissionError):
+        pass
+    pidf.unlink(missing_ok=True)
+
+
 def main() -> int:
     for d in (STATE_DIR, STATE_DIR / "raw"):
         d.mkdir(parents=True, exist_ok=True)
@@ -451,6 +474,7 @@ def main() -> int:
         print("another supervisor is running", file=sys.stderr)
         return 1
     once = "--once" in sys.argv
+    kill_orphan()
     st = load_state()
     if st.get("in_progress") and not st["in_progress"].get("limited"):
         log(f"previous run {st['in_progress'].get('run_id')} was interrupted (crash/reboot) — retrying the task")

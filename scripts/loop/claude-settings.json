@@ -30,7 +30,7 @@
       "Bash(systemctl*)", "Bash(crontab*)", "Bash(*loopctl*)",
       "Read(/mnt/data/toolchain/secrets/**)", "Edit(/mnt/data/toolchain/**)", "Write(/mnt/data/toolchain/**)",
       "Read(/mnt/data/lifeos-loop/**)", "Edit(/mnt/data/lifeos-loop/**)", "Write(/mnt/data/lifeos-loop/**)",
-      "Read(**/.env)", "Read(**/.env.*)", "Read(~/.ssh/**)", "Read(~/.claude/**)",
+      "Read(**/.env)", "Read(**/.env.*)", "Read(~/.ssh/**)", "Read(~/.claude/.credentials.json)", "Read(~/.claude/projects/**)", "Read(~/.claude/history.jsonl)", "Read(~/.claude/sessions/**)", "Read(~/.claude/settings*.json)",
       "Edit(scripts/loop/**)", "Write(scripts/loop/**)",
       "Edit(supabase/migrations/**)", "Write(supabase/migrations/**)",
       "mcp__*"
