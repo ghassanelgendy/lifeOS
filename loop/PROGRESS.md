@@ -335,3 +335,14 @@ completed: agent made no commit. Agent's last words:
 ```
 
 **Marked blocked after 3 attempts.**
+
+### T-017 attempt 1 failed (20261128-185620-T-017)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-017 is blocked and not done.** I changed and committed nothing, and ran no typecheck, lint, tests, normal APK build or smoke test.
+- **Blocker:** acceptance needs Finance screenshots, and earlier notes show signed-out smoke runs land on `/login`. I tried `DEMO=1 bash scripts/android/build-apk.sh` once; it was denied ("requires approval"), and I didn't try to get around it. `scripts/loop/claude-settings.json` still allows only the plain build.
+- **Fix (human), option 1:** add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list (T-003 in `loop/APPROVALS.md`). The notes say the demo APK has never been built, so it may need fixes.
+- **Option 2:** change the porting tasks' acceptance so you check screenshots on a phone and they can stay pending at commit time.
+- **Before more runs:** pause the loop until one fix is in, since T-018 and T-019 also require screenshots. Then set T-014, T-015, T-016 and, if marked blocked, T-017 back to `[todo]`.
+```
