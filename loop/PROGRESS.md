@@ -461,3 +461,14 @@ est.
 ```
 
 **Marked blocked after 3 attempts.**
+
+### T-021 attempt 1 failed (20261128-192324-T-021)
+
+```
+completed: agent made no commit. Agent's last words:
+spacing is reset. Duplicate titles are hidden on Focus, Points and Analytics. Azkar preferences wrap with 48dp buttons, and Chat's input should no longer be lifted twice above the keyboard. `PRD.md`, the SRS and the code docs aren't updated.
+- **Verified:** typecheck passed, lint had 0 errors (2 warnings), 364 tests passed and the APK built. Only the smoke script and `PROGRESS.md` changed afterwards. These checks don't show that the layout or Arabic rendering is right.
+- **Screenshots:** I used all 3 smoke runs: one reached only sign-in, one failed on my script's button lookup, and one entered the app's offline mode with the network off but stopped at the permissions screen. I added a line to skip that screen, **not yet run**.
+- **Next attempt:** apply the stash, run `bs-smoke.mjs <apk> --routes "/quran,/azkar,/weekly-planner,/analytics" --offline`, and inspect the light and dark screenshots. Also check Qadaa, Focus, Points and Chat.
+- **For you:** if that skip works, `--offline` could unblock screenshots for T-014 to T-020 without the demo APK, though only with empty account data. Review the script change first, since it adds a new way for headless runs to reach signed-in screens.
+```
