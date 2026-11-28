@@ -7,6 +7,8 @@ Format: `- [ ] (T-xxx) what — why — exact command / SQL / dashboard step`
 
 ## Queue
 
+- [ ] (T-012) Test bank SMS import on a real phone (BrowserStack can't send SMS or sign in). Sign in, Settings → Device sync → Android → allow Bank SMS, tap "Import last 60 days", then compare /finance with the inbox. This writes real rows to your account, and the on-device parser has only been tested against made-up samples. No migration is needed: it writes the columns `process-sms` already writes. `process-sms` itself was refactored to import `../_shared/smsParsing.ts` and was NOT deployed; no deploy is needed for the app.
+
 - [ ] (setup) Review and merge branch `android-loop` into `main` when you're happy — the loop never pushes.
 - [ ] (setup) Back up the debug keystore `~/.android/debug.keystore`. If it's lost, the next APK can't update the installed app; you'd have to uninstall it first.
 - [ ] (T-002) Allow the Android OAuth return URL — Google sign-in in the APK redirects to `lifeos://auth/callback`. If that URL isn't on Supabase's allowlist, Supabase falls back to the Site URL and the user ends up on the website instead of back in the app — Supabase dashboard → Authentication → URL Configuration → Redirect URLs → add `lifeos://auth/callback` (skip if it's already there for iOS). Then test on a device: tap "Continue with Google", pick an account, and check the app opens on /dashboard.

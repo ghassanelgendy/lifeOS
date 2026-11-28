@@ -1,4 +1,8 @@
-// parser.ts - Multi-bank SMS transaction parser (QNB, NBE, HSBC, Orange Cash, etc.)
+// smsParsing.ts - Multi-bank SMS transaction parser (QNB, NBE, HSBC, Orange Cash, etc.)
+//
+// Shared, pure module (no imports, no I/O): used by the `process-sms` edge function (Deno) and by
+// the Android app's on-device SMS ingestion (src/lib/androidSms/). Keep it dependency-free so both
+// runtimes can import it. Changing a rule here changes the edge function's behaviour too.
 
 export interface ParsedTransaction {
   bank: string;
@@ -20,7 +24,6 @@ export class TransactionParser {
   private reDateDash = /\b(\d{1,2})-(\d{1,2})-(\d{2,4})\b/;
   private reDateHsbc = /\b(\d{2})([A-Z]{3})(\d{2})\b/; // 13SEP25
   private reTime12 = /\b(\d{1,2}):(\d{2})(?::(\d{2}))?\s*([APap][Mm])\b/;
-  private reTime24 = /\b(\d{1,2}):(\d{2})(?::(\d{2}))?\s*(?:AM|PM|\b)/;
   private reTimeArabic = /(?:الساعه|الساعة)\s*(\d{1,2}):(\d{2})/;
   private reDayMonthAr = /(?:يوم|بتاريخ)\s*(\d{1,2})([\/\-])(\d{1,2})/;
 
@@ -470,4 +473,153 @@ export class TransactionParser {
     }
     return out;
   }
+}
+
+/** Quick filter: promotions/ads (does not affect transaction detection). */
+export function isPromotionQuickFilter(message: string): boolean {
+  const m = message.trim();
+  // Shortcode/ref in QNB promos (e.g. ت.ض204899052)
+  if (/\b204899052\b/.test(m)) return true;
+  // "Reply 1 now" / subscription prompt (نجم أفلام, etc.)
+  if (/رد\s*ب\s*1\s*(?:الاّن|الآن)/.test(m)) return true;
+  // "Congrats you won X gift" / prize promo
+  if (/مبروك\s*كسبت\s*[\d\s]*(?:وحدة\s*)?هدية/.test(m)) return true;
+  // "Subscribe to X" (نجم أفلام format)
+  if (/اشترك\s*في\s*[^ب]+ب\s*\d+\s*جنيه/.test(m)) return true;
+  // "Your chance to win" promo
+  if (/فرصتك\s*تكسب\s*[\d,]+/.test(m)) return true;
+  // Cashback promo (خروجة ال Valentine, etc.)
+  if (/كاش\s*باك|cash\s*back|100%\s*كاش\s*باك|رجعلك\s*100%/.test(m)) return true;
+  return false;
+}
+
+// ===== CATEGORIZATION =====
+
+export type TransactionRule = { id?: string; entity_pattern?: string; bank?: string; transaction_type?: string; category: string; type: 'income' | 'expense' };
+
+export const VALID_CATEGORIES = new Set([
+  'salary', 'freelance', 'investment', 'other_income',
+  'food', 'transport', 'utilities', 'entertainment', 'health', 'education', 'shopping', 'ipn', 'other_expense'
+]);
+
+export function toSchemaCategory(cat: string): string {
+  if (VALID_CATEGORIES.has(cat)) return cat;
+  const lower = cat.toLowerCase();
+  if (/salary|payroll/.test(lower)) return 'salary';
+  if (/freelance|invoice/.test(lower)) return 'freelance';
+  if (/investment|dividend/.test(lower)) return 'investment';
+  if (/food|grocery|dining|restaurant/.test(lower)) return 'food';
+  if (/transport|taxi|uber|petrol/.test(lower)) return 'transport';
+  if (/utility|bill|fee/.test(lower)) return 'utilities';
+  if (/entertainment|cinema/.test(lower)) return 'entertainment';
+  if (/health|pharmacy|hospital/.test(lower)) return 'health';
+  if (/education|school|course/.test(lower)) return 'education';
+  if (/shopping|mall|store/.test(lower)) return 'shopping';
+  if (/ipn|transfer/.test(lower)) return 'ipn';
+  if (/income|in|credit/.test(lower)) return 'other_income';
+  if (lower === 'other') return 'other_expense';
+  return 'other_expense';
+}
+
+export function getDefaultCategory(transactionType: string, entity: string | null): string {
+  const type = transactionType.toLowerCase();
+  const ent = (entity || '').toLowerCase().trim();
+  const isIn = /in|credit|received|deposit|إضافة|reversal/.test(type) || /in|credit|received/.test(ent);
+
+  if (isIn) {
+    if (type.includes('salary') || type.includes('payroll')) return 'salary';
+    if (type.includes('freelance') || type.includes('invoice')) return 'freelance';
+    if (type.includes('investment') || type.includes('dividend')) return 'investment';
+    return 'other_income';
+  }
+
+  if (type.includes('atm') || type.includes('withdrawal') || type.includes('cash')) return 'other_expense';
+  if (type.includes('fee') || type.includes('charge') || type.includes('charges')) return 'utilities';
+  if (type.includes('ipn') || type.includes('transfer')) return 'ipn';
+
+  if (
+    /gourmet|carrefour|metro|market|grocery|سوبرماركت|restaurant|cafe|مطعم|كافيه|valu|valu\s*shop|noon\s*e\s*commerce|noon|mcdonald|kfc|starbucks|dominos|pizza|food|dining/.test(ent)
+  ) return 'food';
+
+  if (/uber|taxi|careem|didi|mobility|swvl|indrive|bolt|petrol|بنزين|مواصلات|mwaslat|transport|fuel|gas/.test(ent)) return 'transport';
+  if (/cinema|netflix|entertainment|apple\.com|spotify|game/.test(ent)) return 'entertainment';
+  if (/hospital|pharmacy|doctor|صيدلية|clinic|medical/.test(ent)) return 'health';
+  if (/school|university|course|تعليم|education/.test(ent)) return 'education';
+  if (/mall|shop|store|متجر|shopping|acceptmerchant|merchant/.test(ent)) return 'shopping';
+
+  return 'other_expense';
+}
+
+export interface CategorizedTransaction {
+  category: string;
+  type: 'income' | 'expense';
+  /** True if a user rule decided the category (the AI audit must not override it). */
+  matchedRule: boolean;
+  /** Id of the matching rule, if any. */
+  ruleId?: string;
+}
+
+/**
+ * Category + income/expense for a parsed SMS: the first matching user rule (rules must be sorted by
+ * priority, highest first), otherwise the default category for the transaction type / entity.
+ * Throws if a rule's entity_pattern is not a valid regular expression.
+ */
+export function categorizeParsedTransaction(parsed: ParsedTransaction, rules: TransactionRule[]): CategorizedTransaction {
+  let category = 'Uncategorized';
+  let type: 'income' | 'expense' = parsed.direction === 'In' ? 'income' : 'expense';
+  if (parsed.direction === 'None' || parsed.type === 'Declined') type = 'expense';
+
+  let matchedRule = false;
+  let ruleId: string | undefined;
+  if (rules.length > 0) {
+    for (const rule of rules) {
+      let matches = false;
+
+      // Check entity pattern
+      if (rule.entity_pattern && parsed.entity) {
+        const regex = new RegExp(rule.entity_pattern, 'i');
+        if (regex.test(parsed.entity)) {
+          matches = true;
+        }
+      }
+
+      // Check bank
+      if (rule.bank && parsed.bank === rule.bank) {
+        matches = true;
+      }
+
+      // Check transaction type
+      if (rule.transaction_type && parsed.type === rule.transaction_type) {
+        matches = true;
+      }
+
+      if (matches) {
+        category = rule.category;
+        type = rule.type;
+        matchedRule = true;
+        ruleId = rule.id;
+        break; // Use first matching rule (highest priority)
+      }
+    }
+  }
+
+  // Fallback categorization based on transaction type
+  if (category === 'Uncategorized') {
+    category = getDefaultCategory(parsed.type, parsed.entity);
+  }
+  category = toSchemaCategory(category);
+
+  // Ensure category is never blank - default based on transaction type
+  if (!category || category.trim() === '' || category === 'Uncategorized') {
+    category = type === 'income' ? 'other_income' : 'other_expense';
+  }
+
+  return { category, type, matchedRule, ruleId };
+}
+
+/** `cash_flow` column value: the parser's, or derived from income/expense. */
+export function resolveCashFlow(parsed: ParsedTransaction, type: 'income' | 'expense'): string {
+  return ['Cash In (+)', 'Cash Out (-)', 'Unknown'].includes(parsed.cashFlow)
+    ? parsed.cashFlow
+    : (type === 'income' ? 'Cash In (+)' : 'Cash Out (-)');
 }

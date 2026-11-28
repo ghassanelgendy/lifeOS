@@ -567,7 +567,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 
 ### supabase/functions/process-sms
 - [supabase/functions/process-sms/index.ts](#supabase-functions-process-sms-index-ts)
-- [supabase/functions/process-sms/parser.ts](#supabase-functions-process-sms-parser-ts)
+- [supabase/functions/_shared/smsParsing.ts](#supabase-functions--shared-smsparsing-ts)
 
 ### supabase/functions/quick-expense
 - [supabase/functions/quick-expense/index.ts](#supabase-functions-quick-expense-index-ts)
@@ -5735,13 +5735,27 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 **File Purpose:** Lets the WebView and the native background jobs (screen time, bank SMS) share the user's Supabase session. On Android, `supabase.ts` stores auth data through the `LifeOSAndroidBridge` plugin instead of localStorage. The plugin keeps that data in `SecureStore.java`, encrypted with AES-GCM under an Android Keystore key. Native code reads the same session and refreshes the access token itself when it is close to expiring (`NativeSession.java`). It then writes the new session back. supabase-js reads storage again before each use, so the WebView never reuses a refresh token that native has already used, which would revoke the session. Web, iOS, pake and demo builds keep localStorage.
 
 **Function Details:**
-- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `lastScreenTimeSync`), `requestUsageStatsPermission`, and `triggerScreenTimeSyncNow`, which runs one sync and returns its result.
+- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `lastScreenTimeSync`), `requestUsageStatsPermission`, `triggerScreenTimeSyncNow`, which runs one sync and returns its result, and `getPendingSms`/`ackSms`/`backfillSms` with the `smsPending` event.
 - **`shouldUseNativeAuthStorage`** — True only for the `android` Vite mode on an Android device outside demo mode.
 - **`createNativeAuthStorage`** — The supabase-js `auth.storage` adapter. It falls back to localStorage if the bridge fails, and moves sessions that older APKs left in localStorage into the native store.
 - **`buildNativeBridgeConfig`** / **`defaultAuthStorageKey`** — Build the URL, anon key and `sb-<ref>-auth-token` storage key passed to `configure`. If the build has no https URL or anon key, they return null instead of a fallback (no backend address is built in).
 - **`installNativeSignOutSync`** — On `SIGNED_OUT`, calls `clearSession`, which wipes the secure store and cancels the 4h worker.
 
 Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTimeSync` (shared by the worker and Sync Now) turns `UsageAggregator` output (foreground time per app since local midnight, from `UsageEvents`) into a payload with `ScreenTimePayload`. The payload has `source: mobile`, `is_cumulative: true` and only the apps whose time grew by 30 s or more. It is POSTed to `upload-screentime` with the user's bearer token. `android/app/src/test/resources/screentime-payload.expected.json` pins the payload. The Java side checks it in `ScreenTimePayloadTest`, and `src/lib/androidScreenTimePayload.test.ts` checks it against the keys the edge function actually reads. `src/lib/screenTimeSyncStatus.ts` formats the last-sync line shown in `DeviceSyncHub`.
+
+---
+
+<a name="src-lib-androidsms"></a>
+### src/lib/androidSms/ and src/hooks/useAndroidSmsImport.ts
+
+**File Purpose:** On-device bank SMS → finance transactions (Android APK). Natively, `SmsBroadcastReceiver` and the inbox backfill (`SmsInbox`) put likely bank messages in an encrypted on-device queue (`SmsStore`, logic in `SmsQueue`); `SmsHandoffWorker` tells a running WebView. The message text never leaves the phone.
+
+**Function Details:**
+- **`parseBankSms`** (`bankSms.ts`) — Shared parser plus sender-based bank detection, OTP/promotion/declined/foreign-currency filtering and fallbacks for merchant, direction and account.
+- **`smsDedupKey`** / **`matchesExistingRow`** / **`createSeenStore`** (`dedup.ts`) — Message identity, matching against existing rows, and the local seen list.
+- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, parses, dedups, inserts and acknowledges.
+- **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and `fetchSmsImportContext` live in `useFinance.ts`.
+- **`AndroidSmsBackfill`** (`components/integrations/`) — The one-time "Import last 60 days" button in `DeviceSyncHub`.
 
 ---
 
@@ -7537,10 +7551,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 **Functions & Classes:**
 - `getMessageFromBody` (Function)
 - `getUserIdFromBody` (Function)
-- `isPromotionQuickFilter` (Function)
 - `parseFormUrlEncoded` (Function)
-- `toSchemaCategory` (Function)
-- `getDefaultCategory` (Function)
 - `cleanAiResponse` (Function)
 - `parseAiAudit` (Function)
 - `baseUrlMatchesDomain` (Function)
@@ -7548,24 +7559,25 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 **Function Details:**
 - **`getMessageFromBody`** — Utility function for get message from body.
 - **`getUserIdFromBody`** — Utility function for get user id from body.
-- **`isPromotionQuickFilter`** — Utility function for is promotion quick filter.
 - **`parseFormUrlEncoded`** — Utility function for parse form url encoded.
-- **`toSchemaCategory`** — Utility function for to schema category.
 
-**Lines:** 886
+Parsing and categorization rules come from `supabase/functions/_shared/smsParsing.ts`.
+
+**Lines:** 778
 
 ---
 
-<a name="supabase-functions-process-sms-parser-ts"></a>
-### supabase/functions/process-sms/parser.ts
+<a name="supabase-functions--shared-smsparsing-ts"></a>
+### supabase/functions/_shared/smsParsing.ts
 
-**File Purpose:** Supabase Edge Function. Serverless function running on Deno for backend operations, notifications, and integrations.
+**File Purpose:** Pure, dependency-free bank SMS parsing and categorization rules, shared by the `process-sms` edge function (Deno) and the Android app's on-device import. A change here changes both.
 
 **Functions & Classes:**
 - `TransactionParser` (Class)
 - `ParsedTransaction` (Interface)
+- `isPromotionQuickFilter`, `categorizeParsedTransaction`, `resolveCashFlow`, `toSchemaCategory`, `getDefaultCategory` (Functions)
 
-**Lines:** 474
+**Lines:** 625
 
 ---
 

@@ -77,7 +77,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Moved up by the human: SMS + screen time are the priority after tokens.
 - Smoke routes: /dashboard
 
-### T-012 [todo] On-device bank SMS → finance transactions
+### T-012 [done] On-device bank SMS → finance transactions
 - Acceptance:
   - Parsing runs on the device. Reuse the parsing rules from `supabase/functions/process-sms/index.ts` by moving them into a shared, pure TS module (imported by both the edge function and the app — keep the edge function's behaviour identical; do NOT deploy it) with tests covering Arabic and English samples from banks used in Egypt (CIB, NBE, Banque Misr, QNB, HSBC, Instapay, wallet messages) — debit, credit, card purchase, transfer, OTP/promotional (must be ignored).
   - `SmsBroadcastReceiver` stores incoming SMS bodies locally (never uploaded raw); a WorkManager job + app-resume hook hands them to the JS parser; only parsed transactions are uploaded through the normal finance hooks.
@@ -184,6 +184,10 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 ---
 
 ## Discovered (agents append here; a human promotes items to tasks)
+- (T-012) SMS from a killed app are parsed only at the next app start (parsing is JS). A headless-WebView or notification ("3 bank messages waiting") hand-off would close the gap; fits T-022.
+- (T-012) Foreign-currency bank SMS are skipped (no currency column). Supporting them needs a schema decision. The shared amount rules can also pick a card number as the amount for non-EGP messages, which affects `process-sms` today.
+- (T-012) The shared parser defaults unknown banks to "QNB" and captures odd HSBC entities; the app overrides both, `process-sms` still doesn't.
+- (T-012) `DeviceSyncHub.tsx` still has a hardcoded fallback Supabase URL (web/iOS shortcut links).
 - (T-003) Demo mode: realtime `supabase.channel()` subscriptions (useFinance, useAzkar) still try to open a websocket to `wss://demo.lifeos.invalid`. It fails harmlessly (no DNS) but retries with backoff. Consider skipping channel setup when `DEMO_MODE`.
 - (T-003) Demo fixtures don't cover prayer_habits/prayer_logs, points, screentime, quran or workouts. Extend `src/lib/demo/demoFixtures.ts` when those screens get ported. Unknown tables return `[]`.
 - (T-004) Dark-mode bar styling is unverified on a device: bs-smoke has no dark-mode switch and signed-out screens can't reach Settings. Add a `--dark` option to bs-smoke (e.g. `adb shell cmd uimode night yes`) or check it once the demo APK works.

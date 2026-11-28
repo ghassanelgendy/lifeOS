@@ -7,6 +7,9 @@ import { round1 } from '../lib/utils';
 import { useAuth } from './useAuth';
 import { idbSaveTransactions, idbGetTransactions } from '../db/indexedDb';
 import { trackTransactionLogged } from '../lib/gtag';
+import type { ExistingSmsRow } from '../lib/androidSms/dedup';
+import type { SmsTransactionInsert } from '../lib/androidSms/ingest';
+import type { TransactionRule } from '../../supabase/functions/_shared/smsParsing.ts';
 
 const TRANSACTIONS_KEY = ['transactions'];
 
@@ -164,6 +167,55 @@ export function useCreateTransaction() {
     },
     onSuccess: () => {
       if (isOnline()) queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/** What on-device SMS import needs before inserting: rows to dedup against and the user's rules. */
+export async function fetchSmsImportContext(userId: string, from: string, to: string) {
+  const [existing, rules] = await Promise.all([
+    supabase
+      .from('transactions')
+      .select('amount,date,time,type,direction,account,source,processing_notes')
+      .eq('user_id', userId)
+      .gte('date', from)
+      .lte('date', to),
+    supabase
+      .from('transaction_rules')
+      .select('*')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .order('priority', { ascending: false }),
+  ]);
+  // Without the existing rows we can't dedup, so fail and retry later.
+  if (existing.error) throw existing.error;
+  if (rules.error) throw rules.error;
+  return {
+    existing: (existing.data ?? []) as ExistingSmsRow[],
+    rules: (rules.data ?? []) as TransactionRule[],
+  };
+}
+
+/**
+ * Batch insert for transactions parsed from bank SMS on the device. Unlike useCreateTransaction
+ * there is no "same amount within 3 minutes" guard (callers dedup per message, and a backfill
+ * legitimately repeats amounts) and the list is invalidated once per batch.
+ */
+export function useImportSmsTransactions() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const key = transactionsKey(user?.id);
+
+  return useMutation({
+    mutationFn: async (rows: SmsTransactionInsert[]) => {
+      const { error } = await supabase.from('transactions').insert(rows);
+      if (error) throw error;
+      for (const row of rows) {
+        trackTransactionLogged({ type: row.type, category: row.category, amount: row.amount });
+      }
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: key });
     },
   });
 }

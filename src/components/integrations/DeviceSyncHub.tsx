@@ -19,6 +19,7 @@ import {
 import { Button } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
 import { LifeOSAndroidBridge, syncAndroidNativeBridge } from '../../lib/nativeBridge';
+import { AndroidSmsBackfill } from './AndroidSmsBackfill';
 import { describeScreenTimeSync, type ScreenTimeSyncStatus } from '../../lib/screenTimeSyncStatus';
 import { useUIStore } from '../../stores/useUIStore';
 import { cn } from '../../lib/utils';
@@ -504,7 +505,7 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
               <p className="text-xs text-ink-2 mt-0.5">
                 {isAndroidNative
                   ? 'Tap below to grant Usage Access and Bank SMS permissions—no manual IDs or external apps needed.'
-                  : 'Install the lifeOS Android app and sign in. Screen Time & Bank SMS sync automatically in the background once allowed.'}
+                  : 'Install the lifeOS Android app and sign in. Once allowed, Screen Time syncs in the background and Bank SMS are imported when you open the app.'}
               </p>
             </div>
             {isAndroidNative && androidStatus.loaded && (
@@ -550,6 +551,8 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
               >
                 {androidStatus.hasSmsPermission ? 'Bank SMS Enabled' : '2. Allow Bank SMS Auto-Log'}
               </Button>
+
+              <AndroidSmsBackfill hasSmsPermission={androidStatus.hasSmsPermission} />
 
               <Button
                 size="sm"

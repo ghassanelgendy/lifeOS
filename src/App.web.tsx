@@ -14,6 +14,7 @@ import { supabase } from './lib/supabase';
 import { askAI, extractJSON } from './lib/ai';
 import { useTransactionsRealtime } from './hooks/useFinance';
 import { useAzkarRealtime } from './hooks/useAzkar';
+import { useAndroidSmsImport } from './hooks/useAndroidSmsImport';
 import { usePakeLocalNotifications } from './hooks/usePakeLocalNotifications';
 import { useNativeTraySync } from './hooks/useNativeTraySync';
 import { syncAndroidNativeBridge } from './lib/nativeBridge';
@@ -184,6 +185,7 @@ function AppInner() {
   usePakeLocalNotifications(); // Run Pake local notifications engine in the background
   useNativeTraySync(); // Keep the native tray/AppIndicator in sync with the Settings toggle
   useDailyPointsSync(); // Run daily points sync worker in the background
+  useAndroidSmsImport(); // Android APK only: parse queued bank SMS on start and resume
   useEffect(() => {
     if (isOnline()) seedDatabase();
   }, []);

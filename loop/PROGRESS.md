@@ -2,7 +2,19 @@
 
 ## Current handoff
 
-T-011 done (2026-11-28): the native bridge now uses the user's own session, and there are no hardcoded project refs.
+T-012 done (2026-11-28): bank SMS are parsed on the device.
+- Native: `SmsBroadcastReceiver` → `SmsStore` (encrypted via `SecureStore`, wiped on sign-out; pure logic in `SmsQueue`) →
+  one-off `SmsHandoffWorker` → `smsPending` event. Plugin: `getPendingSms`, `ackSms`, `backfillSms`. Nothing native uploads SMS.
+  With no live WebView, messages wait for the next app start.
+- JS: `src/lib/androidSms/` (parser, dedup, ingest) + `useAndroidSmsImport` (mounted in App.web.tsx, no-op off Android).
+  Dedup key lives in `transactions.processing_notes`. Shared rules: `supabase/functions/_shared/smsParsing.ts`
+  (was `process-sms/parser.ts` + helpers from index.ts; not deployed).
+- UI: backfill button in DeviceSyncHub's Android panel (Settings), NOT on /finance. T-010 should keep it reachable.
+- Verified: typecheck/lint/test green (44 files, 255 tests), JUnit green, APK built, 1 smoke run PASS (/finance → /login,
+  signed out). NOT verified on a device: receiver, backfill, upload, the new button's layout (see APPROVALS T-012).
+- Gotcha: the Bash tool also rejects heredocs containing braces/quotes and `python3 -`; use Write/Edit.
+
+Earlier (T-011): T-011 done (2026-11-28): the native bridge now uses the user's own session, and there are no hardcoded project refs.
 - **Session sharing design:** on Android, supabase-js `auth.storage` is `createNativeAuthStorage` (`src/lib/androidNativeSession.ts`).
   It goes through the plugin to `SecureStore.java`, which encrypts with AES-GCM under an Android Keystore key. The WebView and
   native share one session entry (`sb-<ref>-auth-token`). `NativeSession.get()` refreshes the access token itself when it is

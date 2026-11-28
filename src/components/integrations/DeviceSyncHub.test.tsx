@@ -37,6 +37,9 @@ vi.mock('../../hooks/useAuth', () => ({
   }),
 }));
 
+// Has its own test; it needs React Query and the real plugin.
+vi.mock('./AndroidSmsBackfill', () => ({ AndroidSmsBackfill: () => null }));
+
 vi.mock('../../lib/nativeBridge', () => ({
   LifeOSAndroidBridge: {
     getAutomationStatus: () => bridgeMock.getAutomationStatus(),

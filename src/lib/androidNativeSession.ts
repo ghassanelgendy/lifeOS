@@ -16,6 +16,7 @@ import { registerPlugin } from '@capacitor/core';
  */
 
 import type { ScreenTimeSyncStatus } from './screenTimeSyncStatus';
+import type { PendingSms } from './androidSms/ingest';
 
 export type { ScreenTimeSyncState, ScreenTimeSyncStatus } from './screenTimeSyncStatus';
 
@@ -49,6 +50,13 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   /** Runs one sync and resolves with its outcome. */
   triggerScreenTimeSyncNow(): Promise<{ triggered: boolean } & Partial<ScreenTimeSyncStatus>>;
   requestPermissions?(options: { permissions: string[] }): Promise<{ sms?: string }>;
+  /** Bank SMS captured on the device and not yet processed, oldest first. */
+  getPendingSms(options: { limit: number }): Promise<{ messages: PendingSms[] }>;
+  /** Removes processed messages from the device queue. */
+  ackSms(options: { ids: string[] }): Promise<void>;
+  /** Queues likely bank messages from the last `days` days of the inbox (needs READ_SMS). */
+  backfillSms(options: { days: number }): Promise<{ scanned: number; queued: number }>;
+  addListener(event: 'smsPending', listener: () => void): Promise<{ remove: () => Promise<void> }>;
 }
 
 export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');
