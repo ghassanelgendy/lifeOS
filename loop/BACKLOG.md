@@ -68,6 +68,30 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Tokens mapped into Tailwind 4 `@theme` for android mode only. Snapshot test of generated roles.
 - Smoke routes: /login,/dashboard
 
+### T-011 [todo] Fix native bridge config (Supabase project + auth)
+- Why: `LifeOSAndroidBridgePlugin.configureUser` hardcodes an old Supabase project ref and stores the anon key; background workers need the *user's* session to write rows under RLS.
+- Acceptance:
+  - JS passes URL + anon key + a refreshable session (refresh token stored in EncryptedSharedPreferences / Android Keystore) after login; native workers refresh the access token themselves; sign-out clears it.
+  - No hardcoded project refs left in `android/`. Unit test the JS side.
+  - Screen time: `ScreenTimeWorker` uploads through the same refreshed session; verify the payload shape against `supabase/functions/upload-screentime/index.ts` (unit test the JSON built on the JS/Java side) and add a "Sync now" + last-sync status to the device sync UI.
+  - Moved up by the human: SMS + screen time are the priority after tokens.
+- Smoke routes: /dashboard
+
+### T-012 [todo] On-device bank SMS → finance transactions
+- Acceptance:
+  - Parsing runs on the device. Reuse the parsing rules from `supabase/functions/process-sms/index.ts` by moving them into a shared, pure TS module (imported by both the edge function and the app — keep the edge function's behaviour identical; do NOT deploy it) with tests covering Arabic and English samples from banks used in Egypt (CIB, NBE, Banque Misr, QNB, HSBC, Instapay, wallet messages) — debit, credit, card purchase, transfer, OTP/promotional (must be ignored).
+  - `SmsBroadcastReceiver` stores incoming SMS bodies locally (never uploaded raw); a WorkManager job + app-resume hook hands them to the JS parser; only parsed transactions are uploaded through the normal finance hooks.
+  - Dedup: stable hash of (sender, amount, currency, timestamp-minute, last4/reference) checked locally and against existing rows; replays are no-ops (tests).
+  - Optional one-time backfill of the last 60 days of inbox (READ_SMS) behind an explicit button.
+- Smoke routes: /finance
+
+### T-010 [todo] One-screen permissions onboarding
+- Acceptance:
+  - After first sign-in on Android: one screen, one row per capability with a single "Allow" tap each: Notifications (POST_NOTIFICATIONS), SMS (bank transactions), Usage access (screen time), Health Connect, Battery optimisation exemption (for reliable background sync). Each row shows live granted state on resume.
+  - SMS row detects the sideload "restricted settings" block (permission request returns denied without a dialog on Android 13+/15+) and then shows exact steps + a button opening App info (`ACTION_APPLICATION_DETAILS_SETTINGS`): "⋮ → Allow restricted settings → come back and tap Allow". State plainly in-app that this step can't be automated.
+  - Reachable later from Settings. Skippable.
+- Smoke routes: /dashboard
+
 ### T-006 [todo] Dynamic color (Material You)
 - Acceptance:
   - Native method on `LifeOSAndroidBridgePlugin` returns the system tonal palettes (Android 12+: `android.R.color.system_accent1_*`, `accent2`, `accent3`, `neutral1`, `neutral2`), or `null` below API 31.
@@ -93,28 +117,6 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Haptics (`@capacitor/haptics`) on nav selection, toggles/checkbox completion, long-press, destructive confirm — via one `useHaptics` helper; respects system setting.
   - M3 motion tokens (emphasized/standard easing + durations) applied to route transitions (shared-axis/fade-through), sheets, FAB; `prefers-reduced-motion` honoured.
 - Smoke routes: /tasks
-
-### T-010 [todo] One-screen permissions onboarding
-- Acceptance:
-  - After first sign-in on Android: one screen, one row per capability with a single "Allow" tap each: Notifications (POST_NOTIFICATIONS), SMS (bank transactions), Usage access (screen time), Health Connect, Battery optimisation exemption (for reliable background sync). Each row shows live granted state on resume.
-  - SMS row detects the sideload "restricted settings" block (permission request returns denied without a dialog on Android 13+/15+) and then shows exact steps + a button opening App info (`ACTION_APPLICATION_DETAILS_SETTINGS`): "⋮ → Allow restricted settings → come back and tap Allow". State plainly in-app that this step can't be automated.
-  - Reachable later from Settings. Skippable.
-- Smoke routes: /dashboard
-
-### T-011 [todo] Fix native bridge config (Supabase project + auth)
-- Why: `LifeOSAndroidBridgePlugin.configureUser` hardcodes an old Supabase project ref and stores the anon key; background workers need the *user's* session to write rows under RLS.
-- Acceptance:
-  - JS passes URL + anon key + a refreshable session (refresh token stored in EncryptedSharedPreferences / Android Keystore) after login; native workers refresh the access token themselves; sign-out clears it.
-  - No hardcoded project refs left in `android/`. Unit test the JS side.
-- Smoke routes: /dashboard
-
-### T-012 [todo] On-device bank SMS → finance transactions
-- Acceptance:
-  - Parsing runs on the device. Reuse the parsing rules from `supabase/functions/process-sms/index.ts` by moving them into a shared, pure TS module (imported by both the edge function and the app — keep the edge function's behaviour identical; do NOT deploy it) with tests covering Arabic and English samples from banks used in Egypt (CIB, NBE, Banque Misr, QNB, HSBC, Instapay, wallet messages) — debit, credit, card purchase, transfer, OTP/promotional (must be ignored).
-  - `SmsBroadcastReceiver` stores incoming SMS bodies locally (never uploaded raw); a WorkManager job + app-resume hook hands them to the JS parser; only parsed transactions are uploaded through the normal finance hooks.
-  - Dedup: stable hash of (sender, amount, currency, timestamp-minute, last4/reference) checked locally and against existing rows; replays are no-ops (tests).
-  - Optional one-time backfill of the last 60 days of inbox (READ_SMS) behind an explicit button.
-- Smoke routes: /finance
 
 ### T-013 [todo] Health Connect sync (steps, sleep, weight, workouts)
 - Acceptance:
