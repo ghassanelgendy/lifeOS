@@ -1,4 +1,5 @@
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
 
 android {
     namespace = "com.ghassanelgendy.lifeos"
@@ -15,6 +16,10 @@ android {
              // Default: https://android.googlesource.com/platform/frameworks/base/+/282e181b58cf72b6ca770dc7ca5f91f135444502/tools/aapt/AaptAssets.cpp#61
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
+    }
+    // Same JVM target as the Java sources (capacitor.build.gradle).
+    kotlinOptions {
+        jvmTarget = '21'
     }
     buildTypes {
         release {
@@ -37,6 +42,12 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation "androidx.work:work-runtime:2.9.1"
+    // Health Connect (minSdk 26; guarded at runtime, see HealthConnect.kt and the manifest).
+    implementation "androidx.health.connect:connect-client:1.1.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
+    // Already in the APK through connect-client; declared so Java workers can see ListenableFuture
+    // (Gradle swaps the standalone artifact for an empty one when Guava is present).
+    implementation "com.google.guava:guava:31.1-android"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     // Real org.json for JVM unit tests (android.jar's copy is stubbed there).

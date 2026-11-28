@@ -1,0 +1,25 @@
+{
+  "sleep": {
+    "user_id": "11111111-2222-3333-4444-555555555555",
+    "segments": [
+      { "Started": "2026-11-27T21:00:00Z", "Ended": "2026-11-27T21:30:00Z", "Duration": 30, "Name": "Core" },
+      { "Started": "2026-11-27T21:30:00Z", "Ended": "2026-11-27T22:15:00Z", "Duration": 45, "Name": "Deep" },
+      { "Started": "2026-11-27T22:15:00Z", "Ended": "2026-11-27T22:30:00Z", "Duration": 15, "Name": "REM" }
+    ]
+  },
+  "days": [
+    { "user_id": "11111111-2222-3333-4444-555555555555", "date": "2026-11-27", "steps": 8421, "weight_kg": 82 },
+    { "user_id": "11111111-2222-3333-4444-555555555555", "date": "2026-11-28", "steps": null, "weight_kg": 81.23 }
+  ],
+  "workouts": [
+    {
+      "user_id": "11111111-2222-3333-4444-555555555555",
+      "source_id": "hc-1",
+      "started_at": "2026-11-27T16:00:00Z",
+      "ended_at": "2026-11-27T16:42:10Z",
+      "duration_minutes": 42,
+      "exercise_type": "running",
+      "title": "Evening run"
+    }
+  ]
+}

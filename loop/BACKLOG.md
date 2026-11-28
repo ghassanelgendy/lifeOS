@@ -118,7 +118,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - M3 motion tokens (emphasized/standard easing + durations) applied to route transitions (shared-axis/fade-through), sheets, FAB; `prefers-reduced-motion` honoured.
 - Smoke routes: /tasks
 
-### T-013 [todo] Health Connect sync (steps, sleep, weight, workouts)
+### T-013 [done] Health Connect sync (steps, sleep, weight, workouts)
 - Acceptance:
   - Pick a maintained Capacitor 8 Health Connect plugin, or write a small native one if none supports background reads; record the choice in DESIGN.md.
   - Manifest: health permissions + `READ_HEALTH_DATA_IN_BACKGROUND`, permissions-rationale activity/alias required by Health Connect, Health Connect availability check with Play Store link if missing.
@@ -184,7 +184,10 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 ---
 
 ## Discovered (agents append here; a human promotes items to tasks)
-- (T-010) Health Connect permissions work on Android 14+ only; on 9–13 the row says it needs Android 14. T-013 should add `androidx.health.connect:connect-client` support for older versions.
+- (T-010, done in T-013) Health Connect on Android 9–13 via `connect-client`.
+- (T-013) Steps, weight and workouts are uploaded (once the queued tables exist) but no screen shows them. Add them to Health in T-019, and cover the tables in account export if there is one.
+- (T-013) Sleep records that are deleted or replaced in Health Connect stay in `sleep_stages`, and a more detailed second source arriving after the first upload double-counts that night. Fixing it means deleting rows in the night's range, which could also remove iOS/Shortcut data; needs a source column or a human decision.
+- (T-013) `upload-sleep` uses the service role and trusts `user_id` (same issue as the T-011 item).
 - (T-012) SMS from a killed app are parsed only at the next app start (parsing is JS). A headless-WebView or notification ("3 bank messages waiting") hand-off would close the gap; fits T-022.
 - (T-012) Foreign-currency bank SMS are skipped (no currency column). Supporting them needs a schema decision. The shared amount rules can also pick a card number as the amount for non-EGP messages, which affects `process-sms` today.
 - (T-012) The shared parser defaults unknown banks to "QNB" and captures odd HSBC entities; the app overrides both, `process-sms` still doesn't.

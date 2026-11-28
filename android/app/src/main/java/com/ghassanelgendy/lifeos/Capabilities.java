@@ -21,7 +21,7 @@ final class Capabilities {
     static final String DENIED = "denied";
     static final String UNAVAILABLE = "unavailable";
 
-    /** Health Connect is part of the platform (and uses runtime permissions) from Android 14. */
+    /** From Android 14 Health Connect is part of the platform and uses runtime permissions. */
     static final int HEALTH_MIN_SDK = 34;
 
     /** Data types the app reads; background read is requested too but isn't needed to count as granted. */
@@ -53,7 +53,11 @@ final class Capabilities {
     }
 
     static String healthConnect(Context context) {
-        if (Build.VERSION.SDK_INT < HEALTH_MIN_SDK) return UNAVAILABLE;
+        String availability = HealthConnect.availability(context);
+        if (HealthConnect.UNSUPPORTED.equals(availability)) return UNAVAILABLE;
+        if (HealthConnect.NEEDS_INSTALL.equals(availability)) return DENIED;
+        // Android 9-13: the Health Connect app holds the grants, not the system.
+        if (Build.VERSION.SDK_INT < HEALTH_MIN_SDK) return state(HealthConnect.hasAllData(context));
         for (String permission : HEALTH_DATA) {
             if (!has(context, permission)) return DENIED;
         }
@@ -111,6 +115,8 @@ final class Capabilities {
             Intent intent = new Intent("android.health.connect.action.MANAGE_HEALTH_PERMISSIONS")
                     .putExtra(Intent.EXTRA_PACKAGE_NAME, context.getPackageName());
             if (start(context, intent)) return true;
+        } else if (HealthConnect.AVAILABLE.equals(HealthConnect.availability(context))) {
+            if (start(context, HealthConnect.manageDataIntent(context))) return true;
         }
         return openAppInfo(context);
     }

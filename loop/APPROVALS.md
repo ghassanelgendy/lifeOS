@@ -7,6 +7,41 @@ Format: `- [ ] (T-xxx) what — why — exact command / SQL / dashboard step`
 
 ## Queue
 
+- [ ] (T-013) **Create the Health Connect tables. Until then steps, weight and workouts are not stored** (the app shows "waiting for a database update"; sleep syncs without this). There is no existing table for them. Run in Supabase dashboard → SQL editor (or save it as a new file in `supabase/migrations/` and apply it your usual way). The app resends the last 30 days on its next sync, so nothing is lost if this is within 30 days of first use.
+
+  ```sql
+  create table if not exists public.health_daily (
+    user_id uuid not null references auth.users(id) on delete cascade,
+    date date not null,
+    steps integer check (steps >= 0),
+    weight_kg numeric(6,2) check (weight_kg > 0),
+    created_at timestamptz not null default now(),
+    primary key (user_id, date)
+  );
+  alter table public.health_daily enable row level security;
+  drop policy if exists "Users own health_daily" on public.health_daily;
+  create policy "Users own health_daily" on public.health_daily for all
+    using (user_id = auth.uid()) with check (user_id = auth.uid());
+
+  create table if not exists public.health_workouts (
+    user_id uuid not null references auth.users(id) on delete cascade,
+    source_id text not null,
+    started_at timestamptz not null,
+    ended_at timestamptz not null,
+    duration_minutes integer not null check (duration_minutes >= 0),
+    exercise_type text not null,
+    title text,
+    created_at timestamptz not null default now(),
+    primary key (user_id, source_id)
+  );
+  alter table public.health_workouts enable row level security;
+  drop policy if exists "Users own health_workouts" on public.health_workouts;
+  create policy "Users own health_workouts" on public.health_workouts for all
+    using (user_id = auth.uid()) with check (user_id = auth.uid());
+  ```
+
+- [ ] (T-013) Test Health Connect on a real phone, signed in (BrowserStack can't sign in or hold health data). Open /sleep: allow access on the Health Connect card, tap Sync now, and compare the nights with Health Connect. Tap Sync now again and check it says "up to date". Leave the app closed overnight and check new sleep arrives. On an Android 9–13 phone, also check the Play Store link without Health Connect installed, the permission dialog, and the "why" screen. If you already upload sleep from iOS or a Shortcut, check nights aren't doubled.
+
 - [ ] (T-009) Check haptics and motion on a real phone, signed in (not felt or seen on a device). Tap bottom-bar items, tick and untick a task and a habit, flip a switch, long-press the + button and a task list, confirm a delete. Turn off Android's Touch feedback setting, return to the app and check it stays silent (test on Android 13+ too, where the setting is deprecated). Open a screen from More and go Back (slide), switch bottom-bar sections (fade), open and close sheets, then repeat with "Remove animations" on.
 
 - [ ] (T-008) Check back on a real phone with the final APK (not yet run on a device). Run `node scripts/android/bs-smoke.mjs /mnt/data/lifeos-apk/lifeos-latest.apk --routes "/" --back` signed out, and/or sign in on a phone. With both gesture and 3-button navigation: open More, Brain dump, a task's details and the Tasks lists drawer, and check Back closes only that; go Dashboard → Tasks → Habits and back; Back on Dashboard goes home, and reopening resumes the same screen.

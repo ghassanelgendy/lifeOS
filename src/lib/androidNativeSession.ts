@@ -2,7 +2,7 @@ import { registerPlugin } from '@capacitor/core';
 
 /**
  * Android APK: shares the user's Supabase session with native background work (screen time,
- * bank SMS) — see android/app/src/main/java/com/ghassanelgendy/lifeos/NativeSession.java.
+ * bank SMS, Health Connect) — see android/app/src/main/java/com/ghassanelgendy/lifeos/NativeSession.java.
  *
  * How: on Android, supabase-js uses `createNativeAuthStorage` as its auth storage, so the session
  * it writes (including every rotated refresh token) lives in the plugin's Keystore-encrypted
@@ -17,6 +17,7 @@ import { registerPlugin } from '@capacitor/core';
 
 import type { ScreenTimeSyncStatus } from './screenTimeSyncStatus';
 import type { PendingSms } from './androidSms/ingest';
+import type { HealthStatus, HealthSyncStatus } from './androidHealth/status';
 import type {
   CapabilityId,
   CapabilityRequestResult,
@@ -72,6 +73,12 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   getSystemPalettes(): Promise<{ palettes: unknown }>;
   /** The system "Touch feedback" setting (see src/lib/haptics.ts). */
   getHapticSettings(): Promise<{ enabled: boolean }>;
+  /** Health Connect availability, access and last sync. */
+  getHealthStatus(): Promise<HealthStatus>;
+  /** Runs one Health Connect sync and resolves with its outcome. */
+  triggerHealthSyncNow(): Promise<HealthSyncStatus>;
+  /** Play Store listing, for phones without (an up to date) Health Connect. */
+  openHealthConnectStore(): Promise<void>;
 }
 
 export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');

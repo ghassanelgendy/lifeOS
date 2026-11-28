@@ -2,7 +2,23 @@
 
 ## Current handoff
 
-T-009 done (2026-11-28): haptics and M3 motion.
+T-013 done in code (2026-11-28): Health Connect sync. **Never run against real health data** (see APPROVALS T-013).
+- Native, own Kotlin (`Health*.kt`, connect-client 1.1.0; choice recorded in DESIGN.md). Gradle now has the Kotlin
+  plugin and an explicit Guava dependency (without it Java workers fail on `ListenableFuture`). minSdk stays 24
+  (`tools:overrideLibrary`); keep record-class references lazy / behind `HealthConnect.availability`.
+- `HealthSyncWorker` every 3h (needs background-read permission); "Sync now" via `triggerHealthSyncNow`. One changes
+  token per group (sleep, daily, workouts), saved only after upload. Sleep → `upload-sleep`. Steps/weight/workouts →
+  `health_daily` / `health_workouts`, **which don't exist**: SQL is in APPROVALS; until then they report
+  `pending_database` and each sync retries them. No screen reads these tables yet (T-019).
+- UI: `HealthConnectCard` via `Health.android.tsx` / `Sleep.android.tsx`. T-019 must keep it. Android 9–13 permission
+  flow added to the T-010 screen.
+- Payload contract: `health-payloads.expected.json` (JUnit + `androidHealth/payload.test.ts`, which also reads the
+  SQL in APPROVALS; if you move that SQL into a migration, point the test there).
+- Verified: typecheck/lint/test green (56 files, 346 tests), JUnit green (30), APK built (15 MB), 2 smoke runs on
+  Pixel 8 PASS: /health and /sleep → /login (signed out, so the card was NOT seen on a device); /permissions renders
+  with the Health Connect row (light mode). Card behaviour is tested in jsdom only.
+
+Earlier: T-009 done (2026-11-28): haptics and M3 motion.
 - Haptics: `lib/haptics.ts` + `hooks/useHaptics.ts`. **New screens:** switches/checkboxes tick automatically; mark other
   controls with `data-haptic="complete" data-haptic-checked={…}` / `"selection"` / `"destructive"`, or
   `data-haptic-longpress` with `onContextMenu`; call `useHaptics()` only for timers/gestures. Don't do both.

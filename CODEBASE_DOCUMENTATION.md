@@ -5741,7 +5741,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - **`shouldUseNativeAuthStorage`** — True only for the `android` Vite mode on an Android device outside demo mode.
 - **`createNativeAuthStorage`** — The supabase-js `auth.storage` adapter. It falls back to localStorage if the bridge fails, and moves sessions that older APKs left in localStorage into the native store.
 - **`buildNativeBridgeConfig`** / **`defaultAuthStorageKey`** — Build the URL, anon key and `sb-<ref>-auth-token` storage key passed to `configure`. If the build has no https URL or anon key, they return null instead of a fallback (no backend address is built in).
-- **`installNativeSignOutSync`** — On `SIGNED_OUT`, calls `clearSession`, which wipes the secure store and cancels the 4h worker.
+- **`installNativeSignOutSync`** — On `SIGNED_OUT`, calls `clearSession`, which wipes the secure store and cancels the background workers.
 
 Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTimeSync` (shared by the worker and Sync Now) turns `UsageAggregator` output (foreground time per app since local midnight, from `UsageEvents`) into a payload with `ScreenTimePayload`. The payload has `source: mobile`, `is_cumulative: true` and only the apps whose time grew by 30 s or more. It is POSTed to `upload-screentime` with the user's bearer token. `android/app/src/test/resources/screentime-payload.expected.json` pins the payload. The Java side checks it in `ScreenTimePayloadTest`, and `src/lib/androidScreenTimePayload.test.ts` checks it against the keys the edge function actually reads. `src/lib/screenTimeSyncStatus.ts` formats the last-sync line shown in `DeviceSyncHub`.
 
@@ -5771,6 +5771,20 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`allAvailableGranted`** — True when nothing is left to allow, which turns "Skip for now" into "Done".
 - **`shouldShowPermissionsOnboarding`** / **`markPermissionsOnboardingSeen`** — Once per user per install, Android only, never in demo mode.
 - **`AndroidOnboardingGate`** (`components/`) — Wraps the signed-in routes in `App.web.tsx` and redirects to `/permissions` on first sign-in.
+
+---
+
+<a name="src-lib-androidhealth"></a>
+### src/lib/androidHealth/, src/components/health/HealthConnectCard.tsx and the Health*.kt files
+
+**File Purpose:** Health Connect sync in the Android APK. `Health.android.tsx` and `Sleep.android.tsx` show the web screens with the sync card on top. The sync is native so it can run while the app is closed.
+
+**Function Details:**
+- **`HealthConnectCard`** — Last sync line, Sync now, access and Play Store buttons; re-reads status on resume and refetches the `sleep` queries when new sleep has been uploaded.
+- **`describeHealthSync`** (`androidHealth/status.ts`) — The status line text.
+- **`HealthConnect.kt`** — Availability, granted permissions, background support, Play Store and settings intents.
+- **`HealthSync.kt`** / **`HealthSyncWorker.kt`** — One sync (changes tokens per group, uploads to `upload-sleep`, `health_daily`, `health_workouts`) and its 3h WorkManager schedule.
+- **`HealthMappers.kt`** / **`HealthSyncRules.kt`** — Pure mapping and decisions, tested by `HealthMappersTest` / `HealthSyncRulesTest`. `health-payloads.expected.json` pins the payloads; `androidHealth/payload.test.ts` checks them against the edge function and the table SQL in `loop/APPROVALS.md`.
 
 ---
 

@@ -2,7 +2,9 @@
  * Outcome of one native screen-time sync (written by ScreenTimeSync.java, read through the
  * LifeOSAndroidBridge plugin). Pure module so UI code and tests can use it without the plugin.
  */
-export type ScreenTimeSyncState = 'uploaded' | 'no_changes' | 'no_permission' | 'signed_out' | 'error';
+import { relativeAgo } from './relativeAgo';
+
+export type ScreenTimeSyncState ='uploaded' | 'no_changes' | 'no_permission' | 'signed_out' | 'error';
 
 export interface ScreenTimeSyncStatus {
   at: number;
@@ -16,15 +18,7 @@ export interface ScreenTimeSyncStatus {
 /** Human-readable last-sync line for the device sync UI. */
 export function describeScreenTimeSync(status: ScreenTimeSyncStatus | null | undefined, now = Date.now()): string {
   if (!status || !status.at) return 'Not synced yet';
-  const mins = Math.max(0, Math.round((now - status.at) / 60000));
-  const ago =
-    mins < 1
-      ? 'just now'
-      : mins < 60
-        ? `${mins} min ago`
-        : mins < 1440
-          ? `${Math.round(mins / 60)} h ago`
-          : `${Math.round(mins / 1440)} d ago`;
+  const ago = relativeAgo(status.at, now);
   switch (status.state) {
     case 'uploaded':
       return `Synced ${ago} · ${status.appsUploaded} app${status.appsUploaded === 1 ? '' : 's'} updated`;

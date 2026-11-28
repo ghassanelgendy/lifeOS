@@ -8,6 +8,7 @@ import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
 
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -20,6 +21,7 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
@@ -29,6 +31,7 @@ import org.json.JSONObject;
 import java.lang.ref.WeakReference;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -38,7 +41,8 @@ import java.util.concurrent.TimeUnit;
  *
  * - storageGetItem / storageSetItem / storageRemoveItem: supabase-js auth storage on Android, backed
  *   by {@link SecureStore} (Android Keystore), so native workers share and refresh the same session.
- * - configure: backend URL + anon key + auth storage key after sign-in; schedules the 4h worker.
+ * - configure: backend URL + anon key + auth storage key after sign-in; schedules the screen time
+ *   (4h) and Health Connect (3h) workers.
  * - clearSession: sign-out; wipes the session and config and cancels background work.
  */
 @CapacitorPlugin(
@@ -91,6 +95,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         Context context = getContext();
         NativeConfig.save(context, userId, supabaseUrl, anonKey, storageKey);
         schedulePeriodicScreenTimeSync(context);
+        HealthSyncWorker.schedule(context);
 
         JSObject ret = new JSObject();
         ret.put("configured", true);
@@ -109,9 +114,11 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         Context context = getContext();
         WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME);
         SmsHandoffWorker.cancel(context);
+        HealthSyncWorker.cancel(context);
         SecureStore.clear(context); // session and queued SMS
         NativeConfig.clearUser(context);
         ScreenTimeSync.clear(context);
+        HealthSync.clear(context);
         Log.i(TAG, "Cleared native session");
         call.resolve();
     }
@@ -256,6 +263,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         ret.put("sdkInt", Build.VERSION.SDK_INT);
         ret.put("installedFromStore", Capabilities.installedFromStore(context));
         ret.put("capabilities", capabilities);
+        ret.put("healthProvider", HealthConnect.availability(context));
         call.resolve(ret);
     }
 
@@ -283,11 +291,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
                 requestPermissionForAlias("sms", call, "capabilityPermissionCallback");
                 break;
             case "healthConnect":
-                if (Build.VERSION.SDK_INT < Capabilities.HEALTH_MIN_SDK) {
-                    call.reject("Health Connect needs Android 14 or newer");
-                } else {
-                    requestPermissionForAlias("health", call, "capabilityPermissionCallback");
-                }
+                requestHealthAccess(call);
                 break;
             case "usageAccess":
                 resolveOpened(call, Capabilities.openUsageAccessSettings(context));
@@ -298,6 +302,59 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
             default:
                 call.reject("Unknown capability");
         }
+    }
+
+    private void requestHealthAccess(PluginCall call) {
+        Context context = getContext();
+        String availability = HealthConnect.availability(context);
+        if (HealthConnect.UNSUPPORTED.equals(availability)) {
+            call.reject("Health Connect needs Android 9 or newer");
+        } else if (HealthConnect.NEEDS_INSTALL.equals(availability)) {
+            resolveOpened(call, HealthConnect.openStore(context));
+        } else if (Build.VERSION.SDK_INT >= Capabilities.HEALTH_MIN_SDK) {
+            requestPermissionForAlias("health", call, "capabilityPermissionCallback");
+        } else {
+            try {
+                startActivityForResult(call, HealthConnect.permissionRequestIntent(context), "healthPermissionResult");
+            } catch (Exception e) {
+                call.reject("Could not open Health Connect");
+            }
+        }
+    }
+
+    /** Android 9-13: back from the Health Connect app's permission screen. */
+    @ActivityCallback
+    private void healthPermissionResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        // The app stops showing its dialog after repeated denials, so point at its settings.
+        resolveGranted(call, Capabilities.GRANTED.equals(Capabilities.healthConnect(getContext())), false);
+    }
+
+    @PluginMethod
+    public void openHealthConnectStore(PluginCall call) {
+        if (HealthConnect.openStore(getContext())) call.resolve();
+        else call.reject("Could not open the Play Store");
+    }
+
+    /** Availability, access and the last sync, for the Health Connect card. */
+    @PluginMethod
+    public void getHealthStatus(PluginCall call) {
+        Context context = getContext();
+        Set<String> granted = HealthConnect.grantedPermissions(context);
+        JSObject ret = new JSObject();
+        ret.put("availability", HealthConnect.availability(context));
+        ret.put("permission", HealthConnect.permissionState(granted));
+        ret.put("backgroundAllowed", granted.contains(HealthConnect.BACKGROUND));
+        ret.put("backgroundSupported", HealthConnect.backgroundSupported(context));
+        ret.put("lastSync", toJs(HealthSync.lastStatus(context)));
+        call.resolve(ret);
+    }
+
+    /** "Sync now": runs one Health Connect sync and resolves with its outcome (as lastSync). */
+    @PluginMethod
+    public void triggerHealthSyncNow(PluginCall call) {
+        final Context context = getContext().getApplicationContext();
+        syncExecutor.execute(() -> call.resolve(toJs(HealthSync.run(context))));
     }
 
     @PermissionCallback

@@ -3,7 +3,9 @@
  * Capabilities.java behind `LifeOSAndroidBridge` (see ../androidNativeSession.ts).
  */
 
-export type CapabilityId = 'notifications' | 'sms' | 'usageAccess' | 'healthConnect' | 'battery';
+import type { HealthAvailability } from '../androidHealth/status';
+
+export type CapabilityId ='notifications' | 'sms' | 'usageAccess' | 'healthConnect' | 'battery';
 
 export const CAPABILITY_IDS: readonly CapabilityId[] = [
   'notifications',
@@ -19,6 +21,8 @@ export interface PermissionSnapshot {
   sdkInt: number;
   installedFromStore: boolean;
   capabilities: Record<CapabilityId, CapabilityState>;
+  /** Whether Health Connect is on this phone (Android 9-13 install it from the Play Store). */
+  healthProvider?: HealthAvailability;
 }
 
 export interface CapabilityRequestResult {

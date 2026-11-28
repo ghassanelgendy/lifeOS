@@ -160,7 +160,12 @@ export default function PermissionsOnboarding() {
                       <p className="text-m3-body-small text-m3-on-surface-variant">{description}</p>
                       {state === 'unavailable' && (
                         <p className="pt-1 text-m3-body-small text-m3-on-surface-variant">
-                          {id === 'healthConnect' ? 'Needs Android 14 or newer.' : 'Not available on this phone.'}
+                          {id === 'healthConnect' ? 'Needs Android 9 or newer.' : 'Not available on this phone.'}
+                        </p>
+                      )}
+                      {id === 'healthConnect' && state === 'denied' && snapshot?.healthProvider === 'needs_install' && (
+                        <p className="pt-1 text-m3-body-small text-m3-on-surface-variant">
+                          Allow opens the Play Store: install or update Health Connect, then come back.
                         </p>
                       )}
                     </div>
