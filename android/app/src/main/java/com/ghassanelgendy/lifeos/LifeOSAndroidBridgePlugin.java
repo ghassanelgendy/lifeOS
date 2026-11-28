@@ -205,6 +205,16 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         active = new WeakReference<>(this);
     }
 
+    /** {palettes} from {@link SystemPalettes}, or {palettes: null} below Android 12. */
+    @PluginMethod
+    public void getSystemPalettes(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("palettes", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                ? SystemPalettes.read(getContext())
+                : JSObject.NULL);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void getAutomationStatus(PluginCall call) {
         Context context = getContext();

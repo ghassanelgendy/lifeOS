@@ -5796,6 +5796,20 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="src-lib-m3-dynamiccolor-ts"></a>
+### src/lib/m3/dynamicColor.ts and src/lib/androidDynamicColor.ts
+
+**File Purpose:** Material You for the Android app. The native half is `SystemPalettes.java` behind `LifeOSAndroidBridge.getSystemPalettes` (null below API 31). `dynamicColor.ts` is the pure palette → M3 role mapping; `androidDynamicColor.ts` injects the result as a `<style id="m3-dynamic-color">` that outranks `m3-tokens.css`, so theme switches need no JavaScript.
+
+**Function Details:**
+- **`parseSystemPalettes`** — Validates the native payload; null unless every shade is a hex color.
+- **`deriveDynamicColorRoles`** — All non-error roles for light or dark. Tones that Android doesn't provide (surface containers etc.) keep the nearest shade's hue and chroma (HCT).
+- **`renderDynamicColorCss`** — The override stylesheet for light, system dark and `.dark`.
+- **`syncAndroidDynamicColor`** — Applies or removes the override; no-op off Android. The color library is loaded lazily.
+- **`useAndroidDynamicColor`** (`hooks/`) — Runs the sync at startup, on setting change and on resume. The setting is `useDynamicColorStore` (device-local), shown by `components/settings/AndroidDynamicColorSetting.tsx`.
+
+---
+
 <a name="src-lib-demo"></a>
 ### src/lib/demo/ (Android demo mode)
 

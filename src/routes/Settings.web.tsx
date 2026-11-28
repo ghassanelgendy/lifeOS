@@ -67,6 +67,7 @@ import { QuranOfflineDownloader } from '../components/QuranOfflineDownloader';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 import { PageWidgetsSection } from '../components/settings/PageWidgetsSection';
 import { isAndroidNative } from '../lib/androidAuth';
+import { AndroidDynamicColorSetting } from '../components/settings/AndroidDynamicColorSetting';
 
 export interface SettingsNavItem {
   id: string;
@@ -78,7 +79,7 @@ export interface SettingsNavItem {
 
 const SETTINGS_NAV: SettingsNavItem[] = [
   { id: 'account', label: 'Account', category: 'General', icon: User, keywords: 'user email profile avatar login signout' },
-  { id: 'appearance', label: 'Appearance', category: 'General', icon: Palette, keywords: 'theme dark mode light accent color glass background' },
+  { id: 'appearance', label: 'Appearance', category: 'General', icon: Palette, keywords: 'theme dark mode light accent color glass background wallpaper material you dynamic' },
   { id: 'defaults', label: 'App defaults', category: 'General', icon: SlidersHorizontal, keywords: 'default tab task view calendar modals' },
   { id: 'shortcuts', label: 'Connect Devices & Sync', category: 'General', icon: Zap, keywords: 'android pwa ios chronos windows linux chrome extension screentime sleep sms shortcuts' },
 
@@ -764,6 +765,9 @@ export default function SettingsPage() {
               </button>
             </div>
           </div>
+
+          {/* Android APK only */}
+          {isAndroidNative() && <AndroidDynamicColorSetting />}
 
           {/* Accent color */}
           <div className="pt-2 border-t border-border">

@@ -9,6 +9,8 @@ Format: `- [ ] (T-xxx) what — why — exact command / SQL / dashboard step`
 
 - [ ] (T-010) Check the permissions screen on a real phone (smoke runs can't sign in or tap system dialogs). Install the APK from a browser or file manager (not adb), sign in, and check the screen appears once. Tap each Allow and check the row turns "Allowed" when you return. On Android 13+/15+, check that a blocked Bank SMS request shows the "Allow restricted settings" steps and that they work. Also check dark mode, and Settings → Connect Devices & Sync → App permissions.
 
+- [ ] (T-006) Check wallpaper colours on a real Android 12+ phone. Pick a strongly coloured wallpaper (green or red), open the app → Settings → Connect Devices & Sync → App permissions, and check the buttons follow it in light and dark. Change the wallpaper while the app is in the background and return. Then turn off Settings → Appearance → Wallpaper colours and check the brand blue comes back.
+
 - [ ] (T-012) Test bank SMS import on a real phone (BrowserStack can't send SMS or sign in). Sign in, Settings → Device sync → Android → allow Bank SMS, tap "Import last 60 days", then compare /finance with the inbox. This writes real rows to your account, and the on-device parser has only been tested against made-up samples. No migration is needed: it writes the columns `process-sms` already writes. `process-sms` itself was refactored to import `../_shared/smsParsing.ts` and was NOT deployed; no deploy is needed for the app.
 
 - [ ] (setup) Review and merge branch `android-loop` into `main` when you're happy — the loop never pushes.

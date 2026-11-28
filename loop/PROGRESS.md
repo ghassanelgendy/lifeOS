@@ -2,7 +2,20 @@
 
 ## Current handoff
 
-T-010 done (2026-11-28): permissions onboarding at `/permissions`.
+T-006 done (2026-11-28): dynamic color (Material You).
+- Native `SystemPalettes.java` → plugin `getSystemPalettes` ({palettes: null} below API 31).
+- JS: `src/lib/m3/dynamicColor.ts` (palette → roles, error roles stay seed) → `src/lib/androidDynamicColor.ts` injects
+  `<style id="m3-dynamic-color">`; `useAndroidDynamicColor` (in ThemeSync) runs it at start and on resume.
+- Setting: Settings › Appearance › Wallpaper colours (`useDynamicColorStore`, device-local, default on).
+- Only `--md-sys-color-*` / `m3-` utilities change. Legacy `--color-*` screens don't (see Discovered T-005).
+- `@material/material-color-utilities` moved to root `dependencies` (package.json + lockfile edited by hand;
+  `pnpm install --frozen-lockfile` accepts it).
+- Verified: typecheck/lint/test green (48 files, 279 tests), APK built, 1 smoke run on Pixel 8 PASS (/dashboard → /login,
+  /permissions renders, light mode). NOT verified: that wallpaper colours were actually applied on the device (the
+  screenshot's blue can't be told apart by eye from the seed blue), wallpaper change on resume, dark mode, and the
+  Settings row layout (signed-in). See APPROVALS T-006. JUnit was not re-run.
+
+Earlier: T-010 done (2026-11-28): permissions onboarding at `/permissions`.
 - UI: `routes/PermissionsOnboarding.{android,web}.tsx` (import via `.platform`; web redirects home). The route is public
   (no account data), so bs-smoke can screenshot it signed out. `AndroidOnboardingGate` in App.web.tsx redirects once per
   user per install (localStorage; off in demo mode). Settings.web has an Android-only "App permissions" link.

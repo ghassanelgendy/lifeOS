@@ -92,7 +92,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Reachable later from Settings. Skippable.
 - Smoke routes: /dashboard
 
-### T-006 [todo] Dynamic color (Material You)
+### T-006 [done] Dynamic color (Material You)
 - Acceptance:
   - Native method on `LifeOSAndroidBridgePlugin` returns the system tonal palettes (Android 12+: `android.R.color.system_accent1_*`, `accent2`, `accent3`, `neutral1`, `neutral2`), or `null` below API 31.
   - JS derives M3 roles from them and overrides `--md-sys-color-*` at startup and on resume (wallpaper change); falls back to the seed palette. Setting to turn it off.

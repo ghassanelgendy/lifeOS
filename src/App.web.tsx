@@ -15,6 +15,7 @@ import { askAI, extractJSON } from './lib/ai';
 import { useTransactionsRealtime } from './hooks/useFinance';
 import { useAzkarRealtime } from './hooks/useAzkar';
 import { useAndroidSmsImport } from './hooks/useAndroidSmsImport';
+import { useAndroidDynamicColor } from './hooks/useAndroidDynamicColor';
 import { usePakeLocalNotifications } from './hooks/usePakeLocalNotifications';
 import { useNativeTraySync } from './hooks/useNativeTraySync';
 import { syncAndroidNativeBridge } from './lib/nativeBridge';
@@ -141,6 +142,7 @@ function ThemeSync() {
   const effectiveTheme = useEffectiveTheme();
   const accentTheme = useUIStore((s) => s.accentTheme);
   const platformUIOverride = useUIStore((s) => s.platformUIOverride) || 'auto';
+  useAndroidDynamicColor(); // Android APK only: Material You wallpaper colours
   useEffect(() => {
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.classList.add(effectiveTheme);
