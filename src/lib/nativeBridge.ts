@@ -9,6 +9,7 @@ import { Badge } from '@capawesome/capacitor-badge';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
+import { systemHapticsEnabled } from './haptics';
 import { DEMO_MODE } from './demo/demoMode';
 import { LifeOSAndroidBridge, buildNativeBridgeConfig, shouldUseNativeAuthStorage } from './androidNativeSession';
 import { getCurrentWirdInfo, advanceWirdOnHabitComplete } from '../../lib/quran-memorizer/src/services/quranData';
@@ -16,6 +17,8 @@ import { getCurrentWirdInfo, advanceWirdOnHabitComplete } from '../../lib/quran-
 // Trigger device haptics
 export async function triggerHaptics(style: 'light' | 'medium' | 'heavy' | 'success' | 'error' = 'medium') {
   if (!Capacitor.isNativePlatform()) return;
+  // Android: respect the system "Touch feedback" setting. Always true on other platforms.
+  if (!systemHapticsEnabled()) return;
   try {
     if (style === 'success') {
       await Haptics.notification({ type: NotificationType.Success });

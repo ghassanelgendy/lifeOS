@@ -143,6 +143,16 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Whether system touch feedback is on; the haptics plugin doesn't check it itself. */
+    @PluginMethod
+    @SuppressWarnings("deprecation") // still the readable switch for apps; intensity keys are hidden
+    public void getHapticSettings(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("enabled", Settings.System.getInt(
+                getContext().getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void getPendingSms(PluginCall call) {
         int limit = call.getInt("limit", 100);

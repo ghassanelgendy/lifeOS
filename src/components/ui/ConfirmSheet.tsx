@@ -234,7 +234,13 @@ export function ConfirmSheet({
             <Button type="button" variant="ghost" onClick={onCancel} disabled={isLoading}>
               {cancelLabel}
             </Button>
-            <Button type="button" variant={confirmVariant} onClick={onConfirm} disabled={isLoading}>
+            <Button
+              type="button"
+              variant={confirmVariant}
+              onClick={onConfirm}
+              disabled={isLoading}
+              data-haptic={confirmVariant === 'destructive' ? 'destructive' : undefined}
+            >
               {confirmLabel}
             </Button>
           </div>

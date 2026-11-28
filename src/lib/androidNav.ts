@@ -62,6 +62,23 @@ export function moreItems({ aiEnabled, order, visible, wrapReady }: MoreItemsOpt
   return [...listed, ...NAV_ITEMS.filter((item) => item.href === '/settings')];
 }
 
+export type RouteTransition = 'fade-through' | 'shared-axis-forward' | 'shared-axis-back';
+
+/**
+ * M3 motion for a route change (DESIGN.md › Motion): pushing into a detail screen and popping out
+ * of one use shared-axis X; switching navigation-bar destinations (and anything else) fades through.
+ * `from` is null on the first screen.
+ */
+export function routeTransition(
+  from: string | null,
+  to: string,
+  navigation: 'POP' | 'PUSH' | 'REPLACE',
+): RouteTransition {
+  if (from === null || navigation === 'REPLACE') return 'fade-through';
+  if (navigation === 'POP') return isPrimaryDestination(from) ? 'fade-through' : 'shared-axis-back';
+  return isPrimaryDestination(to) ? 'fade-through' : 'shared-axis-forward';
+}
+
 export interface ScrollMetrics {
   scrollTop: number;
   scrollHeight: number;

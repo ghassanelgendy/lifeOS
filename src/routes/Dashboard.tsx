@@ -485,6 +485,8 @@ function DashboardEntryDetails({ entry, onUpdateEntry }: { entry: any; onUpdateE
                 <div key={subtask.id} className="flex items-center gap-2.5 py-1 text-sm text-foreground">
                   <button
                     type="button"
+                    data-haptic="complete"
+                    data-haptic-checked={!!subtask.is_completed}
                     onClick={() => {
                       toggleTask.mutate(subtask.id);
                     }}

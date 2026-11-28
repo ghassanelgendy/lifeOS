@@ -3,11 +3,28 @@ import {
   ANDROID_PRIMARY_ITEMS,
   isPrimaryDestination,
   moreItems,
+  routeTransition,
   screenTitle,
   scrolledUnderAppBar,
   showsNavigationBar,
 } from './androidNav';
 import { NAV_ITEMS } from '../components/navItems';
+
+describe('routeTransition', () => {
+  it.each([
+    [null, '/notes', 'POP', 'fade-through'],
+    ['/dashboard', '/tasks', 'PUSH', 'fade-through'],
+    ['/notes', '/tasks', 'PUSH', 'fade-through'],
+    ['/dashboard', '/notes', 'PUSH', 'shared-axis-forward'],
+    ['/notes', '/settings', 'PUSH', 'shared-axis-forward'],
+    ['/notes', '/dashboard', 'POP', 'shared-axis-back'],
+    ['/settings', '/notes', 'POP', 'shared-axis-back'],
+    ['/tasks', '/dashboard', 'POP', 'fade-through'],
+    ['/notes', '/dashboard', 'REPLACE', 'fade-through'],
+  ] as const)('%s -> %s (%s) is %s', (from, to, navigation, expected) => {
+    expect(routeTransition(from, to, navigation)).toBe(expected);
+  });
+});
 
 const options = { aiEnabled: true, order: [], visible: {}, wrapReady: false };
 const hrefs = (over: Partial<Parameters<typeof moreItems>[0]> = {}) =>

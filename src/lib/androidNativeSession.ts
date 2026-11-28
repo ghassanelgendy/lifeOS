@@ -70,6 +70,8 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   openSettingsScreen(options: { screen: SettingsScreen }): Promise<void>;
   /** Material You wallpaper palettes (see src/lib/m3/dynamicColor.ts); null below Android 12. */
   getSystemPalettes(): Promise<{ palettes: unknown }>;
+  /** The system "Touch feedback" setting (see src/lib/haptics.ts). */
+  getHapticSettings(): Promise<{ enabled: boolean }>;
 }
 
 export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');

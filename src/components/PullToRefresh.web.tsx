@@ -3,6 +3,8 @@ import { useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { cn } from '../lib/utils';
 import { Spinner } from './ui/Spinner';
+import { useHaptics } from '../hooks/useHaptics';
+import { isAndroidNative } from '../lib/androidAuth';
 
 interface PullToRefreshProps {
     children: React.ReactNode;
@@ -11,6 +13,7 @@ interface PullToRefreshProps {
 export function PullToRefresh({ children }: PullToRefreshProps) {
     const location = useLocation();
     const queryClient = useQueryClient();
+    const haptic = useHaptics();
     const isFixedLayout = location.pathname === '/tasks' || location.pathname === '/notes';
     const [startY, setStartY] = useState<number | null>(null);
     const [pullDistance, setPullDistance] = useState(0);
@@ -25,8 +28,9 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
         setPullDistance(THRESHOLD); // Snap to threshold
 
         try {
-            // Haptic feedback if available
-            if (navigator.vibrate) navigator.vibrate(50);
+            // Haptic feedback if available (the APK goes through the system-aware helper)
+            if (isAndroidNative()) haptic('selection');
+            else if (navigator.vibrate) navigator.vibrate(50);
 
             // Invalidate all queries
             await queryClient.invalidateQueries();
@@ -36,7 +40,7 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
             setIsRefreshing(false);
             setPullDistance(0);
         }
-    }, [queryClient, THRESHOLD]);
+    }, [queryClient, THRESHOLD, haptic]);
 
     useEffect(() => {
         // Add non-passive touch listeners to handle prevention of default scroll

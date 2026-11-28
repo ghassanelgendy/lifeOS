@@ -61,12 +61,20 @@ export function NavigationBarItem({ label, icon: Icon, active, to, onClick, badg
   return (
     <li className="min-w-0 flex-1">
       {to ? (
-        <Link to={to} onClick={onClick} aria-current={active ? 'page' : undefined} className={className} data-tour={tourId}>
+        <Link
+          to={to}
+          onClick={onClick}
+          aria-current={active ? 'page' : undefined}
+          data-haptic={active ? undefined : 'selection'}
+          className={className}
+          data-tour={tourId}
+        >
           {content}
         </Link>
       ) : (
         <button
           type="button"
+          data-haptic="selection"
           onClick={onClick}
           aria-haspopup="dialog"
           aria-expanded={expanded}

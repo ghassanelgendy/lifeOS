@@ -1,5 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type UIEvent } from 'react';
-import { Link, Outlet, useLocation, useNavigate } from 'react-router-dom';
+import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { Brain, Ellipsis } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useUIStore } from '../stores/useUIStore';
@@ -9,6 +9,7 @@ import {
   ANDROID_PRIMARY_ITEMS,
   isPrimaryDestination,
   moreItems,
+  routeTransition,
   screenTitle,
   scrolledUnderAppBar,
   showsNavigationBar,
@@ -43,6 +44,16 @@ export function AppShell() {
   const { user } = useAuth();
   const { pathname } = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
+
+  // Decided once per screen (state adjusted during render), so re-renders can't restart the animation.
+  const [screen, setScreen] = useState(() => ({
+    pathname,
+    transition: routeTransition(null, pathname, navigationType),
+  }));
+  if (screen.pathname !== pathname) {
+    setScreen({ pathname, transition: routeTransition(screen.pathname, pathname, navigationType) });
+  }
 
   // Both are remembered per path, so navigating closes the sheet and resets the app bar colour.
   const [moreOpenOn, setMoreOpenOn] = useState<string | null>(null);
@@ -143,7 +154,8 @@ export function AppShell() {
           <div
             key={pathname}
             className={clsx(
-              'flex flex-col m3-fade-through',
+              'flex flex-col',
+              `m3-${screen.transition}`,
               pathname === '/chat'
                 ? 'h-full min-h-0 overflow-hidden p-0'
                 : isFixedLayout
@@ -196,6 +208,7 @@ export function AppShell() {
                     to={href}
                     onClick={() => setMoreOpenOn(null)}
                     aria-current={active ? 'page' : undefined}
+                    data-haptic={active ? undefined : 'selection'}
                     className={clsx(
                       'flex min-h-14 items-center gap-3 rounded-m3-full px-4 text-m3-label-large touch-manipulation',
                       active

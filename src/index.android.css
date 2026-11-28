@@ -47,16 +47,90 @@ html {
  * Android app shell (AppShell.android.tsx).
  */
 
-/* Destination switch: M3 fade-through. Opacity only, so no containing block traps fixed overlays. */
-@keyframes m3-fade-through {
+/*
+ * Motion (DESIGN.md › Motion). Easings and durations are the `--md-sys-motion-*` tokens.
+ * No animation keeps a fill-forwards transform: a lasting one would create a containing block and
+ * trap fixed overlays such as the Tasks lists drawer.
+ */
+@keyframes m3-fade-in {
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.m3-fade-through {
-  animation: m3-fade-through var(--md-sys-motion-duration-standard) var(--md-sys-motion-easing-standard-decelerate);
+@keyframes m3-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
+@keyframes m3-shared-axis-forward {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes m3-shared-axis-back {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Destination switch: fade-through. Opacity only (the Tasks screen has fixed overlays). */
+.m3-fade-through {
+  animation: m3-fade-in var(--md-sys-motion-duration-standard) var(--md-sys-motion-easing-standard-decelerate);
+}
+/* Into / out of a detail screen: shared-axis X, mirrored in RTL. */
+.m3-shared-axis-forward {
+  animation: m3-shared-axis-forward var(--md-sys-motion-duration-emphasized-decelerate) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+.m3-shared-axis-back {
+  animation: m3-shared-axis-back var(--md-sys-motion-duration-emphasized-decelerate) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+[dir="rtl"] .m3-shared-axis-forward { animation-name: m3-shared-axis-back; }
+[dir="rtl"] .m3-shared-axis-back { animation-name: m3-shared-axis-forward; }
+
+/*
+ * Sheets: emphasized decelerate in, accelerate out. `!important` beats vaul's injected stylesheet
+ * and the inline transitions of Modal / DetailsSheet / ConfirmSheet. Only timing is overridden, so
+ * their `transition: none` while dragging still applies. Those three unmount on close (no exit).
+ */
+[data-vaul-drawer],
+[data-vaul-overlay],
+[data-lifeos-modal] > div {
+  transition-duration: var(--md-sys-motion-duration-emphasized-decelerate) !important;
+  transition-timing-function: var(--md-sys-motion-easing-emphasized-decelerate) !important;
+  animation-duration: var(--md-sys-motion-duration-emphasized-decelerate) !important;
+  animation-timing-function: var(--md-sys-motion-easing-emphasized-decelerate) !important;
+}
+[data-vaul-drawer][data-state="closed"],
+[data-vaul-overlay][data-state="closed"] {
+  animation-duration: var(--md-sys-motion-duration-emphasized-accelerate) !important;
+  animation-timing-function: var(--md-sys-motion-easing-emphasized-accelerate) !important;
+}
+
+/*
+ * FAB: grows in on entry; its show/hide on scroll uses the standard curve. The entry uses the
+ * `scale` property so it doesn't fight the inline `transform` that hides the button.
+ */
+@keyframes m3-fab-enter {
+  from { opacity: 0; scale: 0.6; }
+}
+[data-fab-container] {
+  animation: m3-fab-enter var(--md-sys-motion-duration-emphasized-decelerate) var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+  transition-duration: var(--md-sys-motion-duration-standard) !important;
+  transition-timing-function: var(--md-sys-motion-easing-standard) !important;
+}
+
+/* Reduced motion: cross-fade only, nothing slides or scales. */
 @media (prefers-reduced-motion: reduce) {
-  .m3-fade-through { animation-duration: 100ms; }
+  .m3-fade-through,
+  .m3-shared-axis-forward,
+  .m3-shared-axis-back,
+  [data-fab-container] {
+    animation-name: m3-fade-in !important;
+    animation-duration: 100ms !important;
+  }
+  /* The panels jump into place while their scrim fades. */
+  [data-lifeos-modal] > div { transition-duration: 1ms !important; }
+  [data-fab-container] { transition-property: opacity !important; }
+  [data-vaul-drawer][data-state="open"] { animation-name: m3-fade-in !important; }
+  [data-vaul-drawer][data-state="closed"] { animation-name: m3-fade-out !important; }
+  [data-vaul-drawer],
+  [data-vaul-overlay] { animation-duration: 100ms !important; }
 }
 
 /* The Dashboard FAB (portaled to <body>) is positioned for the web tab bar: sit 16dp above the 80dp bar. */

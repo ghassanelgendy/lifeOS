@@ -21,6 +21,7 @@ import { usePrayerTracker } from '../../hooks/usePrayerHabits.web';
 import { usePrayerTimes } from '../../hooks/usePrayerTimes';
 import { isPrayerStatusComplete } from '../../lib/prayerStatus';
 import { useAuth } from '../../hooks/useAuth';
+import { useHaptics } from '../../hooks/useHaptics';
 import { useToggleCalendarEvent } from '../../hooks/useCalendar';
 import { supabase } from '../../lib/supabase';
 import type { Task } from '../../types/schema';
@@ -188,6 +189,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
           : 'border-transparent bg-sunken hover:bg-hover',
       )}
       onContextMenu={onContextMenu}
+      data-haptic-longpress={onContextMenu ? '' : undefined}
     >
       <div 
         className={cn("flex items-stretch gap-3 w-full", onClick && 'cursor-pointer')}
@@ -699,6 +701,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
   const toggleTask = useToggleTask();
   const createTask = useCreateTask();
   const logHabit = useLogHabit();
+  const haptic = useHaptics();
   const toggleCalendarEvent = useToggleCalendarEvent();
   const { tracker: prayerTracker, togglePrayerStatus, isLoading: prayerLoading } = usePrayerTracker(today);
   const { times: prayerTimesList, nextPrayer: nextPrayerKey, nextPrayerTime } = usePrayerTimes();
@@ -1982,6 +1985,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
                     const taskId = contextMenu.entry.id || contextMenu.entry.entityId;
                     const taskTitle = contextMenu.entry.title || 'Task';
                     if (taskId && window.confirm(`Delete "${taskTitle}"?`)) {
+                      haptic('destructive');
                       deleteTask.mutate(taskId);
                     }
                     setContextMenu(null);

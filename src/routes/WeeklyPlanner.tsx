@@ -1126,6 +1126,8 @@ function MustDoList({
                   </select>
                 </label>
                 <button
+                  data-haptic="complete"
+                  data-haptic-checked={!!task.is_completed}
                   onClick={() => toggleTask.mutate({ id: task.id, is_completed: !task.is_completed })}
                   className="flex items-center gap-1.5 text-xs text-left flex-1 min-w-0"
                 >
@@ -1350,6 +1352,8 @@ function DailyHabitsList({
               <div key={habit.id} className="flex flex-col gap-1 group">
                 <div className="flex items-center justify-between gap-2">
                   <button
+                    data-haptic="complete"
+                    data-haptic-checked={!!isCompleted}
                     onClick={() => handleToggleHabitLog(habit.id, dateStr)}
                     className="flex items-center gap-1.5 text-xs text-left flex-1 min-w-0"
                   >

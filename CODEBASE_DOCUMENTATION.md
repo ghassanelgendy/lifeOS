@@ -5835,6 +5835,21 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="src-lib-haptics"></a>
+### src/lib/haptics.ts and src/hooks/useHaptics.ts
+
+**File Purpose:** Android haptics. No effect on web or pake.
+
+**Function Details:**
+- **`useHaptics()`** — Returns `haptic(kind)`: `selection`, `confirm`, `toggleOff`, `longPress` or `destructive`.
+- **`useAndroidHaptics`** — Mounted once in `ThemeSync` (`App.web.tsx`). Reads the system setting (plugin `getHapticSettings`) at start and on resume, and installs the document listeners.
+- **`hapticForClick`** — Declarative haptics: switches and checkboxes work automatically; other controls use `data-haptic="complete"` (with `data-haptic-checked`), `"selection"`, `"destructive"` or `"none"`. `data-haptic-longpress` marks context-menu targets.
+- **`systemHapticsEnabled`** — Also gates the older `triggerHaptics` in `nativeBridge.ts`.
+
+**Motion:** `routeTransition` in `lib/androidNav.ts` picks `m3-fade-through` or `m3-shared-axis-forward` / `-back`; the keyframes, sheet and FAB timing and the reduced-motion rules are in `index.android.css`.
+
+---
+
 <a name="src-lib-demo"></a>
 ### src/lib/demo/ (Android demo mode)
 

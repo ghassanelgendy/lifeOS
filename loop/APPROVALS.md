@@ -7,6 +7,8 @@ Format: `- [ ] (T-xxx) what — why — exact command / SQL / dashboard step`
 
 ## Queue
 
+- [ ] (T-009) Check haptics and motion on a real phone, signed in (not felt or seen on a device). Tap bottom-bar items, tick and untick a task and a habit, flip a switch, long-press the + button and a task list, confirm a delete. Turn off Android's Touch feedback setting, return to the app and check it stays silent (test on Android 13+ too, where the setting is deprecated). Open a screen from More and go Back (slide), switch bottom-bar sections (fade), open and close sheets, then repeat with "Remove animations" on.
+
 - [ ] (T-008) Check back on a real phone with the final APK (not yet run on a device). Run `node scripts/android/bs-smoke.mjs /mnt/data/lifeos-apk/lifeos-latest.apk --routes "/" --back` signed out, and/or sign in on a phone. With both gesture and 3-button navigation: open More, Brain dump, a task's details and the Tasks lists drawer, and check Back closes only that; go Dashboard → Tasks → Habits and back; Back on Dashboard goes home, and reopening resumes the same screen.
 
 - [ ] (T-007) **Acceptance item not met: the new navigation shell has not been seen on a device.** Every smoke route redirects to /login without a session, and the demo APK is still blocked (see T-003 below). Unblock T-003, then run `DEMO=1 bash scripts/android/build-apk.sh` and `node scripts/android/bs-smoke.mjs --demo --routes "/dashboard,/tasks,/habits,/finance"`, or sign in on a phone. Check the four destinations and the More sheet (open, drag to close, tap an item), the top bar colour change on scroll, nothing under the status or gesture bars, the Dashboard + button sitting above the bottom bar, the Tasks lists drawer, and dark mode.

@@ -112,7 +112,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Works with gesture and 3-button navigation. Behaviour documented in PROGRESS.md.
 - Smoke routes: /dashboard,/tasks
 
-### T-009 [todo] Native haptics and M3 motion
+### T-009 [done] Native haptics and M3 motion
 - Acceptance:
   - Haptics (`@capacitor/haptics`) on nav selection, toggles/checkbox completion, long-press, destructive confirm — via one `useHaptics` helper; respects system setting.
   - M3 motion tokens (emphasized/standard easing + durations) applied to route transitions (shared-axis/fade-through), sheets, FAB; `prefers-reduced-motion` honoured.
@@ -204,4 +204,6 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-007) Screens still show their own large `<h1>` under the new top app bar (Tasks, Habits, ...). Remove them in the porting tasks (T-014 to T-021).
 - (T-007) The web shell's one-off "Wrapped is ready" toast isn't in the Android shell (More is badged instead); cover the notification in T-022.
 - (T-008) No predictive back-to-home preview: the app handles root back itself. Getting it needs native code that knows the activity was launched from home (or an `OnBackAnimationCallback`), without Android 14+ destroying the activity on other launches.
+- (T-009) `Modal`, `DetailsSheet` and `ConfirmSheet` unmount on close, so they have no exit animation. Moving them to the M3 `BottomSheet` in the porting tasks would add it.
+- (T-009) The Dashboard FAB menu (framer-motion), Azkar counter vibration (`ZekrCard`, own in-app switch, `navigator.vibrate`) and expand/collapse animations don't use M3 tokens or `useHaptics` yet.
 - (T-008) Small inline popovers, dropdowns and inline rename fields (e.g. folder/platform editing, tag selector) aren't back layers; register them with `useBackLayer` in the porting tasks (T-014 to T-021).

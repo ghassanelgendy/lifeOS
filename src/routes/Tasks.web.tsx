@@ -13,6 +13,7 @@ import { useTasks, useTaskLists, useTags, useTodayTasks, useUpcomingTasks, useWe
 import { useHabits, useTodayHabitLogs, useLogHabit } from '../hooks/useHabits';
 import { useUpdateCalendarEvent, useCalendarEvents } from '../hooks/useCalendar';
 import { useSleepMetrics } from '../hooks/useSleep';
+import { useHaptics } from '../hooks/useHaptics';
 import { distributeTasksAcrossAwakeSlots, estimateTaskDuration, findConflictFreeSlotOnDate, type SmartTimeSlot } from '../lib/smartTaskScheduler';
 import { AddButton, Modal, DetailsSheet, Button, Input, Select, ConfirmSheet, Spinner } from '../components/ui';
 import { ShareModal } from '../components/collaboration/ShareModal';
@@ -171,6 +172,7 @@ const TASK_SORT_OPTIONS: { value: TaskSortMode; label: string }[] = [
 
 export default function Tasks() {
   const queryClient = useQueryClient();
+  const haptic = useHaptics();
   const { data: allTasks = [] } = useTasks();
   const { data: taskLists = [] } = useTaskLists();
   const { data: tags = [] } = useTags();
@@ -2228,6 +2230,7 @@ export default function Tasks() {
                   if (!isTouchDevice) return;
                   if (listLongPressTimer.current != null) window.clearTimeout(listLongPressTimer.current);
                   listLongPressTimer.current = window.setTimeout(() => {
+                    haptic('longPress');
                     setActiveListActionsId(list.id);
                   }, 450);
                 }}
@@ -2335,6 +2338,7 @@ export default function Tasks() {
                   if (!isTouchDevice) return;
                   if (tagLongPressTimer.current != null) window.clearTimeout(tagLongPressTimer.current);
                   tagLongPressTimer.current = window.setTimeout(() => {
+                    haptic('longPress');
                     setActiveTagActionsId(tag.id);
                   }, 450);
                 }}
@@ -4012,6 +4016,7 @@ function TaskItem({ task, tags, onToggle, onEdit, onDelete, onWontDo, formatDueD
         {isSelectionMode && !isHabit ? (
           <button
             type="button"
+            data-haptic="selection"
             onClick={(e) => {
               e.stopPropagation();
               onSelect?.(task.id);
@@ -4027,6 +4032,8 @@ function TaskItem({ task, tags, onToggle, onEdit, onDelete, onWontDo, formatDueD
           </button>
         ) : (
           <button
+            data-haptic="complete"
+            data-haptic-checked={!!task?.is_completed}
             onClick={(e) => {
               e.stopPropagation();
               onToggle();
@@ -4210,6 +4217,8 @@ function TaskItem({ task, tags, onToggle, onEdit, onDelete, onWontDo, formatDueD
                 <div key={subtask.id} className="flex items-center gap-2.5 py-1 text-sm text-foreground">
                   <button
                     type="button"
+                    data-haptic="complete"
+                    data-haptic-checked={!!subtask.is_completed}
                     onClick={() => onToggleSubtask?.(subtask.id)}
                     className={cn(
                       "w-4.5 h-4.5 rounded-md border flex items-center justify-center flex-shrink-0 transition-colors cursor-pointer",
@@ -4453,6 +4462,8 @@ function TaskKanbanBoard({ tasks, taskLists, tags, formatDueDate, onToggle, onEd
                 >
                   <div className="flex items-start gap-2">
                     <button
+                      data-haptic="complete"
+                      data-haptic-checked={!!task.is_completed}
                       onClick={(e) => {
                         e.stopPropagation();
                         onToggle(task);

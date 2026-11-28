@@ -2,7 +2,17 @@
 
 ## Current handoff
 
-T-008 done (2026-11-28): back navigation.
+T-009 done (2026-11-28): haptics and M3 motion.
+- Haptics: `lib/haptics.ts` + `hooks/useHaptics.ts`. **New screens:** switches/checkboxes tick automatically; mark other
+  controls with `data-haptic="complete" data-haptic-checked={…}` / `"selection"` / `"destructive"`, or
+  `data-haptic-longpress` with `onContextMenu`; call `useHaptics()` only for timers/gestures. Don't do both.
+  Native `getHapticSettings` reads the system Touch feedback switch.
+- Motion: `routeTransition` (androidNav) + CSS in `index.android.css` (routes, sheets, FAB, reduced motion). Shared-axis
+  uses a temporary transform; keep primary destinations opacity-only (Tasks fixed drawer).
+- Verified: typecheck/lint/test green (53 files, 333 tests), APK built, 1 smoke run on Pixel 8 PASS (/tasks → /login,
+  signed out). NOT verified on a device: any haptic or animation (see APPROVALS T-009). JUnit not re-run.
+
+Earlier: T-008 done (2026-11-28): back navigation.
 - **Behaviour** (gesture and 3-button both arrive as the `@capacitor/app` `backButton` event): 1) close the top layer;
   2) on the start destination (`/`, default tab, `/login` signed out, or auth loading) `minimizeApp()`;
   3) `navigate(-1)`; 4) no history (`history.state.idx` 0) → replace with the start destination.

@@ -88,6 +88,30 @@ describe('AppShell (android)', () => {
     expect(header.getAttribute('data-scrolled')).toBe('false');
   });
 
+  it('uses shared-axis into and out of a detail screen, fade-through between destinations', async () => {
+    renderAt('/dashboard');
+    const screenClass = () => screen.getByText('screen').parentElement!.className;
+    expect(screenClass()).toContain('m3-fade-through');
+
+    fireEvent.click(within(bar()).getByRole('button', { name: 'More' }));
+    fireEvent.click(within(await screen.findByRole('dialog')).getByRole('link', { name: 'Notes' }));
+    expect(screenClass()).toContain('m3-shared-axis-forward');
+
+    // MemoryRouter leaves window.history alone; say there is something to pop, as BrowserRouter would.
+    window.history.replaceState({ idx: 1 }, '');
+    fireEvent.click(screen.getByRole('button', { name: 'Back', hidden: true }));
+    await waitFor(() => expect(title()).toBe('Dashboard'));
+    expect(screenClass()).toContain('m3-shared-axis-back');
+    window.history.replaceState(null, '');
+  });
+
+  it('declares a selection haptic on destinations other than the current one', () => {
+    renderAt('/tasks');
+    const haptic = (name: string) => within(bar()).getByRole('link', { name }).getAttribute('data-haptic');
+    expect(haptic('Tasks')).toBeNull();
+    expect(haptic('Finance')).toBe('selection');
+  });
+
   it('hides the navigation bar on full-screen routes', () => {
     renderAt('/chat');
     expect(screen.queryByRole('navigation', { name: 'Main' })).toBeNull();
