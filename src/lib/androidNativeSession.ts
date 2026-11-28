@@ -68,7 +68,7 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   getPermissionSnapshot(): Promise<PermissionSnapshot>;
   /** Shows the system dialog, or opens the matching settings screen. */
   requestCapability(options: { capability: CapabilityId }): Promise<CapabilityRequestResult>;
-  openSettingsScreen(options: { screen: SettingsScreen }): Promise<void>;
+  openSettingsScreen(options: { screen: SettingsScreen; channelId?: string }): Promise<void>;
   /** Material You wallpaper palettes (see src/lib/m3/dynamicColor.ts); null below Android 12. */
   getSystemPalettes(): Promise<{ palettes: unknown }>;
   /** The system "Touch feedback" setting (see src/lib/haptics.ts). */

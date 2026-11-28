@@ -97,6 +97,17 @@ final class Capabilities {
         return openAppInfo(context);
     }
 
+    /** One channel's settings (Android 8+), else the app's notification settings. */
+    static boolean openChannelSettings(Context context, String channelId) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && channelId != null && !channelId.isEmpty()) {
+            Intent intent = new Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+                    .putExtra(Settings.EXTRA_APP_PACKAGE, context.getPackageName())
+                    .putExtra(Settings.EXTRA_CHANNEL_ID, channelId);
+            if (start(context, intent)) return true;
+        }
+        return openNotificationSettings(context);
+    }
+
     /** Usage access, preselecting this app where the device supports it. */
     static boolean openUsageAccessSettings(Context context) {
         return start(context, new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS, packageUri(context)))

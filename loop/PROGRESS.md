@@ -2,7 +2,19 @@
 
 ## Current handoff
 
-T-021 done (2026-11-28): Quran, Azkar, Qadaa, Planner, Focus, Points, Analytics, Chat. Gaps in APPROVALS T-021.
+T-022 done (2026-11-28): notifications. **No notification has been delivered on a device** (see APPROVALS T-022).
+- `components/AndroidNotifications.tsx` (App.web.tsx) runs the iOS `syncAllLocalNotifications` on data change/resume;
+  Android-only options in `lib/androidNotifications.ts`. Every Android `schedule()` must go through
+  `withAndroidOptions`, or plugin 8.3 opens the exact-alarm system screen.
+- Channels `tasks` (incl. events), `habits`, `prayers`, `finance`; finance = native "bank messages waiting".
+- It mounts the tasks/habits/calendar/habit-log queries app-wide on Android, plus two prayer queries (no polling).
+- Status icon `res/drawable/ic_stat_lifeos.xml` is a placeholder check mark (T-023 may replace it with the brand mark).
+- No push: no `google-services.json`.
+- Verified: typecheck/lint/test green (incl. new tests), APK built, 2 smoke runs on Galaxy S24; the Notifications
+  section checked in light and dark. Deep link for screenshots: `/settings?section=notifications#<px>` (~4600–5300).
+  JUnit not run.
+
+Earlier: T-021 done (2026-11-28): Quran, Azkar, Qadaa, Planner, Focus, Points, Analytics, Chat. Gaps in APPROVALS T-021.
 - Each page root has `data-m3-page="<name>"`; `index.android.css` maps colours (incl. design-system `--color-ink` etc.)
   to M3, drops gutters/duplicate titles (`data-page-title`, also on `PageHeader`), sets 48dp buttons. Reuse for other
   ports. Portaled dialogs keep web colours.

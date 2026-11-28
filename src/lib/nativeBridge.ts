@@ -13,6 +13,7 @@ import { systemHapticsEnabled } from './haptics';
 import { DEMO_MODE } from './demo/demoMode';
 import { LifeOSAndroidBridge, buildNativeBridgeConfig, shouldUseNativeAuthStorage } from './androidNativeSession';
 import { getCurrentWirdInfo, advanceWirdOnHabitComplete } from '../../lib/quran-memorizer/src/services/quranData';
+import { replaceableReminders, snoozedExtra, withAndroidOptions } from './androidNotifications';
 
 // Trigger device haptics
 export async function triggerHaptics(style: 'light' | 'medium' | 'heavy' | 'success' | 'error' = 'medium') {
@@ -518,14 +519,15 @@ export async function syncAllLocalNotifications(
     const finalUpcoming = upcomingList.sort((a, b) => a.at.getTime() - b.at.getTime());
 
     // Clear all pending notifications first to prevent stale dates/rescheduling bugs
-    if (pending.notifications.length > 0) {
-      const idsToCancel = pending.notifications.map((n) => ({ id: n.id }));
+    const stale = replaceableReminders(pending.notifications);
+    if (stale.length > 0) {
+      const idsToCancel = stale.map((n) => ({ id: n.id }));
       await LocalNotifications.cancel({ notifications: idsToCancel });
     }
 
     if (finalUpcoming.length > 0) {
       await LocalNotifications.schedule({
-        notifications: finalUpcoming.map((n) => ({
+        notifications: await withAndroidOptions(finalUpcoming.map((n) => ({
           id: n.id,
           title: n.title,
           body: n.body,
@@ -533,7 +535,7 @@ export async function syncAllLocalNotifications(
           extra: n.extra,
           sound: 'default',
           ...(n.actionTypeId ? { actionTypeId: n.actionTypeId } : {})
-        }))
+        })))
       });
       addSystemLog(`syncAllLocalNotifications: Successfully scheduled ${finalUpcoming.length} notifications (cleared ${pending.notifications.length} old ones)`, 'info');
       console.log(`[LocalNotifications] Synced ${finalUpcoming.length} active reminders`);
@@ -562,13 +564,13 @@ export async function sendTestNotification(): Promise<void> {
     const fireAt = new Date(Date.now() + 5000);
     addSystemLog(`sendTestNotification: Scheduling test notification for ${fireAt.toISOString()}`, 'info');
     await LocalNotifications.schedule({
-      notifications: [{
+      notifications: await withAndroidOptions([{
         id: 999999,
         title: 'Test Notification',
         body: 'lifeOS notifications are working!',
         schedule: { at: fireAt },
         sound: 'default'
-      }]
+      }])
     });
     addSystemLog('sendTestNotification: Scheduled successfully', 'info');
   } catch (e: any) {
@@ -590,16 +592,17 @@ export async function rescheduleNotificationSnooze(
   try {
     addSystemLog(`rescheduleNotificationSnooze: Snoozing notif id = ${id} by ${minutes} minutes`, 'info');
     const at = new Date(Date.now() + minutes * 60000);
+    const savedExtra = snoozedExtra(extra);
     await LocalNotifications.schedule({
-      notifications: [{
+      notifications: await withAndroidOptions([{
         id,
         title,
         body,
         schedule: { at },
         sound: 'default',
         ...(actionTypeId ? { actionTypeId } : {}),
-        ...(extra ? { extra } : {})
-      }]
+        ...(savedExtra ? { extra: savedExtra } : {})
+      }])
     });
   } catch (e: any) {
     addSystemLog(`rescheduleNotificationSnooze failed: ${e?.message || e}`, 'error');
@@ -744,7 +747,12 @@ export async function registerNotificationActionTypes(): Promise<void> {
 
 // Wire up quick-action listeners (Done / Postpone / Snooze / Late).
 // Call once at app startup with access to supabase + react-query client.
-export function setupNotificationActionListeners(supabaseClient: any, queryClient: any) {
+export function setupNotificationActionListeners(
+  supabaseClient: any,
+  queryClient: any,
+  /** Android routes taps inside the app; without it a tap goes through the `lifeos://` links. */
+  onTap?: (extra: Record<string, any>) => void
+) {
   if (!Capacitor.isNativePlatform()) return;
 
   LocalNotifications.addListener('localNotificationActionPerformed', async (result) => {
@@ -768,6 +776,10 @@ export function setupNotificationActionListeners(supabaseClient: any, queryClien
 
     // When the user taps the notification body itself (not a button), navigate to relevant route
     if (actionId === 'tap') {
+      if (onTap) {
+        onTap(extra);
+        return;
+      }
       try {
         if (extra.quranPage || extra.targetRoute === 'quran') {
           const page = extra.quranPage || 1;

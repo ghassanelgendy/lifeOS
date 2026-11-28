@@ -57,6 +57,20 @@ describe('Settings with the Android section', () => {
     expect(container.querySelector('[data-android-settings]')).toBeTruthy();
   });
 
+  it('replaces the web push section and prayer reminder row with the Android one', () => {
+    const { container } = render(
+      <QueryClientProvider client={new QueryClient()}>
+        <MemoryRouter>
+          <SettingsWeb androidSection={<p>android section</p>} androidNotifications={<p>android notifications</p>} />
+        </MemoryRouter>
+      </QueryClientProvider>,
+    );
+    expect(screen.getByText('android notifications')).toBeTruthy();
+    expect(screen.queryByText('Task reminders')).toBeNull();
+    expect(screen.queryByText('Prayer reminders')).toBeNull();
+    expect(container.querySelector('#settings-prayer')).toBeTruthy();
+  });
+
   it('leaves the web page as it was', () => {
     const { container } = renderSettings();
     expect(within(sectionNav()).queryByRole('button', { name: 'Android' })).toBeNull();

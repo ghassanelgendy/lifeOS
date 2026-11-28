@@ -1,6 +1,7 @@
 package com.ghassanelgendy.lifeos;
 
 import android.content.Context;
+import android.util.Log;
 
 import androidx.annotation.NonNull;
 import androidx.work.Constraints;
@@ -11,10 +12,13 @@ import androidx.work.WorkManager;
 import androidx.work.Worker;
 import androidx.work.WorkerParameters;
 
+import org.json.JSONException;
+
 /**
  * One-off job enqueued when a bank SMS is queued; runs once the network is available and asks a
  * running WebView to parse the queue. Parsing lives in JS, so if the app process has no WebView
- * the messages simply wait: the app drains the queue on its next start or resume.
+ * the messages simply wait: the app drains the queue on its next start or resume. When the app
+ * isn't on screen, a {@link FinanceNotifications} notice says so.
  */
 public class SmsHandoffWorker extends Worker {
     private static final String UNIQUE_WORK_NAME = "LifeOSSmsHandoff";
@@ -40,8 +44,17 @@ public class SmsHandoffWorker extends Worker {
     @NonNull
     @Override
     public Result doWork() {
-        if (!SmsStore.isEmpty(getApplicationContext())) {
+        Context context = getApplicationContext();
+        if (!SmsStore.isEmpty(context)) {
             LifeOSAndroidBridgePlugin.notifySmsPending();
+            if (!LifeOSAndroidBridgePlugin.isAppVisible()) {
+                try {
+                    FinanceNotifications.showSmsWaiting(context,
+                            SmsStore.pending(context, Integer.MAX_VALUE).length());
+                } catch (JSONException e) {
+                    Log.w("LifeOSSmsHandoff", "Could not count the queued SMS", e);
+                }
+            }
         }
         return Result.success();
     }

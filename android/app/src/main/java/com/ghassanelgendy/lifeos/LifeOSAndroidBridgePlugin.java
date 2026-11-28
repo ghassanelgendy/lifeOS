@@ -114,6 +114,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         Context context = getContext();
         WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME);
         SmsHandoffWorker.cancel(context);
+        FinanceNotifications.cancelSmsWaiting(context);
         HealthSyncWorker.cancel(context);
         SecureStore.clear(context); // session and queued SMS
         NativeConfig.clearUser(context);
@@ -177,8 +178,12 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         JSArray ids = call.getArray("ids");
         if (ids == null) { call.reject("ids is required"); return; }
         try {
-            if (SmsStore.remove(getContext(), new HashSet<>(ids.<String>toList()))) call.resolve();
-            else call.reject("SMS queue write failed");
+            if (SmsStore.remove(getContext(), new HashSet<>(ids.<String>toList()))) {
+                if (SmsStore.isEmpty(getContext())) FinanceNotifications.cancelSmsWaiting(getContext());
+                call.resolve();
+            } else {
+                call.reject("SMS queue write failed");
+            }
         } catch (Exception e) {
             call.reject("Could not update the SMS queue");
         }
@@ -220,6 +225,27 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
     @Override
     public void load() {
         active = new WeakReference<>(this);
+    }
+
+    /** Between the activity's start and stop. False in a process started only for background work. */
+    private static volatile boolean appVisible;
+
+    static boolean isAppVisible() {
+        return appVisible;
+    }
+
+    @Override
+    protected void handleOnStart() {
+        super.handleOnStart();
+        appVisible = true;
+        // The app imports the queued SMS now.
+        FinanceNotifications.cancelSmsWaiting(getContext());
+    }
+
+    @Override
+    protected void handleOnStop() {
+        super.handleOnStop();
+        appVisible = false;
     }
 
     /** {palettes} from {@link SystemPalettes}, or {palettes: null} below Android 12. */
@@ -389,6 +415,9 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         switch (screen) {
             case "notifications":
                 opened = Capabilities.openNotificationSettings(context);
+                break;
+            case "channel":
+                opened = Capabilities.openChannelSettings(context, call.getString("channelId"));
                 break;
             case "health":
                 opened = Capabilities.openHealthSettings(context);

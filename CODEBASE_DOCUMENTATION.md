@@ -5894,6 +5894,18 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="android-notifications"></a>
+### Android notifications
+
+**File Purpose:** Local reminders in the Android app, reusing the iOS scheduler.
+
+- **`lib/androidNotifications.ts`** — `REMINDER_CHANNELS`, `channelForExtra`, `routeForExtra`, `withAndroidOptions` (channel, status icon `ic_stat_lifeos`, exact alarm only if allowed), `snoozedExtra` / `replaceableReminders`. All are pass-throughs off Android; `lib/nativeBridge.ts` calls them.
+- **`components/AndroidNotifications.tsx`** — Mounted in `App.web.tsx` (renders nothing elsewhere and in demo mode). Creates channels, registers action buttons and the tap listener, runs `syncAllLocalNotifications` on data changes and resume, and clears reminders on sign-out.
+- **`components/settings/AndroidNotificationSettings.tsx`** — Replaces the web push section of Settings through the `androidNotifications` prop.
+- **Native** — `FinanceNotifications.java` posts "bank messages waiting" from `SmsHandoffWorker` when the activity isn't started; `openSettingsScreen({ screen: 'channel', channelId })` opens one channel's settings.
+
+---
+
 <a name="src-lib-demo"></a>
 ### src/lib/demo/ (Android demo mode)
 

@@ -60,6 +60,7 @@ import Qadaa from './routes/Qadaa';
 import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import { AndroidBackNavigation } from './components/AndroidBackNavigation';
+import { AndroidNotifications } from './components/AndroidNotifications';
 import './App.css';
 
 const persister = createSyncStoragePersister({
@@ -496,6 +497,7 @@ function AppInner() {
         <GoogleAnalyticsTracker />
         <AndroidAuthDeepLinks />
         <AndroidBackNavigation />
+        <AndroidNotifications />
         <Routes>
           <Route path="/" element={<PublicHome />} />
           <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />

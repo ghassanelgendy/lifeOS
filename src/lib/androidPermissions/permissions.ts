@@ -34,7 +34,8 @@ export interface CapabilityRequestResult {
   openedSettings?: boolean;
 }
 
-export type SettingsScreen = 'app' | 'notifications' | 'health';
+/** 'channel' is one notification channel's settings and needs `channelId`. */
+export type SettingsScreen = 'app' | 'notifications' | 'health' | 'channel';
 
 export type CapabilityHelp =
   | 'sms-restricted'

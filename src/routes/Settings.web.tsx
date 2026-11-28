@@ -181,7 +181,14 @@ function SettingsRow({
   );
 }
 
-export default function SettingsPage({ androidSection }: { androidSection?: React.ReactNode } = {}) {
+export default function SettingsPage({
+  androidSection,
+  androidNotifications,
+}: {
+  androidSection?: React.ReactNode;
+  /** Android APK: replaces the web push section. */
+  androidNotifications?: React.ReactNode;
+} = {}) {
   const { user } = useAuth();
   // The APK drops desktop and browser-extension options, and its top app bar already has the title.
   const isApk = androidSection != null;
@@ -1064,6 +1071,7 @@ export default function SettingsPage({ androidSection }: { androidSection?: Reac
       <AISettingsSection isIOS={false} />
 
       {/* Task reminders (push notifications) */}
+      {androidNotifications ?? (
       <section id="settings-notifications" className="rounded-xl border border-border bg-card overflow-hidden scroll-mt-20">
         <div className="p-4 border-b border-border">
           <h2 className="font-semibold">Notifications</h2>
@@ -1133,6 +1141,7 @@ export default function SettingsPage({ androidSection }: { androidSection?: Reac
           )}
         </div>
       </section>
+      )}
 
       {/* Prayer times location + prayer reminders (kept together — both configure the same feature) */}
       <section id="settings-prayer" className="rounded-xl border border-border bg-card overflow-hidden scroll-mt-20">
@@ -1238,7 +1247,8 @@ export default function SettingsPage({ androidSection }: { androidSection?: Reac
             </div>
           )}
 
-          {/* Prayer reminders */}
+          {/* Prayer reminders (the APK has this switch in its Notifications section) */}
+          {!androidNotifications && (
           <SettingsRow
             icon={<Bell size={20} className="text-muted-foreground" />}
             title="Prayer reminders"
@@ -1280,6 +1290,7 @@ export default function SettingsPage({ androidSection }: { androidSection?: Reac
               )
             }
           />
+          )}
         </div>
       </section>
 

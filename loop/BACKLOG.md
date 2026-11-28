@@ -158,7 +158,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Smoke routes: /quran,/azkar,/weekly-planner,/analytics
 - Acceptance: inherit shell + tokens; fix anything broken at 360–412dp; RTL Arabic text renders correctly; screenshots.
 
-### T-022 [todo] Notifications on Android
+### T-022 [done] Notifications on Android
 - Acceptance: notification channels (tasks, habits, prayers, finance), POST_NOTIFICATIONS handled by onboarding, local notifications scheduled through existing logic; push only if google-services.json exists (else documented in APPROVALS.md).
 - Smoke routes: /settings
 
@@ -211,7 +211,11 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-009) The Dashboard FAB menu (framer-motion), Azkar counter vibration (`ZekrCard`, own in-app switch, `navigator.vibrate`) and expand/collapse animations don't use M3 tokens or `useHaptics` yet.
 - (T-008) Small inline popovers, dropdowns and inline rename fields (e.g. folder/platform editing, tag selector) aren't back layers; register them with `useBackLayer` in the porting tasks (T-014 to T-021).
 - (T-020) Notes preview renders `marked` output with `dangerouslySetInnerHTML` and no sanitising (web and Android). Note bodies can come from the web clipper or AI, and on Android the page can reach the native bridge. Sanitise it.
-- (T-020) Settings › Data & backup: Export uses a blob download, which probably does nothing in the Android WebView (yet reports success). Needs Filesystem/Share. Notifications there still use web push (T-022).
+- (T-020) Settings › Data & backup: Export uses a blob download, which probably does nothing in the Android WebView (yet reports success). Needs Filesystem/Share.
+- (T-022) Reminders only cover what was scheduled at the last app open (7 days, capped per kind). A daily background refresh would need native or headless scheduling.
+- (T-022) A prayer notification's Done runs both the habit and the prayer branch in `setupNotificationActionListeners` (possible duplicate `habit_logs` write), and failed Done writes while offline are dropped (also on iOS).
+- (T-022) The in-app "Wrapped is ready" and "Brain dump organized" notices still use the web `Notification` API, which does nothing in the APK.
+- (T-022) Settings › Layout & widgets rows are crushed at 360dp (labels hidden behind the switch).
 - (T-020) Settings on Android is the web page plus the Android section; a full M3 restyle is not done. The "More" sheet order/visibility editor (Desktop Sidebar section) is hidden at phone width.
 - (T-021) Analytics shows a spinner forever when offline with no cached data (paused queries stay "loading").
 - (T-021) Chat renders AI replies with `dangerouslySetInnerHTML` and no sanitising (same risk as the T-020 notes item).
