@@ -73,6 +73,7 @@ workflows:
       changeset:
         includes:
           - 'android/**'
+          - 'assets/**'
           - 'src/**'
           - 'capacitor.config.*'
           - 'package.json'
@@ -84,7 +85,7 @@ workflows:
           pnpm install
       - name: Build web application
         script: |
-          pnpm build
+          pnpm build:android
       - name: Sync Capacitor Android project
         script: |
           npx cap sync android

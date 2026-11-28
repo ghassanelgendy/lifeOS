@@ -97,7 +97,30 @@
     <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@200;300;400;500;600;700;800;900&family=Amiri:ital,wght@0,400;0,700;1,400;1,700&family=Scheherazade+New:wght@400;700&family=Zain:wght@300;400;700;800;900&display=swap" rel="stylesheet" />
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <!-- Instant boot loading spinner (replaced immediately when React mounts, seamless with LifeLoader.tsx) -->
+      <style>
+        @keyframes boot-spin { to { transform: rotate(360deg); } }
+        #boot-splash {
+          position: fixed; inset: 0; display: flex;
+          align-items: center; justify-content: center; overflow: hidden;
+          background: #111318;
+        }
+        html.light #boot-splash { background: #f9f9ff; }
+        #boot-splash .b-spinner {
+          width: 34px; height: 34px; border-radius: 9999px;
+          border: 2.5px solid rgba(37, 99, 235, 0.22);
+          border-top-color: #2563eb;
+          animation: boot-spin 0.75s linear infinite;
+        }
+        @media (prefers-reduced-motion: reduce) {
+          #boot-splash .b-spinner { animation: none; }
+        }
+      </style>
+      <div id="boot-splash" role="status" aria-label="Loading lifeOS">
+        <span class="b-spinner" aria-hidden="true"></span>
+      </div>
+    </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

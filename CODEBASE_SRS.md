@@ -486,7 +486,7 @@ Users shall be able to view, filter, and search transaction history.
 Users shall be able to edit and delete transactions.
 
 #### FR-FIN-007: Bank Management
-Users shall be able to add and manage bank accounts, with auto-seeded default banks.
+Users shall not have hardcoded bank lists auto-seeded on new accounts. Instead, the system shall automatically detect and register bank accounts in `user_banks` (`bankDetection.ts`, `useSyncDetectedBanks`, `useCreateTransaction`/`useUpdateTransaction`, and `process-sms` using both SMS body patterns and the SMS `sender` header) whenever bank SMS alerts arrive or transactions are logged, allow typing a new bank inline in the transaction form, and still support manual add, rename (relinking past transactions), and removal in Settings.
 
 #### FR-FIN-008: Financial Summary Real-time Updates
 The system shall listen for database changes and refetch financial data in real-time.
@@ -637,8 +637,8 @@ Users shall be able to change the fasting state, workout and gym time of one dat
 #### FR-HEALTH-010: Plan Data Ownership
 Plan tables (`training_plans`, `plan_days`, `plan_meals`, `day_overrides`) shall enforce row-level security limited to the owner.
 
-#### FR-HEALTH-011: Exercise Library and Workout Exercises
-Users shall be able to manage exercises and set, for each workout name, its exercises with sets, rep range, rest and order. An exercise with logged sets shall not be deletable.
+#### FR-HEALTH-011: Exercise Library, Starter Catalog, and Workout Exercises
+Users across web, desktop, Android, and iOS shall be able to manage exercises, search and filter by muscle group, import movements with two-frame demonstrations and technique instructions from the curated starter catalog (`src/data/exerciseCatalog.ts`, `ExerciseCatalogModal.tsx`), and set for each workout name its exercises with sets, rep range, rest and order. An exercise with logged sets shall not be deletable.
 
 #### FR-HEALTH-012: Set Logging
 Users shall be able to log reps and weight per set for today or a past date, and swap a planned exercise for another on that date.
@@ -649,8 +649,8 @@ The system shall show the sets of the last session and shall suggest the next we
 #### FR-HEALTH-014: Workout Data Ownership
 `exercises`, `plan_exercises` and `set_logs` shall enforce row-level security limited to the owner.
 
-#### FR-HEALTH-015: Food Library
-Users shall be able to manage foods with calories, protein, carbs and fat for a stated amount and unit. A food used in a meal shall not be deletable.
+#### FR-HEALTH-015: Food Library, Nutrition Lookup, and Composed Recipe Builder
+Users across web, desktop, Android, and iOS shall be able to manage foods with calories, protein, carbs and fat for a stated amount and unit; look up nutrition facts via the offline Egyptian/gym starter catalog (`src/data/foodCatalog.ts`), USDA FoodData Central (raw single ingredients per 100g), and Open Food Facts (packaged products and barcodes via `src/lib/nutritionLookup.ts`); and compose multi-ingredient dishes with cooked-weight yield or per-serving macro math (`RecipeBuilderModal.tsx`, `recipeTotals`, `cookedPer100g`, `perServingMacros`). A food used in a meal shall not be deletable.
 
 #### FR-HEALTH-016: Meals Built from Foods
 A meal with foods shall calculate its description and macros from them; a meal without foods shall keep the typed values.
@@ -1076,6 +1076,7 @@ The system shall calculate points based on a date-only logic for task completion
 #### FR-SET-001: Theme Management & System/iOS Appearance Synchronization
 The system shall support three theme modes: System Auto, Light, and Dark.
 - In System Auto mode (default), the app shall dynamically match the host device (iOS / Android / Desktop) color scheme using `prefers-color-scheme` listeners and native app resumption hooks.
+- The optional attribution/status `AppFooter` ("Made by Ghassan" and GitHub repo link) shall be hidden by default across all platforms (`showAppFooter: false` in `useUIStore` and `userAppSettings`), remaining opt-in via Settings.
 - The system shall automatically synchronize the native status bar (`@capacitor/status-bar`), virtual keyboard (`@capacitor/keyboard`), and HTML `theme-color` / `color-scheme` properties with the active appearance and iOS safe area header (`#1c1c1e` dark / `#f9f9f9` light), preventing title bar color mismatches.
 
 #### FR-SET-002: Accent Color Selection
@@ -1229,13 +1230,13 @@ Deep links to `lifeos://dashboard`, `lifeos://tasks`, `lifeos://calendar`, `life
 The system shall provide a lightweight HTML page for iOS 6 compatibility with legacy auto-login support.
 
 #### FR-DL-007: Homescreen App Shortcuts & Web Share Target
-The application shall support native long-press launcher shortcuts (Quick Expense, Brain Dump, New Task, Quran) across both iOS (via `UIApplicationShortcutItems`), Android Native (via `res/xml/shortcuts.xml`), and Web / PWA (via W3C Web App Manifest `shortcuts`). On web and mobile platforms, the app shall support Web Share Target to ingest shared text, URLs, and titles directly into Brain Dump capture.
+The application shall support native long-press launcher shortcuts (Quick Expense, Brain Dump, New Task, Quran) across both iOS (via `UIApplicationShortcutItems`), Android Native (via `res/xml/shortcuts.xml`, `MainActivity.onNewIntent`, and `src/lib/androidShortcuts.ts` resolving cold-start launch URLs before `PublicHome` redirects), and Web / PWA (via W3C Web App Manifest `shortcuts`). On web and mobile platforms, the app shall support Web Share Target to ingest shared text, URLs, and titles directly into Brain Dump capture.
 
-#### FR-AND-001: Native Android Bank SMS Broadcast Receiver
-The Android native application shall register `SmsBroadcastReceiver` with high intent priority (`999`) to automatically intercept incoming SMS messages from banking and payment providers (e.g. QNB, NBE, CIB, Fawry, Vodafone Cash, Instapay). The receiver shall securely extract message text and sender, read the stored User ID from `SharedPreferences`, and dispatch asynchronous HTTP requests to `/functions/v1/process-sms` with zero user configuration.
+#### FR-AND-001: Native Android Bank SMS Broadcast Receiver, Retry Worker & Inbox Sync
+The Android native application shall register `SmsBroadcastReceiver` with high intent priority (`999`) to automatically intercept incoming SMS messages. `SmsSync` shall filter financial/bank SMS on-device (ignoring personal texts and pure OTPs), deduplicate by SHA-256 `(sender, normalized body, minute)`, and post matching alerts to `/functions/v1/process-sms` using `NativeSession`. Failed deliveries due to network/Doze shall enqueue `SmsSyncWorker` (`WorkManager` with `NetworkType.CONNECTED` and exponential backoff). `LifeOSAndroidBridge` shall additionally expose `syncRecentBankSms(days)` for inbox backfill, `openAppSettings()` to guide sideloaded Android 13+ users through Restricted Settings unlock, and `requestBatteryOptimizationExemption()`.
 
-#### FR-AND-002: Native Android Background Screen Time Worker
-The Android native application shall implement `ScreenTimeWorker` via Android `WorkManager` (scheduled periodically every 4 hours with network constraints). When the `PACKAGE_USAGE_STATS` permission is granted, the worker shall query `UsageStatsManager` for foreground app durations, construct daily screen time payloads, and POST them directly to `/functions/v1/upload-screentime`.
+#### FR-AND-002: Native Android Background & Foreground Screen Time Sync & Auto-Detected Devices
+The Android native application shall implement `ScreenTimeWorker` (4h periodic) and foreground-resume / manual **Sync Now** uploads via `ScreenTimeSync`. When `PACKAGE_USAGE_STATS` is granted (`unsafeCheckOpNoThrow` on API 29+), `ScreenTimeSync` shall aggregate today's foreground time from `UsageEvents` (falling back to `INTERVAL_DAILY` on OEMs with pruned events) and POST deltas to `/functions/v1/upload-screentime`. The Screen Time UI (`screentimePlatform.ts`, `Screentime.web.tsx`, `Screentime.ios.tsx`) shall treat `'android'` as a first-class device platform alongside iOS, Windows, and Linux, and shall automatically detect each account's active platforms (`detectActiveScreentimePlatforms`) from logged data so single-device accounts (e.g. Android-only or iOS-only) never see empty rows, chart series, category segments, or platform filter pills for unused devices.
 
 #### FR-AND-003: Native Android Bridge Plugin
 The Android application shall provide a custom Capacitor plugin `LifeOSAndroidBridge` allowing the web runtime to synchronize authenticated user credentials, query automation status (SMS & UsageStats permissions), request system usage access settings, and trigger immediate screen time uploads.
@@ -1251,6 +1252,12 @@ The Android build shall load Material 3 design tokens that `scripts/android/gen-
 
 #### FR-AND-005: Android Debug Demo Mode (screenshot harness)
 A debug Android build made with `DEMO=1` (`VITE_DEMO_MODE=1`) shall start with a fake signed-in session and in-memory fixture data for tasks, habits, finance, calendar, health, sleep, notes and settings (`src/lib/demo/`). In this mode the app shall make no network calls to Supabase. The build shall get no real backend config, and native workers shall not be configured. Demo mode shall turn on only when the Vite mode is `android` and the build type is `debug`. Release, web, iOS, pake and normal Android builds shall behave the same as without it.
+
+#### FR-AND-008: Android Brand Identity, Adaptive Icons, Recents Switcher & Splash Screen
+The Android application shall generate all launcher and recents icons 1:1 from the exact iOS `AppIcon-512@2x.png` (`scripts/android/gen-brand-assets.mjs`): adaptive icons (`ic_launcher_foreground` at 72% safe-zone scale, `#232325` background, Android 13+ monochrome `ic_launcher_monochrome`), legacy & round mipmaps (`mdpi`–`xxxhdpi`), explicit `<activity>` icons + `MainActivity.applyRecentsTaskDescription()` using the raster `drawable-nodpi/ic_recents_icon.png` for the Android Recents App Switcher, clean solid `Theme.SplashScreen` (`@color/lifeos_window_background` + `@drawable/ic_splash_empty`, handing off at `launchShowDuration: 0` to the circular loading spinner in `index.html` and `LifeLoader.tsx`), solid `<layer-list>` fallback (`drawable/splash.xml`), and monochrome status-bar notification icon (`ic_stat_lifeos`). `otaUpdater.ts` shall skip the iOS OTA manifest on Android and reset any stale non-builtin bundle back to `builtin`. `versionName` and `versionCode` in `android/app/build.gradle` shall derive from `package.json`.
+
+#### FR-AND-009: Android Material 3 Shell, Native Gestures, Dashboard Parity, Haptics & Local Notifications
+The Android build (`mode=android`, falling back `.android` → `.ios` → `.web`) shall use a dedicated `App.android.tsx`, `AppShell.android.tsx` (Material 3 64dp Top App Bar, 80dp Navigation Bar with 64×32dp animated active indicator pill, Modal Navigation Drawer, Quick Create Bottom Sheet), `PullToRefresh.android.tsx`, `SwipeableRow.android.tsx`, `Button.android.tsx`, `m3Ripple.ts` (bounded coordinate-origin Material 3 touch ripples on `.m3-ripple` targets), `MainActivity` WebView `OVER_SCROLL_NEVER`, and `DashboardQuickView.android.tsx` matching the compact mobile iOS Dashboard layout (omitting the desktop/web Hadith and Azkar top banners). It shall declare `POST_NOTIFICATIONS`, `VIBRATE`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, and `android:enableOnBackInvokedCallback="true"`, create Android notification channels (`lifeos-tasks`, `lifeos-habits`, `lifeos-prayers`, `lifeos-events`, `lifeos-general`), resolve `usePushNotifications.android.ts` onto Capacitor `LocalNotifications`, and trigger native haptics (`triggerHaptics` with Android vibrate fallback) on navigation, optimistic mutations, swipes, and pull-to-refresh.
 
 #### FR-DL-005: InBody Sync Integration
 Supabase Edge Function shall sync InBody data from external APIs.

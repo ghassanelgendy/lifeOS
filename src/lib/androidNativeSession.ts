@@ -15,9 +15,9 @@ import { registerPlugin } from '@capacitor/core';
  * `clearSession`, which wipes the session and cancels background work.
  */
 
-import type { ScreenTimeSyncStatus } from './screenTimeSyncStatus';
+import type { ScreenTimeSyncStatus, SmsSyncStatus } from './screenTimeSyncStatus';
 
-export type { ScreenTimeSyncState, ScreenTimeSyncStatus } from './screenTimeSyncStatus';
+export type { ScreenTimeSyncState, ScreenTimeSyncStatus, SmsSyncState, SmsSyncStatus } from './screenTimeSyncStatus';
 
 export interface NativeBridgeConfig {
   userId: string;
@@ -29,10 +29,14 @@ export interface NativeBridgeConfig {
 export interface AndroidAutomationStatus {
   isAndroid: boolean;
   hasSmsPermission: boolean;
+  hasReceiveSmsPermission?: boolean;
+  hasReadSmsPermission?: boolean;
   hasUsageStatsPermission: boolean;
+  isIgnoringBatteryOptimizations?: boolean;
   isConfigured: boolean;
   configuredUserId?: string | null;
   lastScreenTimeSync?: ScreenTimeSyncStatus | null;
+  lastSmsSync?: SmsSyncStatus | null;
 }
 
 export interface NativeAuthStorageBridge {
@@ -46,8 +50,12 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   clearSession(): Promise<void>;
   getAutomationStatus(): Promise<AndroidAutomationStatus>;
   requestUsageStatsPermission(): Promise<{ granted?: boolean; openedSettings?: boolean }>;
-  /** Runs one sync and resolves with its outcome. */
-  triggerScreenTimeSyncNow(): Promise<{ triggered: boolean } & Partial<ScreenTimeSyncStatus>>;
+  openAppSettings?(): Promise<{ opened?: boolean }>;
+  requestBatteryOptimizationExemption?(): Promise<{ granted?: boolean; openedSettings?: boolean }>;
+  /** Runs one screen-time sync and resolves with its outcome. */
+  triggerScreenTimeSyncNow(options?: { force?: boolean }): Promise<{ triggered: boolean } & Partial<ScreenTimeSyncStatus>>;
+  /** Scans the last N days of SMS Inbox for bank alerts and uploads any unsent transactions. */
+  syncRecentBankSms?(options?: { days?: number }): Promise<{ triggered: boolean } & Partial<SmsSyncStatus>>;
   requestPermissions?(options: { permissions: string[] }): Promise<{ sms?: string }>;
 }
 

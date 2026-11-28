@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { portionMacros, withFoods } from './nutrition';
+import {
+  cookedPer100g,
+  perServingMacros,
+  portionMacros,
+  recipeTotals,
+  withFoods,
+} from './nutrition';
+import {
+  parseOpenFoodFactsResponse,
+  parseUsdaSearchResponse,
+} from './nutritionLookup';
+import { searchLocalFoodCatalog } from '../data/foodCatalog';
+import { searchExerciseCatalog } from '../data/exerciseCatalog';
 import type { Food, PlanMeal } from '../types/bioPlan';
 
 const rice: Food = { id: 'r', name: 'Rice', per_amount: 100, unit: 'g', kcal: 130, protein_g: 2.7, carbs_g: 28, fat_g: 0.3 };
@@ -23,5 +35,104 @@ describe('nutrition', () => {
   it('builds text and macros from foods', () => {
     const meal = withFoods({ ...typed, meal_items: [{ food_id: 'e', amount: 2, food: egg }] });
     expect(meal).toMatchObject({ items: '2 piece Egg', kcal: 144, protein_g: 13 });
+  });
+
+  it('computes composed dish macros and cooked-weight per-100g values (Shakshuka)', () => {
+    const totals = recipeTotals([
+      { name: 'Whole Egg', amount: 2, unit: 'piece', per_amount: 1, grams_per_unit: 50, kcal: 72, protein_g: 6.3, carbs_g: 0.4, fat_g: 4.8 },
+      { name: 'Tomatoes', amount: 200, unit: 'g', per_amount: 100, grams_per_unit: 100, kcal: 18, protein_g: 0.9, carbs_g: 3.9, fat_g: 0.2 },
+      { name: 'Olive Oil', amount: 14, unit: 'g', per_amount: 100, grams_per_unit: 100, kcal: 884, protein_g: 0, carbs_g: 0, fat_g: 100 },
+    ]);
+    expect(totals).toEqual({
+      kcal: 303.8,
+      protein_g: 14.4,
+      carbs_g: 8.6,
+      fat_g: 24,
+      raw_grams: 314,
+    });
+
+    // Cooking evaporates water down to 250g cooked -> denser per 100g
+    expect(cookedPer100g(totals, 250)).toEqual({
+      kcal: 121.5,
+      protein_g: 5.8,
+      carbs_g: 3.4,
+      fat_g: 9.6,
+    });
+
+    // Split across 2 servings
+    expect(perServingMacros(totals, 2)).toEqual({
+      kcal: 151.9,
+      protein_g: 7.2,
+      carbs_g: 4.3,
+      fat_g: 12,
+    });
+  });
+});
+
+describe('nutritionLookup & exerciseCatalog', () => {
+  it('parses USDA FoodData Central search results per 100g', () => {
+    const parsed = parseUsdaSearchResponse({
+      foods: [
+        {
+          fdcId: 171287,
+          description: 'EGG, WHOLE, RAW, FRESH',
+          foodNutrients: [
+            { nutrientId: 1008, value: 143 },
+            { nutrientId: 1003, value: 12.56 },
+            { nutrientId: 1005, value: 0.72 },
+            { nutrientId: 1004, value: 9.51 },
+          ],
+        },
+      ],
+    });
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]).toMatchObject({
+      name: 'Egg, whole, raw, fresh',
+      per_amount: 100,
+      unit: 'g',
+      kcal: 143,
+      protein_g: 12.6,
+      carbs_g: 0.7,
+      fat_g: 9.5,
+      source: 'USDA',
+    });
+  });
+
+  it('parses Open Food Facts product responses', () => {
+    const parsed = parseOpenFoodFactsResponse({
+      products: [
+        {
+          code: '6221234567890',
+          product_name: 'Greek Yogurt Plain',
+          brands: 'Juhayna',
+          nutriments: {
+            'energy-kcal_100g': 75,
+            proteins_100g: 10,
+            carbohydrates_100g: 4,
+            fat_100g: 2,
+          },
+        },
+      ],
+    });
+    expect(parsed).toHaveLength(1);
+    expect(parsed[0]).toMatchObject({
+      name: 'Greek Yogurt Plain',
+      brand: 'Juhayna',
+      kcal: 75,
+      protein_g: 10,
+      source: 'Open Food Facts',
+    });
+  });
+
+  it('searches local Egyptian & gym starter foods and exercise catalog by muscle', () => {
+    expect(searchLocalFoodCatalog('قريش').length).toBeGreaterThan(0);
+    expect(searchLocalFoodCatalog('tomato').length).toBeGreaterThan(0);
+
+    const chest = searchExerciseCatalog('', 'Chest');
+    expect(chest.length).toBeGreaterThanOrEqual(4);
+    expect(chest.every((e) => e.image_urls.length === 2 && e.instructions.length > 0)).toBe(true);
+
+    const rdl = searchExerciseCatalog('romanian', 'Hamstrings');
+    expect(rdl.map((e) => e.slug)).toContain('romanian-deadlift');
   });
 });

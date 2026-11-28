@@ -15,6 +15,6 @@ export const MUSCLE_GROUPS = [
   'Biceps', 'Triceps', 'Legs', 'Quadriceps', 'Hamstrings', 'Glutes', 'Inner thighs', 'Calves', 'Abs',
 ];
 
-export const UNITS = ['g', 'kg', 'ml', 'l', 'piece', 'pieces', 'loaf', 'loaves', 'tsp', 'cup'];
+export const UNITS = ['g', 'kg', 'ml', 'l', 'serving', 'piece', 'pieces', 'loaf', 'loaves', 'tsp', 'cup'];
 
 export const MEAL_TIMES = ['Breakfast', 'Lunch', 'Dinner', 'Snack', 'Suhoor', 'Iftar', 'After gym'];

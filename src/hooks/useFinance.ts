@@ -7,6 +7,7 @@ import { round1 } from '../lib/utils';
 import { useAuth } from './useAuth';
 import { idbSaveTransactions, idbGetTransactions } from '../db/indexedDb';
 import { trackTransactionLogged } from '../lib/gtag';
+import { ensureUserBankRegistered } from './useUserBanks';
 
 const TRANSACTIONS_KEY = ['transactions'];
 
@@ -42,11 +43,15 @@ export function useTransactionsRealtime() {
         { event: '*', schema: 'public', table: 'transactions' },
         () => {
           queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+          queryClient.invalidateQueries({ queryKey: ['user_banks'] });
         }
       )
       .subscribe();
     const onVisible = () => {
-      if (document.visibilityState === 'visible') queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+      if (document.visibilityState === 'visible') {
+        queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+        queryClient.invalidateQueries({ queryKey: ['user_banks'] });
+      }
     };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
@@ -155,6 +160,11 @@ export function useCreateTransaction() {
       const { data, error } = await supabase.from('transactions').insert(input).select().single();
       if (error) throw error;
       const created = data as Transaction;
+      if (created.bank) {
+        void ensureUserBankRegistered(created.bank).then((inserted) => {
+          if (inserted) queryClient.invalidateQueries({ queryKey: ['user_banks', user?.id] });
+        });
+      }
       const prev = (queryClient.getQueryData(key) as Transaction[] | undefined) ?? [];
       const next = [created, ...prev];
       queryClient.setQueryData(key, next);
@@ -224,7 +234,13 @@ export function useUpdateTransaction() {
       if (user?.id) upd.eq('user_id', user.id);
       const { data: updated, error } = await upd.select().single();
       if (error) throw error;
-      return updated as Transaction;
+      const updatedTx = updated as Transaction;
+      if (updatedTx.bank) {
+        void ensureUserBankRegistered(updatedTx.bank).then((inserted) => {
+          if (inserted) queryClient.invalidateQueries({ queryKey: ['user_banks', user?.id] });
+        });
+      }
+      return updatedTx;
     },
     onSuccess: () => {
       if (isOnline()) queryClient.invalidateQueries({ queryKey: key });

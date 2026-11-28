@@ -1,46 +1,31 @@
 import { useCallback } from 'react';
-import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
-import { Capacitor } from '@capacitor/core';
+import { triggerHaptics } from '../lib/nativeBridge';
 
 export function useNativeInteraction() {
-  const isNative = Capacitor.isNativePlatform();
-
-  // Trigger light haptic tap for cards, buttons, checkboxes
   const triggerLightTap = useCallback(async () => {
-    if (!isNative) return;
-    try {
-      await Haptics.impact({ style: ImpactStyle.Light });
-    } catch (e) {
-      console.warn('Light haptic tap skipped:', e);
-    }
-  }, [isNative]);
+    await triggerHaptics('light');
+  }, []);
 
-  // Trigger selection change haptic for switching navigation tabs
+  const triggerMediumTap = useCallback(async () => {
+    await triggerHaptics('medium');
+  }, []);
+
+  const triggerHeavyTap = useCallback(async () => {
+    await triggerHaptics('heavy');
+  }, []);
+
   const triggerSelectionChange = useCallback(async () => {
-    if (!isNative) return;
-    try {
-      await Haptics.selectionStart();
-      await Haptics.selectionChanged();
-    } catch (e) {
-      console.warn('Selection haptic skipped:', e);
-    }
-  }, [isNative]);
+    await triggerHaptics('selection');
+  }, []);
 
-  // Trigger success notification haptic
   const triggerSuccessTap = useCallback(async () => {
-    if (!isNative) return;
-    try {
-      await Haptics.notification({ type: NotificationType.Success });
-    } catch {
-      try {
-        await Haptics.impact({ style: ImpactStyle.Medium });
-      } catch (e2) {
-        console.warn('Success haptic skipped:', e2);
-      }
-    }
-  }, [isNative]);
+    await triggerHaptics('success');
+  }, []);
 
-  // Maps click and touch events onto haptics
+  const triggerErrorTap = useCallback(async () => {
+    await triggerHaptics('error');
+  }, []);
+
   const pressProps = useCallback(
     (onClickAction?: (e: React.MouseEvent) => void, mode: 'tap' | 'select' | 'success' = 'tap') => {
       return {
@@ -51,7 +36,7 @@ export function useNativeInteraction() {
         onClick: (e: React.MouseEvent) => {
           if (mode === 'success') void triggerSuccessTap();
           if (onClickAction) onClickAction(e);
-        }
+        },
       };
     },
     [triggerLightTap, triggerSelectionChange, triggerSuccessTap]
@@ -59,8 +44,11 @@ export function useNativeInteraction() {
 
   return {
     triggerLightTap,
+    triggerMediumTap,
+    triggerHeavyTap,
     triggerSelectionChange,
     triggerSuccessTap,
-    pressProps
+    triggerErrorTap,
+    pressProps,
   };
 }

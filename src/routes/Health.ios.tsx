@@ -1,2 +1,2 @@
-// iOS keeps the scan-only page until the plan views are built for it.
-export { default } from './Health';
+// iOS now uses the full Bio-Metrics view (Today, Plan, Grocery, Scans) with iOS design tokens.
+export { default } from './Health.web';

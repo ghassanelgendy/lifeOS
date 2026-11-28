@@ -424,7 +424,7 @@ export const useUIStore = create<UIState>()(
       setPlatformUIOverride: (platformUIOverride) => set({ platformUIOverride }),
       showSystemTray: true,
       setShowSystemTray: (showSystemTray) => set({ showSystemTray }),
-      showAppFooter: true,
+      showAppFooter: false,
       setShowAppFooter: (showAppFooter) => set({ showAppFooter }),
       showTaskCreatedTime: false,
       setShowTaskCreatedTime: (showTaskCreatedTime) => set({ showTaskCreatedTime }),

@@ -163,9 +163,9 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
         sheetVisible ? 'opacity-100' : 'opacity-0'
       )}
       style={{
-        height: '100dvh',
+        height: '100%',
         overscrollBehavior: 'contain',
-        paddingTop: 'calc(env(safe-area-inset-top) + 8px)',
+        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 8px)',
       }}
       onMouseDown={(e) => {
         pointerDownOnBackdropRef.current = e.target === overlayRef.current;
@@ -189,8 +189,8 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
         style={{
           position: 'relative',
           bottom: 'var(--keyboard-height, 0px)',
-          maxHeight: 'calc(92dvh - var(--keyboard-height, 0px))',
-          paddingBottom: isIOS ? 0 : 'env(safe-area-inset-bottom)',
+          maxHeight: 'calc(100% - var(--keyboard-height, 0px))',
+          paddingBottom: isIOS ? 0 : 'var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px))',
           transform: (typeof window !== 'undefined' && window.innerWidth >= 640)
             ? (sheetVisible ? 'none' : 'scale(0.96)')
             : (dragY > 0
@@ -261,7 +261,7 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
             WebkitOverflowScrolling: 'touch',
             touchAction: 'pan-y',
             padding: '1rem',
-            paddingBottom: 'calc(1rem + max(env(safe-area-inset-bottom), 0px))',
+            paddingBottom: 'calc(1rem + var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px)))',
           }}
         >
           <div className="min-w-0">

@@ -1,19 +1,18 @@
+import { useEffect, useRef } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
-import type { UserBank } from '../types/schema';
+import { findMissingUserBanks, normalizeBankName } from '../lib/bankDetection';
+import type { Transaction, UserBank } from '../types/schema';
 
 const USER_BANKS_KEY = ['user_banks'];
 const TRANSACTIONS_KEY = ['transactions'];
 
-export const DEFAULT_BANK_NAMES = [
-  'Orange Cash',
-  'QNB',
-  'HSBC',
-  'SAIB',
-  'NBE',
-  'Cash',
-] as const;
+/**
+ * Banks are detected automatically from incoming bank SMS alerts and user transactions
+ * rather than seeding hardcoded personal Egyptian bank names on every new account.
+ */
+export const DEFAULT_BANK_NAMES = [] as const;
 
 function userBanksKey(userId: string | undefined) {
   return [...USER_BANKS_KEY, userId] as const;
@@ -36,30 +35,72 @@ export function useUserBanks() {
   });
 }
 
-/** Ensures the default bank names exist for the current user (run once when list is empty). */
-export function useEnsureDefaultBanks() {
-  const queryClient = useQueryClient();
-  const { user } = useAuth();
-  const key = userBanksKey(user?.id);
+/**
+ * Fire-and-forget helper that ensures a bank name from a newly created/updated transaction
+ * is persisted in `user_banks` (ignoring unique constraint conflicts).
+ */
+export async function ensureUserBankRegistered(bankName: string | null | undefined): Promise<boolean> {
+  const normalized = normalizeBankName(bankName);
+  if (!normalized) return false;
+  try {
+    const { error } = await supabase.from('user_banks').insert({ name: normalized });
+    if (error && error.code !== '23505') {
+      console.warn('[useUserBanks] Failed to auto-register bank:', normalized, error.message);
+      return false;
+    }
+    return !error;
+  } catch {
+    return false;
+  }
+}
 
-  return useMutation({
-    mutationFn: async () => {
-      for (const name of DEFAULT_BANK_NAMES) {
-        await supabase.from('user_banks').insert({ name }).then(({ error }) => {
-          if (error && error.code !== '23505') throw error; // ignore unique violation
-        });
+/**
+ * Automatically discovers banks present in the user's transactions (e.g. from native bank SMS
+ * or manual entry) that aren't yet in `user_banks` and registers them silently in the background.
+ */
+export function useSyncDetectedBanks(
+  transactions: ReadonlyArray<Pick<Transaction, 'bank'>> | undefined
+) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const { data: banks, isSuccess: banksLoaded } = useUserBanks();
+  const attemptedRef = useRef<Set<string>>(new Set());
+  const lastUserIdRef = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (lastUserIdRef.current !== user?.id) {
+      lastUserIdRef.current = user?.id;
+      attemptedRef.current.clear();
+    }
+  }, [user?.id]);
+
+  useEffect(() => {
+    if (!user?.id || !banksLoaded || !transactions?.length) return;
+    const missing = findMissingUserBanks(banks, transactions).filter(
+      (name) => !attemptedRef.current.has(name.toLowerCase())
+    );
+    if (missing.length === 0) return;
+
+    for (const name of missing) {
+      attemptedRef.current.add(name.toLowerCase());
+    }
+
+    let cancelled = false;
+    void (async () => {
+      let insertedAny = false;
+      for (const name of missing) {
+        const inserted = await ensureUserBankRegistered(name);
+        if (inserted) insertedAny = true;
       }
-      const { data, error } = await supabase
-        .from('user_banks')
-        .select('*')
-        .order('name');
-      if (error) throw error;
-      return (data ?? []) as UserBank[];
-    },
-    onSuccess: (data) => {
-      queryClient.setQueryData(key, data);
-    },
-  });
+      if (!cancelled && insertedAny) {
+        queryClient.invalidateQueries({ queryKey: userBanksKey(user.id) });
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [user?.id, banksLoaded, banks, transactions, queryClient]);
 }
 
 /** Add a new bank name for the current user. */
@@ -70,7 +111,7 @@ export function useAddBank() {
 
   return useMutation({
     mutationFn: async (name: string) => {
-      const trimmed = name.trim();
+      const trimmed = normalizeBankName(name);
       if (!trimmed) throw new Error('Bank name is required');
       const { data, error } = await supabase
         .from('user_banks')
@@ -99,7 +140,7 @@ export function useRenameBank() {
 
   return useMutation({
     mutationFn: async ({ id, oldName, newName }: { id: string; oldName: string; newName: string }) => {
-      const trimmed = newName.trim();
+      const trimmed = normalizeBankName(newName);
       if (!trimmed) throw new Error('Bank name is required');
       if (trimmed === oldName) return;
 

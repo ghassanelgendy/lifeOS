@@ -1,17 +1,19 @@
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Landmark, Pencil, Trash2, Check, X } from 'lucide-react';
 import { AddButton, Button, Input, ConfirmSheet, Spinner } from './ui';
 import {
   useUserBanks,
-  useEnsureDefaultBanks,
+  useSyncDetectedBanks,
   useAddBank,
   useRenameBank,
   useRemoveBank,
 } from '../hooks/useUserBanks';
+import { useTransactions } from '../hooks/useFinance';
 
 export function BankAccountsSettingsSection() {
   const { data: banks = [], isLoading } = useUserBanks();
-  const ensureDefaultBanks = useEnsureDefaultBanks();
+  const { data: transactions = [] } = useTransactions();
+  useSyncDetectedBanks(transactions);
   const addBank = useAddBank();
   const renameBank = useRenameBank();
   const removeBank = useRemoveBank();
@@ -20,13 +22,6 @@ export function BankAccountsSettingsSection() {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingName, setEditingName] = useState('');
   const [pendingDeleteId, setPendingDeleteId] = useState<string | null>(null);
-
-  const hasEnsuredDefaults = useRef(false);
-  useEffect(() => {
-    if (isLoading || banks.length > 0 || hasEnsuredDefaults.current) return;
-    hasEnsuredDefaults.current = true;
-    ensureDefaultBanks.mutate();
-  }, [isLoading, banks.length, ensureDefaultBanks]);
 
   const handleAdd = () => {
     const trimmed = newName.trim();
@@ -59,8 +54,8 @@ export function BankAccountsSettingsSection() {
       <div className="p-4 border-b border-border">
         <h2 className="font-semibold">Bank accounts</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage the accounts (banks, cash, cards) available when logging a transaction. Renaming an account keeps
-          all of its past transactions linked to it under the new name.
+          Banks are detected automatically from incoming bank SMS and transactions. You can also add, rename,
+          or remove accounts here — renaming keeps all past transactions linked under the new name.
         </p>
       </div>
       <div className="p-4 space-y-3">
@@ -71,7 +66,7 @@ export function BankAccountsSettingsSection() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleAdd();
             }}
-            placeholder="e.g. Cash, QNB, SAIB…"
+            placeholder="Optional: add an account manually (e.g. Cash, CIB)…"
             className="flex-1"
           />
           <AddButton
@@ -87,7 +82,9 @@ export function BankAccountsSettingsSection() {
             <span>Loading accounts…</span>
           </div>
         ) : banks.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No accounts yet. Add one above.</p>
+          <p className="text-sm text-muted-foreground">
+            No bank accounts detected yet. Banks are added automatically when bank SMS alerts arrive or when you log a transaction.
+          </p>
         ) : (
           <div className="space-y-2">
             {banks.map((bank) => (

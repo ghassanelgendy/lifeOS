@@ -204,9 +204,9 @@ export function DetailsSheet({
         sheetVisible ? 'opacity-100' : 'opacity-0'
       )}
       style={{
-        height: '100dvh',
+        height: '100%',
         overscrollBehavior: 'contain',
-        paddingTop: 'calc(env(safe-area-inset-top) + 8px)',
+        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 8px)',
       }}
       onMouseDown={(e) => {
         pointerDownOnBackdropRef.current = e.target === overlayRef.current;
@@ -234,8 +234,8 @@ export function DetailsSheet({
         style={{
           // On mobile, pin to bottom and respect keyboard / safe-area; on desktop, relative modal
           bottom: 'var(--keyboard-height, 0px)',
-          maxHeight: 'calc(92dvh - var(--keyboard-height, 0px))',
-          paddingBottom: isIOS ? 0 : 'env(safe-area-inset-bottom)',
+          maxHeight: 'calc(100% - var(--keyboard-height, 0px))',
+          paddingBottom: isIOS ? 0 : 'var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px))',
           willChange: 'transform, opacity',
           transform: (typeof window !== 'undefined' && window.innerWidth >= 640)
             ? (sheetVisible ? 'none' : 'scale(0.96)')
@@ -354,7 +354,7 @@ export function DetailsSheet({
           style={{
             WebkitOverflowScrolling: 'touch',
             touchAction: 'pan-y',
-            paddingBottom: 'calc(3rem + env(safe-area-inset-bottom))',
+            paddingBottom: 'calc(1.5rem + var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px)))',
           }}
         >
           <div className="px-4 pt-2 pb-8 min-w-0">{children}</div>

@@ -7,11 +7,15 @@ const bridgeMock = {
   getAutomationStatus: vi.fn().mockResolvedValue({
     hasSmsPermission: false,
     hasUsageStatsPermission: false,
+    isIgnoringBatteryOptimizations: true,
     isConfigured: true,
   }),
   requestUsageStatsPermission: vi.fn().mockResolvedValue(undefined),
+  openAppSettings: vi.fn().mockResolvedValue({ opened: true }),
+  requestBatteryOptimizationExemption: vi.fn().mockResolvedValue({ openedSettings: true }),
   requestPermissions: vi.fn().mockResolvedValue(undefined),
   triggerScreenTimeSyncNow: vi.fn().mockResolvedValue(undefined),
+  syncRecentBankSms: vi.fn().mockResolvedValue({ triggered: true, at: Date.now(), state: 'synced', ok: true, syncedCount: 2 }),
 };
 
 const syncAndroidMock = vi.fn().mockResolvedValue(true);
@@ -41,10 +45,14 @@ vi.mock('../../lib/nativeBridge', () => ({
   LifeOSAndroidBridge: {
     getAutomationStatus: () => bridgeMock.getAutomationStatus(),
     requestUsageStatsPermission: () => bridgeMock.requestUsageStatsPermission(),
+    openAppSettings: () => bridgeMock.openAppSettings(),
+    requestBatteryOptimizationExemption: () => bridgeMock.requestBatteryOptimizationExemption(),
     requestPermissions: (opts: { permissions: string[] }) => bridgeMock.requestPermissions(opts),
-    triggerScreenTimeSyncNow: () => bridgeMock.triggerScreenTimeSyncNow(),
+    triggerScreenTimeSyncNow: (opts?: { force?: boolean }) => bridgeMock.triggerScreenTimeSyncNow(opts),
+    syncRecentBankSms: (opts?: { days?: number }) => bridgeMock.syncRecentBankSms(opts),
   },
   syncAndroidNativeBridge: (userId: string) => syncAndroidMock(userId),
+  triggerHaptics: vi.fn(),
 }));
 
 describe('DeviceSyncHub', () => {
@@ -176,5 +184,39 @@ describe('DeviceSyncHub', () => {
 
     expect(await screen.findByText('Screen Time Active')).toBeTruthy();
     expect(screen.getByRole('status').textContent).toContain('Last try 5 min ago · failed (HTTP 401)');
+  });
+
+  it('shows Android Restricted Settings unlock steps when SMS permission is immediately denied', async () => {
+    capacitorState.platform = 'android';
+    capacitorState.native = true;
+
+    render(<DeviceSyncHub />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /2\. Allow Bank SMS Auto-Log/i }));
+    expect(await screen.findByText(/Android Restricted Settings blocked SMS permission/i)).toBeTruthy();
+
+    fireEvent.click(screen.getByRole('button', { name: /Open App Info/i }));
+    await waitFor(() => {
+      expect(bridgeMock.openAppSettings).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('supports manual Sync Recent SMS (7d) when Bank SMS permission is granted', async () => {
+    capacitorState.platform = 'android';
+    capacitorState.native = true;
+    bridgeMock.getAutomationStatus.mockResolvedValue({
+      hasSmsPermission: true,
+      hasUsageStatsPermission: true,
+      isIgnoringBatteryOptimizations: true,
+      isConfigured: true,
+    });
+
+    render(<DeviceSyncHub />);
+
+    fireEvent.click(await screen.findByRole('button', { name: /Sync Recent SMS \(7d\)/i }));
+    await waitFor(() => {
+      expect(bridgeMock.syncRecentBankSms).toHaveBeenCalledWith({ days: 7 });
+      expect(screen.getByText(/Synced just now · 2 bank SMS/i)).toBeTruthy();
+    });
   });
 });

@@ -5,7 +5,6 @@ import packageJson from '../../package.json';
 
 const CURRENT_VERSION_KEY = 'lifeos_local_ota_version';
 const CURRENT_COMMIT_KEY = 'lifeos_local_ota_commit';
-// We use the supabase URL defined in env variables
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const VERSION_URL = `${SUPABASE_URL}/storage/v1/object/public/app-updates/version.json`;
 
@@ -24,8 +23,25 @@ export async function checkAndApplyUpdates() {
   if (!Capacitor.isNativePlatform()) return;
 
   try {
-    // 1. Notify CapacitorUpdater that the app loaded successfully (prevents automatic rollback)
+    // 1. Always notify CapacitorUpdater that the app booted cleanly.
     await CapacitorUpdater.notifyAppReady();
+
+    // Android ships its own native Android bundle (`vite --mode android`) inside the APK.
+    // `app-updates/version.json` currently publishes the iOS bundle — applying it on Android
+    // replaces the Android UI with the iOS web bundle and causes reload loops. If an older
+    // install already downloaded a non-builtin bundle on Android, reset cleanly back to builtin.
+    if (Capacitor.getPlatform() === 'android') {
+      try {
+        const cur = await CapacitorUpdater.current();
+        if (cur?.bundle?.id && cur.bundle.id !== 'builtin') {
+          addSystemLog(`OTA check (Android): resetting stale OTA bundle ${cur.bundle.id} back to builtin`, 'warn');
+          await CapacitorUpdater.reset();
+        }
+      } catch {
+        // Ignore if current()/reset() is unavailable
+      }
+      return;
+    }
 
     addSystemLog(`OTA check: VITE_SUPABASE_URL = "${SUPABASE_URL}"`, 'info');
 
@@ -34,7 +50,7 @@ export async function checkAndApplyUpdates() {
       return;
     }
 
-    // 2. Fetch the version.json from Supabase Storage
+    // 2. Fetch the version.json from Supabase Storage (iOS)
     addSystemLog(`OTA check: Fetching from ${VERSION_URL}`, 'info');
     const response = await fetch(VERSION_URL, { cache: 'no-store' });
     if (!response.ok) {
@@ -45,7 +61,10 @@ export async function checkAndApplyUpdates() {
     const latest = await response.json();
     const currentVersion = localStorage.getItem(CURRENT_VERSION_KEY) || packageJson.version;
     const currentCommit = localStorage.getItem(CURRENT_COMMIT_KEY) || '';
-    addSystemLog(`OTA check: Latest version = ${latest?.version} (${latest?.commit?.slice(0, 7)}), Local = ${currentVersion} (${currentCommit.slice(0, 7)})`, 'info');
+    addSystemLog(
+      `OTA check: Latest version = ${latest?.version} (${latest?.commit?.slice(0, 7)}), Local = ${currentVersion} (${currentCommit.slice(0, 7)})`,
+      'info'
+    );
 
     const isDifferentVersion = latest?.version && latest.version !== currentVersion;
     const isDifferentCommit = latest?.commit && latest.commit !== currentCommit;
@@ -57,12 +76,14 @@ export async function checkAndApplyUpdates() {
         return;
       }
 
-      addSystemLog(`OTA check: New update found (${latest.version} / ${latest.commit?.slice(0, 7)}). Downloading...`, 'info');
-      
+      addSystemLog(
+        `OTA check: New update found (${latest.version} / ${latest.commit?.slice(0, 7)}). Downloading...`,
+        'info'
+      );
+
       // 3. Ensure checksum is present (required by @capgo/capacitor-updater)
       let checksum = latest.checksum ? String(latest.checksum).trim() : '';
 
-      // If manifest omitted checksum, calculate sha256 directly from the bundle bytes
       if (!checksum) {
         try {
           addSystemLog('OTA check: Manifest has no checksum, calculating SHA-256 hash from bundle...', 'info');
@@ -85,15 +106,26 @@ export async function checkAndApplyUpdates() {
         version: latest.version || latest.commit,
         ...(checksum ? { checksum } : {}),
       });
-      addSystemLog(`OTA check: Download completed. Setting active bundle...`, 'info');
+      addSystemLog('OTA check: Download completed. Saving version marker before reloading...', 'info');
 
-      // 4. Set the new version as active, which reloads the webview
-      await CapacitorUpdater.set({ id: updateBundle.id });
-      
-      // 5. Save the updated version and commit locally
+      // 5. Persist version & commit BEFORE calling set() because set() reloads the WebView
+      // immediately (saving afterwards can get cut off and cause an infinite reload loop).
+      const prevVersion = localStorage.getItem(CURRENT_VERSION_KEY);
+      const prevCommit = localStorage.getItem(CURRENT_COMMIT_KEY);
       if (latest.version) localStorage.setItem(CURRENT_VERSION_KEY, latest.version);
       if (latest.commit) localStorage.setItem(CURRENT_COMMIT_KEY, latest.commit);
-      addSystemLog('OTA check: Update applied successfully. WebView reloading...', 'info');
+
+      try {
+        await CapacitorUpdater.set({ id: updateBundle.id });
+        addSystemLog('OTA check: Update applied successfully. WebView reloading...', 'info');
+      } catch (setErr) {
+        // Restore markers if applying the bundle failed
+        if (prevVersion === null) localStorage.removeItem(CURRENT_VERSION_KEY);
+        else localStorage.setItem(CURRENT_VERSION_KEY, prevVersion);
+        if (prevCommit === null) localStorage.removeItem(CURRENT_COMMIT_KEY);
+        else localStorage.setItem(CURRENT_COMMIT_KEY, prevCommit);
+        throw setErr;
+      }
     } else {
       addSystemLog(`OTA check: App is up-to-date. (Version: ${currentVersion})`, 'info');
     }

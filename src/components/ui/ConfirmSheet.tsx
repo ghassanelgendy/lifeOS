@@ -111,7 +111,11 @@ export function ConfirmSheet({
         isIOS ? 'bg-black/30 backdrop-blur-md' : 'bg-black/50 backdrop-blur-sm',
         sheetVisible ? 'opacity-100' : 'opacity-0'
       )}
-      style={{ height: '100dvh', overscrollBehavior: 'contain' }}
+      style={{
+        height: '100%',
+        overscrollBehavior: 'contain',
+        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 8px)',
+      }}
       onMouseDown={(e) => {
         pointerDownOnBackdropRef.current = e.target === overlayRef.current;
       }}
@@ -134,8 +138,8 @@ export function ConfirmSheet({
         )}
         style={{
           position: 'relative',
-          maxHeight: '92dvh',
-          paddingBottom: 'env(safe-area-inset-bottom)',
+          maxHeight: '100%',
+          paddingBottom: 'var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px))',
           transform: (typeof window !== 'undefined' && window.innerWidth >= 640)
             ? (sheetVisible ? 'none' : 'scale(0.96)')
             : (dragY > 0

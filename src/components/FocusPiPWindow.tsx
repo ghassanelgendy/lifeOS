@@ -1,5 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
+import { Capacitor } from '@capacitor/core';
+import { Maximize2, Minimize2, Pause, Play, X } from 'lucide-react';
 import { formatDuration } from '../lib/utils';
 import { useFocusSessionStore } from '../stores/useFocusSessionStore';
 
@@ -52,10 +54,21 @@ export function FocusPiPWindow() {
     longBreakDuration,
   } = useFocusSessionStore();
 
+  const isNativeMobile =
+    import.meta.env.MODE === 'android' ||
+    import.meta.env.MODE === 'ios' ||
+    (typeof window !== 'undefined' && Capacitor.isNativePlatform());
+
   const [containerEl, setContainerEl] = useState<HTMLElement | null>(null);
   const windowRef = useRef<Window | null>(null);
 
   useEffect(() => {
+    // Native Android/iOS WebView cannot safely host desktop window.open() popups
+    // (it splits/replaces the WebView and hangs the app). Native mobile renders
+    // an in-app floating overlay portal below instead.
+    if (isNativeMobile) {
+      return;
+    }
     if (!pipOpen) {
       windowRef.current?.close();
       windowRef.current = null;
@@ -112,7 +125,7 @@ export function FocusPiPWindow() {
       windowRef.current = null;
       setContainerEl(null);
     };
-  }, [pipOpen, pipMiniMode, togglePiP]);
+  }, [isNativeMobile, pipOpen, pipMiniMode, togglePiP]);
 
   const getAccentValue = (prop: string, fallback: string) => {
     if (typeof window === 'undefined') return fallback;
@@ -133,12 +146,110 @@ export function FocusPiPWindow() {
     return longBreakDuration * 60;
   }, [currentPhase, focusDuration, shortBreakDuration, longBreakDuration]);
   const progressAngle = totalPhaseSeconds > 0 ? ((totalPhaseSeconds - secondsLeft) / totalPhaseSeconds) * 360 : 0;
+  const progressPct = totalPhaseSeconds > 0 ? Math.min(100, Math.max(0, ((totalPhaseSeconds - secondsLeft) / totalPhaseSeconds) * 100)) : 0;
   const accentRingStyle = useMemo(
     () => ({
       background: `conic-gradient(${accentRingColor} ${progressAngle}deg, rgba(255,255,255,0.08) 0deg)`,
     }),
     [accentRingColor, progressAngle]
   );
+
+  // Native mobile (Android/iOS): floating in-app overlay pill/card that stays visible across routes
+  // without ever invoking window.open() or breaking WebView layout.
+  if (isNativeMobile) {
+    if (!pipOpen || typeof document === 'undefined') return null;
+
+    if (pipMiniMode) {
+      return createPortal(
+        <div
+          role="region"
+          aria-label="Focus timer"
+          className="fixed right-3 z-[220] flex items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-2 text-foreground shadow-xl backdrop-blur-md"
+          style={{ bottom: 'calc(92px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))' }}
+        >
+          <span className="size-2 rounded-full bg-primary shrink-0" />
+          <span className="text-sm font-bold tabular-nums tracking-tight">{formatDuration(secondsLeft)}</span>
+          <button
+            type="button"
+            onClick={() => (isRunning ? pause() : start())}
+            aria-label={isRunning ? 'Pause focus' : 'Start focus'}
+            className="flex size-7 items-center justify-center rounded-full bg-primary text-primary-foreground active:scale-95"
+          >
+            {isRunning ? <Pause size={13} /> : <Play size={13} />}
+          </button>
+          <button
+            type="button"
+            onClick={() => setPipMiniMode(false)}
+            aria-label="Expand timer"
+            className="flex size-7 items-center justify-center rounded-full text-muted-foreground active:bg-secondary"
+          >
+            <Maximize2 size={13} />
+          </button>
+          <button
+            type="button"
+            onClick={togglePiP}
+            aria-label="Close PiP"
+            className="flex size-7 items-center justify-center rounded-full text-muted-foreground active:bg-secondary"
+          >
+            <X size={14} />
+          </button>
+        </div>,
+        document.body
+      );
+    }
+
+    return createPortal(
+      <div
+        role="region"
+        aria-label="Focus timer"
+        className="fixed right-3 z-[220] w-[230px] rounded-2xl border border-border bg-card/95 p-3.5 text-foreground shadow-2xl backdrop-blur-md"
+        style={{ bottom: 'calc(92px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))' }}
+      >
+        <div className="flex items-start justify-between gap-2">
+          <div className="min-w-0">
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{phaseLabel}</p>
+            <p className="truncate text-xs font-semibold text-foreground">{selectedTask?.title ?? 'No task selected'}</p>
+          </div>
+          <div className="flex items-center gap-0.5 shrink-0">
+            <button
+              type="button"
+              onClick={() => setPipMiniMode(true)}
+              aria-label="Minimize timer"
+              className="flex size-7 items-center justify-center rounded-full text-muted-foreground active:bg-secondary"
+            >
+              <Minimize2 size={14} />
+            </button>
+            <button
+              type="button"
+              onClick={togglePiP}
+              aria-label="Close PiP"
+              className="flex size-7 items-center justify-center rounded-full text-muted-foreground active:bg-secondary"
+            >
+              <X size={15} />
+            </button>
+          </div>
+        </div>
+
+        <p className="mt-2 text-center text-3xl font-bold tabular-nums tracking-tight">
+          {formatDuration(secondsLeft)}
+        </p>
+
+        <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+          <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${progressPct}%` }} />
+        </div>
+
+        <button
+          type="button"
+          onClick={() => (isRunning ? pause() : start())}
+          className="mt-3 flex h-9 w-full items-center justify-center gap-1.5 rounded-full bg-primary text-xs font-semibold text-primary-foreground active:brightness-90"
+        >
+          {isRunning ? <Pause size={14} /> : <Play size={14} />}
+          <span>{isRunning ? 'Pause' : 'Start focus'}</span>
+        </button>
+      </div>,
+      document.body
+    );
+  }
 
   if (!containerEl) return null;
 

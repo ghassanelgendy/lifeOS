@@ -4,6 +4,7 @@ import { format } from 'date-fns';
 import { supabase } from '../lib/supabase';
 import { getPrayerStatusChoices, isPrayerStatusComplete } from '../lib/prayerStatus';
 import { useAuth } from './useAuth';
+import { triggerHaptics } from '../lib/nativeBridge';
 import { usePrayerTimes } from './usePrayerTimes';
 import type { PrayerHabit, PrayerLog, PrayerName, PrayerNotificationSetting, PrayerStatus } from '../types/schema';
 import { isOnline } from '../lib/offlineSync';
@@ -510,6 +511,7 @@ export function usePrayerTracker(date: Date = new Date()) {
     },
 
     onMutate: async (input: { prayer: PrayerTrackerItem; status: PrayerStatus }) => {
+      void triggerHaptics(isPrayerStatusComplete(input.status) ? 'success' : 'light');
       const todayKey = [...QUERY_KEY, user?.id, 'today', dateStr];
       const prayerLogsKey = ['prayer-logs'];
 
@@ -704,6 +706,7 @@ export function useSetPrayerStatusAtDate() {
       return result;
     },
     onMutate: async (input) => {
+      void triggerHaptics(isPrayerStatusComplete(input.status) ? 'success' : 'light');
       const trackerKeyPrefix = [...QUERY_KEY, user?.id];
       const prayerLogsKey = ['prayer-logs'];
 

@@ -1,5 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { Capacitor } from '@capacitor/core';
+import { LocalNotifications } from '@capacitor/local-notifications';
 import { supabase } from '../lib/supabase';
+import { ensureAndroidNotificationChannels, triggerHaptics } from '../lib/nativeBridge';
 import {
   isPushSupported,
   isVapidConfigured,
@@ -13,20 +16,37 @@ const PUSH_KEY = ['push-notifications'];
 
 export function usePushNotifications() {
   const queryClient = useQueryClient();
+  const isNative = Capacitor.isNativePlatform();
 
-  const supported = isPushSupported();
-  const vapidConfigured = isVapidConfigured();
+  const supported = isNative ? true : isPushSupported();
+  const vapidConfigured = isNative ? true : isVapidConfigured();
 
   const { data: permission } = useQuery({
     queryKey: [...PUSH_KEY, 'permission'],
-    queryFn: getNotificationPermission,
-    initialData: () =>
-      typeof Notification !== 'undefined' ? Notification.permission : ('denied' as NotificationPermission),
+    queryFn: async () => {
+      if (isNative) {
+        await ensureAndroidNotificationChannels();
+        const perm = await LocalNotifications.checkPermissions();
+        return perm.display === 'granted' ? 'granted' : perm.display === 'denied' ? 'denied' : 'default';
+      }
+      return getNotificationPermission();
+    },
+    initialData: () => {
+      if (isNative) return undefined;
+      return typeof Notification !== 'undefined' ? Notification.permission : ('denied' as NotificationPermission);
+    },
     staleTime: 60_000,
   });
 
   const enableMutation = useMutation({
     mutationFn: async () => {
+      if (isNative) {
+        await ensureAndroidNotificationChannels();
+        const perm = await LocalNotifications.requestPermissions();
+        if (perm.display !== 'granted') throw new Error('Notification permission denied');
+        void triggerHaptics('success');
+        return true;
+      }
       if (!supported || !vapidConfigured) throw new Error('Push not supported or VAPID not configured');
       const perm = await requestNotificationPermission();
       if (perm !== 'granted') throw new Error('Notification permission denied');
@@ -55,6 +75,15 @@ export function usePushNotifications() {
 
   const disableMutation = useMutation({
     mutationFn: async () => {
+      if (isNative) {
+        const pending = await LocalNotifications.getPending();
+        if (pending.notifications.length > 0) {
+          await LocalNotifications.cancel({
+            notifications: pending.notifications.map((n) => ({ id: n.id })),
+          });
+        }
+        return true;
+      }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (sub) {
@@ -73,6 +102,24 @@ export function usePushNotifications() {
 
   const testNotificationMutation = useMutation({
     mutationFn: async () => {
+      if (isNative) {
+        await ensureAndroidNotificationChannels();
+        const isAndroid = Capacitor.getPlatform() === 'android';
+        await LocalNotifications.schedule({
+          notifications: [
+            {
+              id: 9998,
+              title: 'lifeOS Test Notification',
+              body: 'Native reminders are working!',
+              schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true },
+              sound: 'default',
+              ...(isAndroid ? { channelId: 'lifeos-general', smallIcon: 'ic_stat_lifeos' } : {}),
+            },
+          ],
+        });
+        void triggerHaptics('success');
+        return true;
+      }
       const reg = await navigator.serviceWorker.ready;
       const sub = await reg.pushManager.getSubscription();
       if (!sub) throw new Error('No subscription found');

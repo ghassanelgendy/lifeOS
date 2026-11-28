@@ -29,7 +29,8 @@ export default function Health() {
             label="Bio-Metrics section"
             value={tab}
             onChange={setTab}
-            options={[{ value: 'today', label: 'Today' }, { value: 'plan', label: 'Plan' }, { value: 'grocery', label: 'Grocery' },{ value: 'scans', label: 'Scans' }]}
+            className="w-full sm:w-auto grid grid-cols-4 sm:inline-flex"
+            options={[{ value: 'today', label: 'Today' }, { value: 'plan', label: 'Plan' }, { value: 'grocery', label: 'Grocery' }, { value: 'scans', label: 'Scans' }]}
           />
         }
       />

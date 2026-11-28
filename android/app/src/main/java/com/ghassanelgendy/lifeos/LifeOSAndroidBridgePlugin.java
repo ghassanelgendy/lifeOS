@@ -1,9 +1,13 @@
 package com.ghassanelgendy.lifeos;
 
 import android.Manifest;
+import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
+import android.net.Uri;
+import android.os.Build;
+import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -34,6 +38,8 @@ import java.util.concurrent.TimeUnit;
  *   by {@link SecureStore} (Android Keystore), so native workers share and refresh the same session.
  * - configure: backend URL + anon key + auth storage key after sign-in; schedules the 4h worker.
  * - clearSession: sign-out; wipes the session and config and cancels background work.
+ * - triggerScreenTimeSyncNow / syncRecentBankSms / openAppSettings / requestBatteryOptimizationExemption:
+ *   user-triggered automation & permission helpers for Usage Access, sideload Restricted Settings, and Doze.
  */
 @CapacitorPlugin(
     name = "LifeOSAndroidBridge",
@@ -89,6 +95,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         SecureStore.clear(context);
         NativeConfig.clearUser(context);
         ScreenTimeSync.clear(context);
+        SmsSync.clear(context);
         Log.i(TAG, "Cleared native session");
         call.resolve();
     }
@@ -125,14 +132,22 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         Context context = getContext();
         NativeConfig config = NativeConfig.load(context);
 
+        boolean hasReceiveSms =
+                ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
+        boolean hasReadSms =
+                ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED;
+
         JSObject ret = new JSObject();
         ret.put("isAndroid", true);
-        ret.put("hasSmsPermission",
-                ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED);
+        ret.put("hasSmsPermission", hasReceiveSms && hasReadSms);
+        ret.put("hasReceiveSmsPermission", hasReceiveSms);
+        ret.put("hasReadSmsPermission", hasReadSms);
         ret.put("hasUsageStatsPermission", ScreenTimeWorker.hasUsageStatsPermission(context));
+        ret.put("isIgnoringBatteryOptimizations", isIgnoringBatteryOptimizations(context));
         ret.put("isConfigured", config.isComplete());
         ret.put("configuredUserId", config.userId);
         ret.put("lastScreenTimeSync", toJs(ScreenTimeSync.lastStatus(context)));
+        ret.put("lastSmsSync", toJs(SmsSync.lastStatus(context)));
         call.resolve(ret);
     }
 
@@ -147,9 +162,17 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         }
 
         try {
+            // Try direct per-package Usage Access settings first (API 29+), fall back to generic list.
             Intent intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+            intent.setData(Uri.parse("package:" + context.getPackageName()));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
+            try {
+                context.startActivity(intent);
+            } catch (Exception fallbackEx) {
+                Intent generic = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                generic.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(generic);
+            }
 
             JSObject ret = new JSObject();
             ret.put("openedSettings", true);
@@ -159,15 +182,90 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         }
     }
 
-    /** "Sync now": runs one sync and resolves with its outcome (same shape as lastScreenTimeSync). */
+    /** Opens Android App Info so sideloaded APK users can tap "⋮ -> Allow restricted settings" for SMS. */
+    @PluginMethod
+    public void openAppSettings(PluginCall call) {
+        Context context = getContext();
+        try {
+            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.parse("package:" + context.getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            JSObject ret = new JSObject();
+            ret.put("opened", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Could not open App Settings: " + e.getMessage());
+        }
+    }
+
+    /** Requests Android battery optimization exemption so background SMS & ScreenTime workers stay alive. */
+    @SuppressLint("BatteryLife")
+    @PluginMethod
+    public void requestBatteryOptimizationExemption(PluginCall call) {
+        Context context = getContext();
+        if (isIgnoringBatteryOptimizations(context)) {
+            JSObject ret = new JSObject();
+            ret.put("granted", true);
+            call.resolve(ret);
+            return;
+        }
+        try {
+            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+            intent.setData(Uri.parse("package:" + context.getPackageName()));
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            context.startActivity(intent);
+            JSObject ret = new JSObject();
+            ret.put("openedSettings", true);
+            call.resolve(ret);
+        } catch (Exception e) {
+            try {
+                Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                context.startActivity(fallback);
+                JSObject ret = new JSObject();
+                ret.put("openedSettings", true);
+                call.resolve(ret);
+            } catch (Exception e2) {
+                call.reject("Could not open Battery Optimization settings: " + e2.getMessage());
+            }
+        }
+    }
+
+    /** "Sync now": runs one forced screen-time sync and resolves with its outcome. */
     @PluginMethod
     public void triggerScreenTimeSyncNow(PluginCall call) {
         final Context context = getContext().getApplicationContext();
+        final boolean force = call.getBoolean("force", true);
         syncExecutor.execute(() -> {
-            JSObject ret = toJs(ScreenTimeSync.run(context));
+            JSObject ret = toJs(ScreenTimeSync.run(context, force));
+            if (ret == null) ret = new JSObject();
             ret.put("triggered", true);
             call.resolve(ret);
         });
+    }
+
+    /** Scans the last N days of SMS Inbox for bank alerts and uploads any unsent transactions. */
+    @PluginMethod
+    public void syncRecentBankSms(PluginCall call) {
+        final Context context = getContext().getApplicationContext();
+        final int days = call.getInt("days", 7);
+        syncExecutor.execute(() -> {
+            JSObject ret = toJs(SmsSync.syncRecentInbox(context, days));
+            if (ret == null) ret = new JSObject();
+            ret.put("triggered", true);
+            call.resolve(ret);
+        });
+    }
+
+    private static boolean isIgnoringBatteryOptimizations(Context context) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
+        try {
+            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
+        } catch (Exception e) {
+            return false;
+        }
     }
 
     private static JSObject toJs(JSONObject o) {

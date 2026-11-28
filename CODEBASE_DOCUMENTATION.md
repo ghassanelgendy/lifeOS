@@ -2575,13 +2575,13 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 <a name="src-components-appfooter-web-tsx"></a>
 ### src/components/AppFooter.web.tsx
 
-**File Purpose:** Source file. Part of the lifeOS application codebase.
+**File Purpose:** Optional app footer ("Made by Ghassan", GitHub link, sync status). Hidden by default across all platforms (`showAppFooter: false` in `useUIStore.ts` and `userAppSettings.ts`); opt-in via Settings.
 
 **Functions & Classes:**
 - `AppFooter` (Function)
 
 **Function Details:**
-- **`AppFooter`** — Utility function for app footer.
+- **`AppFooter`** — Renders the optional footer when `showAppFooter` is enabled.
 
 **Lines:** 56
 
@@ -5335,36 +5335,26 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 <a name="src-hooks-useuserbanks-ts"></a>
 ### src/hooks/useUserBanks.ts
 
-**File Purpose:** Custom React hook. Encapsulates UserBanks.ts logic for data fetching, state management, or side effects.
+**File Purpose:** Per-user bank account management with automatic bank detection (`src/lib/bankDetection.ts`) from incoming bank SMS and transactions — no hardcoded default banks are seeded on new accounts.
 
 **Functions & Classes:**
-- `DEFAULT_BANK_NAMES` (React Component)
+- `DEFAULT_BANK_NAMES` (Constant — empty array; banks are auto-detected)
 - `useUserBanks` (React Hook)
-- `useEnsureDefaultBanks` (React Hook)
+- `useSyncDetectedBanks` (React Hook)
+- `ensureUserBankRegistered` (Function)
 - `useAddBank` (React Hook)
 - `useRenameBank` (React Hook)
 - `useRemoveBank` (React Hook)
-- `userBanksKey` (Function)
-- `useUserBanks` (Function)
-- `useEnsureDefaultBanks` (Function)
-- `useAddBank` (Function)
-- `useRenameBank` (Function)
-- `useRemoveBank` (Function)
 
 **Function Details:**
-- **`DEFAULT_BANK_NAMES`** — React component rendering UI for DEFAULT_BANK_NAMES.
-- **`useUserBanks`** — Custom React hook managing userbanks state and side effects.
-- **`useEnsureDefaultBanks`** — Custom React hook managing ensuredefaultbanks state and side effects.
-- **`useAddBank`** — Custom React hook managing addbank state and side effects.
-- **`useRenameBank`** — Custom React hook managing renamebank state and side effects.
-- **`useRemoveBank`** — Custom React hook managing removebank state and side effects.
-- **`userBanksKey`** — Utility function for user banks key.
-- **`useUserBanks`** — Utility function for use user banks.
-- **`useEnsureDefaultBanks`** — Utility function for use ensure default banks.
-- **`useAddBank`** — Utility function for use add bank.
-- **`useRenameBank`** — Utility function for use rename bank.
+- **`useUserBanks`** — Fetches the authenticated user's `user_banks` rows ordered by name.
+- **`useSyncDetectedBanks`** — Automatically discovers banks present in the user's `transactions` (from native bank SMS or manual entry) that aren't yet in `user_banks` and registers them silently in the background.
+- **`ensureUserBankRegistered`** — Inserts a normalized bank name into `user_banks` (ignoring unique conflicts) whenever a transaction is created/updated with a bank.
+- **`useAddBank`** — Adds a bank account manually.
+- **`useRenameBank`** — Renames a bank and relinks all matching `transactions.bank` rows to the new name.
+- **`useRemoveBank`** — Removes a bank from the selectable list without deleting historical transactions.
 
-**Lines:** 144
+**Lines:** 165
 
 ---
 
@@ -5735,7 +5725,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 **File Purpose:** Lets the WebView and the native background jobs (screen time, bank SMS) share the user's Supabase session. On Android, `supabase.ts` stores auth data through the `LifeOSAndroidBridge` plugin instead of localStorage. The plugin keeps that data in `SecureStore.java`, encrypted with AES-GCM under an Android Keystore key. Native code reads the same session and refreshes the access token itself when it is close to expiring (`NativeSession.java`). It then writes the new session back. supabase-js reads storage again before each use, so the WebView never reuses a refresh token that native has already used, which would revoke the session. Web, iOS, pake and demo builds keep localStorage.
 
 **Function Details:**
-- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `lastScreenTimeSync`), `requestUsageStatsPermission`, and `triggerScreenTimeSyncNow`, which runs one sync and returns its result.
+- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `hasSmsPermission`, `hasUsageStatsPermission`, `isIgnoringBatteryOptimizations`, `lastScreenTimeSync`, `lastSmsSync`), `requestUsageStatsPermission`, `openAppSettings`, `requestBatteryOptimizationExemption`, `triggerScreenTimeSyncNow` (manual forced sync + OEM `INTERVAL_DAILY` fallback), and `syncRecentBankSms` (7-day inbox bank SMS backfill with on-device financial filter & SHA-256 deduplication in `SmsSync.java` + offline WorkManager retries via `SmsSyncWorker.java`).
 - **`shouldUseNativeAuthStorage`** — True only for the `android` Vite mode on an Android device outside demo mode.
 - **`createNativeAuthStorage`** — The supabase-js `auth.storage` adapter. It falls back to localStorage if the bridge fails, and moves sessions that older APKs left in localStorage into the native store.
 - **`buildNativeBridgeConfig`** / **`defaultAuthStorageKey`** — Build the URL, anon key and `sb-<ref>-auth-token` storage key passed to `configure`. If the build has no https URL or anon key, they return null instead of a fallback (no backend address is built in).
@@ -5752,14 +5742,16 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 **Function Details:**
 - **`systemBarsStyleForTheme`** — Dark app theme → `DARK` (light icons); light → `LIGHT` (dark icons).
-- **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and pake (iOS keeps `@capacitor/status-bar`).
+- **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.android.tsx` / `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and pake (iOS keeps `@capacitor/status-bar`).
+- **Brand Icons, Recents Switcher, Boot Spinner & Android OTA Guard (`scripts/android/gen-brand-assets.mjs`, `MainActivity.java`, `index.html`, `src/components/LifeLoader.tsx`, `src/lib/otaUpdater.ts`)** — Generates 1:1 launcher & Recents raster PNG (`ic_recents_icon.png`) directly from the iOS `AppIcon-512@2x.png` (removing all legacy stretched `splash.png` files), binds the raster icon to Android's Recents App Switcher via `TaskDescription`, hands off from a solid theme-matched `Theme.SplashScreen` straight to the centered circular loading spinner in `index.html` / `LifeLoader.tsx`, and prevents Android from downloading the iOS OTA bundle (auto-resetting any stale non-builtin bundle).
+- **Home-Screen Shortcuts (`src/lib/androidShortcuts.ts`, `MainActivity.onNewIntent`)** — Parses `lifeos://finance?quick=expense`, `lifeos://tasks?quick=add`, `lifeos://braindump`, and `lifeos://quran` from `shortcuts.xml` into concrete routes + modal events. `PublicHome` in `App.android.tsx` awaits the cold-start `getLaunchUrl()` before redirecting so shortcuts never race to `/dashboard`, and `AppShell.android.tsx` reacts to `?open=braindump` on both cold-start and warm navigation.
 
 ---
 
 <a name="src-lib-m3-m3tokens-ts"></a>
 ### src/lib/m3/m3Tokens.ts
 
-**File Purpose:** Material 3 design tokens for the Android app, generated from DESIGN.md (seed `#3B82F6`, TonalSpot) with Google's `@material/material-color-utilities`. `scripts/android/gen-m3-tokens.mjs` (`pnpm android:tokens`) writes `src/styles/m3-tokens.css`, which only `src/index.android.css` imports. That file holds every color role as `--md-sys-color-*`. Light is the default. Dark applies under `prefers-color-scheme: dark` unless `<html>` is `.light`, and always under `.dark`. It also holds the type scale (`--md-sys-typescale-*`), shape (`--md-sys-shape-corner-*`) and motion (`--md-sys-motion-easing/duration-*`) tokens. A Tailwind 4 `@theme inline` block adds utilities namespaced `m3-` (`bg-m3-surface-container`, `text-m3-on-surface`, `text-m3-title-large`, `rounded-m3-large`, `ease-m3-emphasized`). Nothing existing is overridden. Web, iOS and pake never load these tokens.
+**File Purpose:** Material 3 design tokens and native Android UX shell. `scripts/android/gen-m3-tokens.mjs` (`pnpm android:tokens`) writes `src/styles/m3-tokens.css`, which `src/index.android.css` imports and maps onto the semantic app theme variables (`--color-*`, `--bg`, `--surface`, `.liquid-glass-card` → M3 tonal surface containers) and defines `.m3-ripple-wave` touch ripples. `src/App.android.tsx` bootstraps native Android lifecycle (axis-locking, bounded Material 3 coordinate ripples via `src/lib/m3Ripple.ts`, notification channels & action listeners, `syncAllLocalNotifications`, `lifeos://` OAuth & shortcut deep links, native back/predictive-back handling, `syncAndroidSystemBars`, and `syncAndroidNativeBridge`), while `MainActivity.java` disables browser-like WebView rubber-banding via `OVER_SCROLL_NEVER`. `src/components/AppShell.android.tsx` (80dp M3 Navigation Bar with 64×32dp active pill, 64dp Top App Bar), `PullToRefresh.android.tsx`, `SwipeableRow.android.tsx`, `Button.android.tsx`, `DashboardQuickView.android.tsx`, `Settings.android.tsx`, `Health.android.tsx`, `usePushNotifications.android.ts`, and `scripts/android/gen-brand-assets.mjs` provide the Material 3 shell, compact iOS-parity Dashboard, native Android local notifications & channels (`lifeos-tasks`, `lifeos-habits`, `lifeos-prayers`, `lifeos-events`, `lifeos-general`), instant optimistic haptics, and branded adaptive icons & Android 12+ splash screens. Web, iOS and pake never load these Android overrides.
 
 **Function Details:**
 - **`parseSeedFromDesign`** — Reads the seed hex from DESIGN.md's `Seed:` line.
@@ -5946,20 +5938,25 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="src-lib-screentimeplatform-ts"></a>
 ### src/lib/screentimePlatform.ts
 
-**File Purpose:** Utility library module. Provides helper functions, client configuration, or domain-specific logic.
+**File Purpose:** Screen Time platform normalization and automatic per-account device detection across Android, iOS, Windows, and Linux.
 
 **Functions & Classes:**
 - `screentimeDateKey` (Function)
 - `screentimeUiPlatform` (Function)
 - `platformLabelTracked` (Function)
+- `detectActiveScreentimePlatforms` (Function)
+- `formatActivePlatformsLabel` (Function)
+- `SCREENTIME_PLATFORM_ORDER` (Constant)
 - `ScreentimeUiPlatform` (Type)
 
 **Function Details:**
-- **`screentimeDateKey`** — Utility function for screentime date key.
-- **`screentimeUiPlatform`** — Utility function for screentime ui platform.
-- **`platformLabelTracked`** — Utility function for platform label tracked.
+- **`screentimeDateKey`** — Normalizes dates/ISO strings to `YYYY-MM-DD`.
+- **`screentimeUiPlatform`** — Maps raw platform strings (`android`, `ios`/`iphone`/`ipados`, `windows`/`win32`, `linux`/`ubuntu`/etc.) into canonical UI buckets.
+- **`platformLabelTracked`** — Human-readable label (`Android`, `iOS`, `Windows`, `Linux`).
+- **`detectActiveScreentimePlatforms`** — Inspects logged app/website/summary collections and returns only the platforms with data in canonical order (`android`, `ios`, `windows`, `linux`) so single-device accounts never see unused platforms in charts, summaries, or filters.
+- **`formatActivePlatformsLabel`** — Formats detected platforms into a natural list (e.g., `Android`, `Android & Windows`, `Android, iOS & Windows`).
 
-**Lines:** 50
+**Lines:** 87
 
 ---
 
@@ -6601,7 +6598,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="bio-metrics-plan"></a>
 ### Bio-Metrics plan
 
-**File Purpose:** The `/health` page on web and desktop. `src/routes/Health.web.tsx` holds the Today, Plan and Scans tabs; `Health.ios.tsx` still renders only the InBody scans in `Health.tsx`.
+**File Purpose:** The `/health` page across web, desktop, Android (`Health.android.tsx`), and iOS (`Health.ios.tsx`, with `tokens.web.css` imported in `src/index.ios.css`). `src/routes/Health.web.tsx` holds the Today, Plan, Grocery, and Scans tabs.
 
 - `src/components/health/TodayView.tsx`: selected day, week strip, meals with totals, per-date override form.
 - `src/components/health/PlanView.tsx`: edits the training week, fasting rules, gym times, targets and meals.
@@ -6611,10 +6608,10 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - `src/types/bioPlan.ts`: plan types.
 - `supabase/migrations/20261125000000_biometrics_plan.sql`: owner-only tables for the plan.
 - `src/components/health/WorkoutSection.tsx`: the selected day's exercises, last-session values, swap and set logging.
-- `src/components/health/ExercisePlan.tsx`: exercise library and the exercises of each workout.
+- `src/components/health/ExercisePlan.tsx`, `ExerciseCatalogModal.tsx`, `src/data/exerciseCatalog.ts`: searchable, muscle-filterable exercise library, curated ExerciseDB-style starter catalog with two-frame movement demos and form cues, and workout exercise slots.
 - `src/hooks/useWorkouts.ts`, `src/lib/workout.ts` (tests in `workout.test.ts`), `src/types/workout.ts`: queries, progression rules, types.
 - `supabase/migrations/20261125010000_biometrics_exercises.sql`: owner-only `exercises`, `plan_exercises`, `set_logs`.
-- `src/components/health/FoodLibrary.tsx`, `MealForm.tsx`: food library and the meal builder.
+- `src/components/health/FoodLibrary.tsx`, `FoodSearchModal.tsx`, `RecipeBuilderModal.tsx`, `MealForm.tsx`: searchable food library, live USDA FoodData Central / Open Food Facts / offline staples lookup (`src/lib/nutritionLookup.ts`, `src/data/foodCatalog.ts`), composed dish builder with cooked-weight yield math (`cookedPer100g`, `perServingMacros`), and meal builder.
 - `src/hooks/useFood.ts`, `src/lib/nutrition.ts` (tests in `nutrition.test.ts`): food, meal and meal-tick queries; macro calculation.
 - `supabase/migrations/20261125020000_biometrics_food.sql`: owner-only `foods`, `meal_items`, `meal_logs`.
 - `supabase/migrations/20261126010000_biometrics_media.sql`: exercise photos and steps, per-set rep targets and notes, meal photos. `.github/workflows/load-private-data.yml` runs one-off owner data from a temporary secret.
@@ -7532,7 +7529,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="supabase-functions-process-sms-index-ts"></a>
 ### supabase/functions/process-sms/index.ts
 
-**File Purpose:** Supabase Edge Function. Serverless function running on Deno for backend operations, notifications, and integrations.
+**File Purpose:** Supabase Edge Function. Parses incoming bank SMS (passing `sender` to `TransactionParser`), inserts the transaction, automatically registers the detected bank in `user_banks` (and re-registers if the background AI audit refines `bank`), and runs asynchronous AI merchant/category/bank auditing.
 
 **Functions & Classes:**
 - `getMessageFromBody` (Function)
@@ -7552,20 +7549,20 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`parseFormUrlEncoded`** — Utility function for parse form url encoded.
 - **`toSchemaCategory`** — Utility function for to schema category.
 
-**Lines:** 886
+**Lines:** 906
 
 ---
 
 <a name="supabase-functions-process-sms-parser-ts"></a>
 ### supabase/functions/process-sms/parser.ts
 
-**File Purpose:** Supabase Edge Function. Serverless function running on Deno for backend operations, notifications, and integrations.
+**File Purpose:** Multi-bank SMS transaction parser (`TransactionParser`). Detects banks from both message body and SMS `sender` header (CIB, Banque Misr, AlexBank, ADIB, AAIB, FABMISR, SAIB, NBE, QNB, HSBC, Orange Cash, Vodafone Cash, e& Cash, WE Pay, InstaPay, Telda, Klivvr, ValU, Mashreq, Emirates NBD, Al Rajhi, STC Pay, Revolut, Monzo, Chase, Wise, PayPal, or clean alphabetic sender ID fallback — never mislabeling unrecognized banks as QNB).
 
 **Functions & Classes:**
 - `TransactionParser` (Class)
 - `ParsedTransaction` (Interface)
 
-**Lines:** 474
+**Lines:** 511
 
 ---
 

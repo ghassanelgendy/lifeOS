@@ -6,29 +6,50 @@ import path from 'node:path';
 
 type Platform = 'ios' | 'web' | 'pake' | 'android';
 
-// Platforms that fall back to the web variant when no platform-specific file exists.
-// iOS deliberately does NOT fall back (an ios build missing a .ios file must fail loudly).
-const FALLBACK_TO_WEB = new Set(['pake', 'android']);
+const PLATFORM_FALLBACKS: Record<Platform, Platform[]> = {
+  ios: ['ios'],
+  web: ['web'],
+  pake: ['pake', 'web'],
+  android: ['android', 'ios', 'web'],
+};
+
+const CSS_FALLBACKS: Record<Platform, Platform[]> = {
+  ios: ['ios'],
+  web: ['web'],
+  pake: ['pake', 'web'],
+  android: ['android', 'web'],
+};
 
 function platformResolvePlugin(platform: Platform) {
-  const pick = (importer: string | undefined, candidates: string[]): Platform => {
-    if (!FALLBACK_TO_WEB.has(platform) || !importer) return platform;
+  const pickFromChain = (
+    importer: string | undefined,
+    chain: Platform[],
+    makeCandidates: (p: Platform) => string[],
+  ): Platform => {
+    if (chain.length <= 1 || !importer) return chain[0];
     const dir = path.dirname(importer);
-    return candidates.some((c) => fs.existsSync(path.resolve(dir, c))) ? platform : 'web';
+    for (const candidatePlatform of chain) {
+      if (makeCandidates(candidatePlatform).some((c) => fs.existsSync(path.resolve(dir, c)))) {
+        return candidatePlatform;
+      }
+    }
+    return chain[chain.length - 1];
   };
   return {
     name: 'platform-resolve',
     enforce: 'pre' as const,
     resolveId(source: string, importer?: string) {
       if (source.endsWith('.platform')) {
-        const p = pick(importer, [
-          source.replace('.platform', `.${platform}.tsx`),
-          source.replace('.platform', `.${platform}.ts`),
+        const p = pickFromChain(importer, PLATFORM_FALLBACKS[platform], (cand) => [
+          source.replace('.platform', `.${cand}.tsx`),
+          source.replace('.platform', `.${cand}.ts`),
         ]);
         return this.resolve(source.replace('.platform', `.${p}`), importer, { skipSelf: true });
       }
       if (source.endsWith('index.css')) {
-        const p = pick(importer, [source.replace('index.css', `index.${platform}.css`)]);
+        const p = pickFromChain(importer, CSS_FALLBACKS[platform], (cand) => [
+          source.replace('index.css', `index.${cand}.css`),
+        ]);
         return this.resolve(source.replace('index.css', `index.${p}.css`), importer, { skipSelf: true });
       }
       return null;

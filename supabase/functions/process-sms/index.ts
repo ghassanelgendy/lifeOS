@@ -141,9 +141,9 @@ serve(async (req: Request) => {
       );
     }
 
-    // Parse the transaction
+    // Parse the transaction (passing SMS sender header so unknown banks auto-detect accurately)
     const parser = new TransactionParser();
-    const parsed = parser.parse(message);
+    const parsed = parser.parse(message, sender);
 
     console.log('Parsed transaction:', parsed);
 
@@ -251,9 +251,9 @@ serve(async (req: Request) => {
       : (type === 'income' ? 'Cash In (+)' : 'Cash Out (-)');
 
     const finalAmount = parsed.amount ? parseFloat(parsed.amount) : 0;
-    const finalDescription = parsed.entity || `${parsed.type} - ${parsed.bank}`;
+    const finalBank = parsed.bank && parsed.bank.toLowerCase() !== 'unknown' ? parsed.bank : null;
+    const finalDescription = parsed.entity || (finalBank ? `${parsed.type} - ${finalBank}` : parsed.type || 'Bank Transaction');
     const finalEntity = parsed.entity || null;
-    const finalBank = parsed.bank || null;
     const finalTransactionType = parsed.type || null;
     const finalTime = parsed.time || null;
     const finalAccount = parsed.account || null;
@@ -293,6 +293,23 @@ serve(async (req: Request) => {
     const insertedData = insertedDataRaw as InsertedTransaction;
 
     console.log('Transaction inserted:', insertedData.id);
+
+    // Auto-register detected bank in `user_banks` so users never have to add banks manually
+    const ensureUserBank = async (bankName: string | null | undefined) => {
+      const clean = (bankName || '').trim().replace(/\s+/g, ' ');
+      if (!clean || !userId || /^(unknown|none|n\/a|-|—)$/i.test(clean)) return;
+      try {
+        const { error: bankErr } = await supabaseClient
+          .from('user_banks')
+          .insert({ user_id: userId, name: clean });
+        if (bankErr && bankErr.code !== '23505') {
+          console.warn('[process-sms] Could not auto-register bank:', clean, bankErr.message);
+        }
+      } catch (e) {
+        console.warn('[process-sms] Auto-register bank error:', e);
+      }
+    };
+    await ensureUserBank(finalBank);
 
     // ===== ASYNCHRONOUS FULL-FIELD AI AUDIT & SELF-AWARENESS NOTE =====
     // In the background, send the raw SMS + initial extraction to the Bynara/Dahl AI cascade.
@@ -371,6 +388,9 @@ serve(async (req: Request) => {
                 .from('transactions')
                 .update(updates)
                 .eq('id', insertedData.id);
+              if (updates.bank) {
+                await ensureUserBank(updates.bank);
+              }
               console.log(`[process-sms] Applied AI enhancements to transaction ${insertedData.id}:`, updates);
             }
 

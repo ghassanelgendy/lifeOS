@@ -1,7 +1,9 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { BookOpen, Search } from 'lucide-react';
 import { Input, Modal, Select } from '../ui';
 import { Button } from '../ui/Button';
 import { Card, ListRow, SectionTitle } from '../ui/Card';
+import { cn } from '../ui/cn';
 import {
   useDeleteExercise, useDeleteSlot, useExercises, usePlanExercises, useSaveExercise, useSaveSlot,
 } from '../../hooks/useWorkouts';
@@ -11,6 +13,7 @@ import type { TrainingPlan } from '../../types/bioPlan';
 import type { Exercise, PlanExercise } from '../../types/workout';
 import { ChoiceField } from './ChoiceField';
 import { MUSCLE_GROUPS } from './choices';
+import { ExerciseCatalogModal } from './ExerciseCatalogModal';
 import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
 
@@ -19,14 +22,40 @@ type Editing =
   | { type: 'exercise'; exercise?: Exercise }
   | null;
 
-/** Plan tab: the exercises of each workout, and the exercise library. */
+/** Plan tab: the exercises of each workout, and the searchable exercise library + starter catalog. */
 export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
   const library = useExercises();
   const planned = usePlanExercises();
   const [editing, setEditing] = useState<Editing>(null);
+  const [catalogOpen, setCatalogOpen] = useState(false);
+  const [libSearch, setLibSearch] = useState('');
+  const [libMuscle, setLibMuscle] = useState<string>('All');
   const close = () => setEditing(null);
   const exercises = library.data ?? [];
   const slots = planned.data ?? [];
+
+  const muscleOptions = useMemo(() => {
+    const unique = new Set<string>();
+    for (const e of exercises) {
+      if (e.muscle_group?.trim()) unique.add(e.muscle_group.trim());
+    }
+    return ['All', ...Array.from(unique).sort()];
+  }, [exercises]);
+
+  const filteredExercises = useMemo(() => {
+    const q = libSearch.trim().toLowerCase();
+    return exercises.filter((e) => {
+      if (libMuscle !== 'All' && (e.muscle_group ?? '').toLowerCase() !== libMuscle.toLowerCase()) {
+        return false;
+      }
+      if (!q) return true;
+      return (
+        e.name.toLowerCase().includes(q) ||
+        (e.muscle_group ?? '').toLowerCase().includes(q) ||
+        (e.primary_muscles ?? []).some((m) => m.toLowerCase().includes(q))
+      );
+    });
+  }, [exercises, libSearch, libMuscle]);
 
   // Workouts in week order, then any that still have exercises but are no longer scheduled.
   const names = [
@@ -69,9 +98,56 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
 
       <section className="min-w-0">
         <SectionTitle>Exercise library</SectionTitle>
+
+        {exercises.length > 0 && (
+          <div className="mb-3 space-y-2">
+            <div className="relative">
+              <Search
+                size={15}
+                className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-3"
+                aria-hidden="true"
+              />
+              <Input
+                aria-label="Filter your exercises"
+                placeholder="Filter your exercises..."
+                value={libSearch}
+                onChange={(e) => setLibSearch(e.target.value)}
+                className="ps-9"
+              />
+            </div>
+            {muscleOptions.length > 2 && (
+              <div data-hscroll className="no-scrollbar flex items-center gap-1.5 overflow-x-auto">
+                {muscleOptions.map((m) => (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setLibMuscle(m)}
+                    className={cn(
+                      'shrink-0 whitespace-nowrap rounded-pill border px-2.5 py-1 text-caption font-medium transition-colors',
+                      libMuscle === m
+                        ? 'border-primary bg-primary text-primary-foreground'
+                        : 'border-separator bg-sunken text-ink-2'
+                    )}
+                  >
+                    {m}
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         <Card className="overflow-hidden">
-          {exercises.length === 0 && <ListRow title="No exercises yet" />}
-          {exercises.map((exercise) => (
+          {exercises.length === 0 && (
+            <ListRow
+              title="No exercises yet"
+              subtitle="Browse the starter catalog with demos or create your own."
+            />
+          )}
+          {exercises.length > 0 && filteredExercises.length === 0 && (
+            <ListRow title="No matching exercises" />
+          )}
+          {filteredExercises.map((exercise) => (
             <ListRow
               key={exercise.id}
               leading={exercise.image_urls?.[0] && (
@@ -83,8 +159,22 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
             />
           ))}
         </Card>
-        <Button variant="outline" className="mt-3" onClick={() => setEditing({ type: 'exercise' })}>New exercise</Button>
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button variant="default" onClick={() => setCatalogOpen(true)}>
+            <BookOpen size={16} />
+            Browse catalog
+          </Button>
+          <Button variant="outline" onClick={() => setEditing({ type: 'exercise' })}>
+            New exercise
+          </Button>
+        </div>
       </section>
+
+      <ExerciseCatalogModal
+        isOpen={catalogOpen}
+        onClose={() => setCatalogOpen(false)}
+        existingExercises={exercises}
+      />
 
       {editing?.type === 'exercise' && <ExerciseForm exercise={editing.exercise} onClose={close} />}
       {editing?.type === 'slot' && (
@@ -193,7 +283,7 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
           <p className="text-label text-ink-2">Every exercise is already in this workout. Add a new one to the library.</p>
         ) : (
           <Select label="Exercise" value={exerciseId} onChange={(e) => setExerciseId(e.target.value)}
-            options={free.map((e) => ({ value: e.id, label: e.name }))} />
+            options={free.map((e) => ({ value: e.id, label: e.muscle_group ? `${e.name} (${e.muscle_group})` : e.name }))} />
         )}
         <div className="grid grid-cols-2 gap-3">
           {field('sets', 'Sets', 1, 20)}

@@ -5,7 +5,14 @@ import { Monitor, Globe, TrendingUp, TrendingDown, RefreshCw, Lightbulb, Calenda
 import { motion, AnimatePresence } from 'framer-motion';
 import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, Legend, CartesianGrid, AreaChart, Area } from 'recharts';
 import { cn } from '../lib/utils';
-import { screentimeDateKey, screentimeUiPlatform, platformLabelTracked as platformLabel } from '../lib/screentimePlatform';
+import {
+  screentimeDateKey,
+  screentimeUiPlatform,
+  platformLabelTracked as platformLabel,
+  detectActiveScreentimePlatforms,
+  formatActivePlatformsLabel,
+  type ScreentimeUiPlatform,
+} from '../lib/screentimePlatform';
 import { useTodayScreentime, useScreentimeMetrics, useScreentimeAppStats, useScreentimeWebsiteStats, useScreentimeDailySummaries } from '../hooks/useScreentime';
 import { useUIStore } from '../stores/useUIStore';
 import { useQueryClient } from '@tanstack/react-query';
@@ -39,7 +46,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
   const [customEndDate, setCustomEndDate] = useState(todayStr);
   const [showAllApps, setShowAllApps] = useState(false);
   const [weekStart, setWeekStart] = useState<string>(() => format(startOfWeek(today), 'yyyy-MM-dd'));
-  const [platformFilter, setPlatformFilter] = useState<'all' | 'ios' | 'windows' | 'linux'>('all');
+  const [platformFilter, setPlatformFilter] = useState<'all' | 'android' | 'ios' | 'windows' | 'linux'>('all');
   const [appSearchQuery, setAppSearchQuery] = useState('');
   const [isRefreshing, setIsRefreshing] = useState(false);
   const queryClient = useQueryClient();
@@ -136,6 +143,35 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       });
     }, [summaries, displayStart, displayEnd, period, isLoading, todayData]);
 
+    // Auto-detect which device platforms actually have logs for this account so an
+    // Android-only (or iOS-only) account never sees empty Windows/Linux/iOS rows or filters.
+    const activePlatforms = useMemo(
+      () =>
+        detectActiveScreentimePlatforms(
+          appStats,
+          websiteStats,
+          summaries,
+          todayData?.recentAppStats,
+          todayData?.recentWebsiteStats,
+          todayData?.recentSummaries
+        ),
+      [
+        appStats,
+        websiteStats,
+        summaries,
+        todayData?.recentAppStats,
+        todayData?.recentWebsiteStats,
+        todayData?.recentSummaries,
+      ]
+    );
+    const activePlatformsLabel = useMemo(
+      () => formatActivePlatformsLabel(activePlatforms),
+      [activePlatforms]
+    );
+    const hasPlatform = (p: ScreentimeUiPlatform) => activePlatforms.includes(p);
+    const effectivePlatformFilter: 'all' | ScreentimeUiPlatform =
+      platformFilter !== 'all' && activePlatforms.includes(platformFilter) ? platformFilter : 'all';
+
     // Aggregate by (app_name, platform)
     const aggregatedApps = statsForDisplay.reduce((acc, stat) => {
       const bucket = screentimeUiPlatform(stat.platform);
@@ -158,9 +194,9 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 
     const allAppsSorted = Object.values(aggregatedApps)
       .filter((app) => {
-        if (platformFilter === 'all') return true;
+        if (effectivePlatformFilter === 'all') return true;
         const b = screentimeUiPlatform(app.platform);
-        return platformFilter === b;
+        return effectivePlatformFilter === b;
       })
       .sort((a, b) => b.total_time_seconds - a.total_time_seconds)
       .map((app) => ({
@@ -187,7 +223,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 
     // Category breakdown: aggregate by category
     const categoryBreakdown = useMemo(() => {
-      const byCategory = new Map<string, { ios: number; windows: number; linux: number }>();
+      const byCategory = new Map<string, { ios: number; android: number; windows: number; linux: number }>();
       
       // Normalize category names (merge variations like "WebBrowsing" and "Web Browsing")
       const normalizeCategory = (cat: string): string => {
@@ -201,14 +237,16 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         const bucket = screentimeUiPlatform(stat.platform);
         if (!bucket) return;
         const category = normalizeCategory(stat.category || 'Uncategorized');
-        const existing = byCategory.get(category) || { ios: 0, windows: 0, linux: 0 };
+        const existing = byCategory.get(category) || { ios: 0, android: 0, windows: 0, linux: 0 };
         if (bucket === 'ios') existing.ios += stat.total_time_seconds;
+        else if (bucket === 'android') existing.android += stat.total_time_seconds;
         else if (bucket === 'windows') existing.windows += stat.total_time_seconds;
         else if (bucket === 'linux') existing.linux += stat.total_time_seconds;
         byCategory.set(category, existing);
       });
 
       const hasIOSBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'ios' && isBrowserApp(s.app_name));
+      const hasAndroidBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'android' && isBrowserApp(s.app_name));
       const hasWindowsBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'windows' && isBrowserApp(s.app_name));
       const hasLinuxBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'linux' && isBrowserApp(s.app_name));
 
@@ -217,47 +255,55 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         const bucket = screentimeUiPlatform(stat.platform);
         if (!bucket) return;
         if (bucket === 'ios' && hasIOSBrowser) return; // skip websites if browser is counted
+        if (bucket === 'android' && hasAndroidBrowser) return;
         if (bucket === 'windows' && hasWindowsBrowser) return; // skip websites if browser is counted
         if (bucket === 'linux' && hasLinuxBrowser) return; // skip websites if browser is counted
         
-        const existing = byCategory.get(webCategory) || { ios: 0, windows: 0, linux: 0 };
+        const existing = byCategory.get(webCategory) || { ios: 0, android: 0, windows: 0, linux: 0 };
         if (bucket === 'ios') existing.ios += stat.total_time_seconds;
+        else if (bucket === 'android') existing.android += stat.total_time_seconds;
         else if (bucket === 'windows') existing.windows += stat.total_time_seconds;
         else if (bucket === 'linux') existing.linux += stat.total_time_seconds;
         byCategory.set(webCategory, existing);
       });
-      const total = Array.from(byCategory.values()).reduce((sum, times) => sum + times.ios + times.windows + times.linux, 0);
+      const total = Array.from(byCategory.values()).reduce((sum, times) => sum + times.ios + times.android + times.windows + times.linux, 0);
       const allUseHours = Array.from(byCategory.values()).some(times => {
         const iosMin = Math.round(times.ios / 60);
+        const androidMin = Math.round(times.android / 60);
         const winMin = Math.round(times.windows / 60);
         const linMin = Math.round(times.linux / 60);
-        return iosMin >= 60 || winMin >= 60 || linMin >= 60;
+        return iosMin >= 60 || androidMin >= 60 || winMin >= 60 || linMin >= 60;
       });
       
       return Array.from(byCategory.entries())
         .map(([category, times]) => {
           const iosMinutes = Math.round(times.ios / 60);
+          const androidMinutes = Math.round(times.android / 60);
           const windowsMinutes = Math.round(times.windows / 60);
           const linuxMinutes = Math.round(times.linux / 60);
-          const totalMinutes = iosMinutes + windowsMinutes + linuxMinutes;
-          const totalSeconds = times.ios + times.windows + times.linux;
+          const totalMinutes = iosMinutes + androidMinutes + windowsMinutes + linuxMinutes;
+          const totalSeconds = times.ios + times.android + times.windows + times.linux;
           const percentage = total > 0 ? Math.round((totalSeconds / total) * 100) : 0;
           
           // Convert all to the same unit for chart (hours if any category >= 60min, else minutes)
           const iosForChart = allUseHours ? Math.round((times.ios / 3600) * 10) / 10 : iosMinutes;
+          const androidForChart = allUseHours ? Math.round((times.android / 3600) * 10) / 10 : androidMinutes;
           const windowsForChart = allUseHours ? Math.round((times.windows / 3600) * 10) / 10 : windowsMinutes;
           const linuxForChart = allUseHours ? Math.round((times.linux / 3600) * 10) / 10 : linuxMinutes;
           
           return {
             category,
             ios: iosForChart,
+            android: androidForChart,
             windows: windowsForChart,
             linux: linuxForChart,
             iosMinutes,
+            androidMinutes,
             windowsMinutes,
             linuxMinutes,
             totalMinutes,
             iosHours: Math.round((times.ios / 3600) * 10) / 10,
+            androidHours: Math.round((times.android / 3600) * 10) / 10,
             windowsHours: Math.round((times.windows / 3600) * 10) / 10,
             linuxHours: Math.round((times.linux / 3600) * 10) / 10,
             totalHours: Math.round((totalSeconds / 3600) * 10) / 10,
@@ -301,12 +347,14 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       }));
 
      // Total = app + domain (browser) time per device (deduplicated to avoid double counting browser and websites)
-    const { totalSeconds, totalMinutes, totalHours, remainingMinutes, iosSeconds, windowsSeconds, linuxSeconds } = useMemo(() => {
+    const { totalSeconds, totalMinutes, totalHours, remainingMinutes, iosSeconds, androidSeconds, windowsSeconds, linuxSeconds } = useMemo(() => {
       let ios = 0;
+      let android = 0;
       let win = 0;
       let linux = 0;
       
       const hasIOSBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'ios' && isBrowserApp(s.app_name));
+      const hasAndroidBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'android' && isBrowserApp(s.app_name));
       const hasWindowsBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'windows' && isBrowserApp(s.app_name));
       const hasLinuxBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'linux' && isBrowserApp(s.app_name));
 
@@ -315,6 +363,9 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         if (b === 'ios') {
           if (isWebsite && hasIOSBrowser) return; // skip websites if browser is counted
           ios += seconds;
+        } else if (b === 'android') {
+          if (isWebsite && hasAndroidBrowser) return;
+          android += seconds;
         } else if (b === 'windows') {
           if (isWebsite && hasWindowsBrowser) return; // skip websites if browser is counted
           win += seconds;
@@ -325,7 +376,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       };
       statsForDisplay.forEach((stat) => add(stat.platform, stat.total_time_seconds, false));
       websitesForDisplay.forEach((stat) => add(stat.platform, stat.total_time_seconds, true));
-      const total = ios + win + linux;
+      const total = ios + android + win + linux;
       const mins = Math.round(total / 60);
       return {
         totalSeconds: total,
@@ -333,17 +384,19 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         totalHours: Math.floor(mins / 60),
         remainingMinutes: mins % 60,
         iosSeconds: ios,
+        androidSeconds: android,
         windowsSeconds: win,
         linuxSeconds: linux,
       };
     }, [statsForDisplay, websitesForDisplay]);
 
-    // Chart data: iOS, Windows, Linux. When period is 'week' use full week (start..end); else first-to-last day with data.
+    // Chart data: Android, iOS, Windows, Linux. When period is 'week' use full week (start..end); else first-to-last day with data.
     const chartData = useMemo(() => {
-      const byDate = new Map<string, { ios: number; windows: number; linux: number }>();
+      const byDate = new Map<string, { ios: number; android: number; windows: number; linux: number }>();
 
-      // Pre-calculate which dates have browser apps for iOS/Windows/Linux to avoid double counting
+      // Pre-calculate which dates have browser apps to avoid double counting
       const browserDatesIOS = new Set<string>();
+      const browserDatesAndroid = new Set<string>();
       const browserDatesWindows = new Set<string>();
       const browserDatesLinux = new Set<string>();
       appStats.forEach(stat => {
@@ -351,6 +404,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         const b = screentimeUiPlatform(stat.platform);
         if (d && b && isBrowserApp(stat.app_name)) {
           if (b === 'ios') browserDatesIOS.add(d);
+          else if (b === 'android') browserDatesAndroid.add(d);
           else if (b === 'windows') browserDatesWindows.add(d);
           else if (b === 'linux') browserDatesLinux.add(d);
         }
@@ -364,12 +418,14 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 
         if (isWebsite) {
           if (b === 'ios' && browserDatesIOS.has(d)) return;
+          if (b === 'android' && browserDatesAndroid.has(d)) return;
           if (b === 'windows' && browserDatesWindows.has(d)) return;
           if (b === 'linux' && browserDatesLinux.has(d)) return;
         }
 
-        const existing = byDate.get(d) || { ios: 0, windows: 0, linux: 0 };
+        const existing = byDate.get(d) || { ios: 0, android: 0, windows: 0, linux: 0 };
         if (b === 'ios') existing.ios += seconds;
+        else if (b === 'android') existing.android += seconds;
         else if (b === 'windows') existing.windows += seconds;
         else if (b === 'linux') existing.linux += seconds;
         byDate.set(d, existing);
@@ -385,7 +441,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         maxDate = end;
       } else {
         const datesWithData = Array.from(byDate.keys()).filter(
-          (date) => (byDate.get(date)?.ios ?? 0) > 0 || (byDate.get(date)?.windows ?? 0) > 0 || (byDate.get(date)?.linux ?? 0) > 0
+          (date) => (byDate.get(date)?.ios ?? 0) > 0 || (byDate.get(date)?.android ?? 0) > 0 || (byDate.get(date)?.windows ?? 0) > 0 || (byDate.get(date)?.linux ?? 0) > 0
         ).sort();
         if (datesWithData.length === 0) return [];
         minDate = datesWithData[0];
@@ -401,14 +457,15 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       }
 
       return dates.map((date) => {
-        const row = byDate.get(date) || { ios: 0, windows: 0, linux: 0 };
+        const row = byDate.get(date) || { ios: 0, android: 0, windows: 0, linux: 0 };
         return {
           date,
           dateLabel: format(parseISO(date), 'MMM d'),
           ios: Math.round(row.ios / 60),
+          android: Math.round(row.android / 60),
           windows: Math.round(row.windows / 60),
           linux: Math.round(row.linux / 60),
-          minutes: Math.round((row.ios + row.windows + row.linux) / 60),
+          minutes: Math.round((row.ios + row.android + row.windows + row.linux) / 60),
         };
       });
     }, [appStats, websiteStats, period, start, end]);
@@ -417,6 +474,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
     const deviceLastPush = useMemo(() => {
       let windowsLast: string | null = null;
       let iosLast: string | null = null;
+      let androidLast: string | null = null;
       let linuxLast: string | null = null;
       const toTime = (s: {
         date: string;
@@ -452,18 +510,20 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         if (!picked) return;
         if (b === 'windows' && (!windowsLast || t > new Date(windowsLast).getTime())) windowsLast = picked;
         if (b === 'ios' && (!iosLast || t > new Date(iosLast).getTime())) iosLast = picked;
+        if (b === 'android' && (!androidLast || t > new Date(androidLast).getTime())) androidLast = picked;
         if (b === 'linux' && (!linuxLast || t > new Date(linuxLast).getTime())) linuxLast = picked;
       };
       appStats.forEach(consider);
       websiteStats.forEach(consider);
       if (todayData?.rawAppStats) todayData.rawAppStats.forEach(consider);
       if (todayData?.rawWebsiteStats) todayData.rawWebsiteStats.forEach(consider);
-      return { windowsLast, iosLast, linuxLast };
+      return { windowsLast, iosLast, androidLast, linuxLast };
     }, [appStats, websiteStats, todayData]);
 
-    // Weekly pattern: aggregate by day of week (in hours) - separate iOS, Windows, Linux
+    // Weekly pattern: aggregate by day of week (in hours) - separate Android, iOS, Windows, Linux
     const weeklyPattern = useMemo(() => {
       const dayTotalsIOS: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
+      const dayTotalsAndroid: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
       const dayTotalsWindows: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
       const dayTotalsLinux: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
       const dayCounts: Record<number, number> = { 0: 0, 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 6: 0 };
@@ -476,6 +536,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         const dayOfWeek = getDay(parseISO(key));
         const minutes = Math.round(seconds / 60);
         if (b === 'ios') dayTotalsIOS[dayOfWeek] += minutes;
+        else if (b === 'android') dayTotalsAndroid[dayOfWeek] += minutes;
         else if (b === 'windows') dayTotalsWindows[dayOfWeek] += minutes;
         else if (b === 'linux') dayTotalsLinux[dayOfWeek] += minutes;
         dayCounts[dayOfWeek] += 1;
@@ -487,15 +548,17 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       const dayNames = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
       return dayNames.map((name, idx) => {
         const iosHours = dayCounts[idx] > 0 ? Math.round((dayTotalsIOS[idx] / 60) * 10) / 10 : 0;
+        const androidHours = dayCounts[idx] > 0 ? Math.round((dayTotalsAndroid[idx] / 60) * 10) / 10 : 0;
         const windowsHours = dayCounts[idx] > 0 ? Math.round((dayTotalsWindows[idx] / 60) * 10) / 10 : 0;
         const linuxHours = dayCounts[idx] > 0 ? Math.round((dayTotalsLinux[idx] / 60) * 10) / 10 : 0;
         return {
           day: name,
           ios: iosHours,
+          android: androidHours,
           windows: windowsHours,
           linux: linuxHours,
-          hours: iosHours + windowsHours + linuxHours, // Total for backward compatibility
-          total: dayTotalsIOS[idx] + dayTotalsWindows[idx] + dayTotalsLinux[idx],
+          hours: iosHours + androidHours + windowsHours + linuxHours,
+          total: dayTotalsIOS[idx] + dayTotalsAndroid[idx] + dayTotalsWindows[idx] + dayTotalsLinux[idx],
         };
       });
     }, [appStats, websiteStats]);
@@ -771,7 +834,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         )}
 
         {/* Tiny indicator: which devices pushed and when (date + time, 12h AM/PM) */}
-        {(deviceLastPush.windowsLast || deviceLastPush.iosLast || deviceLastPush.linuxLast) && (
+        {(deviceLastPush.windowsLast || deviceLastPush.androidLast || deviceLastPush.iosLast || deviceLastPush.linuxLast) && (
           <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-0.5 text-[10px] text-muted-foreground">
             {deviceLastPush.windowsLast && (
               <span title="Windows last synced at this time">
@@ -779,6 +842,18 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                 <span className="opacity-70"> · {(() => {
                   try {
                     return format(new Date(deviceLastPush.windowsLast as string), 'd MMM, h:mm a');
+                  } catch {
+                    return 'Recent';
+                  }
+                })()}</span>
+              </span>
+            )}
+            {deviceLastPush.androidLast && (
+              <span title="Android last synced at this time">
+                <span className="font-medium text-foreground/80">Android</span>
+                <span className="opacity-70"> · {(() => {
+                  try {
+                    return format(new Date(deviceLastPush.androidLast as string), 'd MMM, h:mm a');
                   } catch {
                     return 'Recent';
                   }
@@ -826,11 +901,25 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                 </p>
               </div>
             </div>
-            <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
-              <span>Windows: {privacyMode ? '•••' : formatDurationMinutes(Math.round(windowsSeconds / 60))}</span>
-              <span>iOS: {privacyMode ? '•••' : formatDurationMinutes(Math.round(iosSeconds / 60))}</span>
-              <span>Linux: {privacyMode ? '•••' : formatDurationMinutes(Math.round(linuxSeconds / 60))}</span>
-            </div>
+            {activePlatforms.length > 0 && (
+              <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm text-muted-foreground">
+                {activePlatforms.map((p) => {
+                  const secs =
+                    p === 'android'
+                      ? androidSeconds
+                      : p === 'ios'
+                        ? iosSeconds
+                        : p === 'windows'
+                          ? windowsSeconds
+                          : linuxSeconds;
+                  return (
+                    <span key={p}>
+                      {platformLabel(p)}: {privacyMode ? '•••' : formatDurationMinutes(Math.round(secs / 60))}
+                    </span>
+                  );
+                })}
+              </div>
+            )}
           </div>
 
           <div className="liquid-glass-card p-5">
@@ -964,11 +1053,13 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 
         {/* Charts Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-          {/* Daily usage: stacked bar by iOS / Windows / Linux */}
-          {chartData.length > 0 && (
+          {/* Daily usage: bar chart for detected active devices */}
+          {chartData.length > 0 && activePlatforms.length > 0 && (
             <div className="liquid-glass-card p-5">
-              <h2 className="text-lg font-semibold mb-4">Daily usage by device</h2>
-              <p className="text-sm text-muted-foreground mb-2">Minutes per day (iOS, Windows & Linux)</p>
+              <h2 className="text-lg font-semibold mb-4">
+                {activePlatforms.length > 1 ? 'Daily usage by device' : 'Daily usage'}
+              </h2>
+              <p className="text-sm text-muted-foreground mb-2">Minutes per day ({activePlatformsLabel})</p>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={chartData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
@@ -988,22 +1079,29 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                     labelStyle={{ color: 'var(--color-muted-foreground)' }}
                     labelFormatter={(_, payload) => payload?.[0]?.payload?.dateLabel}
                   />
-                  <Legend formatter={(value) => platformLabel(value)} />
-                  <Bar dataKey="windows" name="windows" fill={accentShades.base} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="ios" name="IOS" fill={accentShades.light} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="linux" name="Linux" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
+                  {hasPlatform('android') && <Bar dataKey="android" name="android" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" fill={accentShades.light} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" fill={accentShades.base} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('linux') && <Bar dataKey="linux" name="linux" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
                 </BarChart>
               </ResponsiveContainer>
             </div>
           )}
 
-          {/* Usage trend: overlapping lines (iOS + Windows + Linux) */}
-          {chartData.length > 0 && (
+          {/* Usage trend: area series for detected active devices */}
+          {chartData.length > 0 && activePlatforms.length > 0 && (
             <div className="liquid-glass-card p-5">
               <div className="flex items-center justify-between gap-4 mb-4">
                 <div>
-                  <h2 className="text-lg font-semibold">Usage trend (cross-platform)</h2>
-                  <p className="text-sm text-muted-foreground mt-0.5">Minutes per day — compare across all your active devices</p>
+                  <h2 className="text-lg font-semibold">
+                    {activePlatforms.length > 1 ? 'Usage trend (cross-platform)' : 'Usage trend'}
+                  </h2>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    {activePlatforms.length > 1
+                      ? `Minutes per day — compare across ${activePlatformsLabel}`
+                      : `Minutes per day on ${activePlatformsLabel}`}
+                  </p>
                 </div>
                 {period === 'week' && (
                   <div className="flex items-center gap-1 shrink-0">
@@ -1037,6 +1135,10 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                       <stop offset="5%" stopColor={accentShades.base} stopOpacity={0.25}/>
                       <stop offset="95%" stopColor={accentShades.base} stopOpacity={0}/>
                     </linearGradient>
+                    <linearGradient id="colorAndroid" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
+                      <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
+                    </linearGradient>
                     <linearGradient id="colorIos" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor={accentShades.light} stopOpacity={0.25}/>
                       <stop offset="95%" stopColor={accentShades.light} stopOpacity={0}/>
@@ -1063,10 +1165,11 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                     labelStyle={{ color: 'var(--color-muted-foreground)' }}
                     labelFormatter={(_, payload) => payload?.[0]?.payload?.dateLabel}
                   />
-                  <Legend formatter={(value) => platformLabel(value)} />
-                  <Area type="monotone" dataKey="windows" name="windows" stroke={accentShades.base} strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorWindows)" connectNulls isAnimationActive={false} />
-                  <Area type="monotone" dataKey="ios" name="IOS" stroke={accentShades.light} strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorIos)" connectNulls isAnimationActive={false} />
-                  <Area type="monotone" dataKey="linux" name="Linux" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorLinux)" connectNulls isAnimationActive={false} />
+                  {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
+                  {hasPlatform('android') && <Area type="monotone" dataKey="android" name="android" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorAndroid)" connectNulls isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Area type="monotone" dataKey="ios" name="ios" stroke={accentShades.light} strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorIos)" connectNulls isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Area type="monotone" dataKey="windows" name="windows" stroke={accentShades.base} strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorWindows)" connectNulls isAnimationActive={false} />}
+                  {hasPlatform('linux') && <Area type="monotone" dataKey="linux" name="linux" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorLinux)" connectNulls isAnimationActive={false} />}
                 </AreaChart>
               </ResponsiveContainer>
             </div>
@@ -1091,36 +1194,56 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                         {cat.totalHours > 0 ? `${Math.floor(cat.totalMinutes / 60)}h ${cat.totalMinutes % 60}m` : `${cat.totalMinutes}m`}
                       </span>
                     </div>
-                    {/* Glass Progress Bar */}
+                    {/* Progress Bar */}
                     <div className="h-2 w-full rounded-full bg-foreground/5 overflow-hidden relative border border-border">
-                      {/* Windows Segment */}
-                      <div 
-                        className="h-full bg-primary absolute left-0 top-0 transition-all duration-500 rounded-l-full"
-                        style={{ width: `${(cat.windowsMinutes / Math.max(1, cat.totalMinutes)) * cat.percentage}%` }}
-                      />
-                      {/* iOS Segment */}
-                      <div 
-                        className="h-full bg-primary/40 absolute top-0 transition-all duration-500"
-                        style={{ 
-                          left: `${(cat.windowsMinutes / Math.max(1, cat.totalMinutes)) * cat.percentage}%`,
-                          width: `${(cat.iosMinutes / Math.max(1, cat.totalMinutes)) * cat.percentage}%` 
-                        }}
-                      />
-                      {/* Linux Segment */}
-                      <div 
-                        className="h-full bg-amber-500 absolute top-0 transition-all duration-500 rounded-r-full"
-                        style={{ 
-                          left: `${((cat.windowsMinutes + cat.iosMinutes) / Math.max(1, cat.totalMinutes)) * cat.percentage}%`,
-                          width: `${(cat.linuxMinutes / Math.max(1, cat.totalMinutes)) * cat.percentage}%` 
-                        }}
-                      />
+                      {(() => {
+                        const denom = Math.max(1, cat.totalMinutes);
+                        const meta: Record<ScreentimeUiPlatform, { minutes: number; colorClass: string }> = {
+                          android: { minutes: cat.androidMinutes, colorClass: 'bg-emerald-500' },
+                          ios: { minutes: cat.iosMinutes, colorClass: 'bg-primary/40' },
+                          windows: { minutes: cat.windowsMinutes, colorClass: 'bg-primary' },
+                          linux: { minutes: cat.linuxMinutes, colorClass: 'bg-amber-500' },
+                        };
+                        let offsetPct = 0;
+                        return activePlatforms.map((p, sIdx) => {
+                          const widthPct = (meta[p].minutes / denom) * cat.percentage;
+                          const leftPct = offsetPct;
+                          offsetPct += widthPct;
+                          return (
+                            <div
+                              key={p}
+                              className={cn(
+                                'h-full absolute top-0 transition-all duration-500',
+                                meta[p].colorClass,
+                                sIdx === 0 && 'rounded-l-full',
+                                sIdx === activePlatforms.length - 1 && 'rounded-r-full'
+                              )}
+                              style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
+                            />
+                          );
+                        });
+                      })()}
                     </div>
-                    {/* Device Details Subtext */}
-                    <div className="flex justify-between text-[10px] text-muted-foreground/80 px-0.5">
-                      <span>Windows: {formatDurationMinutes(cat.windowsMinutes)}</span>
-                      <span>iOS: {formatDurationMinutes(cat.iosMinutes)}</span>
-                      <span>Linux: {formatDurationMinutes(cat.linuxMinutes)}</span>
-                    </div>
+                    {/* Device Details Subtext (only when multiple devices are active) */}
+                    {activePlatforms.length > 1 && (
+                      <div className="flex flex-wrap justify-between gap-2 text-[10px] text-muted-foreground/80 px-0.5">
+                        {activePlatforms.map((p) => {
+                          const mins =
+                            p === 'android'
+                              ? cat.androidMinutes
+                              : p === 'ios'
+                                ? cat.iosMinutes
+                                : p === 'windows'
+                                  ? cat.windowsMinutes
+                                  : cat.linuxMinutes;
+                          return (
+                            <span key={p}>
+                              {platformLabel(p)}: {formatDurationMinutes(mins)}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -1128,10 +1251,12 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
           )}
 
           {/* Weekly Pattern */}
-          {weeklyPattern.some(d => d.hours > 0) && (
+          {weeklyPattern.some(d => d.hours > 0) && activePlatforms.length > 0 && (
             <div className="liquid-glass-card p-5 lg:col-span-2">
               <h2 className="text-lg font-semibold mb-4">Weekly Pattern</h2>
-              <p className="text-sm text-muted-foreground mb-4">Average hours per day of week (iOS vs Windows vs Linux)</p>
+              <p className="text-sm text-muted-foreground mb-4">
+                Average hours per day of week ({activePlatforms.length > 1 ? activePlatforms.map((p) => platformLabel(p)).join(' vs ') : activePlatformsLabel})
+              </p>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={weeklyPattern}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
@@ -1150,10 +1275,11 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                     itemStyle={{ color: 'var(--color-foreground)' }}
                     labelStyle={{ color: 'var(--color-muted-foreground)' }}
                   />
-                  <Legend formatter={(value) => platformLabel(value)} />
-                  <Bar dataKey="ios" name="IOS" fill={accentShades.light} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="windows" name="windows" fill={accentShades.base} radius={[4, 4, 0, 0]} isAnimationActive={false} />
-                  <Bar dataKey="linux" name="Linux" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
+                  {hasPlatform('android') && <Bar dataKey="android" name="android" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" fill={accentShades.light} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" fill={accentShades.base} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('linux') && <Bar dataKey="linux" name="linux" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
                 </BarChart>
               </ResponsiveContainer>
             </div>
@@ -1206,27 +1332,31 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               <div className="flex items-center justify-between flex-wrap gap-2">
                 <div>
                   <h2 className="text-lg font-semibold">Apps</h2>
-                  <p className="text-sm text-muted-foreground">Source (iOS, Windows, Linux) shown per app</p>
+                  <p className="text-sm text-muted-foreground">
+                    {activePlatforms.length > 1 ? `Source (${activePlatformsLabel}) shown per app` : `Tracked on ${activePlatformsLabel}`}
+                  </p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  {/* Platform filter */}
-                  <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-1">
-                    {(['all', 'ios', 'windows', 'linux'] as const).map((pf) => (
-                      <button
-                        key={pf}
-                        type="button"
-                        onClick={() => setPlatformFilter(pf)}
-                        className={cn(
-                          'px-3 py-1.5 text-sm font-medium rounded-md transition-colors',
-                          platformFilter === pf
-                            ? 'bg-primary text-primary-foreground'
-                            : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
-                        )}
-                      >
-                        {pf === 'all' ? 'All' : pf === 'ios' ? 'iOS' : pf === 'windows' ? 'Windows' : 'Linux'}
-                      </button>
-                    ))}
-                  </div>
+                  {/* Platform filter — only shown when this account has logs from 2+ device platforms */}
+                  {activePlatforms.length > 1 && (
+                    <div className="flex items-center gap-1 rounded-lg border border-border bg-background p-1 overflow-x-auto max-w-full">
+                      {(['all', ...activePlatforms] as const).map((pf) => (
+                        <button
+                          key={pf}
+                          type="button"
+                          onClick={() => setPlatformFilter(pf)}
+                          className={cn(
+                            'px-3 py-1.5 text-sm font-medium rounded-md transition-colors shrink-0',
+                            effectivePlatformFilter === pf
+                              ? 'bg-primary text-primary-foreground'
+                              : 'text-muted-foreground hover:text-foreground hover:bg-secondary'
+                          )}
+                        >
+                          {pf === 'all' ? 'All' : platformLabel(pf)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   {appsFilteredBySearch.length > INITIAL_APPS_SHOWN && (
                     <button
                       type="button"
@@ -1278,7 +1408,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 flex-wrap">
                           <p className="font-medium truncate text-[15px]">{app.app_name}</p>
-                          {app.platformLabel && (
+                          {activePlatforms.length > 1 && app.platformLabel && (
                             <span className="inline-flex items-center rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground shrink-0">
                               {app.platformLabel}
                             </span>
@@ -1311,7 +1441,9 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
           <div className="liquid-glass-card overflow-hidden">
             <div className="p-6 border-b border-border bg-transparent">
               <h2 className="text-lg font-semibold">Top Websites</h2>
-              <p className="text-sm text-muted-foreground">Source (iOS, Windows, Linux) shown per site</p>
+              <p className="text-sm text-muted-foreground">
+                {activePlatforms.length > 1 ? `Source (${activePlatformsLabel}) shown per site` : `Tracked on ${activePlatformsLabel}`}
+              </p>
             </div>
             <div className="flex flex-col bg-transparent">
               {topWebsites.map((site, idx) => {
@@ -1371,13 +1503,31 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               {totalMinutes > 0 && (
                 <li>
                   <span className="font-medium text-foreground">Total screen time</span> in this period:{' '}
-                  {formatDurationMinutes(totalMinutes)} (windows: {formatDurationMinutes(Math.round(windowsSeconds / 60))}, IOS: {formatDurationMinutes(Math.round(iosSeconds / 60))}).
+                  {formatDurationMinutes(totalMinutes)}
+                  {activePlatforms.length > 1 && (
+                    <>
+                      {' '}({activePlatforms
+                        .map((p) => {
+                          const secs =
+                            p === 'android'
+                              ? androidSeconds
+                              : p === 'ios'
+                                ? iosSeconds
+                                : p === 'windows'
+                                  ? windowsSeconds
+                                  : linuxSeconds;
+                          return `${platformLabel(p)}: ${formatDurationMinutes(Math.round(secs / 60))}`;
+                        })
+                        .join(', ')})
+                    </>
+                  )}
+                  {activePlatforms.length === 1 && ` on ${platformLabel(activePlatforms[0])}`}.
                 </li>
               )}
               {topApps.length > 0 && (
                 <li>
                   <span className="font-medium text-foreground">Top app</span>: {topApps[0].app_name}
-                  {topApps[0].platformLabel && (
+                  {activePlatforms.length > 1 && topApps[0].platformLabel && (
                     <span className="ml-1 inline-flex items-center rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
                       {topApps[0].platformLabel}
                     </span>
@@ -1385,10 +1535,24 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   — {topApps[0].hours > 0 ? `${topApps[0].hours}h ${topApps[0].remainingMinutes}m` : `${topApps[0].minutes}m`}.
                 </li>
               )}
-              {iosSeconds + windowsSeconds > 0 && (
+              {activePlatforms.length > 1 && totalSeconds > 0 && (
                 <li>
                   <span className="font-medium text-foreground">Most used device</span> in this period:{' '}
-                  {windowsSeconds >= iosSeconds ? 'windows' : 'IOS'}.
+                  {(() => {
+                    const totals: Array<{ p: ScreentimeUiPlatform; secs: number }> = activePlatforms.map((p) => ({
+                      p,
+                      secs:
+                        p === 'android'
+                          ? androidSeconds
+                          : p === 'ios'
+                            ? iosSeconds
+                            : p === 'windows'
+                              ? windowsSeconds
+                              : linuxSeconds,
+                    }));
+                    totals.sort((a, b) => b.secs - a.secs);
+                    return platformLabel(totals[0].p);
+                  })()}.
                 </li>
               )}
               {trend !== 0 && (

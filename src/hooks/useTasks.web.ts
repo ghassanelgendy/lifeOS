@@ -4,6 +4,7 @@ import { v4 as uuidv4 } from 'uuid';
 import { supabase } from '../lib/supabase';
 import { addToOfflineQueue, isOnline } from '../lib/offlineSync';
 import { useAuth } from './useAuth';
+import { triggerHaptics } from '../lib/nativeBridge';
 import type { Task, TaskList, Tag, CreateInput, UpdateInput, TaskWithSubtasks } from '../types/schema';
 import { idbSaveTasks, idbSaveTaskLists, idbSaveTags, idbGetTasks, idbAddPointsTransaction } from '../db/indexedDb';
 import { getPointsConfig, isDateEligibleForPoints, isTaskCompletedOnTime } from './usePoints';
@@ -1034,12 +1035,15 @@ export function useToggleTask() {
       return updatedTask;
     },
     onMutate: async (id: string) => {
-      await queryClient.cancelQueries({ queryKey: TASKS_KEY });
-      const previousTasks = queryClient.getQueriesData({ queryKey: TASKS_KEY });
-
       const currentTask = (queryClient.getQueryData(TASKS_KEY) as Task[] | undefined)?.find(
         (t) => t.id === id
       );
+      // Fire instant native haptic feedback before awaiting cache cancel
+      void triggerHaptics(currentTask?.is_completed ? 'light' : 'success');
+
+      await queryClient.cancelQueries({ queryKey: TASKS_KEY });
+      const previousTasks = queryClient.getQueriesData({ queryKey: TASKS_KEY });
+
       if (currentTask) pendingToggleOriginalCompleted.set(id, currentTask.is_completed);
 
       queryClient.setQueriesData({ queryKey: TASKS_KEY }, (old: any) => {
@@ -1080,6 +1084,7 @@ export function useDeleteTask() {
 
   return useMutation({
     mutationFn: async (id: string) => {
+      void triggerHaptics('heavy');
       // 1. Also remove subtasks in memory
       queryClient.setQueriesData({ queryKey: TASKS_KEY }, (old: any) => {
         if (!Array.isArray(old)) return old;

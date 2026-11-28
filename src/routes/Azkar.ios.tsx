@@ -1,6 +1,6 @@
 import { useState, useMemo, useEffect, useCallback, useRef } from 'react';
-import { motion, AnimatePresence, type PanInfo } from 'framer-motion';
-import { Check, Bookmark, Volume2, VolumeX } from 'lucide-react';
+import { motion, type PanInfo } from 'framer-motion';
+import { Check, Bookmark, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { cn } from '../lib/utils';
 import {
   useAllAzkar,
@@ -14,7 +14,7 @@ import { useAzkarStore } from '../stores/useAzkarStore';
 export default function AzkarRoute() {
   const allAzkar = useAllAzkar();
   const categories = useAzkarCategories();
-  const { progress, updateCount } = useTodayAzkarProgress();
+  const { progress, updateCount, resetCategory } = useTodayAzkarProgress();
   const { isFavorite, toggleFavorite } = useAzkarFavorites();
   const contextual = useContextualAzkarCategory();
 
@@ -27,12 +27,24 @@ export default function AzkarRoute() {
     toggleSound,
   } = useAzkarStore();
 
+  // Lock the initial contextual category on mount so minute ticks or async sleep-metric
+  // resolution never yanks the user out of the category they are actively reading.
+  const initialCategoryRef = useRef<string>(selectedCategory || contextual.category);
   const [activeIndex, setActiveIndex] = useState(0);
   const [direction, setDirection] = useState(1); // 1 = forward (next), -1 = back (prev)
   const isDraggingRef = useRef(false);
+  const autoAdvanceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  // Determine which category to show
-  const activeCategory = selectedCategory || contextual.category;
+  const clearAutoAdvance = useCallback(() => {
+    if (autoAdvanceTimerRef.current !== null) {
+      clearTimeout(autoAdvanceTimerRef.current);
+      autoAdvanceTimerRef.current = null;
+    }
+  }, []);
+
+  useEffect(() => () => clearAutoAdvance(), [clearAutoAdvance]);
+
+  const activeCategory = selectedCategory || initialCategoryRef.current;
   const categoryItems = useMemo(
     () => allAzkar.filter((item) => item.category === activeCategory),
     [allAzkar, activeCategory]
@@ -40,20 +52,28 @@ export default function AzkarRoute() {
 
   // Reset index when category changes
   useEffect(() => {
+    clearAutoAdvance();
     setActiveIndex(0);
-  }, [activeCategory]);
+  }, [activeCategory, clearAutoAdvance]);
 
-  // Clamp index if filtered list shrinks
+  // Clamp index safely whenever the list changes
+  const safeIndex =
+    categoryItems.length > 0 ? Math.max(0, Math.min(activeIndex, categoryItems.length - 1)) : 0;
+
   useEffect(() => {
-    if (categoryItems.length > 0 && activeIndex >= categoryItems.length) {
-      setActiveIndex(categoryItems.length - 1);
+    if (safeIndex !== activeIndex) {
+      setActiveIndex(safeIndex);
     }
-  }, [categoryItems.length, activeIndex]);
+  }, [safeIndex, activeIndex]);
 
-  const item = categoryItems[activeIndex];
+  const item = categoryItems[safeIndex];
   const completedCount = item ? progress.counts[item.id] || 0 : 0;
   const targetCount = item?.count ?? 0;
-  const isFinished = !!item && completedCount >= targetCount;
+  const isFinished = !!item && targetCount > 0 && completedCount >= targetCount;
+  const isCategoryCompleted = useMemo(
+    () => categoryItems.length > 0 && categoryItems.every((ci) => (progress.counts[ci.id] || 0) >= ci.count),
+    [categoryItems, progress.counts]
+  );
 
   const handleIncrement = useCallback(
     (id: string, count: number) => {
@@ -68,20 +88,29 @@ export default function AzkarRoute() {
     [allAzkar, progress.counts, updateCount]
   );
 
+  const advanceToNextIndex = useCallback(() => {
+    clearAutoAdvance();
+    setDirection(1);
+    setActiveIndex((i) => {
+      if (categoryItems.length === 0) return 0;
+      return Math.min(i + 1, categoryItems.length - 1);
+    });
+  }, [categoryItems.length, clearAutoAdvance]);
+
   const next = useCallback(() => {
     // Advancing past a zekr counts it as read, even without tapping its counter —
     // moving on is itself the signal that the user read it.
     if (item && completedCount < targetCount) {
       handleIncrement(item.id, targetCount);
     }
-    setDirection(1);
-    setActiveIndex((i) => Math.min(i + 1, categoryItems.length - 1));
-  }, [item, completedCount, targetCount, handleIncrement, categoryItems.length]);
+    advanceToNextIndex();
+  }, [item, completedCount, targetCount, handleIncrement, advanceToNextIndex]);
 
   const prev = useCallback(() => {
+    clearAutoAdvance();
     setDirection(-1);
     setActiveIndex((i) => Math.max(i - 1, 0));
-  }, []);
+  }, [clearAutoAdvance]);
 
   const handleTap = useCallback(() => {
     if (isDraggingRef.current) return;
@@ -112,12 +141,14 @@ export default function AzkarRoute() {
           osc.stop(ctx.currentTime + 0.3);
         } catch {}
       }
-      // auto-advance to next zekr after finishing
-      setTimeout(() => {
-        if (activeIndex < categoryItems.length - 1) {
-          next();
-        }
-      }, 550);
+      // Schedule a single tracked auto-advance (never stacks or double-fires).
+      clearAutoAdvance();
+      if (safeIndex < categoryItems.length - 1) {
+        autoAdvanceTimerRef.current = setTimeout(() => {
+          autoAdvanceTimerRef.current = null;
+          advanceToNextIndex();
+        }, 500);
+      }
     }
   }, [
     item,
@@ -127,15 +158,15 @@ export default function AzkarRoute() {
     handleIncrement,
     targetCount,
     soundEnabled,
-    activeIndex,
+    safeIndex,
     categoryItems.length,
-    next,
+    clearAutoAdvance,
+    advanceToNextIndex,
   ]);
 
   // Swipe handling:
-  // In RTL Arabic reading order, swipe right (drag to the right, dx > 0) advances to the next item,
-  // swipe left (drag to the left, dx < 0) goes to the previous item.
-  // We check both offset distance (> 45px) and velocity (> 100px/s) for responsive swiping.
+  // In RTL Arabic reading order, swipe right (dx > 0) advances to the next item,
+  // swipe left (dx < 0) goes to the previous item.
   const handleDragEnd = useCallback(
     (_event: MouseEvent | TouchEvent | PointerEvent, info: PanInfo) => {
       const dx = info.offset.x;
@@ -153,23 +184,32 @@ export default function AzkarRoute() {
       // Allow a brief delay before enabling tap again so the drag release doesn't count
       setTimeout(() => {
         isDraggingRef.current = false;
-      }, 80);
+      }, 90);
     },
     [prev, next]
   );
 
   const handleDragStart = useCallback(() => {
+    clearAutoAdvance();
     isDraggingRef.current = true;
-  }, []);
+  }, [clearAutoAdvance]);
 
   const handleSwitchCategory = (cat: string) => {
+    clearAutoAdvance();
     setSelectedCategory(cat);
+    setActiveIndex(0);
+  };
+
+  const handleResetCategory = () => {
+    clearAutoAdvance();
+    resetCategory(categoryItems.map((ci) => ci.id));
+    setDirection(-1);
     setActiveIndex(0);
   };
 
   const progressPct = item && targetCount > 0 ? Math.min(100, (completedCount / targetCount) * 100) : 0;
 
-  // Font sizing for iOS
+  // Font sizing for mobile
   const fontSizeClass =
     fontSize === 'sm'
       ? 'text-lg sm:text-xl leading-relaxed'
@@ -178,12 +218,6 @@ export default function AzkarRoute() {
       : fontSize === 'lg'
       ? 'text-2xl sm:text-3xl leading-loose'
       : 'text-3xl sm:text-4xl leading-loose';
-
-  const variants = {
-    enter: (d: number) => ({ x: d > 0 ? 60 : -60, opacity: 0 }),
-    center: { x: 0, opacity: 1 },
-    exit: (d: number) => ({ x: d > 0 ? -60 : 60, opacity: 0 }),
-  };
 
   return (
     <div className="flex h-full w-full flex-col overflow-hidden bg-background">
@@ -221,158 +255,168 @@ export default function AzkarRoute() {
         </button>
       </div>
 
-      {/* Reader area */}
+      {/* Reader area: single always-mounted swipeable surface (never unmounts via AnimatePresence
+          exit-stacking, eliminating blank/disappearing cards on rapid taps or auto-advance). */}
       <div className="relative flex-1 overflow-hidden" data-no-pull-refresh>
-        {categoryItems.length === 0 ? (
+        {!item ? (
           <div className="flex h-full items-center justify-center text-sm text-muted-foreground">
             لا توجد أذكار في هذا التصنيف
           </div>
         ) : (
-          <AnimatePresence initial={false} custom={direction}>
-            <motion.div
-              key={item?.id}
-              custom={direction}
-              variants={variants}
-              initial="enter"
-              animate="center"
-              exit="exit"
-              transition={{ type: 'tween', duration: 0.2 }}
-              drag="x"
-              dragDirectionLock
-              dragConstraints={{ left: 0, right: 0 }}
-              dragElastic={0.12}
-              onDragStart={handleDragStart}
-              onDragEnd={handleDragEnd}
-              onTap={handleTap}
-              className="flex h-full w-full cursor-pointer select-none flex-col justify-between touch-none"
-            >
-              {/* Progress + index + bookmark bar */}
-              <div className="flex items-center justify-between px-5 pt-3 text-xs text-muted-foreground shrink-0">
-                <span className="font-semibold text-foreground/80">
-                  {activeIndex + 1} / {categoryItems.length}
-                </span>
+          <motion.div
+            drag="x"
+            dragDirectionLock
+            dragConstraints={{ left: 0, right: 0 }}
+            dragElastic={0.12}
+            onDragStart={handleDragStart}
+            onDragEnd={handleDragEnd}
+            onClick={handleTap}
+            className="flex h-full w-full cursor-pointer select-none flex-col justify-between touch-none"
+          >
+            {/* Progress + index + bookmark bar */}
+            <div className="flex items-center justify-between px-5 pt-3 text-xs text-muted-foreground shrink-0">
+              <span className="font-semibold text-foreground/80">
+                {safeIndex + 1} / {categoryItems.length}
+              </span>
 
-                <div className="h-1.5 w-32 overflow-hidden rounded-full bg-secondary" dir="rtl">
-                  <div
-                    className="h-full rounded-full bg-primary transition-all duration-200"
-                    style={{ width: `${((activeIndex + 1) / categoryItems.length) * 100}%` }}
-                  />
-                </div>
-
-                <div className="flex items-center gap-1">
-                  {item && (
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        toggleFavorite(item.id);
-                      }}
-                      aria-pressed={isFavorite(item.id)}
-                      aria-label="المفضلة"
-                      className={cn(
-                        'flex h-9 w-9 items-center justify-center rounded-full transition-colors active:scale-90',
-                        isFavorite(item.id)
-                          ? 'text-amber-500'
-                          : 'text-muted-foreground active:text-foreground'
-                      )}
-                      title="المفضلة"
-                    >
-                      <Bookmark size={17} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
-                    </button>
-                  )}
-                </div>
+              <div className="h-1.5 w-32 overflow-hidden rounded-full bg-secondary" dir="rtl">
+                <div
+                  className="h-full rounded-full bg-primary transition-all duration-200"
+                  style={{ width: `${((safeIndex + 1) / categoryItems.length) * 100}%` }}
+                />
               </div>
 
-              {/* Zekr text container - vertically centered */}
-              <div className="flex flex-1 flex-col items-center overflow-y-auto touch-pan-y px-6 py-4">
-                <div className="m-auto flex flex-col items-center">
-                  <p
-                    className={cn(
-                      'font-arabic-quran text-center font-bold tracking-normal transition-colors duration-200',
-                      fontSizeClass,
-                      isFinished ? 'text-emerald-500' : 'text-foreground'
-                    )}
-                    dir="rtl"
-                    lang="ar"
+              <div className="flex items-center gap-1">
+                {isCategoryCompleted && (
+                  <button
+                    type="button"
+                    onPointerDown={(e) => e.stopPropagation()}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      handleResetCategory();
+                    }}
+                    aria-label="إعادة الأذكار"
+                    title="إعادة الأذكار"
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground transition-colors active:scale-90 active:text-foreground"
                   >
-                    {item?.zekr}
-                  </p>
-
-                  {item?.description && (
-                    <p className="mt-3 max-w-sm text-center text-xs text-muted-foreground leading-relaxed" dir="rtl">
-                      {item.description}
-                    </p>
-                  )}
-                </div>
-              </div>
-
-              {/* Bottom interactive counter & controls (padded to clear the floating tab bar) */}
-              <div className="flex flex-col items-center justify-center pb-[calc(96px+env(safe-area-inset-bottom))] pt-2 shrink-0">
-                {/* Visual tap button / counter indicator */}
+                    <RotateCcw size={16} />
+                  </button>
+                )}
                 <button
                   type="button"
+                  onPointerDown={(e) => e.stopPropagation()}
                   onClick={(e) => {
                     e.stopPropagation();
-                    handleTap();
+                    toggleFavorite(item.id);
                   }}
+                  aria-pressed={isFavorite(item.id)}
+                  aria-label="المفضلة"
                   className={cn(
-                    'relative flex h-24 w-24 flex-col items-center justify-center rounded-full shadow-lg transition-all duration-150 active:scale-90 touch-manipulation',
-                    isFinished ? 'bg-emerald-500/10 text-emerald-500' : 'bg-card text-foreground'
+                    'flex h-9 w-9 items-center justify-center rounded-full transition-colors active:scale-90',
+                    isFavorite(item.id)
+                      ? 'text-amber-500'
+                      : 'text-muted-foreground active:text-foreground'
                   )}
+                  title="المفضلة"
                 >
-                  {/* Circular progress ring around the counter */}
-                  <svg
-                    className="absolute inset-0 h-full w-full -rotate-90"
-                    viewBox="0 0 96 96"
-                    aria-hidden="true"
-                  >
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r="44"
-                      fill="none"
-                      strokeWidth="4"
-                      className={isFinished ? 'stroke-emerald-500/20' : 'stroke-primary/20'}
-                    />
-                    <circle
-                      cx="48"
-                      cy="48"
-                      r="44"
-                      fill="none"
-                      strokeWidth="4"
-                      strokeLinecap="round"
-                      strokeDasharray={2 * Math.PI * 44}
-                      strokeDashoffset={2 * Math.PI * 44 * (1 - progressPct / 100)}
-                      className={cn(
-                        'transition-all duration-200',
-                        isFinished ? 'stroke-emerald-500' : 'stroke-primary'
-                      )}
-                    />
-                  </svg>
-
-                  {isFinished ? (
-                    <div className="flex flex-col items-center gap-1 text-emerald-500">
-                      <Check size={28} strokeWidth={3} />
-                      <span className="text-[11px] font-bold">تم الإتمام</span>
-                    </div>
-                  ) : (
-                    <div className="flex flex-col items-center">
-                      <span className="text-3xl font-black tracking-tight text-primary">
-                        {completedCount}
-                      </span>
-                      <span className="text-[11px] font-medium text-muted-foreground">
-                        من {targetCount}
-                      </span>
-                    </div>
-                  )}
+                  <Bookmark size={17} fill={isFavorite(item.id) ? 'currentColor' : 'none'} />
                 </button>
-
-                {/* Gesture hint */}
-                <div className="mt-4 text-center text-[11px] text-muted-foreground select-none">
-                  اضغط للعد • اسحب لليمين للتالي • اسحب لليسار للسابق
-                </div>
               </div>
-            </motion.div>
-          </AnimatePresence>
+            </div>
+
+            {/* Zekr text container - vertically centered, smooth enter-only transition */}
+            <div className="flex flex-1 flex-col items-center overflow-y-auto touch-pan-y px-6 py-4">
+              <motion.div
+                key={item.id}
+                initial={{ opacity: 0.35, x: direction > 0 ? 24 : -24 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ type: 'tween', duration: 0.16, ease: 'easeOut' }}
+                className="m-auto flex flex-col items-center"
+              >
+                <p
+                  className={cn(
+                    'font-arabic-quran text-center font-bold tracking-normal transition-colors duration-200',
+                    fontSizeClass,
+                    isFinished ? 'text-emerald-500' : 'text-foreground'
+                  )}
+                  dir="rtl"
+                  lang="ar"
+                >
+                  {item.zekr}
+                </p>
+
+                {item.description && (
+                  <p className="mt-3 max-w-sm text-center text-xs text-muted-foreground leading-relaxed" dir="rtl">
+                    {item.description}
+                  </p>
+                )}
+              </motion.div>
+            </div>
+
+            {/* Bottom interactive counter & controls (padded to clear the floating tab bar) */}
+            <div className="flex flex-col items-center justify-center pb-[calc(96px+env(safe-area-inset-bottom))] pt-2 shrink-0">
+              {/* Visual tap button / counter indicator (click bubbles cleanly once to parent card) */}
+              <button
+                type="button"
+                aria-label={isFinished ? 'تم الإتمام' : `عدّ الذكر ${completedCount} من ${targetCount}`}
+                className={cn(
+                  'relative flex h-24 w-24 flex-col items-center justify-center rounded-full shadow-lg transition-all duration-150 active:scale-90 touch-manipulation',
+                  isFinished ? 'bg-emerald-500/10 text-emerald-500' : 'bg-card text-foreground'
+                )}
+              >
+                {/* Circular progress ring around the counter */}
+                <svg
+                  className="absolute inset-0 h-full w-full -rotate-90"
+                  viewBox="0 0 96 96"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="48"
+                    cy="48"
+                    r="44"
+                    fill="none"
+                    strokeWidth="4"
+                    className={isFinished ? 'stroke-emerald-500/20' : 'stroke-primary/20'}
+                  />
+                  <circle
+                    cx="48"
+                    cy="48"
+                    r="44"
+                    fill="none"
+                    strokeWidth="4"
+                    strokeLinecap="round"
+                    strokeDasharray={2 * Math.PI * 44}
+                    strokeDashoffset={2 * Math.PI * 44 * (1 - progressPct / 100)}
+                    className={cn(
+                      'transition-all duration-200',
+                      isFinished ? 'stroke-emerald-500' : 'stroke-primary'
+                    )}
+                  />
+                </svg>
+
+                {isFinished ? (
+                  <div className="flex flex-col items-center gap-1 text-emerald-500">
+                    <Check size={28} strokeWidth={3} />
+                    <span className="text-[11px] font-bold">تم الإتمام</span>
+                  </div>
+                ) : (
+                  <div className="flex flex-col items-center">
+                    <span className="text-3xl font-black tracking-tight text-primary">
+                      {completedCount}
+                    </span>
+                    <span className="text-[11px] font-medium text-muted-foreground">
+                      من {targetCount}
+                    </span>
+                  </div>
+                )}
+              </button>
+
+              {/* Gesture hint */}
+              <div className="mt-4 text-center text-[11px] text-muted-foreground select-none">
+                اضغط للعد • اسحب لليمين للتالي • اسحب لليسار للسابق
+              </div>
+            </div>
+          </motion.div>
         )}
       </div>
     </div>

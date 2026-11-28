@@ -1,6 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Capacitor } from '@capacitor/core';
+import { App as CapacitorApp } from '@capacitor/app';
 import {
+  AlertTriangle,
+  BatteryCharging,
   Check,
   ChevronDown,
   ChevronRight,
@@ -8,9 +11,11 @@ import {
   Download,
   ExternalLink,
   Laptop,
+  MessageSquare,
   Moon,
   Puzzle,
   RefreshCw,
+  Settings,
   ShieldCheck,
   Smartphone,
   Terminal,
@@ -18,8 +23,14 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
-import { LifeOSAndroidBridge, syncAndroidNativeBridge } from '../../lib/nativeBridge';
-import { describeScreenTimeSync, type ScreenTimeSyncStatus } from '../../lib/screenTimeSyncStatus';
+import { LifeOSAndroidBridge, syncAndroidNativeBridge, triggerHaptics } from '../../lib/nativeBridge';
+import {
+  describeScreenTimeSync,
+  describeSmsSync,
+  type ScreenTimeSyncStatus,
+  type SmsSyncStatus,
+} from '../../lib/screenTimeSyncStatus';
+import { queryClient } from '../../lib/queryClient';
 import { useUIStore } from '../../stores/useUIStore';
 import { cn } from '../../lib/utils';
 
@@ -73,16 +84,24 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
     loaded: boolean;
     hasSmsPermission: boolean;
     hasUsageStatsPermission: boolean;
+    isIgnoringBatteryOptimizations: boolean;
     isConfigured: boolean;
     syncing: boolean;
+    syncingSms: boolean;
+    smsRestrictedBlocked: boolean;
     lastSync: ScreenTimeSyncStatus | null;
+    lastSmsSync: SmsSyncStatus | null;
   }>({
     loaded: false,
     hasSmsPermission: false,
     hasUsageStatsPermission: false,
+    isIgnoringBatteryOptimizations: true,
     isConfigured: false,
     syncing: false,
+    syncingSms: false,
+    smsRestrictedBlocked: false,
     lastSync: null,
+    lastSmsSync: null,
   });
 
   const supabaseUrl = (
@@ -134,18 +153,25 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
     return () => window.removeEventListener('message', onMessage);
   }, [markOnboardingStepDone]);
 
-  // Refresh Android bridge status when running on Android
+  // Refresh Android bridge status when running on Android (initial mount + returning from system Settings)
   const refreshAndroidStatus = useCallback(async () => {
     if (!isAndroidNative) return;
     try {
       const status = await LifeOSAndroidBridge.getAutomationStatus();
+      const hasSms = Boolean(status.hasSmsPermission);
       setAndroidStatus((prev) => ({
         ...prev,
         loaded: true,
-        hasSmsPermission: Boolean(status.hasSmsPermission),
+        hasSmsPermission: hasSms,
         hasUsageStatsPermission: Boolean(status.hasUsageStatsPermission),
+        isIgnoringBatteryOptimizations:
+          status.isIgnoringBatteryOptimizations === undefined
+            ? prev.isIgnoringBatteryOptimizations
+            : Boolean(status.isIgnoringBatteryOptimizations),
         isConfigured: Boolean(status.isConfigured),
+        smsRestrictedBlocked: hasSms ? false : prev.smsRestrictedBlocked,
         lastSync: status.lastScreenTimeSync ?? null,
+        lastSmsSync: status.lastSmsSync ?? null,
       }));
     } catch {
       setAndroidStatus((prev) => ({ ...prev, loaded: true }));
@@ -154,7 +180,24 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
 
   useEffect(() => {
     void refreshAndroidStatus();
-  }, [refreshAndroidStatus]);
+    if (!isAndroidNative) return;
+    const onVis = () => {
+      if (document.visibilityState === 'visible') void refreshAndroidStatus();
+    };
+    document.addEventListener('visibilitychange', onVis);
+    let stateListener: Promise<{ remove: () => Promise<void> }> | undefined;
+    try {
+      stateListener = CapacitorApp.addListener('appStateChange', ({ isActive }) => {
+        if (isActive) void refreshAndroidStatus();
+      });
+    } catch {
+      /* ignore when @capacitor/app is not mocked in unit tests */
+    }
+    return () => {
+      document.removeEventListener('visibilitychange', onVis);
+      void stateListener?.then((l) => l.remove());
+    };
+  }, [refreshAndroidStatus, isAndroidNative]);
 
   const handlePairExtension = () => {
     if (typeof window === 'undefined') return;
@@ -522,86 +565,219 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
           </div>
 
           {isAndroidNative ? (
-            <div className="flex flex-wrap gap-2">
-              <Button
-                size="sm"
-                variant={androidStatus.hasUsageStatsPermission ? 'outline' : 'default'}
-                onClick={async () => {
-                  if (userId) await syncAndroidNativeBridge(userId);
-                  await LifeOSAndroidBridge.requestUsageStatsPermission();
-                  setTimeout(() => void refreshAndroidStatus(), 800);
-                }}
-                className="gap-1.5"
-              >
-                <ShieldCheck className="size-3.5" />
-                {androidStatus.hasUsageStatsPermission ? 'Usage Access Granted' : '1. Allow Usage Access'}
-              </Button>
-
-              <Button
-                size="sm"
-                variant={androidStatus.hasSmsPermission ? 'outline' : 'secondary'}
-                onClick={async () => {
-                  if (LifeOSAndroidBridge.requestPermissions) {
-                    await LifeOSAndroidBridge.requestPermissions({ permissions: ['sms'] });
-                    await refreshAndroidStatus();
-                  }
-                }}
-                className="gap-1.5"
-              >
-                {androidStatus.hasSmsPermission ? 'Bank SMS Enabled' : '2. Allow Bank SMS Auto-Log'}
-              </Button>
-
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={androidStatus.syncing}
-                onClick={async () => {
-                  setAndroidStatus((p) => ({ ...p, syncing: true }));
-                  try {
+            <div className="space-y-3">
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant={androidStatus.hasUsageStatsPermission ? 'outline' : 'default'}
+                  onClick={async () => {
                     if (userId) await syncAndroidNativeBridge(userId);
-                    const result = await LifeOSAndroidBridge.triggerScreenTimeSyncNow();
-                    if (result && typeof result.at === 'number' && result.state) {
-                      const lastSync: ScreenTimeSyncStatus = {
-                        at: result.at,
-                        state: result.state,
-                        ok: Boolean(result.ok),
-                        appsUploaded: result.appsUploaded ?? 0,
-                        httpStatus: result.httpStatus,
-                        message: result.message,
-                      };
-                      setAndroidStatus((p) => ({ ...p, lastSync }));
+                    await LifeOSAndroidBridge.requestUsageStatsPermission();
+                    setTimeout(() => void refreshAndroidStatus(), 800);
+                  }}
+                  className="gap-1.5"
+                >
+                  <ShieldCheck className="size-3.5" />
+                  {androidStatus.hasUsageStatsPermission ? 'Usage Access Granted' : '1. Allow Usage Access'}
+                </Button>
+
+                <Button
+                  size="sm"
+                  variant={androidStatus.hasSmsPermission ? 'outline' : 'secondary'}
+                  onClick={async () => {
+                    if (userId) await syncAndroidNativeBridge(userId);
+                    if (LifeOSAndroidBridge.requestPermissions) {
+                      const startedAt = Date.now();
+                      await LifeOSAndroidBridge.requestPermissions({ permissions: ['sms'] });
+                      const elapsed = Date.now() - startedAt;
+                      const latest = await LifeOSAndroidBridge.getAutomationStatus().catch(() => null);
+                      const granted = Boolean(latest?.hasSmsPermission);
+                      setAndroidStatus((prev) => ({
+                        ...prev,
+                        loaded: true,
+                        hasSmsPermission: granted,
+                        hasUsageStatsPermission: latest ? Boolean(latest.hasUsageStatsPermission) : prev.hasUsageStatsPermission,
+                        isConfigured: latest ? Boolean(latest.isConfigured) : prev.isConfigured,
+                        lastSync: latest?.lastScreenTimeSync ?? prev.lastSync,
+                        lastSmsSync: latest?.lastSmsSync ?? prev.lastSmsSync,
+                        // Android 13+/15+ sideloaded APKs immediately deny SMS without showing a dialog
+                        smsRestrictedBlocked: !granted && elapsed < 1000,
+                      }));
                     }
-                    markOnboardingStepDone('reviewed_integrations', true);
-                  } catch (err) {
-                    setAndroidStatus((p) => ({
-                      ...p,
-                      lastSync: {
-                        at: Date.now(),
-                        state: 'error',
-                        ok: false,
-                        appsUploaded: 0,
-                        message: err instanceof Error ? err.message : undefined,
-                      },
-                    }));
-                  } finally {
-                    setAndroidStatus((p) => ({ ...p, syncing: false }));
-                  }
-                }}
-                className="gap-1.5"
-              >
-                <RefreshCw className={cn('size-3.5', androidStatus.syncing && 'animate-spin')} />
-                Sync Now
-              </Button>
-              <p
-                role="status"
-                aria-live="polite"
-                className={cn(
-                  'basis-full text-[11px]',
-                  androidStatus.lastSync && !androidStatus.lastSync.ok ? 'text-amber-500' : 'text-ink-3'
+                  }}
+                  className="gap-1.5"
+                >
+                  <MessageSquare className="size-3.5" />
+                  {androidStatus.hasSmsPermission ? 'Bank SMS Enabled' : '2. Allow Bank SMS Auto-Log'}
+                </Button>
+
+                {!androidStatus.isIgnoringBatteryOptimizations &&
+                  LifeOSAndroidBridge.requestBatteryOptimizationExemption && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        await LifeOSAndroidBridge.requestBatteryOptimizationExemption?.();
+                        setTimeout(() => void refreshAndroidStatus(), 800);
+                      }}
+                      className="gap-1.5"
+                    >
+                      <BatteryCharging className="size-3.5" />
+                      Allow Background Sync
+                    </Button>
+                  )}
+
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={androidStatus.syncing}
+                  onClick={async () => {
+                    setAndroidStatus((p) => ({ ...p, syncing: true }));
+                    try {
+                      if (userId) await syncAndroidNativeBridge(userId);
+                      const result = await LifeOSAndroidBridge.triggerScreenTimeSyncNow({ force: true });
+                      if (result && typeof result.at === 'number' && result.state) {
+                        const lastSync: ScreenTimeSyncStatus = {
+                          at: result.at,
+                          state: result.state,
+                          ok: Boolean(result.ok),
+                          appsUploaded: result.appsUploaded ?? 0,
+                          httpStatus: result.httpStatus,
+                          message: result.message,
+                        };
+                        setAndroidStatus((p) => ({ ...p, lastSync }));
+                        if (lastSync.appsUploaded > 0) {
+                          void triggerHaptics?.('success');
+                          void queryClient.invalidateQueries({ queryKey: ['screentime'] });
+                        }
+                      }
+                      markOnboardingStepDone('reviewed_integrations', true);
+                    } catch (err) {
+                      setAndroidStatus((p) => ({
+                        ...p,
+                        lastSync: {
+                          at: Date.now(),
+                          state: 'error',
+                          ok: false,
+                          appsUploaded: 0,
+                          message: err instanceof Error ? err.message : undefined,
+                        },
+                      }));
+                    } finally {
+                      setAndroidStatus((p) => ({ ...p, syncing: false }));
+                    }
+                  }}
+                  className="gap-1.5"
+                >
+                  <RefreshCw className={cn('size-3.5', androidStatus.syncing && 'animate-spin')} />
+                  Sync Now
+                </Button>
+
+                {androidStatus.hasSmsPermission && LifeOSAndroidBridge.syncRecentBankSms && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={androidStatus.syncingSms}
+                    onClick={async () => {
+                      setAndroidStatus((p) => ({ ...p, syncingSms: true }));
+                      try {
+                        if (userId) await syncAndroidNativeBridge(userId);
+                        const result = await LifeOSAndroidBridge.syncRecentBankSms?.({ days: 7 });
+                        if (result && typeof result.at === 'number' && result.state) {
+                          const lastSmsSync: SmsSyncStatus = {
+                            at: result.at,
+                            state: result.state,
+                            ok: Boolean(result.ok),
+                            syncedCount: result.syncedCount ?? 0,
+                            sender: result.sender,
+                            httpStatus: result.httpStatus,
+                            message: result.message,
+                          };
+                          setAndroidStatus((p) => ({ ...p, lastSmsSync }));
+                          if (lastSmsSync.syncedCount > 0) {
+                            void triggerHaptics?.('success');
+                            void queryClient.invalidateQueries({ queryKey: ['transactions'] });
+                          }
+                        }
+                      } catch (err) {
+                        setAndroidStatus((p) => ({
+                          ...p,
+                          lastSmsSync: {
+                            at: Date.now(),
+                            state: 'error',
+                            ok: false,
+                            syncedCount: 0,
+                            message: err instanceof Error ? err.message : undefined,
+                          },
+                        }));
+                      } finally {
+                        setAndroidStatus((p) => ({ ...p, syncingSms: false }));
+                      }
+                    }}
+                    className="gap-1.5"
+                  >
+                    <MessageSquare className={cn('size-3.5', androidStatus.syncingSms && 'animate-pulse')} />
+                    {androidStatus.syncingSms ? 'Scanning SMS…' : 'Sync Recent SMS (7d)'}
+                  </Button>
                 )}
-              >
-                Screen time: {androidStatus.syncing ? 'syncing…' : describeScreenTimeSync(androidStatus.lastSync)}
-              </p>
+              </div>
+
+              {/* Android 13+/15+ sideload Restricted Settings helper */}
+              {androidStatus.smsRestrictedBlocked && !androidStatus.hasSmsPermission && (
+                <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-3 space-y-2 text-xs">
+                  <div className="flex items-start gap-2">
+                    <AlertTriangle className="size-4 text-amber-500 shrink-0 mt-0.5" />
+                    <div className="space-y-1">
+                      <p className="font-semibold text-ink">
+                        Android Restricted Settings blocked SMS permission
+                      </p>
+                      <p className="text-ink-2 leading-relaxed">
+                        Because this APK was installed outside the Play Store, Android requires a one-time unlock (cannot be automated):
+                      </p>
+                      <ol className="list-decimal list-inside text-ink-2 space-y-0.5">
+                        <li>Tap <strong>Open App Info</strong> below.</li>
+                        <li>Tap the <strong>⋮</strong> menu (top-right) → <strong>Allow restricted settings</strong>.</li>
+                        <li>Return here and tap <strong>2. Allow Bank SMS Auto-Log</strong> again.</li>
+                      </ol>
+                    </div>
+                  </div>
+                  {LifeOSAndroidBridge.openAppSettings && (
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => void LifeOSAndroidBridge.openAppSettings?.()}
+                      className="gap-1.5"
+                    >
+                      <Settings className="size-3.5" />
+                      Open App Info
+                    </Button>
+                  )}
+                </div>
+              )}
+
+              <div className="space-y-1">
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={cn(
+                    'text-[11px]',
+                    androidStatus.lastSync && !androidStatus.lastSync.ok ? 'text-amber-500' : 'text-ink-3'
+                  )}
+                >
+                  Screen time: {androidStatus.syncing ? 'syncing…' : describeScreenTimeSync(androidStatus.lastSync)}
+                </p>
+                {androidStatus.hasSmsPermission && (
+                  <p
+                    aria-live="polite"
+                    className={cn(
+                      'text-[11px]',
+                      androidStatus.lastSmsSync && !androidStatus.lastSmsSync.ok ? 'text-amber-500' : 'text-ink-3'
+                    )}
+                  >
+                    Bank SMS: {androidStatus.syncingSms ? 'scanning inbox…' : describeSmsSync(androidStatus.lastSmsSync)}
+                  </p>
+                )}
+              </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-ink-2">

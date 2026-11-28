@@ -344,6 +344,9 @@ export function useTodayScreentime() {
     rawAppStats: appStats,
     rawWebsiteStats: websiteStats,
     dailySummaries: summaries,
+    recentAppStats: allAppStats,
+    recentWebsiteStats: allWebsiteStats,
+    recentSummaries: allSummaries,
   };
 }
 

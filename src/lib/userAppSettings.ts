@@ -145,7 +145,7 @@ export function parsePersistedUiFromRemote(remote: unknown): Partial<PersistedUi
 
   const po = remote.platformUIOverride;
   patch.platformUIOverride = po === 'auto' || po === 'web' || po === 'pake' || po === 'linux' ? po : 'auto';
-  patch.showAppFooter = asBool(remote.showAppFooter, true);
+  patch.showAppFooter = asBool(remote.showAppFooter, false);
 
   {
     const nav = asStrArray(remote.mobileNavItems, DEFAULT_MOBILE_NAV);

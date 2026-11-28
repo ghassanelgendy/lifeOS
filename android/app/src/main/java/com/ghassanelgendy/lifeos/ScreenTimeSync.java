@@ -1,6 +1,7 @@
 package com.ghassanelgendy.lifeos;
 
 import android.app.usage.UsageEvents;
+import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.content.SharedPreferences;
@@ -15,6 +16,7 @@ import java.text.SimpleDateFormat;
 import java.util.ArrayList;
 import java.util.Calendar;
 import java.util.Date;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -22,7 +24,7 @@ import java.util.Map;
 /**
  * One screen-time sync: today's foreground time per app → delta → upload-screentime, authorised
  * with the user's own (natively refreshed) access token. Used by {@link ScreenTimeWorker} (every
- * 4h) and the plugin's "Sync now". Records the outcome for the device sync UI.
+ * 4h), app foreground resume, and the plugin's "Sync now". Records the outcome for the device sync UI.
  */
 public final class ScreenTimeSync {
     private static final String TAG = "LifeOSScreenTimeSync";
@@ -38,9 +40,13 @@ public final class ScreenTimeSync {
     private ScreenTimeSync() {}
 
     public static synchronized JSONObject run(Context context) {
+        return run(context, false);
+    }
+
+    public static synchronized JSONObject run(Context context, boolean force) {
         JSONObject result;
         try {
-            result = runInner(context);
+            result = runInner(context, force);
         } catch (Exception e) {
             Log.e(TAG, "Screen time sync failed", e);
             result = status(STATE_ERROR, 0, 0, e.getClass().getSimpleName());
@@ -60,7 +66,7 @@ public final class ScreenTimeSync {
         NativeConfig.prefs(context).edit().remove(KEY_LAST_SYNC).remove(KEY_UPLOADED).apply();
     }
 
-    private static JSONObject runInner(Context context) throws Exception {
+    private static JSONObject runInner(Context context, boolean force) throws Exception {
         if (!ScreenTimeWorker.hasUsageStatsPermission(context)) {
             return status(STATE_NO_PERMISSION, 0, 0, null);
         }
@@ -79,6 +85,7 @@ public final class ScreenTimeSync {
 
         UsageStatsManager usm = (UsageStatsManager) context.getSystemService(Context.USAGE_STATS_SERVICE);
         if (usm == null) return status(STATE_ERROR, 0, 0, "UsageStatsManager unavailable");
+
         List<UsageAggregator.Event> events = new ArrayList<>();
         UsageEvents ue = usm.queryEvents(start, now);
         UsageEvents.Event ev = new UsageEvents.Event();
@@ -96,7 +103,35 @@ public final class ScreenTimeSync {
             // Skip non-launchable system components (System UI, IME, launcher overlays).
             if (pm.getLaunchIntentForPackage(u.packageName) == null) continue;
             apps.add(new ScreenTimePayload.App(label(pm, u.packageName), u.packageName, seconds,
-                    u.sessions, u.firstMs, u.lastMs));
+                    Math.max(1, u.sessions), u.firstMs, u.lastMs));
+        }
+
+        // OEM fallback: some Android ROMs (MIUI/HyperOS/OneUI) prune UsageEvents aggressively or
+        // right after Usage Access is first granted. Fall back to INTERVAL_DAILY buckets only when
+        // the event stream yields zero launchable apps.
+        if (apps.isEmpty()) {
+            List<UsageStats> stats = usm.queryUsageStats(UsageStatsManager.INTERVAL_DAILY, start, now);
+            if (stats != null && !stats.isEmpty()) {
+                Map<String, UsageStats> byPkg = new LinkedHashMap<>();
+                for (UsageStats s : stats) {
+                    if (s == null || s.getPackageName() == null) continue;
+                    if (s.getLastTimeUsed() < start) continue;
+                    if (s.getTotalTimeInForeground() < 1000) continue;
+                    UsageStats prev = byPkg.get(s.getPackageName());
+                    if (prev == null || s.getTotalTimeInForeground() > prev.getTotalTimeInForeground()) {
+                        byPkg.put(s.getPackageName(), s);
+                    }
+                }
+                for (UsageStats s : byPkg.values()) {
+                    String pkg = s.getPackageName();
+                    if (pm.getLaunchIntentForPackage(pkg) == null) continue;
+                    long seconds = s.getTotalTimeInForeground() / 1000;
+                    if (seconds < 1) continue;
+                    long firstMs = Math.max(start, s.getFirstTimeStamp());
+                    long lastMs = Math.min(now, Math.max(firstMs, s.getLastTimeUsed()));
+                    apps.add(new ScreenTimePayload.App(label(pm, pkg), pkg, seconds, 1, firstMs, lastMs));
+                }
+            }
         }
 
         String today = new SimpleDateFormat("yyyy-MM-dd", Locale.US).format(new Date(now));
@@ -106,7 +141,9 @@ public final class ScreenTimeSync {
         JSONObject uploaded = today.equals(uploadedDoc.optString("date")) ? uploadedDoc.optJSONObject("apps") : null;
         if (uploaded == null || !auth.userId.equals(uploadedDoc.optString("user_id"))) uploaded = new JSONObject();
 
-        List<ScreenTimePayload.App> changed = ScreenTimePayload.changedSince(apps, uploaded);
+        List<ScreenTimePayload.App> changed = force
+                ? changedForManualSync(apps, uploaded)
+                : ScreenTimePayload.changedSince(apps, uploaded);
         if (changed.isEmpty()) return status(STATE_NO_CHANGES, 0, 0, null);
 
         JSONObject payload = ScreenTimePayload.build(auth.userId, deviceId(), today, time, apps.size(), changed);
@@ -122,6 +159,16 @@ public final class ScreenTimeSync {
                 .put("date", today).put("user_id", auth.userId).put("apps", uploaded).toString()).apply();
         Log.i(TAG, "Uploaded " + changed.size() + " app(s), HTTP " + res.code);
         return status(STATE_UPLOADED, changed.size(), res.code, null);
+    }
+
+    /** Manual "Sync Now" uses a smaller 5s delta so users see immediate updates. */
+    private static List<ScreenTimePayload.App> changedForManualSync(List<ScreenTimePayload.App> apps, JSONObject uploaded) {
+        List<ScreenTimePayload.App> out = new ArrayList<>();
+        for (ScreenTimePayload.App a : apps) {
+            long prev = uploaded != null ? uploaded.optLong(a.packageName, -1) : -1;
+            if (prev < 0 || a.totalSeconds - prev >= 5) out.add(a);
+        }
+        return out;
     }
 
     private static JSONObject status(String state, int apps, int http, String message) {

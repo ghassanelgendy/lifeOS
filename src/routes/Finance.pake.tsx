@@ -6,7 +6,8 @@ import { format, subMonths, addMonths, startOfMonth, endOfMonth, startOfDay, dif
 import { cn, formatCurrency, formatTime12h } from '../lib/utils';
 import { useTransactions, useCreateTransaction, useUpdateTransaction, useDeleteTransaction, getBreakdownFromTransactions } from '../hooks/useFinance';
 import { FinanceHeroCard } from '../components/FinanceHeroCard';
-import { useUserBanks, useEnsureDefaultBanks } from '../hooks/useUserBanks';
+import { useUserBanks, useSyncDetectedBanks } from '../hooks/useUserBanks';
+import { detectActiveBanks } from '../lib/bankDetection';
 import { useInvestmentAccounts, useInvestmentTransactions, useEnsureDefaultInvestmentAccounts, useCreateInvestmentTransaction, useUpdateInvestmentTransaction, useDeleteInvestmentTransaction, useAddInvestmentAccount, useRenameInvestmentAccount, useRemoveInvestmentAccount, getInvestmentBreakdown, getInvestmentAccountBalance, INVESTMENT_TRANSACTION_TYPES } from '../hooks/useInvestments';
 import { useAuth } from '../hooks/useAuth';
 import { useUIStore } from '../stores/useUIStore';
@@ -79,7 +80,7 @@ export default function Finance() {
   const { data: banks = [], isLoading: banksLoading } = useUserBanks();
   const { data: investmentAccounts = [], isLoading: invAccountsLoading } = useInvestmentAccounts();
   const { data: investmentTransactions = [], isLoading: invTxLoading } = useInvestmentTransactions();
-  const ensureDefaultBanks = useEnsureDefaultBanks();
+  useSyncDetectedBanks(transactions);
   const ensureDefaultInvestmentAccounts = useEnsureDefaultInvestmentAccounts();
   const createTransaction = useCreateTransaction();
   const updateTransaction = useUpdateTransaction();
@@ -94,15 +95,7 @@ export default function Finance() {
   const [searchParams, setSearchParams] = useSearchParams();
 
   const { user } = useAuth();
-  const hasEnsuredDefaults = useRef(false);
   const hasEnsuredInvDefaults = useRef(false);
-
-  // Ensure default banks exist once
-  useEffect(() => {
-    if (!user?.id || banksLoading || banks.length > 0 || hasEnsuredDefaults.current) return;
-    hasEnsuredDefaults.current = true;
-    ensureDefaultBanks.mutate();
-  }, [user?.id, banksLoading, banks.length, ensureDefaultBanks]);
 
   // Ensure default investment accounts (Thndr, Fawry) exist once
   useEffect(() => {
@@ -223,7 +216,7 @@ export default function Finance() {
     Math.abs(correctionDiff) < 0.01;
 
   const handleOpenCorrectionSheet = () => {
-    const defaultBank = selectedBank !== '' ? selectedBank : banks[0]?.name || 'Orange Cash';
+    const defaultBank = selectedBank !== '' ? selectedBank : bankOptions[0] || '';
     const nextCard: 'debit' | 'credit' =
       defaultBank === 'QNB'
         ? selectedQNBAccount === 'credit'
@@ -312,11 +305,15 @@ export default function Finance() {
   const { expensesByCategory, totalExpenses } =
     getBreakdownFromTransactions(filteredTransactions);
 
-  const bankOptions = useMemo(() => {
-    const fromBanks = banks.map((b) => b.name);
-    const fromTx = transactions.map((t) => t.bank).filter(Boolean) as string[];
-    return [...new Set([...fromBanks, ...fromTx])].filter(Boolean).sort((a, b) => a.localeCompare(b));
-  }, [banks, transactions]);
+  const bankOptions = useMemo(
+    () => detectActiveBanks(banks, transactions),
+    [banks, transactions]
+  );
+
+  const bankInputSuggestions = useMemo(
+    () => (bankOptions.some((b) => b.toLowerCase() === 'cash') ? bankOptions : [...bankOptions, 'Cash']),
+    [bankOptions]
+  );
 
   const perBankStats = useMemo(() => {
     const now = new Date();
@@ -1395,9 +1392,7 @@ export default function Finance() {
                 // If switching away from QNB, keep card selection deterministic.
                 if (e.target.value !== 'QNB') setCorrectionQNBCard('debit');
               }}
-              options={[
-                ...(banks.map((b) => ({ value: b.name, label: b.name })) as { value: string; label: string }[]),
-              ]}
+              options={bankOptions.map((name) => ({ value: name, label: name }))}
             />
 
             {correctionBank === 'QNB' && (
@@ -1513,15 +1508,20 @@ export default function Finance() {
           </div>
 
           <div className="grid grid-cols-2 gap-3">
-            <Select
-              label="Bank"
-              value={formData.bank ?? ''}
-              onChange={(e) => setFormData((prev) => ({ ...prev, bank: e.target.value || undefined }))}
-              options={[
-                { value: '', label: '—' },
-                ...bankOptions.map((name) => ({ value: name, label: name })),
-              ]}
-            />
+            <div>
+              <Input
+                label="Bank"
+                list="finance-bank-options"
+                value={formData.bank ?? ''}
+                onChange={(e) => setFormData((prev) => ({ ...prev, bank: e.target.value || undefined }))}
+                placeholder="e.g. Cash, CIB, NBE…"
+              />
+              <datalist id="finance-bank-options">
+                {bankInputSuggestions.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+            </div>
             <Select
               label="Direction"
               value={formData.direction ?? 'Out'}
@@ -1584,7 +1584,9 @@ export default function Finance() {
           <p className="text-sm text-muted-foreground mb-4">Cash In, Cash Out, and Cashflow per bank (current month).</p>
           <div className="space-y-2">
             {bankOptions.length === 0 && !banksLoading && (
-              <p className="text-sm text-muted-foreground">No banks yet. Add a transaction and select a bank to create one.</p>
+              <p className="text-sm text-muted-foreground">
+                No banks detected yet. Banks appear automatically when bank SMS alerts arrive or when you log a transaction with a bank.
+              </p>
             )}
             {bankOptions.map((bankName) => {
               const stats = perBankStats[bankName] ?? { cashIn: 0, cashOut: 0, cashflow: 0 };

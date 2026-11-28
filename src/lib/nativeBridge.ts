@@ -13,11 +13,24 @@ import { DEMO_MODE } from './demo/demoMode';
 import { LifeOSAndroidBridge, buildNativeBridgeConfig, shouldUseNativeAuthStorage } from './androidNativeSession';
 import { getCurrentWirdInfo, advanceWirdOnHabitComplete } from '../../lib/quran-memorizer/src/services/quranData';
 
-// Trigger device haptics
-export async function triggerHaptics(style: 'light' | 'medium' | 'heavy' | 'success' | 'error' = 'medium') {
+export type HapticStyle = 'light' | 'medium' | 'heavy' | 'success' | 'error' | 'selection';
+
+const ANDROID_VIBRATE_MS: Record<HapticStyle, number> = {
+  selection: 10,
+  light: 12,
+  medium: 22,
+  heavy: 38,
+  success: 28,
+  error: 45,
+};
+
+// Trigger device haptics (iOS Taptic Engine + Android native haptic feedback with vibrate fallback)
+export async function triggerHaptics(style: HapticStyle = 'medium') {
   if (!Capacitor.isNativePlatform()) return;
   try {
-    if (style === 'success') {
+    if (style === 'selection') {
+      await Haptics.selectionChanged();
+    } else if (style === 'success') {
       await Haptics.notification({ type: NotificationType.Success });
     } else if (style === 'error') {
       await Haptics.notification({ type: NotificationType.Error });
@@ -26,8 +39,91 @@ export async function triggerHaptics(style: 'light' | 'medium' | 'heavy' | 'succ
       await Haptics.impact({ style: impactStyle });
     }
   } catch (e) {
-    console.error('Haptics failed', e);
+    // Fallback on Android devices where HapticFeedbackConstants may be suppressed
+    if (Capacitor.getPlatform() === 'android') {
+      try {
+        await Haptics.vibrate({ duration: ANDROID_VIBRATE_MS[style] ?? 18 });
+        return;
+      } catch {
+        // Ignore if vibration permission/motor unavailable
+      }
+    }
+    console.warn('Haptics failed', e);
   }
+}
+
+export const ANDROID_NOTIFICATION_CHANNELS = [
+  {
+    id: 'lifeos-tasks',
+    name: 'Task Reminders',
+    description: 'Due task reminders and quick actions',
+    importance: 4 as const,
+    visibility: 1 as const,
+    sound: 'default',
+    vibration: true,
+    lights: true,
+  },
+  {
+    id: 'lifeos-habits',
+    name: 'Habit Reminders',
+    description: 'Daily habit, Azkar, and Quran wird reminders',
+    importance: 4 as const,
+    visibility: 1 as const,
+    sound: 'default',
+    vibration: true,
+    lights: true,
+  },
+  {
+    id: 'lifeos-prayers',
+    name: 'Prayer Times',
+    description: 'Adhan and daily prayer reminders',
+    importance: 5 as const,
+    visibility: 1 as const,
+    sound: 'default',
+    vibration: true,
+    lights: true,
+  },
+  {
+    id: 'lifeos-events',
+    name: 'Calendar Events',
+    description: 'Upcoming calendar events and meetings',
+    importance: 4 as const,
+    visibility: 1 as const,
+    sound: 'default',
+    vibration: true,
+    lights: true,
+  },
+  {
+    id: 'lifeos-general',
+    name: 'General Notifications',
+    description: 'System alerts, sync updates, and test notifications',
+    importance: 4 as const,
+    visibility: 1 as const,
+    sound: 'default',
+    vibration: true,
+    lights: true,
+  },
+];
+
+let androidChannelsPromise: Promise<void> | null = null;
+
+/** Ensure Android notification channels exist (no-op on iOS/web). */
+export async function ensureAndroidNotificationChannels(): Promise<void> {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
+  if (!androidChannelsPromise) {
+    androidChannelsPromise = (async () => {
+      for (const ch of ANDROID_NOTIFICATION_CHANNELS) {
+        try {
+          await LocalNotifications.createChannel(ch);
+        } catch (err) {
+          console.warn(`[LocalNotifications] Failed creating channel ${ch.id}:`, err);
+        }
+      }
+    })().catch(() => {
+      androidChannelsPromise = null;
+    });
+  }
+  await androidChannelsPromise;
 }
 
 // Deep Linking Handler Setup
@@ -88,26 +184,41 @@ export async function initializeNativeApp() {
       // Non-fatal: plugin may not be available on all configurations
     }
 
-    // 2. Request Badge permissions and clear badge count
-    const badgePermissions = await Badge.checkPermissions();
-    if (badgePermissions.display !== 'granted') {
-      await Badge.requestPermissions();
-    }
-    await Badge.clear();
-
-    // 3. Request Local Notifications permission once at startup
-    const notifPermissions = await LocalNotifications.checkPermissions();
-    addSystemLog(`initializeNativeApp: checkPermissions display = ${notifPermissions.display}`, 'info');
-    if (notifPermissions.display !== 'granted') {
-      const req = await LocalNotifications.requestPermissions();
-      addSystemLog(`initializeNativeApp: requestPermissions display = ${req.display}`, 'info');
+    // 2. Request Badge permissions and clear badge count (non-fatal on Android launchers without badge support)
+    try {
+      const badgePermissions = await Badge.checkPermissions();
+      if (badgePermissions.display !== 'granted') {
+        await Badge.requestPermissions();
+      }
+      await Badge.clear();
+    } catch {
+      // Non-fatal: some Android OEMs/launchers don't support launcher badges
     }
 
-    // 4. Register notification action types — also called standalone at module load
+    // 3. Ensure Android notification channels exist before requesting permission or scheduling
+    await ensureAndroidNotificationChannels();
+
+    // 4. Request Local Notifications permission once at startup
+    try {
+      const notifPermissions = await LocalNotifications.checkPermissions();
+      addSystemLog(`initializeNativeApp: checkPermissions display = ${notifPermissions.display}`, 'info');
+      if (notifPermissions.display !== 'granted') {
+        const req = await LocalNotifications.requestPermissions();
+        addSystemLog(`initializeNativeApp: requestPermissions display = ${req.display}`, 'info');
+      }
+    } catch (e: any) {
+      addSystemLog(`initializeNativeApp: notification permission failed: ${e?.message || e}`, 'warn');
+    }
+
+    // 5. Register notification action types — also called standalone at module load
     await registerNotificationActionTypes();
 
-    // 5. Hide splash screen after app is fully loaded
-    await SplashScreen.hide();
+    // 6. Hide splash screen after app is fully loaded
+    try {
+      await SplashScreen.hide();
+    } catch {
+      // Non-fatal if splash already auto-hid
+    }
   } catch (e: any) {
     addSystemLog(`initializeNativeApp failed: ${e?.message || e}`, 'error');
     console.error('Native initialization failed', e);
@@ -231,6 +342,11 @@ export async function syncAllLocalNotifications(
       return;
     }
 
+    const isAndroid = Capacitor.getPlatform() === 'android';
+    if (isAndroid) {
+      await ensureAndroidNotificationChannels();
+    }
+
     const pending = await LocalNotifications.getPending();
     const now = new Date();
     const nowMs = now.getTime();
@@ -244,6 +360,7 @@ export async function syncAllLocalNotifications(
       at: Date;
       extra?: Record<string, any>;
       actionTypeId?: string;
+      channelId?: string;
     }> = [];
 
     // Helper: detect if a string contains Arabic characters
@@ -522,15 +639,27 @@ export async function syncAllLocalNotifications(
 
     if (finalUpcoming.length > 0) {
       await LocalNotifications.schedule({
-        notifications: finalUpcoming.map((n) => ({
-          id: n.id,
-          title: n.title,
-          body: n.body,
-          schedule: { at: n.at },
-          extra: n.extra,
-          sound: 'default',
-          ...(n.actionTypeId ? { actionTypeId: n.actionTypeId } : {})
-        }))
+        notifications: finalUpcoming.map((n) => {
+          const channelId =
+            n.channelId ??
+            (n.actionTypeId === 'task-actions'
+              ? 'lifeos-tasks'
+              : n.actionTypeId === 'habit-actions'
+                ? 'lifeos-habits'
+                : n.actionTypeId === 'prayer-actions'
+                  ? 'lifeos-prayers'
+                  : 'lifeos-events');
+          return {
+            id: n.id,
+            title: n.title,
+            body: n.body,
+            schedule: { at: n.at, allowWhileIdle: true },
+            extra: n.extra,
+            sound: 'default',
+            ...(isAndroid ? { channelId, smallIcon: 'ic_stat_lifeos' } : {}),
+            ...(n.actionTypeId ? { actionTypeId: n.actionTypeId } : {}),
+          };
+        }),
       });
       addSystemLog(`syncAllLocalNotifications: Successfully scheduled ${finalUpcoming.length} notifications (cleared ${pending.notifications.length} old ones)`, 'info');
       console.log(`[LocalNotifications] Synced ${finalUpcoming.length} active reminders`);
@@ -551,26 +680,36 @@ export async function sendTestNotification(): Promise<void> {
   }
   try {
     addSystemLog('sendTestNotification: Starting test notification trigger', 'info');
+    const isAndroid = Capacitor.getPlatform() === 'android';
+    if (isAndroid) {
+      await ensureAndroidNotificationChannels();
+    }
     const perms = await LocalNotifications.checkPermissions();
     if (perms.display !== 'granted') {
       const req = await LocalNotifications.requestPermissions();
       addSystemLog(`sendTestNotification: requestPermissions status = ${req.display}`, 'info');
+      if (req.display !== 'granted') {
+        throw new Error('Notification permission denied. Enable notifications in Android App Settings.');
+      }
     }
     const fireAt = new Date(Date.now() + 5000);
     addSystemLog(`sendTestNotification: Scheduling test notification for ${fireAt.toISOString()}`, 'info');
     await LocalNotifications.schedule({
       notifications: [{
         id: 999999,
-        title: 'Test Notification',
-        body: 'lifeOS notifications are working!',
-        schedule: { at: fireAt },
-        sound: 'default'
+        title: 'lifeOS Test Notification',
+        body: 'Native notifications are configured and working!',
+        schedule: { at: fireAt, allowWhileIdle: true },
+        sound: 'default',
+        ...(isAndroid ? { channelId: 'lifeos-general', smallIcon: 'ic_stat_lifeos' } : {}),
       }]
     });
+    void triggerHaptics('success');
     addSystemLog('sendTestNotification: Scheduled successfully', 'info');
   } catch (e: any) {
     addSystemLog(`sendTestNotification failed: ${e?.message || e}`, 'error');
     console.error('Test notification failed', e);
+    throw e;
   }
 }
 
@@ -586,14 +725,27 @@ export async function rescheduleNotificationSnooze(
   if (!Capacitor.isNativePlatform()) return;
   try {
     addSystemLog(`rescheduleNotificationSnooze: Snoozing notif id = ${id} by ${minutes} minutes`, 'info');
+    const isAndroid = Capacitor.getPlatform() === 'android';
+    if (isAndroid) {
+      await ensureAndroidNotificationChannels();
+    }
+    const channelId =
+      actionTypeId === 'task-actions'
+        ? 'lifeos-tasks'
+        : actionTypeId === 'habit-actions'
+          ? 'lifeos-habits'
+          : actionTypeId === 'prayer-actions'
+            ? 'lifeos-prayers'
+            : 'lifeos-general';
     const at = new Date(Date.now() + minutes * 60000);
     await LocalNotifications.schedule({
       notifications: [{
         id,
         title,
         body,
-        schedule: { at },
+        schedule: { at, allowWhileIdle: true },
         sound: 'default',
+        ...(isAndroid ? { channelId, smallIcon: 'ic_stat_lifeos' } : {}),
         ...(actionTypeId ? { actionTypeId } : {}),
         ...(extra ? { extra } : {})
       }]

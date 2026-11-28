@@ -844,7 +844,7 @@ export default function SettingsPage() {
                     <p className="font-medium">Theme</p>
                     <p className="text-sm text-muted-foreground">
                       {theme === 'system'
-                        ? `Match iOS (${effectiveTheme === 'dark' ? 'Dark' : 'Light'})`
+                        ? `Match ${Capacitor.getPlatform() === 'android' ? 'Android' : 'iOS'} (${effectiveTheme === 'dark' ? 'Dark' : 'Light'})`
                         : theme === 'dark'
                         ? 'Dark mode'
                         : 'Light mode'}
@@ -858,7 +858,7 @@ export default function SettingsPage() {
                       "flex items-center gap-1.5 px-3 py-1.5 rounded text-sm font-medium transition-colors",
                       theme === 'system' ? "bg-background shadow text-foreground font-semibold" : "hover:bg-background/50 text-muted-foreground"
                     )}
-                    title="Match iOS system appearance automatically"
+                    title={`Match ${Capacitor.getPlatform() === 'android' ? 'Android' : 'iOS'} system appearance automatically`}
                   >
                     <Smartphone size={15} />
                     <span>Auto</span>
@@ -1245,7 +1245,9 @@ export default function SettingsPage() {
                   <div>
                     <p className="font-medium">Task reminders</p>
                     <p className="text-sm text-muted-foreground">
-                      Get notified when a task is due (date-only at 12:00 AM, or at set time). Add lifeOS to Home Screen for iOS.
+                      {Capacitor.getPlatform() === 'android'
+                        ? 'Get notified on-device when tasks, habits, events, or prayers are due.'
+                        : 'Get notified when a task is due (date-only at 12:00 AM, or at set time). Add lifeOS to Home Screen for iOS.'}
                     </p>
                   </div>
                 </div>

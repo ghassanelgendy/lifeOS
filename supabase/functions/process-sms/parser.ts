@@ -186,19 +186,53 @@ export class TransactionParser {
     return null;
   }
 
-  detectBank(text: string): string {
+  detectBank(text: string, sender?: string): string {
     const line = text;
-    if (/from hsbc:|your hsbc/i.test(line)) return 'HSBC';
     const lower = text.toLowerCase();
-    if (/orange cash|orange money|اورنچ كاش|receiver dial|recharged to|your new balance.*transaction id/i.test(lower)) return 'Orange Cash';
+    const senderClean = (sender || '').trim();
+    const senderLower = senderClean.toLowerCase();
+    const combined = `${senderLower} ${lower}`;
+
+    if (/from hsbc:|your hsbc|\bhsbc\b/i.test(combined)) return 'HSBC';
+    if (/orange cash|orange money|اورنچ كاش|اورانج كاش|receiver dial|recharged to|your new balance.*transaction id/i.test(combined)) return 'Orange Cash';
+    if (/vodafone\s*cash|فودافون\s*كاش|vf[-\s]?cash/i.test(combined)) return 'Vodafone Cash';
+    if (/etisalat\s*cash|e&\s*money|اتصالات\s*كاش/i.test(combined)) return 'e& Cash';
+    if (/we\s*pay/i.test(combined)) return 'WE Pay';
+    if (/\bcib\b|commercial international bank|البنك التجاري الدولي/i.test(combined)) return 'CIB';
+    if (/banque\s*misr|\bbm\b|بنك مصر/i.test(combined)) return 'Banque Misr';
+    if (/alex\s*bank|بنك الإسكندرية|بنك الاسكندرية/i.test(combined)) return 'AlexBank';
+    if (/\badib\b|abu dhabi islamic|مصرف أبو ظبي الإسلامي|مصرف ابوظبي الاسلامي/i.test(combined)) return 'ADIB';
+    if (/\baaib\b|arab african|العربي الأفريقي/i.test(combined)) return 'AAIB';
+    if (/fabmisr|\bfab\b|first abu dhabi/i.test(combined)) return 'FABMISR';
+    if (/\bsaib\b/i.test(combined)) return 'SAIB';
+    if (/\btelda\b/i.test(combined)) return 'Telda';
+    if (/\bklivvr\b/i.test(combined)) return 'Klivvr';
+    if (/\bvalu\b/i.test(combined) && /installment|قسط|limit|بطاقة/i.test(combined)) return 'ValU';
+    if (/\bmashreq\b|المشرق/i.test(combined)) return 'Mashreq';
+    if (/\benbd\b|emirates\s*nbd/i.test(combined)) return 'Emirates NBD';
+    if (/al\s*rajhi|الراجحي/i.test(combined)) return 'Al Rajhi';
+    if (/stc\s*pay/i.test(combined)) return 'STC Pay';
+    if (/\brevolut\b/i.test(combined)) return 'Revolut';
+    if (/\bmonzo\b/i.test(combined)) return 'Monzo';
+    if (/\bchase\b/i.test(combined)) return 'Chase';
+    if (/\bwise\b/i.test(combined) && /transfer|card|spent|paid|received/i.test(lower)) return 'Wise';
+    if (/\bpaypal\b/i.test(combined)) return 'PayPal';
+
     // NBE: explicit branding, or Arabic instant-transfer wording (تم إضافة/تنفيذ/إستلام + تحويل لحظي/لحسابكم/لبطاقتكم/رقم مرجعي)
-    if (/الاهلى|nbe\s+otp|nbe\s+atm|بطاقة المدفوعة مقدماً|ببطاقتكم مسبقة الدفع|لبطاقتكم مسبقة الدفع|NBE OTP/i.test(line)) return 'NBE';
+    if (/الاهلى|الأهلي|\bnbe\b|بطاقة المدفوعة مقدماً|ببطاقتكم مسبقة الدفع|لبطاقتكم مسبقة الدفع|NBE OTP/i.test(line) || /\bnbe\b/i.test(senderLower)) return 'NBE';
     if ((/تم خصم|تم إضافة|تم تنفيذ|تم إستلام/.test(line) && /رقم 5432|بطاقة/.test(line)) ||
         (/تم إضافة تحويل لحظي|تم تنفيذ تحويل لحظي|تم إستلام عملية تحويل/.test(line) && /لحسابكم|لبطاقتكم|رقم مرجعي|للمزيد اتصل/.test(line))) return 'NBE';
-    if (/qnb|كشف حساب كارتك|المنتهي ب\s*\d.*1473/i.test(lower)) return 'QNB';
-    if (/ipn transfer (sent|received)|ref#\s*\w+/i.test(lower) && !/hsbc|orange|nbe/i.test(lower)) return 'QNB';
-    if (/your (debit|credit) card\s*\*+/i.test(lower)) return 'QNB';
-    return 'QNB';
+
+    if (/\bqnb\b|كشف حساب كارتك|المنتهي ب\s*\d.*1473/i.test(combined)) return 'QNB';
+    if (/ipn transfer (sent|received)|ref#\s*\w+/i.test(lower) && !/hsbc|orange|nbe|cib|misr|adib|alex|aaib|fab|saib/i.test(combined)) return 'QNB';
+    if (/your (debit|credit) card\s*\*+/i.test(lower) && /qnb/i.test(combined)) return 'QNB';
+    if (/instapay|إنستاباي|انستاباي/i.test(combined)) return 'InstaPay';
+
+    // Fall back to a clean alphabetic SMS sender ID (e.g. "CIB", "ADIB", "B.MISR") instead of mislabeling as QNB
+    if (senderClean && /[A-Za-z\u0600-\u06FF]{2,}/.test(senderClean) && !/^\+?\d[\d\s\-]+$/.test(senderClean) && senderClean.length <= 28) {
+      return senderClean.replace(/\s+/g, ' ');
+    }
+    return 'Unknown';
   }
 
   /** Returns true if message should not create a transaction (OTP, PIN update, request id only) */
@@ -429,8 +463,8 @@ export class TransactionParser {
     return data;
   }
 
-  parse(message: string): ParsedTransaction {
-    const bank = this.detectBank(message);
+  parse(message: string, sender?: string): ParsedTransaction {
+    const bank = this.detectBank(message, sender);
     let data: Partial<ParsedTransaction>;
 
     switch (bank) {
@@ -443,8 +477,11 @@ export class TransactionParser {
       case 'NBE':
         data = this.parseNbe(message);
         break;
-      default:
+      case 'QNB':
         data = this.parseQnb(message);
+        break;
+      default:
+        data = { ...this.parseQnb(message), bank };
     }
 
     const date = this.extractDate(message);

@@ -34,7 +34,7 @@ export * from './useTasks.platform';
 A Vite/Vitest plugin (`platformResolvePlugin` in `vite.config.ts` and `vitest.config.ts`) rewrites `.platform` at resolve time based on the active mode:
 - `mode=ios` → resolves to `*.ios.ts(x)`
 - `mode=pake` → resolves to `*.pake.ts(x)` if it exists, otherwise falls back to `*.web.ts(x)`
-- `mode=android` → resolves to `*.android.ts(x)` if it exists, otherwise falls back to `*.web.ts(x)` (the PWA service worker is disabled in this mode)
+- `mode=android` → resolves to `*.android.ts(x)` if it exists, then falls back to `*.ios.ts(x)` (mobile-first touch/haptic layouts styled by `index.android.css`), then `*.web.ts(x)` (the PWA service worker is disabled in this mode)
 - anything else (default web/PWA) → resolves to `*.web.ts(x)`
 
 The same plugin also rewrites bare `index.css` imports to `index.web.css` / `index.ios.css` / `index.pake.css` / `index.android.css` (falling back to `index.web.css` for pake and android if no platform-specific stylesheet exists).

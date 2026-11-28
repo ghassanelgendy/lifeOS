@@ -17,7 +17,11 @@
       "launchShowDuration": 0,
       "launchAutoHide": true,
       "showSpinner": false,
-      "backgroundColor": "#09090b"
+      "backgroundColor": "#111318"
+    },
+    "LocalNotifications": {
+      "smallIcon": "ic_stat_lifeos",
+      "iconColor": "#445E91"
     },
     "SystemBars": {
       "insetsHandling": "css",

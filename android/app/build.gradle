@@ -1,5 +1,14 @@
 apply plugin: 'com.android.application'
 
+import groovy.json.JsonSlurper
+
+def pkgJson = new JsonSlurper().parseText(file('../../package.json').text)
+def pkgVersionName = (pkgJson.version ?: '1.0.0').toString()
+def verParts = pkgVersionName.split('\\.').collect { it.isInteger() ? it.toInteger() : 0 }
+def computedVersionCode = (verParts.size() > 0 ? verParts[0] : 1) * 10000 +
+    (verParts.size() > 1 ? verParts[1] : 0) * 100 +
+    (verParts.size() > 2 ? verParts[2] : 0)
+
 android {
     namespace = "com.ghassanelgendy.lifeos"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -7,8 +16,8 @@ android {
         applicationId "com.ghassanelgendy.lifeos"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode 1
-        versionName "1.0"
+        versionCode computedVersionCode
+        versionName pkgVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.

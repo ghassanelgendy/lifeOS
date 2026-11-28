@@ -146,9 +146,11 @@ function DashboardEntryDetails({ entry, onUpdateEntry }: { entry: any; onUpdateE
   const habitId = entry.entityId || entry.id;
   const navigate = useNavigate();
 
+  const isAndroid = import.meta.env.MODE === 'android' || (typeof window !== 'undefined' && Capacitor.getPlatform() === 'android');
   const isIOS = import.meta.env.MODE === 'ios' || (typeof window !== 'undefined' && Capacitor.getPlatform() === 'ios');
+  const isMobileNative = isIOS || isAndroid;
   const cardClassName = "rounded-xl border border-border bg-card p-3";
-  const inputClassName = isIOS
+  const inputClassName = isMobileNative
     ? "w-full rounded-xl border border-black/5 dark:border-white/10 bg-white/35 dark:bg-black/20 p-3 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
     : "w-full rounded-xl border border-border bg-card p-3 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50";
 
@@ -1000,6 +1002,7 @@ export default function Dashboard() {
     }
   }, [searchParams, setSearchParams, calendarEvents]);
 
+  const isAndroid = import.meta.env.MODE === 'android' || (typeof window !== 'undefined' && Capacitor.getPlatform() === 'android');
   const label = dashboardMode === 'quick_view' ? '' : DASHBOARD_MODE_LABELS[dashboardMode];
 
   return (
@@ -1077,7 +1080,7 @@ export default function Dashboard() {
           data-fab-container 
           className="fixed z-[99] transition-[transform,opacity] duration-200 ease-out transform-gpu"
           style={{
-            bottom: 'calc(78px + env(safe-area-inset-bottom))',
+            bottom: isAndroid ? 'calc(92px + var(--safe-area-inset-bottom))' : 'calc(78px + env(safe-area-inset-bottom))',
             right: '20px',
             transform: showFab ? 'scale(1)' : 'scale(0.95)',
             opacity: showFab ? 1 : 0,
@@ -1090,11 +1093,16 @@ export default function Dashboard() {
               {isMenuOpen && (
                 <motion.div
                   ref={menuRef}
-                  initial={{ opacity: 0, scale: 0.95, y: 12 }}
+                  initial={{ opacity: 0, scale: 0.92, y: 12 }}
                   animate={{ opacity: 1, scale: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95, y: 12 }}
-                  transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute bottom-full mb-3 right-0 w-44 rounded-2xl bg-raised border border-separator shadow-overlay overflow-hidden p-1 flex flex-col gap-0.5 origin-bottom-right"
+                  exit={{ opacity: 0, scale: 0.92, y: 12 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.7 }}
+                  className={cn(
+                    "absolute bottom-full mb-3 right-0 w-48 overflow-hidden p-1.5 flex flex-col gap-0.5 origin-bottom-right",
+                    isAndroid
+                      ? "rounded-[20px] bg-m3-surface-container-high border border-m3-outline-variant/40 shadow-xl"
+                      : "rounded-2xl bg-raised border border-separator shadow-overlay"
+                  )}
                 >
                   <div className="px-3 py-1.5 text-caption font-semibold text-muted-foreground border-b border-border/40 select-none">
                     Quick create
@@ -1126,7 +1134,7 @@ export default function Dashboard() {
               )}
             </AnimatePresence>
 
-            {/* Trigger FAB Circle Button */}
+            {/* Trigger FAB Button (Material 3 16dp rounded-square on Android, circle elsewhere) */}
             <button
               ref={buttonRef}
               type="button"
@@ -1144,14 +1152,16 @@ export default function Dashboard() {
                 }
               }}
               className={cn(
-                "w-14 h-14 rounded-full flex items-center justify-center active:scale-95 hover:brightness-105 transition-[transform,filter] cursor-pointer transform-gpu duration-200",
-                "bg-raised border border-separator text-primary shadow-[0_2px_8px_rgba(0,0,0,0.06)]", // taste-skill-ignore: floating action button overlay
+                "w-14 h-14 flex items-center justify-center active:scale-92 hover:brightness-105 transition-[transform,filter,box-shadow] cursor-pointer transform-gpu duration-200",
+                isAndroid
+                  ? "rounded-[16px] bg-m3-primary-container text-m3-on-primary-container shadow-lg"
+                  : "rounded-full bg-raised border border-separator text-primary shadow-[0_2px_8px_rgba(0,0,0,0.06)]", // taste-skill-ignore: floating action button overlay
                 isMenuOpen ? "rotate-45" : "rotate-0"
               )}
               aria-label="Quick Add"
               aria-expanded={isMenuOpen}
             >
-              <Plus size={28} className="transition-transform duration-300" />
+              <Plus size={26} strokeWidth={2.3} className="transition-transform duration-300" />
             </button>
           </div>
         </div>,

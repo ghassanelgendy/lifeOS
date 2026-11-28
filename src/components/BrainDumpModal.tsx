@@ -963,7 +963,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
                   onChange={(e) => setRawText(e.target.value)}
                   onKeyDown={handleKeyDown}
                   placeholder="Dump any thought, task, or realization without friction..."
-                  className="w-full h-44 p-3.5 text-sm rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:outline-none resize-none leading-relaxed"
+                  className="w-full h-32 sm:h-44 p-3.5 text-sm rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:outline-none resize-none leading-relaxed"
                   autoFocus
                 />
                 <button
