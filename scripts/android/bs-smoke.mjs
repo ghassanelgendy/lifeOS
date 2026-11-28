@@ -11,6 +11,9 @@
 // Capacitor WebView, confirm the React root rendered real content, visit each route and
 // save a screenshot. Exit 0 only if every device passes.
 // --back also presses the system back button (signed-out build only; see checkBack).
+// --offline cuts the device's network, enters the app's "Use offline, no account" mode and
+// screenshots each route in light and dark, so signed-in screens render (with no account data).
+// With --offline a route may end in "#<px>" (scroll down) or "#regular" (leave the Analytics wrap).
 //
 // Credentials: BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY from the environment or
 // from $TOOLCHAIN/secrets/browserstack.env. They are never printed.
@@ -25,6 +28,7 @@ const opt = (name, def) => {
 };
 const demo = args.includes('--demo');
 const backTest = args.includes('--back');
+const offline = args.includes('--offline');
 const DEMO_APK = path.join(process.env.APK_OUT || '/mnt/data/lifeos-apk', 'lifeos-demo-latest.apk');
 const apk = args.find((a) => a.endsWith('.apk')) || (demo ? DEMO_APK : undefined);
 if (!apk || !fs.existsSync(apk)) {
@@ -129,6 +133,42 @@ async function checkBack(sid, webview, slug, result) {
   if (state.path !== '/login' || state.textLen < 5) throw new Error('app did not resume on /login');
 }
 
+// The network is cut first and verified, so the offline workspace can't send anything to the backend.
+async function enterOffline(sid, result) {
+  const run = (script) => wd('POST', `/session/${sid}/execute/sync`, { script, args: [] });
+  const r = await fetch(`https://api-cloud.browserstack.com/app-automate/sessions/${sid}/update_network.json`, {
+    method: 'PUT', headers: { Authorization: AUTH, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ networkProfile: 'no-network' }),
+  });
+  if (!r.ok) throw new Error(`could not cut the network (${r.status})`);
+  let online = true;
+  for (let i = 0; i < 10 && online; i++) {
+    await sleep(2000);
+    online = await run('return navigator.onLine;');
+  }
+  if (online) throw new Error('device still online; not entering offline mode');
+  // Once offline, the login screen swaps the quiet "Use offline" link for a notice with its own button.
+  await run(`const b = [...document.querySelectorAll('button')].find((el) => /offline/i.test(el.textContent));
+    if (!b) throw new Error('no offline button on ' + location.pathname);
+    b.click();`);
+  await sleep(4000);
+  result.checks.push('offline mode entered with the network cut');
+}
+
+// Restarts the offline workspace in one theme. The theme goes through the app's own setting (not a
+// class toggle), because some screens pick colours in JavaScript.
+async function reloadOffline(sid, theme) {
+  const run = (script, args = []) => wd('POST', `/session/${sid}/execute/sync`, { script, args });
+  // Also skips the permissions screen, first-run wizard and daily hadith, which would cover screens.
+  await run(`localStorage.setItem('lifeos_android_permissions_seen:00000000-0000-4000-8000-000000000001', '1');
+    localStorage.setItem('quran_hadith_last_shown_v1', String(Date.now()));
+    const k = 'lifeos-ui-store'; const s = JSON.parse(localStorage.getItem(k) || '{"state":{},"version":0}');
+    Object.assign(s.state, { hasCompletedOnboarding: true, isTourOpen: false, theme: arguments[0] });
+    localStorage.setItem(k, JSON.stringify(s)); history.replaceState({}, '', '/dashboard'); location.reload();`, [theme]);
+  await sleep(8000);
+  if (await run('return navigator.onLine;')) throw new Error('device came back online');
+}
+
 async function runDevice(appUrl, dev) {
   const tag = `${dev.name} (Android ${dev.os})`;
   const slug = dev.name.replace(/\W+/g, '-').toLowerCase();
@@ -169,14 +209,35 @@ async function runDevice(appUrl, dev) {
     if (!webview) throw new Error('no WEBVIEW context — WebView never started');
     await wd('POST', `/session/${sid}/context`, { name: webview });
     result.checks.push(`webview: ${webview}`);
+    if (offline) await enterOffline(sid, result);
 
-    for (const route of routes) {
+    // Offline runs visit every route twice: light, then dark.
+    const visits = (offline ? ['light', 'dark'] : [null]).flatMap((theme) => routes.map((spec) => ({ theme, spec })));
+    let theme = null;
+    for (const visit of visits) {
+      if (visit.theme !== theme) {
+        theme = visit.theme;
+        await reloadOffline(sid, theme);
+      }
+      // "/azkar#600" = open /azkar, then scroll the page down 600px.
+      const [route, scroll] = visit.spec.split('#');
       if (route !== '/') {
         await wd('POST', `/session/${sid}/execute/sync`, {
           script: 'history.pushState({}, "", arguments[0]); dispatchEvent(new PopStateEvent("popstate"));',
           args: [route],
         });
         await sleep(4000);
+      }
+      if (offline) {
+        // Analytics opens on the weekly wrap near weekends; screenshot the regular page too.
+        await wd('POST', `/session/${sid}/execute/sync`, {
+          script: `if (arguments[0] === 'regular') [...document.querySelectorAll('button')]
+              .find((el) => /regular analytics/i.test(el.textContent))?.click();
+            const root = document.querySelector('[data-lifeos-scroll-root]');
+            if (root) root.scrollTop = Number(arguments[1]);`,
+          args: [scroll?.startsWith('regular') ? 'regular' : '', parseInt(scroll, 10) || 0],
+        });
+        await sleep(1500);
       }
       const info = await wd('POST', `/session/${sid}/execute/sync`, {
         script: `const root = document.getElementById('root');
@@ -190,7 +251,8 @@ async function runDevice(appUrl, dev) {
       if (info.rootChildren <= 0 || info.textLen < 5) throw new Error(`route ${route} rendered blank`);
       await wd('POST', `/session/${sid}/context`, { name: 'NATIVE_APP' });
       const png = await wd('GET', `/session/${sid}/screenshot`);
-      const file = path.join(outDir, `${slug}${route.replace(/\W+/g, '_')}.png`);
+      const suffix = visit.theme === 'dark' ? '_dark' : '';
+      const file = path.join(outDir, `${slug}${visit.spec.replace(/\W+/g, '_')}${suffix}.png`);
       fs.writeFileSync(file, Buffer.from(png, 'base64'));
       result.screenshots.push(file);
       await wd('POST', `/session/${sid}/context`, { name: webview });

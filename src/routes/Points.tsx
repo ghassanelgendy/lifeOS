@@ -90,7 +90,7 @@ export default function Points() {
   };
 
   return (
-    <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
+    <div data-m3-page="points" className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
       {/* Alert Notifications */}
       {errorMsg && (
         <div className="flex items-center gap-2 rounded-xl border border-destructive/20 bg-destructive/10 p-4 text-sm text-destructive animate-in fade-in slide-in-from-top-4 duration-300">
@@ -108,7 +108,7 @@ export default function Points() {
       {/* Header section */}
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Points &amp; Gamification</h1>
+          <h1 data-page-title className="text-3xl font-bold tracking-tight">Points &amp; Gamification</h1>
           <p className="text-sm text-muted-foreground mt-0.5">Earn points by crushing tasks/habits. Redeem them for real life rewards.</p>
         </div>
       </div>

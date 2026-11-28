@@ -2,7 +2,19 @@
 
 ## Current handoff
 
-T-020 done in code (2026-11-28): Notes + Settings. **Neither screen has been seen on a device** (see APPROVALS T-020).
+T-021 done (2026-11-28): Quran, Azkar, Qadaa, Planner, Focus, Points, Analytics, Chat. Gaps in APPROVALS T-021.
+- Each page root has `data-m3-page="<name>"`; `index.android.css` maps colours (incl. design-system `--color-ink` etc.)
+  to M3, drops gutters/duplicate titles (`data-page-title`, also on `PageHeader`), sets 48dp buttons. Reuse for other
+  ports. Portaled dialogs keep web colours.
+- Also: bundled Arabic fonts, Azkar/Qadaa RTL on Android (`<bdi dir="ltr">` for numbers/dates), Quran sheets are back
+  layers, bottom inset when the nav bar is hidden, no Focus PiP button, Chat input not lifted twice.
+- **`bs-smoke.mjs --offline` shows signed-in screens** (network cut, app's own offline mode, light + dark; empty data).
+  Routes accept `#<px>` and `#regular`. Useful for T-014 to T-020 and later screenshot tasks.
+- Verified: typecheck/lint/test green, APK built, 2 smoke runs this attempt on Galaxy S24 (360dp), both PASS (attempt 1
+  had used 3). The last fixes (Qadaa "+1" order, bottom inset) came after the last run.
+- The Bash tool rejected a long Python heredoc; use Edit.
+
+Earlier: T-020 done in code (2026-11-28): Notes + Settings. **Neither screen has been seen on a device** (see APPROVALS T-020).
 - `routes/Notes.android.tsx` + `components/notes/` (list → `?note=<id>` editor, saves on leave/hide). Pure logic moved
   to `lib/notes.ts`, which `Notes.web.tsx` now imports (same behaviour).
 - `routes/Settings.android.tsx` passes `androidSection` to `Settings.web.tsx`; with it, desktop/extension options and

@@ -26,6 +26,9 @@ import { ZekrCard } from '../components/azkar/ZekrCard';
 import { TasbihCounterModal } from '../components/azkar/TasbihCounterModal';
 import type { AzkarItem } from '../types/azkar';
 
+// The screen is Arabic: mirror it in the Android app so mixed text and numbers read in order.
+const ANDROID_DIR = import.meta.env.MODE === 'android' ? 'rtl' : undefined;
+
 export default function AzkarRoute() {
   const allAzkar = useAllAzkar();
   const categories = useAzkarCategories();
@@ -131,7 +134,7 @@ export default function AzkarRoute() {
   }, [displayedAzkar, resetCategory]);
 
   return (
-    <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 text-foreground">
+    <div data-m3-page="azkar" dir={ANDROID_DIR} className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 text-foreground">
       {/* Header */}
       <PageHeader
         title="الأذكار والأدعية"
@@ -182,7 +185,7 @@ export default function AzkarRoute() {
 
       {/* Preferences Drawer */}
       {showPreferences && (
-        <div className="rounded-xl border border-border bg-card/60 px-4 py-3 backdrop-blur-md sm:px-6">
+        <div data-azkar-preferences className="rounded-xl border border-border bg-card/60 px-4 py-3 backdrop-blur-md sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4 text-xs">
             {/* Font size */}
             <div className="flex items-center gap-2">

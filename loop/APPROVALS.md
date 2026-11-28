@@ -7,6 +7,9 @@ Format: `- [ ] (T-xxx) what — why — exact command / SQL / dashboard step`
 
 ## Queue
 
+- [ ] (T-021) **Review the new `bs-smoke.mjs --offline` option.** It lets headless runs screenshot signed-in screens: it cuts the BrowserStack device's network, checks the device is offline, taps the app's own "Use offline, no account", and sets local flags to skip onboarding. No account or data is involved. Remove it if you don't want runs doing this. Note also that T-021 used 5 smoke runs over two attempts (limit: 3 per task).
+- [ ] (T-021) Check on a real phone, signed in and online. Not verified: the Quran mushaf/ayah text (not cached offline), the regular Analytics page (it spins forever offline), AI chat with messages and keyboard (only the "inactive" card was seen), Qadaa "+1/+5" number order and the bottom spacing on Quran/Chat (changed after the last run), a 412dp phone, Back closing Quran sheets, and screens with real data. Known small clipping at 360dp: the reciter name in the Quran audio bar and the surah picker on the Khatmah tab.
+
 - [ ] (T-013) **Create the Health Connect tables. Until then steps, weight and workouts are not stored** (the app shows "waiting for a database update"; sleep syncs without this). There is no existing table for them. Run in Supabase dashboard → SQL editor (or save it as a new file in `supabase/migrations/` and apply it your usual way). The app resends the last 30 days on its next sync, so nothing is lost if this is within 30 days of first use.
 
   ```sql

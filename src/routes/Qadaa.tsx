@@ -7,7 +7,7 @@ const IOS = import.meta.env.MODE === 'ios';
 
 export const Qadaa: React.FC = () => {
   return (
-    <div className={IOS ? "space-y-5 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12" : "w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 space-y-6"}>
+    <div data-m3-page="qadaa" dir={import.meta.env.MODE === 'android' ? 'rtl' : undefined} className={IOS ? "space-y-5 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12" : "w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 space-y-6"}>
       {!IOS && (
         <PageHeader
           title="قضاء الصلوات الفائتة (Qadaa Prayers)"

@@ -25,6 +25,7 @@ import type {
   ReadingWirdPlan,
 } from '../types/quran';
 import { SURAHS } from '../services/quranData';
+import { useBackLayer } from '../../../../src/lib/backStack';
 
 const KHATMAH_STORAGE_KEY = 'quran_khatmah_plan_v1';
 const READING_WIRD_STORAGE_KEY = 'quran_reading_wird_v1';
@@ -157,6 +158,8 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
   // Modals state
   const [showNewPlanModal, setShowNewPlanModal] = useState(false);
   const [showHalqahNoteModal, setShowHalqahNoteModal] = useState(false);
+  useBackLayer(showNewPlanModal, () => setShowNewPlanModal(false)); // Android system back
+  useBackLayer(showHalqahNoteModal, () => setShowHalqahNoteModal(false));
 
   // Lock body scroll when any modal is open to prevent background scrolling
   const isAnyModalOpen = showNewPlanModal || showHalqahNoteModal;

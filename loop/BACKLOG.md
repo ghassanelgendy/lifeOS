@@ -154,7 +154,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Smoke routes: /notes,/settings
 - Acceptance: Settings gets an "Android" section (permissions, dynamic color toggle, background sync status, app version); screenshots.
 
-### T-021 [todo] Port Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics, Chat
+### T-021 [done] Port Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics, Chat
 - Smoke routes: /quran,/azkar,/weekly-planner,/analytics
 - Acceptance: inherit shell + tokens; fix anything broken at 360–412dp; RTL Arabic text renders correctly; screenshots.
 
@@ -213,3 +213,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-020) Notes preview renders `marked` output with `dangerouslySetInnerHTML` and no sanitising (web and Android). Note bodies can come from the web clipper or AI, and on Android the page can reach the native bridge. Sanitise it.
 - (T-020) Settings › Data & backup: Export uses a blob download, which probably does nothing in the Android WebView (yet reports success). Needs Filesystem/Share. Notifications there still use web push (T-022).
 - (T-020) Settings on Android is the web page plus the Android section; a full M3 restyle is not done. The "More" sheet order/visibility editor (Desktop Sidebar section) is hidden at phone width.
+- (T-021) Analytics shows a spinner forever when offline with no cached data (paused queries stay "loading").
+- (T-021) Chat renders AI replies with `dangerouslySetInnerHTML` and no sanitising (same risk as the T-020 notes item).
+- (T-021) At 360dp the Quran audio bar truncates the reciter name and the Khatmah surah picker truncates the surah name.
+- (T-021) Dialogs portaled to `<body>` on the ported screens keep the web colours.

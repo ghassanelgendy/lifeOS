@@ -724,7 +724,7 @@ ${knowledgeContext}`;
   // Redirection onboarding card if AI settings are missing
   if (!aiEnabled || !hasAiKey) {
     return (
-      <div className="flex-1 flex items-center justify-center p-6">
+      <div data-m3-page="chat" className="flex-1 flex items-center justify-center p-6">
         <div className="max-w-md w-full rounded-2xl border border-border bg-card p-6 shadow-lg text-center space-y-4 animate-in fade-in zoom-in-95 duration-300">
           <div className="mx-auto w-12 h-12 rounded-full bg-amber-500/10 flex items-center justify-center text-amber-500">
             <AlertCircle size={24} />
@@ -748,6 +748,7 @@ ${knowledgeContext}`;
 
   return (
     <div 
+      data-m3-page="chat"
       style={{ height: viewportHeight }}
       className="relative flex-1 flex flex-col min-h-0 w-full bg-background text-foreground overflow-hidden"
     >
@@ -976,7 +977,8 @@ ${knowledgeContext}`;
       <footer
         ref={footerRef}
         style={{
-          bottom: (isKeyboardOpen || isInputFocused) && (typeof window !== 'undefined' && (Capacitor.isNativePlatform() || window.innerWidth < 768))
+          // Android already shrinks the WebView above the keyboard, so no manual lift there.
+          bottom: Capacitor.getPlatform() !== 'android' && (isKeyboardOpen || isInputFocused) && (typeof window !== 'undefined' && (Capacitor.isNativePlatform() || window.innerWidth < 768))
             ? `${(keyboardHeight || 300) + 12}px`
             : 'calc(16px + env(safe-area-inset-bottom))',
         }}

@@ -10,6 +10,119 @@
  * existing is overridden, so screens adopt them one at a time.
  */
 @import "./styles/m3-tokens.css";
+/* Bundled so Arabic and Quran text render offline; index.html only loads these from Google Fonts. */
+@import "@fontsource/cairo/400.css";
+@import "@fontsource/cairo/500.css";
+@import "@fontsource/cairo/600.css";
+@import "@fontsource/cairo/700.css";
+@import "@fontsource/cairo/800.css";
+@import "@fontsource/amiri/400.css";
+@import "@fontsource/amiri/700.css";
+@import "@fontsource/scheherazade-new/400.css";
+@import "@fontsource/scheherazade-new/700.css";
+
+/* Letter spacing pulls joined Arabic letters apart. */
+[lang="ar"],
+[dir="rtl"],
+[dir="rtl"] *,
+.font-arabic-quran {
+  letter-spacing: normal !important;
+}
+
+/*
+ * Ported screens (`data-m3-page`): Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics, Chat.
+ * They keep the web markup. Their colour utilities resolve to the M3 roles here, so they follow
+ * dynamic colour like the shell. Dialogs portaled to <body> keep the web theme.
+ */
+[data-m3-page] {
+  --color-background: var(--md-sys-color-surface);
+  --color-foreground: var(--md-sys-color-on-surface);
+  --color-card: var(--md-sys-color-surface-container-low);
+  --color-card-foreground: var(--md-sys-color-on-surface);
+  --color-popover: var(--md-sys-color-surface-container);
+  --color-popover-foreground: var(--md-sys-color-on-surface);
+  --color-primary: var(--md-sys-color-primary);
+  --color-primary-foreground: var(--md-sys-color-on-primary);
+  --color-secondary: var(--md-sys-color-surface-container-high);
+  --color-secondary-foreground: var(--md-sys-color-on-surface);
+  --color-muted: var(--md-sys-color-surface-container);
+  --color-muted-foreground: var(--md-sys-color-on-surface-variant);
+  --color-accent: var(--md-sys-color-surface-container-highest);
+  --color-accent-foreground: var(--md-sys-color-on-surface);
+  --color-destructive: var(--md-sys-color-error);
+  --color-destructive-foreground: var(--md-sys-color-on-error);
+  --color-border: var(--md-sys-color-outline-variant);
+  --color-input: var(--md-sys-color-outline-variant);
+  --color-ring: var(--md-sys-color-primary);
+  /* The design-system names (styles/tokens.web.css) resolve on :root, so repeat them here. */
+  --color-surface: var(--md-sys-color-surface);
+  --color-raised: var(--md-sys-color-surface-container-low);
+  --color-sunken: var(--md-sys-color-surface-container-high);
+  --color-separator: var(--md-sys-color-outline-variant);
+  --color-ink: var(--md-sys-color-on-surface);
+  --color-ink-2: var(--md-sys-color-on-surface-variant);
+  --color-ink-3: var(--md-sys-color-on-surface-variant);
+  --color-danger: var(--md-sys-color-error);
+  color: var(--color-foreground);
+}
+
+/* The default <Button> is the M3 filled button. */
+[data-m3-page] [data-ds].bg-ink {
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+/* Azkar: pills stay on one line, and a long search hint ends in an ellipsis. */
+[data-m3-page="azkar"] span.rounded-full { flex-shrink: 0; white-space: nowrap; }
+[data-m3-page="azkar"] input { text-overflow: ellipsis; }
+
+/* The shell already pads the content and owns the bottom bar: drop the web page's own gutters. */
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="chat"]) {
+  padding-inline: 0;
+  padding-bottom: 16px;
+}
+
+/* The top app bar already names the screen. */
+[data-m3-page] [data-page-title] { display: none; }
+
+/* 48dp touch targets. The Quran reader is dense, so it is handled separately below. */
+[data-m3-page]:not([data-m3-page="quran"]) :is(button:not([role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="file"], .opacity-0)) {
+  min-height: 48px;
+}
+[data-m3-page]:not([data-m3-page="quran"]) button:not([role="switch"]) { min-width: 48px; }
+
+/* There is no hover on a phone: buttons revealed on hover must always show. */
+[data-m3-page] button[class*="group-hover:opacity-100"] { opacity: 1; }
+
+/* Azkar reading preferences (routes/Azkar.web.tsx) overflow 360dp unless their rows wrap. */
+[data-azkar-preferences] div { flex-wrap: wrap; }
+[data-azkar-preferences] button { justify-content: center; }
+
+/* Qadaa: three 48dp buttons don't fit a half-width card, so "+1" takes its own row. */
+[data-m3-page="qadaa"] [data-qadaa-stepper] { flex-wrap: wrap; }
+[data-m3-page="qadaa"] [data-qadaa-stepper] > :first-child { flex-basis: 100%; }
+[data-m3-page="qadaa"] [data-qadaa-stepper] > :not(:first-child) { flex: 1; }
+
+/* Weekly planner: one column on phones, so day cards grow with their content (no nested scrolling). */
+[data-m3-page="planner"] [data-planner-day] { min-height: 0; }
+[data-m3-page="planner"] [data-planner-list] { max-height: none; }
+[data-m3-page="planner"] [data-planner-bar] { height: auto; }
+
+/* Chat: Arabic and English paragraphs each take their own direction. */
+[data-m3-page="chat"] :is(textarea, [dir="auto"] :is(p, li, h1, h2, h3, h4)) {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
+/* Quran: the tab strip bleeds by exactly the shell padding, and fits four labels at 360dp. */
+[data-m3-page="quran"] [data-quran-tabs] { margin: -14px -14px 12px; }
+[data-m3-page="quran"] [data-quran-tabs] button { min-height: 48px; }
+[data-m3-page="quran"] [data-quran-main]:not([data-quran-main="reader"]) { padding-inline: 0; }
+[data-m3-page="quran"] [data-quran-toolbar] { flex-wrap: wrap; justify-content: center; }
+[data-m3-page="quran"] [data-quran-toolbar] button { min-height: 48px; min-width: 48px; }
+@media (max-width: 399px) {
+  [data-m3-page="quran"] [data-quran-tabs] svg { display: none; }
+}
 
 /*
  * Edge-to-edge insets (DESIGN.md › Layout). MainActivity is edge-to-edge and Capacitor SystemBars
@@ -169,6 +282,11 @@ html {
 body:has([data-nav-bar="visible"]) [data-fab-container] {
   bottom: calc(80px + var(--safe-area-inset-bottom) + 16px) !important;
   right: 16px !important;
+}
+
+/* Without the navigation bar (Quran, Chat) the shell keeps content above the system bar itself. */
+[data-nav-bar="hidden"] {
+  padding-bottom: var(--safe-area-inset-bottom);
 }
 
 /* The navigation bar already takes the bottom inset: screens inside the shell must not add it again. */

@@ -210,18 +210,21 @@ ${note.mistakesNote}
   }));
 
   return (
-    <QuranMemorizerMain
-      linkedTasks={formattedTasks}
-      linkedHabits={formattedHabits}
-      linkedEvents={formattedEvents}
-      onToggleTask={handleToggleTask}
-      onToggleHabit={handleToggleHabit}
-      onUpdateHabitDescription={handleUpdateHabitDescription}
-      onCreateQuranTask={handleCreateQuranTask}
-      onCreateHalqahNote={handleCreateHalqahNote}
-      onBookmarkAyah={handleBookmarkAyah}
-      bleedHeader={import.meta.env.MODE !== 'ios'}
-    />
+    // `contents` adds no box: it only scopes the Android styles (index.android.css).
+    <div data-m3-page="quran" className="contents">
+      <QuranMemorizerMain
+        linkedTasks={formattedTasks}
+        linkedHabits={formattedHabits}
+        linkedEvents={formattedEvents}
+        onToggleTask={handleToggleTask}
+        onToggleHabit={handleToggleHabit}
+        onUpdateHabitDescription={handleUpdateHabitDescription}
+        onCreateQuranTask={handleCreateQuranTask}
+        onCreateHalqahNote={handleCreateHalqahNote}
+        onBookmarkAyah={handleBookmarkAyah}
+        bleedHeader={import.meta.env.MODE !== 'ios'}
+      />
+    </div>
   );
 }
 

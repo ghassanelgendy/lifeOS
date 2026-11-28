@@ -5826,6 +5826,12 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 ---
 
 <a name="src-routes-notes-android"></a>
+### Android secondary screens (src/index.android.css, `data-m3-page`)
+
+**File Purpose:** Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics and Chat share the web components on Android. Each page root carries `data-m3-page="<name>"`; `index.android.css` uses it to map the colour variables to M3 roles, remove duplicate gutters and titles, enlarge touch targets and fix narrow layouts. The attribute has no styles on other platforms.
+
+**Smoke test:** `scripts/android/bs-smoke.mjs --offline` cuts the device network, enters the app's offline workspace and screenshots each route in light and dark. A route may end in `#<px>` (scroll) or `#regular` (leave the Analytics wrap).
+
 ### src/routes/Notes.android.tsx, src/components/notes/ and src/lib/notes.ts
 
 **File Purpose:** The Android Notes screen (list → detail). `lib/notes.ts` holds the pure logic it shares with `Notes.web.tsx`.
