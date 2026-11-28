@@ -146,9 +146,35 @@ describe('DeviceSyncHub', () => {
       expect(bridgeMock.requestPermissions).toHaveBeenCalledWith({ permissions: ['sms'] });
     });
 
+    expect(screen.getByRole('status').textContent).toContain('Not synced yet');
+    bridgeMock.triggerScreenTimeSyncNow.mockResolvedValueOnce({
+      triggered: true,
+      at: Date.now(),
+      state: 'uploaded',
+      ok: true,
+      appsUploaded: 12,
+      httpStatus: 200,
+    });
     fireEvent.click(screen.getByRole('button', { name: /Sync Now/i }));
     await waitFor(() => {
       expect(bridgeMock.triggerScreenTimeSyncNow).toHaveBeenCalledTimes(1);
+      expect(screen.getByRole('status').textContent).toContain('Synced just now · 12 apps updated');
     });
+  });
+
+  it('shows the last native screen-time sync from the bridge status', async () => {
+    capacitorState.platform = 'android';
+    capacitorState.native = true;
+    bridgeMock.getAutomationStatus.mockResolvedValueOnce({
+      hasSmsPermission: true,
+      hasUsageStatsPermission: true,
+      isConfigured: true,
+      lastScreenTimeSync: { at: Date.now() - 5 * 60_000, state: 'error', ok: false, appsUploaded: 0, message: 'HTTP 401' },
+    } as never);
+
+    render(<DeviceSyncHub />);
+
+    expect(await screen.findByText('Screen Time Active')).toBeTruthy();
+    expect(screen.getByRole('status').textContent).toContain('Last try 5 min ago · failed (HTTP 401)');
   });
 });

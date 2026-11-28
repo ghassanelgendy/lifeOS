@@ -19,6 +19,7 @@ import {
 import { Button } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
 import { LifeOSAndroidBridge, syncAndroidNativeBridge } from '../../lib/nativeBridge';
+import { describeScreenTimeSync, type ScreenTimeSyncStatus } from '../../lib/screenTimeSyncStatus';
 import { useUIStore } from '../../stores/useUIStore';
 import { cn } from '../../lib/utils';
 
@@ -74,12 +75,14 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
     hasUsageStatsPermission: boolean;
     isConfigured: boolean;
     syncing: boolean;
+    lastSync: ScreenTimeSyncStatus | null;
   }>({
     loaded: false,
     hasSmsPermission: false,
     hasUsageStatsPermission: false,
     isConfigured: false,
     syncing: false,
+    lastSync: null,
   });
 
   const supabaseUrl = (
@@ -142,6 +145,7 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
         hasSmsPermission: Boolean(status.hasSmsPermission),
         hasUsageStatsPermission: Boolean(status.hasUsageStatsPermission),
         isConfigured: Boolean(status.isConfigured),
+        lastSync: status.lastScreenTimeSync ?? null,
       }));
     } catch {
       setAndroidStatus((prev) => ({ ...prev, loaded: true }));
@@ -555,8 +559,30 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
                   setAndroidStatus((p) => ({ ...p, syncing: true }));
                   try {
                     if (userId) await syncAndroidNativeBridge(userId);
-                    await LifeOSAndroidBridge.triggerScreenTimeSyncNow();
+                    const result = await LifeOSAndroidBridge.triggerScreenTimeSyncNow();
+                    if (result && typeof result.at === 'number' && result.state) {
+                      const lastSync: ScreenTimeSyncStatus = {
+                        at: result.at,
+                        state: result.state,
+                        ok: Boolean(result.ok),
+                        appsUploaded: result.appsUploaded ?? 0,
+                        httpStatus: result.httpStatus,
+                        message: result.message,
+                      };
+                      setAndroidStatus((p) => ({ ...p, lastSync }));
+                    }
                     markOnboardingStepDone('reviewed_integrations', true);
+                  } catch (err) {
+                    setAndroidStatus((p) => ({
+                      ...p,
+                      lastSync: {
+                        at: Date.now(),
+                        state: 'error',
+                        ok: false,
+                        appsUploaded: 0,
+                        message: err instanceof Error ? err.message : undefined,
+                      },
+                    }));
                   } finally {
                     setAndroidStatus((p) => ({ ...p, syncing: false }));
                   }
@@ -566,6 +592,16 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
                 <RefreshCw className={cn('size-3.5', androidStatus.syncing && 'animate-spin')} />
                 Sync Now
               </Button>
+              <p
+                role="status"
+                aria-live="polite"
+                className={cn(
+                  'basis-full text-[11px]',
+                  androidStatus.lastSync && !androidStatus.lastSync.ok ? 'text-amber-500' : 'text-ink-3'
+                )}
+              >
+                Screen time: {androidStatus.syncing ? 'syncing…' : describeScreenTimeSync(androidStatus.lastSync)}
+              </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs text-ink-2">

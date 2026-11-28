@@ -1,0 +1,31 @@
+{
+  "user_id": "8f4c2a1e-3b5d-4c7e-9a1f-2d3e4f5a6b7c",
+  "device_id": "Google Pixel 8",
+  "platform": "android",
+  "source": "mobile",
+  "is_cumulative": true,
+  "date": "2026-11-28",
+  "upload_date": "2026-11-28",
+  "upload_time": "14:05",
+  "total_apps": 3,
+  "apps": [
+    {
+      "app_name": "Instagram",
+      "process_path": "com.instagram.android",
+      "total_time_seconds": 2520,
+      "session_count": 4,
+      "first_seen_at": "2026-11-28T08:30:00Z",
+      "last_seen_at": "2026-11-28T09:12:00Z",
+      "last_active_at": "2026-11-28T09:12:00Z"
+    },
+    {
+      "app_name": "YouTube",
+      "process_path": "com.google.android.youtube",
+      "total_time_seconds": 600,
+      "session_count": 1,
+      "first_seen_at": "2026-11-28T10:00:00Z",
+      "last_seen_at": "2026-11-28T10:10:00Z",
+      "last_active_at": "2026-11-28T10:10:00Z"
+    }
+  ]
+}

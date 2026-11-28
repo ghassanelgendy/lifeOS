@@ -3,10 +3,7 @@ package com.ghassanelgendy.lifeos;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
-import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
-import android.net.Uri;
-import android.os.Build;
 import android.provider.Settings;
 import android.util.Log;
 
@@ -24,8 +21,20 @@ import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 
+import org.json.JSONObject;
+
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
+/**
+ * JS ↔ native bridge for background automation (src/lib/androidNativeSession.ts).
+ *
+ * - storageGetItem / storageSetItem / storageRemoveItem: supabase-js auth storage on Android, backed
+ *   by {@link SecureStore} (Android Keystore), so native workers share and refresh the same session.
+ * - configure: backend URL + anon key + auth storage key after sign-in; schedules the 4h worker.
+ * - clearSession: sign-out; wipes the session and config and cancels background work.
+ */
 @CapacitorPlugin(
     name = "LifeOSAndroidBridge",
     permissions = {
@@ -37,34 +46,28 @@ import java.util.concurrent.TimeUnit;
 )
 public class LifeOSAndroidBridgePlugin extends Plugin {
     private static final String TAG = "LifeOSAndroidBridge";
-    private static final String PREFS_NAME = "LifeOSNativePrefs";
-    private static final String KEY_USER_ID = "lifeos_user_id";
-    private static final String KEY_SUPABASE_URL = "lifeos_supabase_url";
-    private static final String KEY_SUPABASE_ANON = "lifeos_supabase_anon";
     private static final String UNIQUE_WORK_NAME = "LifeOSDailyScreenTimeWork";
 
-    @PluginMethod
-    public void configureUser(PluginCall call) {
-        String userId = call.getString("userId");
-        String supabaseUrl = call.getString("supabaseUrl", "https://wckvsmeymvwchwweadfs.supabase.co");
-        String supabaseAnon = call.getString("supabaseAnonKey", "");
+    // Network work off the shared plugin thread, so auth storage calls never wait on an upload.
+    private final ExecutorService syncExecutor = Executors.newSingleThreadExecutor();
 
-        if (userId == null || userId.trim().isEmpty()) {
-            call.reject("userId is required");
+    @PluginMethod
+    public void configure(PluginCall call) {
+        String userId = trim(call.getString("userId"));
+        String supabaseUrl = trim(call.getString("supabaseUrl"));
+        String anonKey = trim(call.getString("supabaseAnonKey"));
+        String storageKey = trim(call.getString("storageKey"));
+        if (userId.isEmpty() || supabaseUrl.isEmpty() || anonKey.isEmpty() || storageKey.isEmpty()) {
+            call.reject("userId, supabaseUrl, supabaseAnonKey and storageKey are required");
+            return;
+        }
+        if (!supabaseUrl.startsWith("https://")) {
+            call.reject("supabaseUrl must be https");
             return;
         }
 
         Context context = getContext();
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        prefs.edit()
-            .putString(KEY_USER_ID, userId.trim())
-            .putString(KEY_SUPABASE_URL, supabaseUrl)
-            .putString(KEY_SUPABASE_ANON, supabaseAnon)
-            .apply();
-
-        Log.i(TAG, "Configured LifeOS User ID for native background services: " + userId);
-
-        // Schedule periodic ScreenTime worker every 4 hours
+        NativeConfig.save(context, userId, supabaseUrl, anonKey, storageKey);
         schedulePeriodicScreenTimeSync(context);
 
         JSObject ret = new JSObject();
@@ -73,21 +76,63 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Pre-T-011 name, kept so an older web bundle talking to this APK still works. */
+    @PluginMethod
+    public void configureUser(PluginCall call) {
+        configure(call);
+    }
+
+    @PluginMethod
+    public void clearSession(PluginCall call) {
+        Context context = getContext();
+        WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME);
+        SecureStore.clear(context);
+        NativeConfig.clearUser(context);
+        ScreenTimeSync.clear(context);
+        Log.i(TAG, "Cleared native session");
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void storageGetItem(PluginCall call) {
+        String key = call.getString("key");
+        if (key == null) { call.reject("key is required"); return; }
+        JSObject ret = new JSObject();
+        String value = SecureStore.get(getContext(), key);
+        ret.put("value", value == null ? JSObject.NULL : value);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void storageSetItem(PluginCall call) {
+        String key = call.getString("key");
+        String value = call.getString("value");
+        if (key == null || value == null) { call.reject("key and value are required"); return; }
+        if (SecureStore.put(getContext(), key, value)) call.resolve();
+        else call.reject("secure store write failed");
+    }
+
+    @PluginMethod
+    public void storageRemoveItem(PluginCall call) {
+        String key = call.getString("key");
+        if (key == null) { call.reject("key is required"); return; }
+        SecureStore.remove(getContext(), key);
+        call.resolve();
+    }
+
     @PluginMethod
     public void getAutomationStatus(PluginCall call) {
         Context context = getContext();
-        boolean hasSms = ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
-        boolean hasUsageStats = ScreenTimeWorker.hasUsageStatsPermission(context);
-
-        SharedPreferences prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE);
-        String userId = prefs.getString(KEY_USER_ID, null);
+        NativeConfig config = NativeConfig.load(context);
 
         JSObject ret = new JSObject();
         ret.put("isAndroid", true);
-        ret.put("hasSmsPermission", hasSms);
-        ret.put("hasUsageStatsPermission", hasUsageStats);
-        ret.put("isConfigured", userId != null && !userId.isEmpty());
-        ret.put("configuredUserId", userId);
+        ret.put("hasSmsPermission",
+                ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED);
+        ret.put("hasUsageStatsPermission", ScreenTimeWorker.hasUsageStatsPermission(context));
+        ret.put("isConfigured", config.isComplete());
+        ret.put("configuredUserId", config.userId);
+        ret.put("lastScreenTimeSync", toJs(ScreenTimeSync.lastStatus(context)));
         call.resolve(ret);
     }
 
@@ -114,16 +159,28 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         }
     }
 
+    /** "Sync now": runs one sync and resolves with its outcome (same shape as lastScreenTimeSync). */
     @PluginMethod
     public void triggerScreenTimeSyncNow(PluginCall call) {
-        Context context = getContext();
-        androidx.work.OneTimeWorkRequest oneTimeRequest =
-                new androidx.work.OneTimeWorkRequest.Builder(ScreenTimeWorker.class).build();
-        WorkManager.getInstance(context).enqueue(oneTimeRequest);
+        final Context context = getContext().getApplicationContext();
+        syncExecutor.execute(() -> {
+            JSObject ret = toJs(ScreenTimeSync.run(context));
+            ret.put("triggered", true);
+            call.resolve(ret);
+        });
+    }
 
-        JSObject ret = new JSObject();
-        ret.put("triggered", true);
-        call.resolve(ret);
+    private static JSObject toJs(JSONObject o) {
+        if (o == null) return null;
+        try {
+            return new JSObject(o.toString());
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private static String trim(String s) {
+        return s == null ? "" : s.trim();
     }
 
     private void schedulePeriodicScreenTimeSync(Context context) {
@@ -141,6 +198,5 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
                 ExistingPeriodicWorkPolicy.KEEP,
                 workRequest
         );
-        Log.i(TAG, "Enqueued periodic WorkManager job for screen time");
     }
 }

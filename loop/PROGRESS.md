@@ -2,7 +2,35 @@
 
 ## Current handoff
 
-T-005 done (2026-11-28): Material 3 tokens from DESIGN.md.
+T-011 done (2026-11-28): the native bridge now uses the user's own session, and there are no hardcoded project refs.
+- **Session sharing design:** on Android, supabase-js `auth.storage` is `createNativeAuthStorage` (`src/lib/androidNativeSession.ts`).
+  It goes through the plugin to `SecureStore.java`, which encrypts with AES-GCM under an Android Keystore key. The WebView and
+  native share one session entry (`sb-<ref>-auth-token`). `NativeSession.get()` refreshes the access token itself when it is
+  under 120 s from expiry, then writes the rotated session back. It has a commit guard: if the WebView rotated the session in the
+  meantime, the WebView's write wins. supabase-js re-reads storage on every use, so it never replays a spent refresh token.
+  **Don't give native a *copy* of the refresh token.** Rotation would then revoke the session (GoTrue reuse detection).
+  Old APKs left the session in localStorage; it is migrated into the native store on first read.
+- JS: `syncAndroidNativeBridge` → `LifeOSAndroidBridge.configure({userId, supabaseUrl, supabaseAnonKey, storageKey})`.
+  It does nothing if the build has no https URL or anon key. `SIGNED_OUT` → `clearSession` (wipes the secure store, cancels the
+  4h work). The plugin now lives in `androidNativeSession.ts`, and nativeBridge re-exports it.
+- Native (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `NativeConfig`, `SecureStore`, `NativeSession`,
+  `SessionTokens` (pure), `Http`, `UsageAggregator` (pure, per-app time from `UsageEvents` since local midnight),
+  `ScreenTimePayload` (pure, delta ≥ 30 s), `ScreenTimeSync` (used by the worker and Sync now; records the last-sync status).
+  The SMS receiver also posts with the user's bearer token now (goAsync + executor). The manifest has a `<queries>` entry for
+  launcher apps, which app labels need on API 30+.
+- Payload: root `apps[]`, `source: "mobile"`, `is_cumulative: true` (the server merges with max(), so delta uploads are safe),
+  `device_id` = manufacturer + model. The contract fixture is `android/app/src/test/resources/screentime-payload.expected.json`,
+  checked by Java `ScreenTimePayloadTest` and by `src/lib/androidScreenTimePayload.test.ts` (which regex-reads the keys
+  the edge function reads).
+- UI: the Android panel in DeviceSyncHub shows a `role=status` line from `describeScreenTimeSync` (`src/lib/screenTimeSyncStatus.ts`).
+  Sync Now now resolves with the sync result.
+- **JVM tests run headless:** `cd android && bash ./gradlew --no-daemon -q :app:testDebugUnitTest` (11 tests pass). `org.json:json`
+  is a testImplementation. Tests compile against android.jar's org.json, so `JSONObject.similar()` isn't available.
+- Verified: typecheck/lint/test green (41 files, 204 tests), JUnit green, APK built, 1 smoke run on Pixel 8 PASS. The app
+  boots with native storage, /dashboard → /login, no JS errors. NOT verified on a device: native token refresh and a real
+  upload (see Discovered).
+
+Earlier (T-005): Material 3 tokens from DESIGN.md.
 - `@material/material-color-utilities@0.3.0` is a root devDependency (`pnpm add -w -D`). Move it to
   `dependencies` if T-006 uses it at runtime for wallpaper colours.
 - Logic: `src/lib/m3/m3Tokens.ts` holds `parseSeedFromDesign`, `generateM3ColorRoles(seed, isDark)`

@@ -445,6 +445,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/listIdFromTagIds.ts](#src-lib-listidfromtagids-ts)
 - [src/lib/logger.ts](#src-lib-logger-ts)
 - [src/lib/androidAuth.ts](#src-lib-androidauth-ts)
+- [src/lib/androidNativeSession.ts](#src-lib-androidnativesession-ts)
 - [src/lib/androidSystemBars.ts](#src-lib-androidsystembars-ts)
 - [src/lib/m3/m3Tokens.ts](#src-lib-m3-m3tokens-ts)
 - [src/lib/demo/ (Android demo mode)](#src-lib-demo)
@@ -5725,6 +5726,22 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - **`parseAuthCallbackUrl`** — Parses a `lifeos://` callback URL into a PKCE code, implicit-flow tokens or an error. Returns null for links that aren't auth callbacks.
 - **`completeAuthCallback`** — Calls `exchangeCodeForSession` or `setSession`. Returns an error message, or null on success.
 - **`handleAuthDeepLink`** — Parses and completes a callback, handling each URL only once (a cold-start launch URL and `appUrlOpen` can both report the same link).
+
+---
+
+<a name="src-lib-androidnativesession-ts"></a>
+### src/lib/androidNativeSession.ts
+
+**File Purpose:** Lets the WebView and the native background jobs (screen time, bank SMS) share the user's Supabase session. On Android, `supabase.ts` stores auth data through the `LifeOSAndroidBridge` plugin instead of localStorage. The plugin keeps that data in `SecureStore.java`, encrypted with AES-GCM under an Android Keystore key. Native code reads the same session and refreshes the access token itself when it is close to expiring (`NativeSession.java`). It then writes the new session back. supabase-js reads storage again before each use, so the WebView never reuses a refresh token that native has already used, which would revoke the session. Web, iOS, pake and demo builds keep localStorage.
+
+**Function Details:**
+- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `lastScreenTimeSync`), `requestUsageStatsPermission`, and `triggerScreenTimeSyncNow`, which runs one sync and returns its result.
+- **`shouldUseNativeAuthStorage`** — True only for the `android` Vite mode on an Android device outside demo mode.
+- **`createNativeAuthStorage`** — The supabase-js `auth.storage` adapter. It falls back to localStorage if the bridge fails, and moves sessions that older APKs left in localStorage into the native store.
+- **`buildNativeBridgeConfig`** / **`defaultAuthStorageKey`** — Build the URL, anon key and `sb-<ref>-auth-token` storage key passed to `configure`. If the build has no https URL or anon key, they return null instead of a fallback (no backend address is built in).
+- **`installNativeSignOutSync`** — On `SIGNED_OUT`, calls `clearSession`, which wipes the secure store and cancels the 4h worker.
+
+Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTimeSync` (shared by the worker and Sync Now) turns `UsageAggregator` output (foreground time per app since local midnight, from `UsageEvents`) into a payload with `ScreenTimePayload`. The payload has `source: mobile`, `is_cumulative: true` and only the apps whose time grew by 30 s or more. It is POSTed to `upload-screentime` with the user's bearer token. `android/app/src/test/resources/screentime-payload.expected.json` pins the payload. The Java side checks it in `ScreenTimePayloadTest`, and `src/lib/androidScreenTimePayload.test.ts` checks it against the keys the edge function actually reads. `src/lib/screenTimeSyncStatus.ts` formats the last-sync line shown in `DeviceSyncHub`.
 
 ---
 

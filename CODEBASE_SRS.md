@@ -589,6 +589,9 @@ Browser apps shall be distinguished from standalone apps for analytics.
 #### FR-SCR-008: Platform Support
 Screen time data ingestion shall support both standard and Chronos platform formats.
 
+#### FR-SCR-009: Android Native Screen Time Sync
+The Android app shall upload today's per-app foreground time (counted from local midnight) to `upload-screentime` at most every 4 hours, and also when the user taps **Sync Now**. Each upload shall be authorised with the signed-in user's own session, never a shared key. The Android side shall keep that session in a Keystore-encrypted store shared with the WebView, renew it by itself, and wipe it on sign-out. Uploads shall be sent as running totals (`source: mobile`, `is_cumulative: true`) and include only apps whose time grew since the last successful upload that day. The Device Sync Hub shall show the last sync's time and result (apps updated, up to date, no permission, signed out, or failed with its HTTP status). The native code shall contain no hard-coded backend project.
+
 ---
 
 ### 3.14 Shared Collaboration

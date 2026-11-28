@@ -1,0 +1,131 @@
+import { registerPlugin } from '@capacitor/core';
+
+/**
+ * Android APK: shares the user's Supabase session with native background work (screen time,
+ * bank SMS) — see android/app/src/main/java/com/ghassanelgendy/lifeos/NativeSession.java.
+ *
+ * How: on Android, supabase-js uses `createNativeAuthStorage` as its auth storage, so the session
+ * it writes (including every rotated refresh token) lives in the plugin's Keystore-encrypted
+ * store instead of WebView localStorage. Native workers read that same entry, refresh the access
+ * token themselves when it is near expiry and write the rotated session back. supabase-js re-reads
+ * storage before each use, so the WebView never replays a refresh token that native already spent
+ * (GoTrue would treat that as token reuse and revoke the session).
+ *
+ * `configure` hands over the backend URL, anon key and storage key after sign-in; SIGNED_OUT calls
+ * `clearSession`, which wipes the session and cancels background work.
+ */
+
+import type { ScreenTimeSyncStatus } from './screenTimeSyncStatus';
+
+export type { ScreenTimeSyncState, ScreenTimeSyncStatus } from './screenTimeSyncStatus';
+
+export interface NativeBridgeConfig {
+  userId: string;
+  supabaseUrl: string;
+  supabaseAnonKey: string;
+  storageKey: string;
+}
+
+export interface AndroidAutomationStatus {
+  isAndroid: boolean;
+  hasSmsPermission: boolean;
+  hasUsageStatsPermission: boolean;
+  isConfigured: boolean;
+  configuredUserId?: string | null;
+  lastScreenTimeSync?: ScreenTimeSyncStatus | null;
+}
+
+export interface NativeAuthStorageBridge {
+  storageGetItem(options: { key: string }): Promise<{ value: string | null }>;
+  storageSetItem(options: { key: string; value: string }): Promise<void>;
+  storageRemoveItem(options: { key: string }): Promise<void>;
+}
+
+export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
+  configure(options: NativeBridgeConfig): Promise<{ configured: boolean; userId: string }>;
+  clearSession(): Promise<void>;
+  getAutomationStatus(): Promise<AndroidAutomationStatus>;
+  requestUsageStatsPermission(): Promise<{ granted?: boolean; openedSettings?: boolean }>;
+  /** Runs one sync and resolves with its outcome. */
+  triggerScreenTimeSyncNow(): Promise<{ triggered: boolean } & Partial<ScreenTimeSyncStatus>>;
+  requestPermissions?(options: { permissions: string[] }): Promise<{ sms?: string }>;
+}
+
+export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');
+
+/** Native-backed auth storage only in the android Vite mode, on a real Android device, outside demo mode. */
+export function shouldUseNativeAuthStorage(mode: string | undefined, platform: string, demoMode: boolean): boolean {
+  return mode === 'android' && platform === 'android' && !demoMode;
+}
+
+/** Same key supabase-js derives by default (`sb-<project ref>-auth-token`). */
+export function defaultAuthStorageKey(supabaseUrl: string): string {
+  return `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
+}
+
+/**
+ * supabase-js `auth.storage` backed by the native plugin. Falls back to `fallback` (localStorage)
+ * if the bridge fails, and migrates a session that pre-T-011 APKs left in localStorage.
+ */
+export function createNativeAuthStorage(bridge: NativeAuthStorageBridge, fallback?: Storage) {
+  return {
+    async getItem(key: string): Promise<string | null> {
+      try {
+        const { value } = await bridge.storageGetItem({ key });
+        if (value != null) return value;
+      } catch {
+        return fallback?.getItem(key) ?? null;
+      }
+      const legacy = fallback?.getItem(key) ?? null;
+      if (legacy != null) {
+        try {
+          await bridge.storageSetItem({ key, value: legacy });
+          fallback?.removeItem(key);
+        } catch {
+          // keep it in localStorage; next read tries again
+        }
+      }
+      return legacy;
+    },
+    async setItem(key: string, value: string): Promise<void> {
+      try {
+        await bridge.storageSetItem({ key, value });
+        fallback?.removeItem(key);
+      } catch {
+        fallback?.setItem(key, value);
+      }
+    },
+    async removeItem(key: string): Promise<void> {
+      try {
+        await bridge.storageRemoveItem({ key });
+      } catch {
+        // fall through: still clear the fallback copy
+      }
+      fallback?.removeItem(key);
+    },
+  };
+}
+
+/** Validated config for `configure`, or null if the build has no usable backend config. */
+export function buildNativeBridgeConfig(input: {
+  userId?: string | null;
+  supabaseUrl?: string | null;
+  supabaseAnonKey?: string | null;
+}): NativeBridgeConfig | null {
+  const userId = (input.userId ?? '').trim();
+  const supabaseUrl = (input.supabaseUrl ?? '').trim().replace(/\/+$/, '');
+  const supabaseAnonKey = (input.supabaseAnonKey ?? '').trim();
+  if (!userId || !supabaseAnonKey || !/^https:\/\/[^/]+$/.test(supabaseUrl)) return null;
+  return { userId, supabaseUrl, supabaseAnonKey, storageKey: defaultAuthStorageKey(supabaseUrl) };
+}
+
+interface AuthEventSource {
+  onAuthStateChange(cb: (event: string, session: unknown) => void): unknown;
+}
+
+/** Sign-out (explicit, or a dead refresh token) wipes the native session and stops background work. */
+export function installNativeSignOutSync(auth: AuthEventSource, bridge: Pick<LifeOSAndroidBridgePluginType, 'clearSession'>) {
+  auth.onAuthStateChange((event) => {
+    if (event === 'SIGNED_OUT') void bridge.clearSession().catch(() => undefined);
+  });
+}

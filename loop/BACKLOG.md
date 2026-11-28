@@ -68,7 +68,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Tokens mapped into Tailwind 4 `@theme` for android mode only. Snapshot test of generated roles.
 - Smoke routes: /login,/dashboard
 
-### T-011 [todo] Fix native bridge config (Supabase project + auth)
+### T-011 [done] Fix native bridge config (Supabase project + auth)
 - Why: `LifeOSAndroidBridgePlugin.configureUser` hardcodes an old Supabase project ref and stores the anon key; background workers need the *user's* session to write rows under RLS.
 - Acceptance:
   - JS passes URL + anon key + a refreshable session (refresh token stored in EncryptedSharedPreferences / Android Keystore) after login; native workers refresh the access token themselves; sign-out clears it.
@@ -190,5 +190,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-004) On WebView < 140, SystemBars pads the window natively and the bar strips show the *system* theme's window background. If the in-app theme overrides the system one, the colours won't match. It could be fixed with a small native `setWindowBackground` bridge call; low priority, since Play-updated WebViews are ≥ 140.
 - (T-004) `index.web.css` pads `<body>` with env(safe-area-inset-*) and AppShell/AuthShell pad again, so the iOS home-screen PWA probably gets a double top gap (web-only, not touched here).
 - (T-005) The headless allowlist doesn't permit `node scripts/android/gen-m3-tokens.mjs` / `pnpm android:tokens`, so agents regenerate `src/styles/m3-tokens.css` via `pnpm exec vitest run src/lib/m3 -u` (file snapshot). Consider allowlisting the generator.
+- (T-011) Security: `upload-screentime` and `process-sms` use the service role and trust `payload.user_id`. Android now sends the user's JWT, so the functions could check that `user_id` matches the JWT `sub` (or drop `user_id` and read it from the JWT). That needs a function deploy, so it goes through APPROVALS. It also breaks the anon-key iOS Shortcut and Chronos clients, so give them a migration path first.
+- (T-011) Not verified on a device: the native token refresh round-trip and a real screen-time upload. Both need a signed-in real account on a device with Usage Access granted (BrowserStack can't grant it). Check logcat tags `LifeOSNativeSession` and `LifeOSScreenTimeSync`.
 - (T-005) The existing Android UI still uses the web `--color-*` theme (zinc/black primary). Mapping the shadcn-style `--color-background/primary/...` onto M3 roles in `index.android.css` would make every legacy screen M3-coloured at once; decide whether that belongs in T-007 or a separate task.
 

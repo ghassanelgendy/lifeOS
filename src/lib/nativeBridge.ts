@@ -1,4 +1,4 @@
-import { Capacitor, registerPlugin } from '@capacitor/core';
+import { Capacitor } from '@capacitor/core';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { App } from '@capacitor/app';
 import { Keyboard, KeyboardStyle } from '@capacitor/keyboard';
@@ -10,6 +10,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
 import { DEMO_MODE } from './demo/demoMode';
+import { LifeOSAndroidBridge, buildNativeBridgeConfig, shouldUseNativeAuthStorage } from './androidNativeSession';
 import { getCurrentWirdInfo, advanceWirdOnHabitComplete } from '../../lib/quran-memorizer/src/services/quranData';
 
 // Trigger device haptics
@@ -926,35 +927,31 @@ export function setupNotificationActionListeners(supabaseClient: any, queryClien
   });
 }
 
-// Android Native Background Bridge Plugin Interface
-export interface LifeOSAndroidBridgePluginType {
-  configureUser(options: { userId: string; supabaseUrl?: string; supabaseAnonKey?: string }): Promise<{ configured: boolean; userId: string }>;
-  getAutomationStatus(): Promise<{
-    isAndroid: boolean;
-    hasSmsPermission: boolean;
-    hasUsageStatsPermission: boolean;
-    isConfigured: boolean;
-    configuredUserId?: string | null;
-  }>;
-  requestUsageStatsPermission(): Promise<{ granted?: boolean; openedSettings?: boolean }>;
-  triggerScreenTimeSyncNow(): Promise<{ triggered: boolean }>;
-  requestPermissions?(options: { permissions: string[] }): Promise<{ sms?: string }>;
-}
+// Android native background bridge (plugin interface + session sharing): see androidNativeSession.ts
+export { LifeOSAndroidBridge } from './androidNativeSession';
+export type { LifeOSAndroidBridgePluginType } from './androidNativeSession';
 
-export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');
-
+/**
+ * After sign-in on Android: hand the backend config + auth storage key to native, so background
+ * workers can use (and refresh) the user's session. The session itself is already shared through
+ * the native-backed auth storage (supabase.ts).
+ */
 export async function syncAndroidNativeBridge(userId: string) {
-  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'android') return;
-  if (DEMO_MODE) return; // demo builds must never hand native workers a backend to upload to
+  if (!Capacitor.isNativePlatform()) return;
+  // demo builds must never hand native workers a backend to upload to (DEMO_MODE disables it)
+  if (!shouldUseNativeAuthStorage(import.meta.env.MODE, Capacitor.getPlatform(), DEMO_MODE)) return;
   try {
-    const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://vlbgxbzwasgpbfzfabnl.supabase.co';
-    const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY || '';
-    await LifeOSAndroidBridge.configureUser({
+    const config = buildNativeBridgeConfig({
       userId,
-      supabaseUrl,
-      supabaseAnonKey,
+      supabaseUrl: import.meta.env.VITE_SUPABASE_URL,
+      supabaseAnonKey: import.meta.env.VITE_SUPABASE_ANON_KEY || import.meta.env.VITE_SUPABASE_PUBLISHABLE_DEFAULT_KEY,
     });
-    addSystemLog(`syncAndroidNativeBridge: Configured native bridge for user ${userId}`, 'info');
+    if (!config) {
+      addSystemLog('syncAndroidNativeBridge: no Supabase config in this build; native sync disabled', 'warn');
+      return;
+    }
+    await LifeOSAndroidBridge.configure(config);
+    addSystemLog('syncAndroidNativeBridge: configured native background sync', 'info');
   } catch (err: any) {
     addSystemLog(`syncAndroidNativeBridge failed: ${err?.message || err}`, 'warn');
   }

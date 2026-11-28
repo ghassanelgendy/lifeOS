@@ -1,4 +1,12 @@
 import { createClient } from '@supabase/supabase-js';
+import { Capacitor } from '@capacitor/core';
+import {
+  LifeOSAndroidBridge,
+  createNativeAuthStorage,
+  defaultAuthStorageKey,
+  installNativeSignOutSync,
+  shouldUseNativeAuthStorage,
+} from './androidNativeSession';
 import { installApiLimiter } from './api-limiter';
 import { DEMO_ANON_KEY, DEMO_MODE, DEMO_STORAGE_KEY, DEMO_SUPABASE_URL, seedDemoSession } from './demo/demoMode';
 
@@ -31,8 +39,16 @@ if (typeof window !== 'undefined' && supabaseUrl && supabaseAnonKey) {
 
 // Initialize Supabase client
 // You can pass a generic <Database> type here if you have generated types
-const storage = typeof window !== 'undefined' ? window.localStorage : undefined;
-if (DEMO_MODE) seedDemoSession(storage);
+const localStore = typeof window !== 'undefined' ? window.localStorage : undefined;
+if (DEMO_MODE) seedDemoSession(localStore);
+
+// Android APK: the session lives in the native Keystore-backed store so background workers can
+// use and refresh it (see androidNativeSession.ts). Web, iOS, pake and demo keep localStorage.
+const useNativeAuthStorage =
+  localStore !== undefined &&
+  !!supabaseUrl &&
+  shouldUseNativeAuthStorage(import.meta.env.MODE, Capacitor.getPlatform(), DEMO_MODE);
+const storage = useNativeAuthStorage ? createNativeAuthStorage(LifeOSAndroidBridge, localStore) : localStore;
 
 // Demo fixtures live in a lazily-loaded chunk, so normal builds never load them.
 const demoFetch: typeof fetch = (input, init) =>
@@ -48,6 +64,10 @@ export const supabase = createClient(
     detectSessionInUrl: true,
     ...(storage ? { storage } : {}),
     ...(DEMO_MODE ? { storageKey: DEMO_STORAGE_KEY } : {}),
+    // Same as the supabase-js default, but pinned: native reads the session under this key.
+    ...(useNativeAuthStorage ? { storageKey: defaultAuthStorageKey(supabaseUrl as string) } : {}),
   },
   ...(DEMO_MODE ? { global: { fetch: demoFetch } } : {}),
 });
+
+if (useNativeAuthStorage) installNativeSignOutSync(supabase.auth, LifeOSAndroidBridge);
