@@ -11,6 +11,7 @@
 // Capacitor WebView, confirm the React root rendered real content, visit each route and
 // save a screenshot. Exit 0 only if every device passes.
 // --back also presses the system back button (signed-out build only; see checkBack).
+// --identity also screenshots the recents card (icon) and a cold start (splash, timing permitting).
 // --offline cuts the device's network, enters the app's "Use offline, no account" mode and
 // screenshots each route in light and dark, so signed-in screens render (with no account data).
 // With --offline a route may end in "#<px>" (scroll down) or "#regular" (leave the Analytics wrap).
@@ -29,6 +30,7 @@ const opt = (name, def) => {
 const demo = args.includes('--demo');
 const backTest = args.includes('--back');
 const offline = args.includes('--offline');
+const identity = args.includes('--identity');
 const DEMO_APK = path.join(process.env.APK_OUT || '/mnt/data/lifeos-apk', 'lifeos-demo-latest.apk');
 const apk = args.find((a) => a.endsWith('.apk')) || (demo ? DEMO_APK : undefined);
 if (!apk || !fs.existsSync(apk)) {
@@ -131,6 +133,27 @@ async function checkBack(sid, webview, slug, result) {
   const state = await run('return { path: location.pathname, resumed: window.__bsAlive === true, textLen: document.body.innerText.trim().length };');
   result.checks.push(`resumed: ${JSON.stringify(state)}`);
   if (state.path !== '/login' || state.textLen < 5) throw new Error('app did not resume on /login');
+}
+
+// --identity: screenshots the recents card (launcher icon) and a cold start (splash, best effort:
+// it may already be gone by the time the screenshot is taken). Runs last, as it restarts the app.
+async function captureIdentity(sid, slug, result) {
+  await wd('POST', `/session/${sid}/context`, { name: 'NATIVE_APP' });
+  const shot = async (name) => {
+    const png = await wd('GET', `/session/${sid}/screenshot`);
+    const file = path.join(outDir, `${slug}_${name}.png`);
+    fs.writeFileSync(file, Buffer.from(png, 'base64'));
+    result.screenshots.push(file);
+  };
+  await wd('POST', `/session/${sid}/appium/device/press_keycode`, { keycode: 187 });
+  await sleep(3000);
+  await shot('recents');
+  await wd('POST', `/session/${sid}/appium/device/press_keycode`, { keycode: 3 });
+  await wd('POST', `/session/${sid}/appium/device/terminate_app`, { appId: PKG });
+  await sleep(2000);
+  const started = wd('POST', `/session/${sid}/appium/device/activate_app`, { appId: PKG });
+  for (let i = 1; i <= 4; i++) await shot(`start${i}`);
+  await started;
 }
 
 // The network is cut first and verified, so the offline workspace can't send anything to the backend.
@@ -258,6 +281,7 @@ async function runDevice(appUrl, dev) {
       await wd('POST', `/session/${sid}/context`, { name: webview });
     }
     if (backTest) await checkBack(sid, webview, slug, result);
+    if (identity) await captureIdentity(sid, slug, result);
     result.ok = true;
   } catch (e) {
     result.error = scrub(e.message);

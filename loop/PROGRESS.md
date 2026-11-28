@@ -2,13 +2,25 @@
 
 ## Current handoff
 
-T-022 done (2026-11-28): notifications. **No notification has been delivered on a device** (see APPROVALS T-022).
+T-023 done (2026-11-28): app identity.
+- Vector icons from `public/brand/lifeos-mark-tile.svg` (adaptive + monochrome, API 24–25 fallback, status icon);
+  all PNG icons and `splash.png` files are gone. Brand tile `#161618` in `res/values/brand.xml` (choice in DESIGN.md:
+  tile charcoal, not the blue UI seed).
+- Splash: `core-splashscreen` theme + `installSplashScreen` in MainActivity. Version from package.json (3.0.2 / 30002).
+- **Gotcha:** moving a resource between `drawable*` folders broke the incremental build ("resource not found");
+  `cd android && bash ./gradlew --no-daemon -q :app:clean` fixed it.
+- Verified: typecheck/lint/test green, APK built, output-metadata shows 3.0.2 / 30002, 2 smoke runs on Pixel 8 PASS;
+  the recents screenshot shows the new icon. NOT verified: themed icon, settled splash (only a mid-transition frame
+  with the mark), status icon, API < 31. In the `--identity` cold start the device came up in landscape (cause unknown).
+- `bs-smoke.mjs --identity` is new (recents + cold-start screenshots). JUnit not run.
+
+Earlier: T-022 done (2026-11-28): notifications. **No notification has been delivered on a device** (see APPROVALS T-022).
 - `components/AndroidNotifications.tsx` (App.web.tsx) runs the iOS `syncAllLocalNotifications` on data change/resume;
   Android-only options in `lib/androidNotifications.ts`. Every Android `schedule()` must go through
   `withAndroidOptions`, or plugin 8.3 opens the exact-alarm system screen.
 - Channels `tasks` (incl. events), `habits`, `prayers`, `finance`; finance = native "bank messages waiting".
 - It mounts the tasks/habits/calendar/habit-log queries app-wide on Android, plus two prayer queries (no polling).
-- Status icon `res/drawable/ic_stat_lifeos.xml` is a placeholder check mark (T-023 may replace it with the brand mark).
+
 - No push: no `google-services.json`.
 - Verified: typecheck/lint/test green (incl. new tests), APK built, 2 smoke runs on Galaxy S24; the Notifications
   section checked in light and dark. Deep link for screenshots: `/settings?section=notifications#<px>` (~4600–5300).

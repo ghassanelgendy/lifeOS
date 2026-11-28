@@ -162,7 +162,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Acceptance: notification channels (tasks, habits, prayers, finance), POST_NOTIFICATIONS handled by onboarding, local notifications scheduled through existing logic; push only if google-services.json exists (else documented in APPROVALS.md).
 - Smoke routes: /settings
 
-### T-023 [todo] App identity: adaptive + themed icon, splash, name
+### T-023 [done] App identity: adaptive + themed icon, splash, name
 - Acceptance: adaptive icon (foreground/background/monochrome for Android 13 themed icons) generated from existing brand assets, Android 12+ SplashScreen API with brand colour, versionCode/versionName derived from package.json.
 - Smoke routes: /
 
@@ -221,3 +221,4 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-021) Chat renders AI replies with `dangerouslySetInnerHTML` and no sanitising (same risk as the T-020 notes item).
 - (T-021) At 360dp the Quran audio bar truncates the reciter name and the Khatmah surah picker truncates the surah name.
 - (T-021) Dialogs portaled to `<body>` on the ported screens keep the web colours.
+- (T-023) The static shortcut icons (`res/drawable/ic_shortcut_*.xml`) are plain white glyphs with no background, so they are probably invisible in the launcher's long-press menu.

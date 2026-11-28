@@ -2,11 +2,15 @@ package com.ghassanelgendy.lifeos;
 
 import android.os.Bundle;
 import androidx.activity.EdgeToEdge;
+import androidx.core.splashscreen.SplashScreen;
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
+        // Must run before super.onCreate: applies postSplashScreenTheme and, below Android 12, hands
+        // over from the compat splash. The splash leaves with the activity's first frame.
+        SplashScreen.installSplashScreen(this);
         registerPlugin(LifeOSAndroidBridgePlugin.class);
         super.onCreate(savedInstanceState);
         // Edge-to-edge on every API level (Android 15+ enforces it for targetSdk 36 anyway).

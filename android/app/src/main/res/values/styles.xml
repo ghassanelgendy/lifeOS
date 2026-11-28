@@ -17,7 +17,11 @@
     </style>
 
 
+    <!-- Launch splash: the system splash screen on Android 12+, drawn by androidx core-splashscreen
+         on older versions. MainActivity installs it, which then switches to postSplashScreenTheme. -->
     <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="android:background">@drawable/splash</item>
+        <item name="windowSplashScreenBackground">@color/lifeos_brand</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

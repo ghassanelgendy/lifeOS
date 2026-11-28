@@ -450,6 +450,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/androidSystemBars.ts](#src-lib-androidsystembars-ts)
 - [src/lib/m3/m3Tokens.ts](#src-lib-m3-m3tokens-ts)
 - [src/components/AppShell.android.tsx (Android app shell)](#src-components-appshell-android)
+- [Android app identity](#android-app-identity)
 - [src/lib/demo/ (Android demo mode)](#src-lib-demo)
 - [src/lib/nativeBridge.ts](#src-lib-nativebridge-ts)
 - [src/lib/offlineSync.ts](#src-lib-offlinesync-ts)
@@ -5903,6 +5904,18 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`components/AndroidNotifications.tsx`** — Mounted in `App.web.tsx` (renders nothing elsewhere and in demo mode). Creates channels, registers action buttons and the tap listener, runs `syncAllLocalNotifications` on data changes and resume, and clears reminders on sign-out.
 - **`components/settings/AndroidNotificationSettings.tsx`** — Replaces the web push section of Settings through the `androidNotifications` prop.
 - **Native** — `FinanceNotifications.java` posts "bank messages waiting" from `SmsHandoffWorker` when the activity isn't started; `openSettingsScreen({ screen: 'channel', channelId })` opens one channel's settings.
+
+---
+
+<a name="android-app-identity"></a>
+### Android app identity
+
+**File Purpose:** Launcher icon, splash screen, status icon, name and version of the APK.
+
+- **Icons (`android/app/src/main/res/`)** — `drawable/ic_launcher_foreground.xml` (foreground, monochrome and splash icon), `mipmap-anydpi-v26/` (adaptive icons), `mipmap-anydpi/` (API 24–25), `drawable/ic_stat_lifeos.xml` (status bar). Colours are in `values/brand.xml`.
+- **Splash** — `AppTheme.NoActionBarLaunch` in `values/styles.xml`; `MainActivity` calls `SplashScreen.installSplashScreen` before `super.onCreate`.
+- **Version** — `android/app/build.gradle` reads `package.json`.
+- **Checks** — `src/lib/androidAppIdentity.test.ts`; `bs-smoke.mjs --identity` screenshots the recents icon and a cold start.
 
 ---
 

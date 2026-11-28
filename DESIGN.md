@@ -109,6 +109,16 @@ decelerate in, accelerate out. Honour `prefers-reduced-motion` (cross-fade only)
 - RTL: Arabic UI mirrors layout (`dir="rtl"`); icons with direction (back, chevrons) mirror.
 - Back: system back/predictive back closes the topmost layer (sheet → dialog → detail → destination root → background app).
 
+## App identity
+
+- Mark: the tree in a ring from `public/brand/lifeos-mark-tile.svg`, redrawn as Android vector drawables (the
+  geometry is repeated in the launcher foreground, the legacy icons and the status icon; a test keeps them equal).
+- Icon and splash use the **brand tile colour** `#161618` with the mark in `#F4F4F5` (`res/values/brand.xml`),
+  in light and dark. This is separate from the blue UI seed above, and wallpaper colours don't replace it.
+- Themed icons (Android 13+) use the mark as the monochrome layer.
+- Splash: androidx `core-splashscreen` theme, gone at the activity's first frame (no artificial delay).
+- Name: lifeOS. `versionName` / `versionCode` come from `package.json` (3.0.2 → 30002).
+
 ## Health Connect (native sync)
 
 | Option | Background reads without a WebView | Fit |
