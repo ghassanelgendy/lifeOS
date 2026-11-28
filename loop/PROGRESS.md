@@ -397,3 +397,18 @@ completed: agent made no commit. Agent's last words:
 - **Option 2:** change the porting tasks' acceptance so you check screenshots on a phone after the commit.
 - **Then:** reset T-014 to T-018 to `[todo]` where marked blocked and clear their attempt counts. Do this before more runs, since T-019 also requires screenshots.
 ```
+
+### T-018 attempt 3 failed (20261128-185858-T-018)
+
+```
+completed: agent made no commit. Agent's last words:
+, and ran no typecheck, lint, tests, APK build or smoke test.
+
+- **Blocker:** acceptance needs `/calendar` screenshots, and earlier runs report that signed-out app screens redirect to `/login`. `scripts/loop/claude-settings.json` still doesn't allow the demo build, which T-018 attempts 1 and 2 report was denied. I didn't retry it or try another form of the command to get around the permission.
+- **No code:** the instructions say to commit nothing if the task can't be finished, and a port without screenshots doesn't meet acceptance.
+- **Fix (human), option 1:** pause the loop, add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list (T-003 in `loop/APPROVALS.md`) and commit it. Then build and smoke-test the demo APK once, as the notes say it has never been built. `bs-smoke.mjs` has no dark-mode option, so check dark mode on a phone or add one.
+- **Option 2:** change the porting tasks' acceptance so you check screenshots on a phone after the commit.
+- **Then:** this is attempt 3, so T-018 will likely be marked blocked. Reset the blocked porting tasks (T-014 onward) to `[todo]` and clear their attempt counts before restarting; T-019 also requires screenshots.
+```
+
+**Marked blocked after 3 attempts.**

@@ -142,7 +142,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Smoke routes: /finance
 - Acceptance: M3 lists, segmented buttons for periods, charts themed with M3 tokens, SMS-imported transactions badged; screenshots.
 
-### T-018 [todo] Port Calendar (M3)
+### T-018 [blocked] Port Calendar (M3)
 - Smoke routes: /calendar
 - Acceptance: M3 date picker/agenda, readable at 360dp width; screenshots.
 
