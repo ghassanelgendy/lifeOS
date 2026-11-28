@@ -150,7 +150,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Smoke routes: /health,/sleep,/screentime
 - Acceptance: themed charts, Health Connect + usage-access status rows; screenshots.
 
-### T-020 [todo] Port Notes, Settings (+ Android section)
+### T-020 [done] Port Notes, Settings (+ Android section)
 - Smoke routes: /notes,/settings
 - Acceptance: Settings gets an "Android" section (permissions, dynamic color toggle, background sync status, app version); screenshots.
 
@@ -210,3 +210,6 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-009) `Modal`, `DetailsSheet` and `ConfirmSheet` unmount on close, so they have no exit animation. Moving them to the M3 `BottomSheet` in the porting tasks would add it.
 - (T-009) The Dashboard FAB menu (framer-motion), Azkar counter vibration (`ZekrCard`, own in-app switch, `navigator.vibrate`) and expand/collapse animations don't use M3 tokens or `useHaptics` yet.
 - (T-008) Small inline popovers, dropdowns and inline rename fields (e.g. folder/platform editing, tag selector) aren't back layers; register them with `useBackLayer` in the porting tasks (T-014 to T-021).
+- (T-020) Notes preview renders `marked` output with `dangerouslySetInnerHTML` and no sanitising (web and Android). Note bodies can come from the web clipper or AI, and on Android the page can reach the native bridge. Sanitise it.
+- (T-020) Settings › Data & backup: Export uses a blob download, which probably does nothing in the Android WebView (yet reports success). Needs Filesystem/Share. Notifications there still use web push (T-022).
+- (T-020) Settings on Android is the web page plus the Android section; a full M3 restyle is not done. The "More" sheet order/visibility editor (Desktop Sidebar section) is hidden at phone width.

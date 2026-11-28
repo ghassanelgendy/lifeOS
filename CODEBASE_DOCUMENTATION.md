@@ -5825,6 +5825,30 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="src-routes-notes-android"></a>
+### src/routes/Notes.android.tsx, src/components/notes/ and src/lib/notes.ts
+
+**File Purpose:** The Android Notes screen (list → detail). `lib/notes.ts` holds the pure logic it shares with `Notes.web.tsx`.
+
+**Function Details:**
+- **`Notes`** — Search, filter chips, cards, selection mode and FAB. The open note is the `?note=<id>` search param (`&new=1` for a note not yet created).
+- **`AndroidNoteEditor`** — Draft editing, markdown preview with tappable checklists, attachments and AI actions. Saves on leave, on app hide and on **Save**.
+- **`AndroidFolderSheet`** — Folder create, rename and delete in an M3 bottom sheet.
+- **`lib/notes.ts`** — `filterNotes`, `setChecklistItem`, `noteTitle`, preview and date formatting, and draft helpers (`draftFromNote`, `emptyDraft`, `isSameDraft`, `draftPayload`).
+
+---
+
+<a name="src-routes-settings-android"></a>
+### src/routes/Settings.android.tsx and src/components/settings/AndroidSettingsSection.tsx
+
+**File Purpose:** Android Settings. The route renders `Settings.web.tsx` with the `androidSection` prop, which adds the **Android** section, hides desktop and browser-extension options and turns on 48dp touch targets (`[data-android-settings]` in `index.android.css`).
+
+**Function Details:**
+- **`AndroidSettingsSection`** — Permissions summary, wallpaper colours, background sync status with **Sync now**, and the app version. Reads the native bridge on mount and on resume.
+- **`describePermissions`** — "N of M allowed", ignoring capabilities the phone doesn't have.
+
+---
+
 <a name="src-components-appshell-android"></a>
 ### src/components/AppShell.android.tsx, src/components/m3/ and src/lib/androidNav.ts
 

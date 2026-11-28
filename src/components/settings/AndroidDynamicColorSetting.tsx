@@ -1,15 +1,15 @@
 import { Switch } from '../ui/Switch';
 import { useDynamicColorStore } from '../../stores/useDynamicColorStore';
 
-/** Settings › Appearance row (rendered in the Android APK only): Material You on/off. */
+/** Settings › Android row (rendered in the APK only): Material You on/off. */
 export function AndroidDynamicColorSetting() {
   const { enabled, supported, setEnabled } = useDynamicColorStore();
   const unsupported = supported === false;
   return (
-    <div className="flex items-center justify-between gap-4 pt-2 border-t border-border">
+    <div className="flex min-h-14 items-center justify-between gap-4">
       <div className="min-w-0">
-        <p className="font-medium">Wallpaper colours</p>
-        <p className="text-sm text-muted-foreground">
+        <p className="text-m3-body-large">Wallpaper colours</p>
+        <p className="text-m3-body-medium text-m3-on-surface-variant">
           {unsupported ? 'Needs Android 12 or newer' : "Match Material You screens to your phone's wallpaper"}
         </p>
       </div>

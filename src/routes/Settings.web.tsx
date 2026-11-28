@@ -67,7 +67,6 @@ import { QuranOfflineDownloader } from '../components/QuranOfflineDownloader';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 import { PageWidgetsSection } from '../components/settings/PageWidgetsSection';
 import { isAndroidNative } from '../lib/androidAuth';
-import { AndroidDynamicColorSetting } from '../components/settings/AndroidDynamicColorSetting';
 
 export interface SettingsNavItem {
   id: string;
@@ -99,7 +98,14 @@ const SETTINGS_NAV: SettingsNavItem[] = [
   { id: 'about', label: 'About', category: 'System', icon: Info, keywords: 'version release storage local developer restart tour' },
 ];
 
+/** Listed after Account when the APK passes its section in (see Settings.android.tsx). */
+const ANDROID_NAV_ITEM: SettingsNavItem = {
+  id: 'android', label: 'Android', category: 'General', icon: Smartphone,
+  keywords: 'permissions wallpaper colours dynamic material you background sync screen time health sms app version',
+};
+
 const ESSENTIAL_SETTINGS_IDS = new Set([
+  'android',
   'account',
   'appearance',
   'layout',
@@ -175,8 +181,13 @@ function SettingsRow({
   );
 }
 
-export default function SettingsPage() {
+export default function SettingsPage({ androidSection }: { androidSection?: React.ReactNode } = {}) {
   const { user } = useAuth();
+  // The APK drops desktop and browser-extension options, and its top app bar already has the title.
+  const isApk = androidSection != null;
+  const settingsNav = isApk
+    ? [SETTINGS_NAV[0], ANDROID_NAV_ITEM, ...SETTINGS_NAV.slice(1).filter((item) => item.id !== 'extension')]
+    : SETTINGS_NAV;
   const {
     privacyMode,
     togglePrivacyMode,
@@ -252,7 +263,7 @@ export default function SettingsPage() {
     const hashSection = location.hash ? location.hash.replace(/^#(?:settings-)?/, '').trim() : '';
     const targetId = paramSection || hashSection;
     if (!targetId) return;
-    if (!SETTINGS_NAV.some((item) => item.id === targetId)) return;
+    if (targetId !== ANDROID_NAV_ITEM.id && !SETTINGS_NAV.some((item) => item.id === targetId)) return;
 
     if (!ESSENTIAL_SETTINGS_IDS.has(targetId) && useUIStore.getState().settingsComplexityMode === 'simple') {
       setSettingsComplexityMode('advanced');
@@ -267,7 +278,7 @@ export default function SettingsPage() {
 
   // Track active section as user scrolls
   useEffect(() => {
-    const sectionIds = SETTINGS_NAV.map((item) => `settings-${item.id}`);
+    const sectionIds = [...SETTINGS_NAV, ANDROID_NAV_ITEM].map((item) => `settings-${item.id}`);
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries.find((e) => e.isIntersecting);
@@ -492,7 +503,7 @@ export default function SettingsPage() {
 
   const isSimpleMode = settingsComplexityMode === 'simple' && !searchQuery.trim();
 
-  const filteredNavItems = SETTINGS_NAV.filter((item) => {
+  const filteredNavItems = settingsNav.filter((item) => {
     if (isSimpleMode && !ESSENTIAL_SETTINGS_IDS.has(item.id)) return false;
     if (!searchQuery.trim()) return true;
     const q = searchQuery.toLowerCase();
@@ -502,13 +513,16 @@ export default function SettingsPage() {
   const categories = ['General', 'Personalization', 'Modules', 'System'] as const;
 
   return (
-    <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
+    <div
+      data-android-settings={isApk ? '' : undefined}
+      className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12"
+    >
       {isSimpleMode && (
         <style>{`${ADVANCED_ONLY_SETTINGS_IDS.map((id) => `[data-settings-pane] > #settings-${id}`).join(', ')} { display: none !important; }`}</style>
       )}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
+          {!isApk && <h1 className="text-3xl font-bold tracking-tight">Settings</h1>}
           <p className="text-muted-foreground mt-0.5">
             {isSimpleMode
               ? 'Essential preferences & 1-click device sync'
@@ -625,7 +639,7 @@ export default function SettingsPage() {
             ) : (
               // Grouped by Category
               categories.map((cat) => {
-                const itemsInCat = SETTINGS_NAV.filter(
+                const itemsInCat = settingsNav.filter(
                   (item) => item.category === cat && (!isSimpleMode || ESSENTIAL_SETTINGS_IDS.has(item.id))
                 );
                 if (itemsInCat.length === 0) return null;
@@ -674,6 +688,8 @@ export default function SettingsPage() {
         </div>
       </section>
 
+      {androidSection}
+
       {/* Connect Devices & Sync */}
       <section id="settings-shortcuts" className="rounded-xl border border-border bg-card overflow-hidden scroll-mt-20">
         <div className="p-4 border-b border-border flex items-center justify-between">
@@ -688,22 +704,6 @@ export default function SettingsPage() {
           </div>
         </div>
         <div className="p-4 space-y-3">
-          {isAndroidNative() && (
-            <Link
-              to="/permissions"
-              state={{ from: 'settings' }}
-              className="flex min-h-14 items-center gap-3 rounded-xl border border-border px-4 py-2 hover:bg-muted"
-            >
-              <Shield size={20} />
-              <span className="flex-1">
-                <span className="block font-medium">App permissions</span>
-                <span className="block text-xs text-muted-foreground">
-                  Notifications, bank SMS, usage access, Health Connect, battery
-                </span>
-              </span>
-              <ChevronRight size={18} className="rtl:rotate-180" />
-            </Link>
-          )}
           <DeviceSyncHub />
         </div>
       </section>
@@ -766,9 +766,6 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Android APK only */}
-          {isAndroidNative() && <AndroidDynamicColorSetting />}
-
           {/* Accent color */}
           <div className="pt-2 border-t border-border">
             <p className="font-medium mb-2">Accent color</p>
@@ -798,8 +795,8 @@ export default function SettingsPage() {
             </div>
           </div>
 
-          {/* Platform UI Override */}
-          <div className="pt-4 border-t border-border">
+          {/* Platform UI Override (desktop wrappers and browsers) */}
+          {!isApk && <div className="pt-4 border-t border-border">
             <p className="font-medium mb-1">Platform UI Theme</p>
             <p className="text-sm text-muted-foreground mb-3">
               Force the layout and styling to resemble either a web application or a native desktop app, or let it detect automatically.
@@ -815,21 +812,21 @@ export default function SettingsPage() {
               <option value="linux">Linux Desktop (GNOME / Adwaita) Style</option>
               <option value="pake">Windows Desktop (Fluent UI) Style</option>
             </select>
-          </div>
+          </div>}
 
           {/* Desktop Tray & App Indicator Toggle */}
-          <SettingsRow
+          {!isApk && <SettingsRow
             title="Desktop System Tray & App Indicator"
             description="Show or hide the background status icon / AppIndicator in the Linux and Windows system tray."
             control={<ToggleSwitch checked={showSystemTray} onChange={() => setShowSystemTray(!showSystemTray)} label="Desktop system tray" />}
-          />
+          />}
 
-          {/* App Footer Toggle */}
-          <SettingsRow
+          {/* App Footer Toggle (the Android shell has no footer) */}
+          {!isApk && <SettingsRow
             title="Footer"
             description={'Show or hide the bottom bar ("Made with ❤️ by Ghassan", GitHub link, and sync status).'}
             control={<ToggleSwitch checked={showAppFooter} onChange={() => setShowAppFooter(!showAppFooter)} label="App footer" />}
-          />
+          />}
 
           {/* Task added-time Toggle */}
           <SettingsRow
@@ -1546,7 +1543,7 @@ export default function SettingsPage() {
       </section>
 
       {/* Browser Extension */}
-      <section id="settings-extension" className="rounded-xl border border-border bg-card overflow-hidden scroll-mt-20">
+      {!isApk && <section id="settings-extension" className="rounded-xl border border-border bg-card overflow-hidden scroll-mt-20">
         <div className="p-4 border-b border-border flex items-center justify-between">
           <div className="flex items-center gap-2">
             <Puzzle size={18} className="text-primary" />
@@ -1596,7 +1593,7 @@ export default function SettingsPage() {
             </span>
           </div>
         </div>
-      </section>
+      </section>}
 
       {/* Help & Docs */}
       <section id="settings-help" className="rounded-xl border border-border bg-card overflow-hidden scroll-mt-20">

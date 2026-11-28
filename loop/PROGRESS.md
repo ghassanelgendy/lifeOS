@@ -2,7 +2,18 @@
 
 ## Current handoff
 
-T-013 done in code (2026-11-28): Health Connect sync. **Never run against real health data** (see APPROVALS T-013).
+T-020 done in code (2026-11-28): Notes + Settings. **Neither screen has been seen on a device** (see APPROVALS T-020).
+- `routes/Notes.android.tsx` + `components/notes/` (list → `?note=<id>` editor, saves on leave/hide). Pure logic moved
+  to `lib/notes.ts`, which `Notes.web.tsx` now imports (same behaviour).
+- `routes/Settings.android.tsx` passes `androidSection` to `Settings.web.tsx`; with it, desktop/extension options and
+  the page h1 are hidden and `[data-android-settings]` CSS gives 48dp targets. Dynamic colour switch and the App
+  permissions link moved into `components/settings/AndroidSettingsSection.tsx`. **T-022:** add notification status there.
+- T-023: the version row shows native `App.getInfo()` (currently 1.0 / 1) plus package.json's version.
+- Gotcha: in screens with an inline FAB don't use `data-fab-container` (its CSS assumes a body-portaled fixed button).
+- Verified: typecheck/lint/test green (incl. new jsdom tests), APK built, 1 smoke run on Pixel 8 PASS, but /notes and
+  /settings → /login (settings screenshot checked: login only). JUnit not re-run (no native changes).
+
+Earlier: T-013 done in code (2026-11-28): Health Connect sync. **Never run against real health data** (see APPROVALS T-013).
 - Native, own Kotlin (`Health*.kt`, connect-client 1.1.0; choice recorded in DESIGN.md). Gradle now has the Kotlin
   plugin and an explicit Guava dependency (without it Java workers fail on `ListenableFuture`). minSdk stays 24
   (`tools:overrideLibrary`); keep record-class references lazy / behind `HealthConnect.availability`.

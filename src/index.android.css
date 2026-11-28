@@ -133,6 +133,38 @@ html {
   [data-vaul-overlay] { animation-duration: 100ms !important; }
 }
 
+/*
+ * Settings (routes/Settings.android.tsx) reuses the web page: give its compact controls 48dp touch
+ * targets. Switches keep their drawn size and grow an invisible hit area instead.
+ */
+[data-android-settings] :is(button:not([role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="file"])) {
+  min-height: 48px;
+}
+[data-android-settings] button:not([role="switch"]) { min-width: 48px; }
+[data-android-settings] [role="switch"]::after {
+  content: "";
+  position: absolute;
+  inset: -12px -2px;
+}
+
+/* Rendered markdown in the note preview (components/notes/AndroidNoteEditor.tsx). */
+.m3-note-preview { overflow-wrap: anywhere; }
+.m3-note-preview > * + * { margin-top: 0.75em; }
+.m3-note-preview h1 { font-size: 24px; line-height: 32px; }
+.m3-note-preview h2 { font-size: 22px; line-height: 28px; }
+.m3-note-preview :is(h3, h4, h5, h6) { font-size: 16px; line-height: 24px; font-weight: 600; }
+.m3-note-preview ul { list-style: disc; padding-inline-start: 1.5em; }
+.m3-note-preview ol { list-style: decimal; padding-inline-start: 1.5em; }
+.m3-note-preview a { color: var(--md-sys-color-primary); text-decoration: underline; }
+.m3-note-preview pre { overflow-x: auto; padding: 12px; border-radius: 8px; background: var(--md-sys-color-surface-container-high); }
+.m3-note-preview blockquote { border-inline-start: 4px solid var(--md-sys-color-outline-variant); padding-inline-start: 12px; }
+.m3-note-preview img { max-width: 100%; }
+.m3-note-preview table { display: block; overflow-x: auto; }
+.m3-note-preview :is(th, td) { border: 1px solid var(--md-sys-color-outline-variant); padding: 4px 8px; }
+/* Checklist rows are the touch target (a tap anywhere on the row ticks it). */
+.m3-note-preview li:has(> input[type="checkbox"]) { list-style: none; min-height: 48px; padding-block: 12px; margin-inline-start: -1.5em; }
+.m3-note-preview li > input[type="checkbox"] { width: 20px; height: 20px; margin-inline-end: 12px; vertical-align: middle; accent-color: var(--md-sys-color-primary); }
+
 /* The Dashboard FAB (portaled to <body>) is positioned for the web tab bar: sit 16dp above the 80dp bar. */
 body:has([data-nav-bar="visible"]) [data-fab-container] {
   bottom: calc(80px + var(--safe-area-inset-bottom) + 16px) !important;
