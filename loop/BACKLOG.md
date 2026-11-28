@@ -126,7 +126,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Mappers unit-tested; Health screen shows last sync time + "Sync now".
 - Smoke routes: /health,/sleep
 
-### T-014 [todo] Port Dashboard (M3)
+### T-014 [blocked] Port Dashboard (M3)
 - Acceptance: `Dashboard` android variant using M3 cards/lists/tokens, pull-to-refresh, verified with demo-mode screenshots in light and dark.
 - Smoke routes: /dashboard
 

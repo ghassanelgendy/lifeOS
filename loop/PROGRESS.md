@@ -250,3 +250,18 @@ Writing up the blocker now; no further work is needed in this run.
 - **Previous work:** the supervisor's reset after a failed attempt discards uncommitted code, so I didn't rebuild the Dashboard only to lose it.
 - **Not run:** typecheck, lint, tests, APK build and smoke test.
 ```
+
+### T-014 attempt 3 failed (20261128-185300-T-014)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-014 is blocked and not done. I changed and committed nothing, and `git status` showed a clean tree.**
+
+- **Blocker:** acceptance needs demo-mode screenshots in light and dark, but `DEMO=1 bash scripts/android/build-apk.sh` still returns "This command requires approval". I didn't try to build the demo APK another way, since that would bypass the loop's permissions.
+- **Fix (human):** add `"Bash(bash scripts/android/build-apk.sh DEMO=1)"` and `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to `allow` in `scripts/loop/claude-settings.json`. Or explicitly waive the screenshot requirement in T-014's acceptance criteria.
+- **Before restarting:** this is the third attempt, so the default limit should mark T-014 blocked; set it back to `[todo]` after the fix. T-015 onward also ask for screenshots (demo mode is the loop's way to get signed-in ones), so pause the loop until then.
+- **Next run:** rebuild the Dashboard, because attempt 1's code isn't in the tree or the git stash. Also add a dark-mode option to `scripts/android/bs-smoke.mjs`, which has none.
+- **Verification:** typecheck, lint, tests, the normal APK build and the smoke test were not run, as there are no changes to check.
+```
+
+**Marked blocked after 3 attempts.**
