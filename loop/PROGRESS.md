@@ -384,3 +384,16 @@ completed: agent made no commit. Agent's last words:
 - **Alternative:** change the porting tasks' acceptance so you check screenshots on a phone after the commit.
 - **Then:** reset T-014 to T-018 to `[todo]` where marked blocked and clear their attempt counts. T-019 also asks for screenshots, so it will likely hit the same block.
 ```
+
+### T-018 attempt 2 failed (20261128-185835-T-018)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-018 is blocked and not done.** I changed and committed nothing (`git status --short` is clean), and ran no typecheck, lint, tests or smoke test.
+
+- **Blocker:** `/calendar` screenshots need signed-in data. I tried `DEMO=1 bash scripts/android/build-apk.sh` once and got "This command requires approval". `scripts/loop/claude-settings.json` still allows only the plain build, and I didn't try to get around it.
+- **No code:** the task can't be committed as done without screenshots, and earlier notes say uncommitted work from a failed attempt is discarded.
+- **Fix (human), option 1:** pause the loop, add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list and commit it. Then build and smoke-test the demo APK once, as the notes say it has never been built (see T-003 in `loop/APPROVALS.md`).
+- **Option 2:** change the porting tasks' acceptance so you check screenshots on a phone after the commit.
+- **Then:** reset T-014 to T-018 to `[todo]` where marked blocked and clear their attempt counts. Do this before more runs, since T-019 also requires screenshots.
+```
