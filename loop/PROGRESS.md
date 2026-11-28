@@ -222,3 +222,16 @@ Setup done by the human-supervised session (2026-11-27):
 - Known: `LifeOSAndroidBridgePlugin.java` hardcodes an old Supabase project ref (T-011).
 
 ## Failure log (appended by the supervisor)
+
+### T-014 attempt 1 failed (20261128-182341-T-014)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-014 is not done and nothing is committed:** its acceptance criteria require demo-mode screenshots in light and dark, and headless runs can't take them.
+
+- **Built:** the Material 3 Dashboard for Android (cards, due list, action and detail sheets, quick-add button, restyled pull-to-refresh), with PRD, SRS and code docs updated. All changes are still in the worktree.
+- **Verified:** typecheck and tests pass (361 tests), lint has no errors (2 warnings), and the APK builds. I fixed a test that looped forever because its mock returned a new task array on every render.
+- **Not verified:** one Pixel 8 smoke run passed, but `/dashboard` redirected to sign-in, so the new screen has never been seen on a device in either theme.
+- **For you:** add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to `scripts/loop/claude-settings.json`. `bs-smoke.mjs` also has no dark-mode option, so extend it, check dark mode on a phone, or waive that requirement.
+- **Then:** re-run T-014, keeping the uncommitted changes. Details are in `loop/APPROVALS.md`; later screen-porting tasks will likely hit the same block.
+```
