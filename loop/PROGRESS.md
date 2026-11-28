@@ -2,7 +2,28 @@
 
 ## Current handoff
 
-T-003 done (2026-11-28): Debug demo mode for screenshots of signed-in screens.
+T-004 done (2026-11-28): Edge-to-edge, system bars, safe areas.
+- Native: `MainActivity` calls `EdgeToEdge.enable(this)` after `super.onCreate`. This also undoes
+  what the legacy StatusBar plugin's load() did with `overlaysWebView`/`backgroundColor`; that config
+  stays in capacitor.config.json for iOS. `androidx.activity` is now an explicit dependency in
+  app/build.gradle. `windowSoftInputMode="adjustResize"`. AppTheme.NoActionBar windowBackground is
+  M3 surface via `res/values{,-night}/colors.xml`.
+- `capacitor.config.json`: `SystemBars { insetsHandling: "css", initialViewportFitValueHint: "cover" }`.
+  Both options are Android-only.
+- JS: `src/lib/androidSystemBars.ts` → `SystemBars.setStyle` from `ThemeSync` in App.web.tsx. It is a
+  no-op off Android. Unit-tested.
+- CSS: `src/index.android.css` imports index.web.css. It defines `--safe-area-inset-*` fallbacks
+  (SystemBars overrides them inline on <html>) and zeroes the body's vertical safe-area padding, since
+  AppShell/AuthShell already pad with env(). **New M3 UI: use `var(--safe-area-inset-*)`.**
+- How the insets work: on WebView ≥ 140 with viewport-fit=cover (which we have), the page draws
+  under the bars and env() and the CSS vars carry the real insets. Older WebViews get native window
+  padding and the insets read 0.
+- Verified: typecheck/lint/test green (37 files, 185 tests), APK built. 1 smoke run on Pixel 8 /
+  Android 14: login is edge-to-edge with a transparent status bar, dark icons and no double gap.
+  /dashboard and /tasks redirect to /login (no session; demo APK still blocked, see APPROVALS
+  T-003). NOT verified: dark-mode bars and the keyboard on a device (see Discovered).
+
+Earlier (T-003): Debug demo mode for screenshots of signed-in screens.
 - `src/lib/demo/`: `demoMode.ts` holds the guard, `isDemoModeEnabled`. It needs MODE=android,
   VITE_DEMO_MODE=1 and VITE_ANDROID_BUILD_TYPE=debug. The same file has the fake session (unsigned
   JWT) and the seed. `demoFixtures.ts` builds the in-memory rows. `demoBackend.ts` is a fake

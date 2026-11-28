@@ -19,6 +19,10 @@
       "showSpinner": false,
       "backgroundColor": "#09090b"
     },
+    "SystemBars": {
+      "insetsHandling": "css",
+      "initialViewportFitValueHint": "cover"
+    },
     "StatusBar": {
       "overlaysWebView": true,
       "style": "DEFAULT"

@@ -54,7 +54,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Tests for the guard + fixture shape.
 - Smoke routes: /
 
-### T-004 [todo] Edge-to-edge, system bars and safe areas
+### T-004 [done] Edge-to-edge, system bars and safe areas
 - Why: status bar is a light strip over the dark UI; Android 15+/targetSdk 36 enforces edge-to-edge.
 - Acceptance:
   - Uses Capacitor 8 core SystemBars (`insetsHandling: 'css'`, `--safe-area-inset-*`); remove reliance on StatusBar `overlaysWebView`/`backgroundColor` for Android.
@@ -184,4 +184,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 ## Discovered (agents append here; a human promotes items to tasks)
 - (T-003) Demo mode: realtime `supabase.channel()` subscriptions (useFinance, useAzkar) still try to open a websocket to `wss://demo.lifeos.invalid`. It fails harmlessly (no DNS) but retries with backoff. Consider skipping channel setup when `DEMO_MODE`.
 - (T-003) Demo fixtures don't cover prayer_habits/prayer_logs, points, screentime, quran or workouts. Extend `src/lib/demo/demoFixtures.ts` when those screens get ported. Unknown tables return `[]`.
+- (T-004) Dark-mode bar styling is unverified on a device: bs-smoke has no dark-mode switch and signed-out screens can't reach Settings. Add a `--dark` option to bs-smoke (e.g. `adb shell cmd uimode night yes`) or check it once the demo APK works.
+- (T-004) On WebView < 140, SystemBars pads the window natively and the bar strips show the *system* theme's window background. If the in-app theme overrides the system one, the colours won't match. It could be fixed with a small native `setWindowBackground` bridge call; low priority, since Play-updated WebViews are ≥ 140.
+- (T-004) `index.web.css` pads `<body>` with env(safe-area-inset-*) and AppShell/AuthShell pad again, so the iOS home-screen PWA probably gets a double top gap (web-only, not touched here).
 

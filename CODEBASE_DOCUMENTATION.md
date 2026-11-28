@@ -445,6 +445,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/listIdFromTagIds.ts](#src-lib-listidfromtagids-ts)
 - [src/lib/logger.ts](#src-lib-logger-ts)
 - [src/lib/androidAuth.ts](#src-lib-androidauth-ts)
+- [src/lib/androidSystemBars.ts](#src-lib-androidsystembars-ts)
 - [src/lib/demo/ (Android demo mode)](#src-lib-demo)
 - [src/lib/nativeBridge.ts](#src-lib-nativebridge-ts)
 - [src/lib/offlineSync.ts](#src-lib-offlinesync-ts)
@@ -5723,6 +5724,17 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - **`parseAuthCallbackUrl`** — Parses a `lifeos://` callback URL into a PKCE code, implicit-flow tokens or an error. Returns null for links that aren't auth callbacks.
 - **`completeAuthCallback`** — Calls `exchangeCodeForSession` or `setSession`. Returns an error message, or null on success.
 - **`handleAuthDeepLink`** — Parses and completes a callback, handling each URL only once (a cold-start launch URL and `appUrlOpen` can both report the same link).
+
+---
+
+<a name="src-lib-androidsystembars-ts"></a>
+### src/lib/androidSystemBars.ts
+
+**File Purpose:** Android edge-to-edge system bars. `MainActivity` calls `EdgeToEdge.enable`, and Capacitor 8 core `SystemBars` (`insetsHandling: "css"` in `capacitor.config.json`) passes the bar sizes to the page as `env(safe-area-inset-*)` and `--safe-area-inset-*`. `src/index.android.css` (Android-only stylesheet that imports `index.web.css`) removes the PWA body padding so insets aren't counted twice. The native window background follows the system theme (`res/values{,-night}/colors.xml`, M3 surface). The activity uses `adjustResize`, so the keyboard shrinks the WebView instead of covering inputs.
+
+**Function Details:**
+- **`systemBarsStyleForTheme`** — Dark app theme → `DARK` (light icons); light → `LIGHT` (dark icons).
+- **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and pake (iOS keeps `@capacitor/status-bar`).
 
 ---
 

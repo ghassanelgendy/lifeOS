@@ -18,6 +18,7 @@ import { usePakeLocalNotifications } from './hooks/usePakeLocalNotifications';
 import { useNativeTraySync } from './hooks/useNativeTraySync';
 import { syncAndroidNativeBridge } from './lib/nativeBridge';
 import { isAndroidNative, handleAuthDeepLink } from './lib/androidAuth';
+import { syncAndroidSystemBars } from './lib/androidSystemBars';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { useUserAppSettingsSync } from './hooks/useUserAppSettingsSync';
@@ -169,6 +170,9 @@ function ThemeSync() {
     } else {
       document.documentElement.classList.remove('pake-platform', 'linux-platform');
     }
+
+    // Android APK only (no-op on web/pake): status + navigation bar icons follow the app theme.
+    void syncAndroidSystemBars(effectiveTheme);
   }, [effectiveTheme, accentTheme, platformUIOverride]);
   return null;
 }

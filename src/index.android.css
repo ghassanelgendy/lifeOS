@@ -1,0 +1,37 @@
+/*
+ * Android (Capacitor APK) stylesheet — resolved for `index.css` in `--mode android` only.
+ * Web, iOS and pake keep using their own index.*.css; everything Android-specific goes below.
+ */
+@import "./index.web.css";
+
+/*
+ * Edge-to-edge insets (DESIGN.md › Layout). MainActivity is edge-to-edge and Capacitor SystemBars
+ * (`insetsHandling: "css"`) writes the real bar sizes to `--safe-area-inset-*` as inline styles on
+ * <html>, overriding these fallbacks. On WebView >= 140 env(safe-area-inset-*) carries the same
+ * values; on older WebViews SystemBars pads the window natively and both read 0. New Android UI
+ * should use the variables, e.g. `padding-top: var(--safe-area-inset-top)`.
+ */
+:root {
+  --safe-area-inset-top: env(safe-area-inset-top, 0px);
+  --safe-area-inset-right: env(safe-area-inset-right, 0px);
+  --safe-area-inset-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-area-inset-left: env(safe-area-inset-left, 0px);
+}
+
+/*
+ * index.web.css pads <body> by the safe areas for the iOS home-screen PWA. In the APK the app shell,
+ * auth screens and sheets already pad themselves (header top, tab bar bottom), so body padding
+ * would double the gap under the status bar. Only the horizontal insets (landscape cutout / 3-button
+ * nav on the side) stay on <body>, because nothing else handles them.
+ */
+body {
+  padding-top: 0;
+  padding-bottom: 0;
+  padding-left: var(--safe-area-inset-left);
+  padding-right: var(--safe-area-inset-right);
+}
+
+/* The page paints behind the transparent status/navigation bars: keep the root on the theme surface. */
+html {
+  background-color: var(--color-background);
+}

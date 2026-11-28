@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- M3 surface (DESIGN.md, light). Shown behind the system bars before the WebView paints and on
+         WebView < 140, where Capacitor SystemBars pads the window instead of passing insets through. -->
+    <color name="lifeos_window_background">#F9F9FF</color>
+</resources>
