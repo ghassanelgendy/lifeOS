@@ -436,3 +436,17 @@ completed: agent made no commit. Agent's last words:
 - **Fix (human):** pause the loop, add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list and commit it (T-003 in `loop/APPROVALS.md`). Then build and smoke-test the demo once by hand, since the notes say it has never been built. T-014 also needs dark-mode screenshots, and earlier notes say `bs-smoke.mjs` has no dark-mode option. Alternatively, drop screenshots from acceptance and check the screens on a phone.
 - **Then:** reset blocked tasks T-014 to T-019 to `[todo]` and clear their attempt counts. This is T-019's second attempt, so one more failure blocks it, and T-020 also asks for screenshots.
 ```
+
+### T-019 attempt 3 failed (20261128-190016-T-019)
+
+```
+completed: agent made no commit. Agent's last words:
+est.
+
+- **Blocker:** acceptance needs `/health`, `/sleep` and `/screentime` screenshots, and signed-out app screens have redirected to `/login`. `scripts/loop/claude-settings.json` still allows only the plain APK build, not the demo build that attempt 1 was denied. I didn't retry it or work around it, and without the screenshots I can't commit the port as done.
+- **Fix (human):** pause the loop, add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to that file's `allow` list and commit it (T-003 in `loop/APPROVALS.md`). Then build and smoke-test the demo once, as the notes say it has never been built. Or change the porting tasks so you check screenshots on a phone after the commit.
+- **Also needed for useful screenshots:** a search of `src/lib/demo/demoFixtures.ts` showed InBody and sleep-stage data but no screentime matches, so the next run should expect to add sample data for `/screentime`. `bs-smoke.mjs` showed no dark-mode option for the tasks that need it.
+- **Then:** this is attempt 3, so expect T-019 to be marked blocked. Reset the blocked porting tasks (T-014 to T-019) to `[todo]` and clear their attempt counts. T-020 also asks for screenshots, so fix this before it runs.
+```
+
+**Marked blocked after 3 attempts.**

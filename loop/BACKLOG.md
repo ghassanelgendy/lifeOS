@@ -146,7 +146,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Smoke routes: /calendar
 - Acceptance: M3 date picker/agenda, readable at 360dp width; screenshots.
 
-### T-019 [todo] Port Health, Sleep, Screentime (M3)
+### T-019 [blocked] Port Health, Sleep, Screentime (M3)
 - Smoke routes: /health,/sleep,/screentime
 - Acceptance: themed charts, Health Connect + usage-access status rows; screenshots.
 
