@@ -34,9 +34,12 @@ export * from './useTasks.platform';
 A Vite/Vitest plugin (`platformResolvePlugin` in `vite.config.ts` and `vitest.config.ts`) rewrites `.platform` at resolve time based on the active mode:
 - `mode=ios` → resolves to `*.ios.ts(x)`
 - `mode=pake` → resolves to `*.pake.ts(x)` if it exists, otherwise falls back to `*.web.ts(x)`
+- `mode=android` → resolves to `*.android.ts(x)` if it exists, otherwise falls back to `*.web.ts(x)` (the PWA service worker is disabled in this mode)
 - anything else (default web/PWA) → resolves to `*.web.ts(x)`
 
-The same plugin also rewrites bare `index.css` imports to `index.web.css` / `index.ios.css` / `index.pake.css` (falling back to web for pake if no pake-specific stylesheet exists).
+The same plugin also rewrites bare `index.css` imports to `index.web.css` / `index.ios.css` / `index.pake.css` / `index.android.css` (falling back to `index.web.css` for pake and android if no platform-specific stylesheet exists).
+
+Android commands: `pnpm dev:android` (dev server in android mode), `pnpm build:android` (`vite build --mode android`), and `pnpm android:apk` (runs `scripts/android/build-apk.sh`, which builds the android web bundle, syncs Capacitor, and produces a debug APK at `/mnt/data/lifeos-apk/lifeos-latest.apk`).
 
 When adding or changing platform-specific behavior, look for all three variants (`Foo.web.tsx`, `Foo.ios.tsx`, `Foo.pake.tsx`) before assuming there's only one implementation — grep for the base name across `src/` rather than editing just the file you happened to open. Not every file has all three variants; pake silently falls back to web, but ios does not fall back automatically (an ios build importing a `.platform` path with no `.ios` file will fail to resolve).
 

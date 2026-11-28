@@ -31,7 +31,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 
 ---
 
-### T-001 [todo] Loop proof: document the android Vite mode in CLAUDE.md
+### T-001 [done] Loop proof: document the android Vite mode in CLAUDE.md
 - Why: trivial task to prove the loop end to end.
 - Acceptance:
   - CLAUDE.md "Platform-variant file resolution" lists `mode=android → *.android.ts(x)`, falling back to `*.web.ts(x)`, plus `index.android.css` fallback, and the commands `pnpm build:android` / `pnpm android:apk`.
