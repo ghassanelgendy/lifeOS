@@ -22,12 +22,14 @@ import {
 import { useUIStore } from '../stores/useUIStore';
 import { resolveEffectiveTheme } from '../lib/theme';
 import { KeyboardShortcutsModal } from './KeyboardShortcutsModal';
+import { useBackLayer } from '../lib/backStack';
 
 export function CommandPalette() {
   const [open, setOpen] = useState(false);
   const [shortcutsOpen, setShortcutsOpen] = useState(false);
   const navigate = useNavigate();
   const { togglePrivacyMode, privacyMode, theme, setTheme } = useUIStore();
+  useBackLayer(open, () => setOpen(false));
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {

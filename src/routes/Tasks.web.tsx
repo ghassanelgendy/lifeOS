@@ -24,6 +24,7 @@ import { MarqueeTitle } from '../components/ui/MarqueeTitle';
 import { SwipeableRow } from '../components/SwipeableRow';
 import { parseTaskInput, type SuggestionTrigger, toDateString } from '../lib/taskInputSuggestions';
 import { listIdFromTagIds } from '../lib/listIdFromTagIds';
+import { useBackLayer } from '../lib/backStack';
 import type { Task, Tag, TaskList, CreateInput, TaskPriority, TaskRecurrence, TaskRecurrenceEndType, CalendarEvent } from '../types/schema';
 
 const PRIORITY_CONFIG: Record<TaskPriority, { color: string; icon: typeof Flag; label: string }> = {
@@ -257,6 +258,12 @@ export default function Tasks() {
   const [showWontDo, setShowWontDo] = useState(false);
   const [isSelectionMode, setIsSelectionMode] = useState(false);
   const [selectedTaskIds, setSelectedTaskIds] = useState<Set<string>>(new Set());
+  // Android system back: leave selection mode, close the lists drawer (an overlay below 768px only).
+  useBackLayer(isSelectionMode, () => {
+    setIsSelectionMode(false);
+    setSelectedTaskIds(new Set());
+  });
+  useBackLayer(showListsSidebar && window.innerWidth < 768, () => setShowListsSidebar(false));
   const [isBatchProcessing, setIsBatchProcessing] = useState(false);
   const [isBatchMoveOpen, setIsBatchMoveOpen] = useState(false);
   const [isBatchTagOpen, setIsBatchTagOpen] = useState(false);

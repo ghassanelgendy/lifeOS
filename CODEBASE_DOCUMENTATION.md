@@ -5823,6 +5823,18 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="src-lib-androidback"></a>
+### src/lib/backStack.ts, src/lib/androidBack.ts and src/components/AndroidBackNavigation.tsx
+
+**File Purpose:** Android system back button / gesture.
+
+**Function Details:**
+- **`useBackLayer(open, onBack)`** — Any overlay or temporary mode registers here while open; the newest is closed first. `onBack: null` means back backgrounds the app. It has no effect on other platforms. New sheets and drawers that don't use `Modal`, `DetailsSheet`, `ConfirmSheet` or the M3 `BottomSheet` must call it.
+- **`decideBack` / `startDestination`** — Pure logic: `close-layer`, `background`, `pop` or `go-start`.
+- **`AndroidBackNavigation`** — Mounted inside the router in `App.web.tsx` (renders nothing off Android). Listens for the `@capacitor/app` `backButton` event. Backgrounding always uses `minimizeApp()`, because Android 14+ destroys a root activity that wasn't started from the home screen.
+
+---
+
 <a name="src-lib-demo"></a>
 ### src/lib/demo/ (Android demo mode)
 

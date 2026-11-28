@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useUIStore } from '../stores/useUIStore';
+import { useBackLayer } from '../lib/backStack';
 import { useEffectiveTheme } from '../lib/theme';
 import { useSleepStages, groupSegmentsByNight, useSleepMetrics } from '../hooks/useSleep';
 import { useScreentimeAppStats } from '../hooks/useScreentime';
@@ -292,6 +293,7 @@ export default function WeeklyPlanner() {
 
   // Next week smart scheduling state
   const [showSmartScheduleModal, setShowSmartScheduleModal] = useState(false);
+  useBackLayer(showSmartScheduleModal, () => setShowSmartScheduleModal(false));
   const [smartCandidates, setSmartCandidates] = useState<CandidateWeeklyTask[]>([]);
   const [isApplyingSchedule, setIsApplyingSchedule] = useState(false);
 
@@ -1185,6 +1187,7 @@ function AppointmentsList({
   onRedirect: () => void;
 }) {
   const [showAllPopover, setShowAllPopover] = useState(false);
+  useBackLayer(showAllPopover, () => setShowAllPopover(false));
 
   const dayEvents = useMemo(() => {
     return events.filter((e) => e.start_time.split('T')[0] === dateStr);

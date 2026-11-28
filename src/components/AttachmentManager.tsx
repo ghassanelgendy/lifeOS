@@ -4,6 +4,7 @@ import { Spinner } from './ui';
 import type { MediaAttachment } from '../types/schema';
 import { uploadAttachment, validateImageFile } from '../lib/attachments';
 import { cn } from '../lib/utils';
+import { useBackLayer } from '../lib/backStack';
 
 interface AttachmentManagerProps {
   attachments?: MediaAttachment[];
@@ -24,6 +25,7 @@ export function AttachmentManager({
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedPreview, setSelectedPreview] = useState<MediaAttachment | null>(null);
+  useBackLayer(selectedPreview !== null, () => setSelectedPreview(null));
 
   const handleFileSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;

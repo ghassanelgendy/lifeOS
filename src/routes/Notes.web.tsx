@@ -12,6 +12,7 @@ import { BrainDumpModal } from '../components/BrainDumpModal';
 import { BrainDumpGraphView } from '../components/BrainDumpGraphView';
 import { AINoteOrganizerSheet } from '../components/AINoteOrganizerSheet';
 import { AttachmentManager } from '../components/AttachmentManager';
+import { useBackLayer } from '../lib/backStack';
 import type { Note, MediaAttachment } from '../types/schema';
 
 const NEW_NOTE_ID = 'new';
@@ -310,6 +311,7 @@ export default function NotesWeb() {
     setIsSelectMode(false);
     setSelectedNoteIds(new Set());
   };
+  useBackLayer(isSelectMode, handleExitSelectMode); // Android system back
 
   const handleBulkDeleteSelected = async () => {
     if (selectedNoteIds.size === 0) return;

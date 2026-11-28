@@ -7,6 +7,7 @@ import { AddButton, Button, Spinner } from '../components/ui';
 import { cn } from '../lib/utils';
 import { useUIStore } from '../stores/useUIStore';
 import { askAI } from '../lib/ai';
+import { useBackLayer } from '../lib/backStack';
 
 // Database queries
 import { useTasks, useCreateTask } from '../hooks/useTasks';
@@ -125,6 +126,7 @@ export default function Chat({ isModal: _isModal = false, initialPrompt = '', on
 
   const [activeThreadId, setActiveThreadId] = useState<string>(() => threads[0]?.id || 'default');
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  useBackLayer(sidebarOpen, () => setSidebarOpen(false));
   const [inputText, setInputText] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [isListening, setIsListening] = useState(false);

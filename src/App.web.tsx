@@ -58,6 +58,7 @@ import Azkar from './routes/Azkar';
 import Qadaa from './routes/Qadaa';
 import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
+import { AndroidBackNavigation } from './components/AndroidBackNavigation';
 import './App.css';
 
 const persister = createSyncStoragePersister({
@@ -492,6 +493,7 @@ function AppInner() {
         <FaviconSync />
         <GoogleAnalyticsTracker />
         <AndroidAuthDeepLinks />
+        <AndroidBackNavigation />
         <Routes>
           <Route path="/" element={<PublicHome />} />
           <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />

@@ -10,6 +10,7 @@ import { useUIStore } from '../stores/useUIStore';
 import { resolveEffectiveTheme } from '../lib/theme';
 import { useWikiStore } from '../stores/useWikiStore';
 import { useAuth } from '../hooks/useAuth';
+import { useBackLayer } from '../lib/backStack';
 
 
 export default function Wiki() {
@@ -24,6 +25,8 @@ export default function Wiki() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [shareModalOpen, setShareModalOpen] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
+  useBackLayer(mobileMenuOpen, () => setMobileMenuOpen(false));
+  useBackLayer(searchOpen, () => setSearchOpen(false));
 
   const { pages: storePages, shareCurrentPage, unshareCurrentPage } = useWikiStore();
 

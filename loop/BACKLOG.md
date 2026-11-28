@@ -106,7 +106,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Visual check of all 5 destinations on a device.
 - Smoke routes: /dashboard,/tasks,/habits,/finance
 
-### T-008 [todo] Back navigation + predictive back
+### T-008 [done] Back navigation + predictive back
 - Acceptance:
   - `android:enableOnBackInvokedCallback="true"`; system back pops in-app history, closes open sheets/dialogs first, and on the start destination backgrounds the app (no blank WebView, no accidental exit from deep screens).
   - Works with gesture and 3-button navigation. Behaviour documented in PROGRESS.md.
@@ -203,3 +203,5 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - (T-007) The navigation bar stays above the keyboard (adjustResize). Consider hiding it while the keyboard is open.
 - (T-007) Screens still show their own large `<h1>` under the new top app bar (Tasks, Habits, ...). Remove them in the porting tasks (T-014 to T-021).
 - (T-007) The web shell's one-off "Wrapped is ready" toast isn't in the Android shell (More is badged instead); cover the notification in T-022.
+- (T-008) No predictive back-to-home preview: the app handles root back itself. Getting it needs native code that knows the activity was launched from home (or an `OnBackAnimationCallback`), without Android 14+ destroying the activity on other launches.
+- (T-008) Small inline popovers, dropdowns and inline rename fields (e.g. folder/platform editing, tag selector) aren't back layers; register them with `useBackLayer` in the porting tasks (T-014 to T-021).

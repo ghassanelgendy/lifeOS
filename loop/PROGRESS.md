@@ -2,11 +2,28 @@
 
 ## Current handoff
 
-T-007 done in code (2026-11-28), **new shell not yet seen on a device** (see APPROVALS T-007).
+T-008 done (2026-11-28): back navigation.
+- **Behaviour** (gesture and 3-button both arrive as the `@capacitor/app` `backButton` event): 1) close the top layer;
+  2) on the start destination (`/`, default tab, `/login` signed out, or auth loading) `minimizeApp()`;
+  3) `navigate(-1)`; 4) no history (`history.state.idx` 0) → replace with the start destination.
+  Setup wizard: previous step, first step backgrounds. Tour: ends. Loading ConfirmSheet: press is swallowed.
+  The keyboard is closed by the system first.
+- Code: `lib/backStack.ts` (`useBackLayer`), `lib/androidBack.ts`, `components/AndroidBackNavigation.tsx` (App.web.tsx),
+  manifest `enableOnBackInvokedCallback`. **Every new sheet/dialog/drawer must use `useBackLayer`** unless it is built
+  on Modal, DetailsSheet, ConfirmSheet or m3 BottomSheet.
+- **Don't hand root back to the system** (`toggleBackButtonHandler(false)`) to get the back-to-home preview: Android 14+
+  destroys the activity unless it was launched from the home screen (seen on the Pixel 8 run: WebView gone after resume).
+  So there is no predictive back-to-home animation.
+- `bs-smoke.mjs --back` (new, signed-out APK) presses back on a real device.
+- Verified: typecheck/lint/test green (52 files, 304 tests), APK built. 3 smoke runs on Pixel 8 (limit reached), all on
+  the earlier version that let the system handle root back: deep screen → /login and pop-with-history passed, root back
+  reached the launcher. **The final APK (minimizeApp at root) was NOT run on a device**, and `--back`'s resume step has
+  never passed. Layers were tested in jsdom only (BottomSheet/Modal wiring has no dedicated test). See APPROVALS T-008.
+
+Earlier: T-007 done in code (2026-11-28), **new shell not yet seen on a device** (see APPROVALS T-007).
 - `components/AppShell.android.tsx` + `components/m3/{TopAppBar,NavigationBar,BottomSheet}.tsx` + `lib/androidNav.ts`.
   Web shell untouched; the only web-file change hides Settings › Mobile Navigation behind `isAndroidNative()`.
-- T-008: the More sheet is local state in the shell (vaul; Escape/drag/scrim close it, system back doesn't yet).
-  Destination links push history. The top bar Back uses `history.state.idx`.
+- Destination links push history. The top bar Back uses `history.state.idx`.
 - T-009: no haptics added. Motion so far is only `.m3-fade-through` (opacity only: a transform would trap
   fixed overlays such as the Tasks lists drawer).
 - T-014+: don't use `ui/cn` / `lib/utils` `cn` for `m3-` type + colour classes (tailwind-merge may drop one); use `clsx`.

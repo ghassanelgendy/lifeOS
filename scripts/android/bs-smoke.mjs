@@ -10,6 +10,7 @@
 // For each device: launch the app, confirm it stays in the foreground, switch into the
 // Capacitor WebView, confirm the React root rendered real content, visit each route and
 // save a screenshot. Exit 0 only if every device passes.
+// --back also presses the system back button (signed-out build only; see checkBack).
 //
 // Credentials: BROWSERSTACK_USERNAME / BROWSERSTACK_ACCESS_KEY from the environment or
 // from $TOOLCHAIN/secrets/browserstack.env. They are never printed.
@@ -23,6 +24,7 @@ const opt = (name, def) => {
   return i >= 0 ? args[i + 1] : def;
 };
 const demo = args.includes('--demo');
+const backTest = args.includes('--back');
 const DEMO_APK = path.join(process.env.APK_OUT || '/mnt/data/lifeos-apk', 'lifeos-demo-latest.apk');
 const apk = args.find((a) => a.endsWith('.apk')) || (demo ? DEMO_APK : undefined);
 if (!apk || !fs.existsSync(apk)) {
@@ -81,6 +83,51 @@ async function wd(method, p, body) {
   return j.value;
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+// Signed-out check of the system back button (--back): a deep screen without history goes to
+// /login, a screen with history pops, and back on /login backgrounds the app without killing it.
+async function checkBack(sid, webview, slug, result) {
+  const context = (name) => wd('POST', `/session/${sid}/context`, { name });
+  const run = (script, args = []) => wd('POST', `/session/${sid}/execute/sync`, { script, args });
+  // `reattach` is off when the app is expected to leave the foreground (no WebView to switch to).
+  const pressBack = async (reattach = true) => {
+    await context('NATIVE_APP');
+    await wd('POST', `/session/${sid}/appium/device/press_keycode`, { keycode: 4 });
+    await sleep(3000);
+    const pkg = await wd('GET', `/session/${sid}/appium/device/current_package`);
+    if (reattach) await context(webview);
+    return pkg;
+  };
+  const expectPath = async (label, pkg, want) => {
+    const got = await run('return location.pathname;');
+    result.checks.push(`back ${label}: package ${pkg}, path ${got}`);
+    if (pkg !== PKG || got !== want) throw new Error(`back ${label}: expected ${want} in the app, got ${got} in ${pkg}`);
+  };
+  const push = (route, idx) =>
+    run('const s = { usr: null, key: "bs" + arguments[1], idx: arguments[1] }; history.pushState(s, "", arguments[0]); dispatchEvent(new PopStateEvent("popstate", { state: s }));', [route, idx])
+      .then(() => sleep(2000));
+
+  await run('window.__bsAlive = true;'); // still set after resume = the page was not reloaded
+  await push('/permissions', 0);
+  await expectPath('from a deep screen without history', await pressBack(), '/login');
+  await run('history.replaceState({ usr: null, key: "bs0", idx: 0 }, "");');
+  await push('/signup', 1);
+  await expectPath('with history', await pressBack(), '/login');
+
+  const away = await pressBack(false);
+  result.checks.push(`back on the start destination: foreground package ${away}`);
+  if (away === PKG) throw new Error('back on the start destination did not leave the app');
+  await wd('POST', `/session/${sid}/appium/device/activate_app`, { appId: PKG });
+  await sleep(3000);
+  const png = await wd('GET', `/session/${sid}/screenshot`);
+  const file = path.join(outDir, `${slug}_resumed.png`);
+  fs.writeFileSync(file, Buffer.from(png, 'base64'));
+  result.screenshots.push(file);
+  await context(webview);
+  const state = await run('return { path: location.pathname, resumed: window.__bsAlive === true, textLen: document.body.innerText.trim().length };');
+  result.checks.push(`resumed: ${JSON.stringify(state)}`);
+  if (state.path !== '/login' || state.textLen < 5) throw new Error('app did not resume on /login');
+}
 
 async function runDevice(appUrl, dev) {
   const tag = `${dev.name} (Android ${dev.os})`;
@@ -148,6 +195,7 @@ async function runDevice(appUrl, dev) {
       result.screenshots.push(file);
       await wd('POST', `/session/${sid}/context`, { name: webview });
     }
+    if (backTest) await checkBack(sid, webview, slug, result);
     result.ok = true;
   } catch (e) {
     result.error = scrub(e.message);

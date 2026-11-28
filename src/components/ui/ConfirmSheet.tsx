@@ -4,6 +4,7 @@ import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { Button } from './Button';
 import { Capacitor } from '@capacitor/core';
+import { useBackLayer } from '../../lib/backStack';
 
 interface ConfirmSheetProps {
   isOpen: boolean;
@@ -39,6 +40,10 @@ export function ConfirmSheet({
 
   const onCancelRef = useRef(onCancel);
   onCancelRef.current = onCancel;
+  // Android system back: consumed while loading, otherwise the same as Cancel.
+  useBackLayer(isOpen, () => {
+    if (!isLoading) onCancel();
+  });
 
   useEffect(() => {
     const handleEscape = (e: KeyboardEvent) => {

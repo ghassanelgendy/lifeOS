@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { Drawer } from 'vaul';
+import { useBackLayer } from '../../lib/backStack';
 
 interface BottomSheetProps {
   open: boolean;
@@ -13,6 +14,8 @@ interface BottomSheetProps {
  * dismiss, the focus trap and Escape.
  */
 export function BottomSheet({ open, onOpenChange, title, children }: BottomSheetProps) {
+  useBackLayer(open, () => onOpenChange(false));
+
   return (
     <Drawer.Root open={open} onOpenChange={onOpenChange}>
       <Drawer.Portal>

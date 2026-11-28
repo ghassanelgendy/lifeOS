@@ -28,6 +28,7 @@ import { HadithWidget } from './HadithWidget';
 import { AzkarDashboardWidget } from './AzkarDashboardWidget';
 import { GettingStartedChecklist } from './GettingStartedChecklist';
 import { MarqueeTitle } from '../ui/MarqueeTitle';
+import { useBackLayer } from '../../lib/backStack';
 
 
 function formatDurationMinutes(minutes: number) {
@@ -484,6 +485,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
   const [hoveredSegment, setHoveredSegment] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
+  useBackLayer(contextMenu !== null, () => setContextMenu(null));
 
   const togglingEventsRef = useRef<Record<string, boolean>>({});
 

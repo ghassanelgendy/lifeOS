@@ -15,6 +15,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Edit2, Check, Plus, Calendar, ListTodo, Flame, Wallet, Mic, Sun } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { triggerHaptics } from '../lib/nativeBridge';
+import { useBackLayer } from '../lib/backStack';
 import type { PrayerName } from '../types/schema';
 
 type PrayerHadith = {
@@ -664,6 +665,8 @@ export default function Dashboard() {
   const [activeItemIndex, setActiveItemIndex] = useState<number | null>(null);
   const [isLongPressStateActive, setIsLongPressStateActive] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  useBackLayer(isMenuOpen, () => setIsMenuOpen(false));
+  useBackLayer(isListening, () => setIsListening(false));
 
   // Block page scroll during active long press dragging on iOS
   useEffect(() => {
