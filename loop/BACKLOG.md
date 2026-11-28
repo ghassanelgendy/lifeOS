@@ -1,0 +1,185 @@
+# android-loop backlog
+
+Status markers in headings: `[todo]` `[done]` `[blocked]`. The supervisor runs the first `[todo]`
+task top-to-bottom. `Smoke routes:` lists the routes the gate opens on a real device.
+Order is chosen so a usable APK arrives early: shell + login first, then the native feel, then the
+integrations, then per-screen polish, then release.
+
+## Route audit (2026-11-27)
+
+| Route | Variants today | Lines | Decision |
+|---|---|---|---|
+| `/` Landing (PublicHome) | plain | 487 | **Skip** on Android — native start goes to `/login` or `/dashboard` |
+| `/login` `/signup` `/forgot-password` `/reset-password` | plain | 380 | **Port** (M3 restyle, Google sign-in via deep link) |
+| `/dashboard` | plain | 1162 | **Port** (start destination) |
+| `/tasks` | web ios pake | 12398 | **Port** (bottom-nav destination) |
+| `/habits` | web ios | 3304 | **Port** (bottom-nav destination) |
+| `/finance` | web ios pake | 6468 | **Port** (bottom-nav destination) + SMS ingestion |
+| `/calendar` | web ios pake | 5056 | **Port** |
+| `/notes` | web ios | 1806 | **Port** |
+| `/health` `/sleep` | web ios | 494 / 1551 | **Port** + Health Connect |
+| `/screentime` | web ios | 2799 | **Port** (UsageStats worker already native) |
+| `/settings` | web ios | 3683 | **Port** + Android permissions section |
+| `/quran` `/azkar` `/qadaa` | plain / web ios | ~1100 | **Port** (light restyle) |
+| `/weekly-planner` `/focus` `/points` `/analytics` `/chat` | plain | ~4200 | **Port** later (inherit shell + tokens) |
+| `/wiki` | plain | 595 | **Skip** native restyle (works as-is inside the shell) |
+| pake-only UI (LinuxTitleBar, tray), iOS-6 lite, browser extension, PWA service worker | — | — | **Skip** (not applicable to Android; SW already disabled in android mode) |
+| New: permissions onboarding, Health Connect sync, on-device SMS parsing, dynamic color bridge | — | — | **Create** |
+
+The iOS variants (`*.ios.tsx`) are the best reference for mobile layouts: when porting a screen,
+start from the iOS variant's structure and apply M3 components/tokens instead of iOS styling.
+
+---
+
+### T-001 [todo] Loop proof: document the android Vite mode in CLAUDE.md
+- Why: trivial task to prove the loop end to end.
+- Acceptance:
+  - CLAUDE.md "Platform-variant file resolution" lists `mode=android → *.android.ts(x)`, falling back to `*.web.ts(x)`, plus `index.android.css` fallback, and the commands `pnpm build:android` / `pnpm android:apk`.
+  - No other files change except loop/PROGRESS.md and loop/BACKLOG.md.
+- Smoke routes: /
+
+### T-002 [todo] Native start + auth flow on Android
+- Why: the APK currently opens the web marketing landing page.
+- Acceptance:
+  - On Android (`Capacitor.isNativePlatform()` and platform android) `/` redirects to `/dashboard` when signed in, else `/login`; web keeps the landing page (look at how `App.ios.tsx` does this).
+  - Email/password login works inside the WebView; Google OAuth returns to the app via the existing `lifeos://` scheme (App `appUrlOpen` → supabase `exchangeCodeForSession`/session restore). If Google sign-in needs a redirect URL added in the Supabase dashboard, implement the code and queue the dashboard change in loop/APPROVALS.md.
+  - Session persists across app restarts.
+- Smoke routes: /,/login
+
+### T-003 [todo] Debug screenshot harness for protected screens
+- Why: real-device screenshots of signed-in screens without touching production data.
+- Acceptance:
+  - A debug-only flag (`VITE_DEMO_MODE=1`, honoured only when `import.meta.env.MODE === 'android'` and never in release builds) boots with a fake signed-in session and in-memory fixture data for tasks, habits, finance, calendar, health, sleep, notes, settings — no network calls to Supabase in this mode.
+  - `scripts/android/build-apk.sh` accepts `DEMO=1` to build this variant to `/mnt/data/lifeos-apk/lifeos-demo-latest.apk`; `bs-smoke.mjs` gains `--demo` to use it. Normal builds are byte-identical in behaviour (unit test the guard).
+  - Tests for the guard + fixture shape.
+- Smoke routes: /
+
+### T-004 [todo] Edge-to-edge, system bars and safe areas
+- Why: status bar is a light strip over the dark UI; Android 15+/targetSdk 36 enforces edge-to-edge.
+- Acceptance:
+  - Uses Capacitor 8 core SystemBars (`insetsHandling: 'css'`, `--safe-area-inset-*`); remove reliance on StatusBar `overlaysWebView`/`backgroundColor` for Android.
+  - Status/navigation bar icon colours follow light/dark theme; content never sits under bars; keyboard does not cover focused inputs.
+  - `index.android.css` created (imports web CSS + android overrides) — web/iOS CSS untouched.
+- Smoke routes: /login,/dashboard,/tasks
+
+### T-005 [todo] Material 3 tokens (light + dark) from DESIGN.md
+- Acceptance:
+  - Add `@material/material-color-utilities`; a script `scripts/android/gen-m3-tokens.mjs` generates `src/styles/m3-tokens.css` (all M3 color roles as `--md-sys-color-*`, light + dark via `prefers-color-scheme` and a `.dark` class) from the seed in DESIGN.md, plus type scale, shape and motion tokens.
+  - Tokens mapped into Tailwind 4 `@theme` for android mode only. Snapshot test of generated roles.
+- Smoke routes: /login,/dashboard
+
+### T-006 [todo] Dynamic color (Material You)
+- Acceptance:
+  - Native method on `LifeOSAndroidBridgePlugin` returns the system tonal palettes (Android 12+: `android.R.color.system_accent1_*`, `accent2`, `accent3`, `neutral1`, `neutral2`), or `null` below API 31.
+  - JS derives M3 roles from them and overrides `--md-sys-color-*` at startup and on resume (wallpaper change); falls back to the seed palette. Setting to turn it off.
+  - Unit test for palette → roles mapping.
+- Smoke routes: /dashboard
+
+### T-007 [todo] Bottom navigation shell (M3 NavigationBar) + top app bar
+- Acceptance:
+  - `AppShell.android.tsx`: M3 navigation bar with 5 destinations (Dashboard, Tasks, Habits, Finance, More); "More" opens an M3 modal bottom sheet/nav drawer listing the remaining routes. Active indicator pill, labels, 80dp height + bottom inset.
+  - M3 small/center top app bar that changes container colour on scroll.
+  - Visual check of all 5 destinations on a device.
+- Smoke routes: /dashboard,/tasks,/habits,/finance
+
+### T-008 [todo] Back navigation + predictive back
+- Acceptance:
+  - `android:enableOnBackInvokedCallback="true"`; system back pops in-app history, closes open sheets/dialogs first, and on the start destination backgrounds the app (no blank WebView, no accidental exit from deep screens).
+  - Works with gesture and 3-button navigation. Behaviour documented in PROGRESS.md.
+- Smoke routes: /dashboard,/tasks
+
+### T-009 [todo] Native haptics and M3 motion
+- Acceptance:
+  - Haptics (`@capacitor/haptics`) on nav selection, toggles/checkbox completion, long-press, destructive confirm — via one `useHaptics` helper; respects system setting.
+  - M3 motion tokens (emphasized/standard easing + durations) applied to route transitions (shared-axis/fade-through), sheets, FAB; `prefers-reduced-motion` honoured.
+- Smoke routes: /tasks
+
+### T-010 [todo] One-screen permissions onboarding
+- Acceptance:
+  - After first sign-in on Android: one screen, one row per capability with a single "Allow" tap each: Notifications (POST_NOTIFICATIONS), SMS (bank transactions), Usage access (screen time), Health Connect, Battery optimisation exemption (for reliable background sync). Each row shows live granted state on resume.
+  - SMS row detects the sideload "restricted settings" block (permission request returns denied without a dialog on Android 13+/15+) and then shows exact steps + a button opening App info (`ACTION_APPLICATION_DETAILS_SETTINGS`): "⋮ → Allow restricted settings → come back and tap Allow". State plainly in-app that this step can't be automated.
+  - Reachable later from Settings. Skippable.
+- Smoke routes: /dashboard
+
+### T-011 [todo] Fix native bridge config (Supabase project + auth)
+- Why: `LifeOSAndroidBridgePlugin.configureUser` hardcodes an old Supabase project ref and stores the anon key; background workers need the *user's* session to write rows under RLS.
+- Acceptance:
+  - JS passes URL + anon key + a refreshable session (refresh token stored in EncryptedSharedPreferences / Android Keystore) after login; native workers refresh the access token themselves; sign-out clears it.
+  - No hardcoded project refs left in `android/`. Unit test the JS side.
+- Smoke routes: /dashboard
+
+### T-012 [todo] On-device bank SMS → finance transactions
+- Acceptance:
+  - Parsing runs on the device. Reuse the parsing rules from `supabase/functions/process-sms/index.ts` by moving them into a shared, pure TS module (imported by both the edge function and the app — keep the edge function's behaviour identical; do NOT deploy it) with tests covering Arabic and English samples from banks used in Egypt (CIB, NBE, Banque Misr, QNB, HSBC, Instapay, wallet messages) — debit, credit, card purchase, transfer, OTP/promotional (must be ignored).
+  - `SmsBroadcastReceiver` stores incoming SMS bodies locally (never uploaded raw); a WorkManager job + app-resume hook hands them to the JS parser; only parsed transactions are uploaded through the normal finance hooks.
+  - Dedup: stable hash of (sender, amount, currency, timestamp-minute, last4/reference) checked locally and against existing rows; replays are no-ops (tests).
+  - Optional one-time backfill of the last 60 days of inbox (READ_SMS) behind an explicit button.
+- Smoke routes: /finance
+
+### T-013 [todo] Health Connect sync (steps, sleep, weight, workouts)
+- Acceptance:
+  - Pick a maintained Capacitor 8 Health Connect plugin, or write a small native one if none supports background reads; record the choice in DESIGN.md.
+  - Manifest: health permissions + `READ_HEALTH_DATA_IN_BACKGROUND`, permissions-rationale activity/alias required by Health Connect, Health Connect availability check with Play Store link if missing.
+  - Background: WorkManager periodic (≥ 1h, network-constrained) reading changes since last sync token; maps to existing tables via existing hooks/edge functions (`upload-sleep` etc.); no new migrations without an APPROVALS.md entry.
+  - Mappers unit-tested; Health screen shows last sync time + "Sync now".
+- Smoke routes: /health,/sleep
+
+### T-014 [todo] Port Dashboard (M3)
+- Acceptance: `Dashboard` android variant using M3 cards/lists/tokens, pull-to-refresh, verified with demo-mode screenshots in light and dark.
+- Smoke routes: /dashboard
+
+### T-015 [todo] Port Tasks (M3)
+- Acceptance: tasks list/detail/create with M3 list items, FAB (extended → collapses on scroll), bottom-sheet editor, swipe actions with haptics; demo-mode screenshots.
+- Smoke routes: /tasks
+
+### T-016 [todo] Port Habits (M3)
+- Smoke routes: /habits
+- Acceptance: M3 cards + checkbox/toggle states, streaks, haptic on completion; screenshots.
+
+### T-017 [todo] Port Finance (M3)
+- Smoke routes: /finance
+- Acceptance: M3 lists, segmented buttons for periods, charts themed with M3 tokens, SMS-imported transactions badged; screenshots.
+
+### T-018 [todo] Port Calendar (M3)
+- Smoke routes: /calendar
+- Acceptance: M3 date picker/agenda, readable at 360dp width; screenshots.
+
+### T-019 [todo] Port Health, Sleep, Screentime (M3)
+- Smoke routes: /health,/sleep,/screentime
+- Acceptance: themed charts, Health Connect + usage-access status rows; screenshots.
+
+### T-020 [todo] Port Notes, Settings (+ Android section)
+- Smoke routes: /notes,/settings
+- Acceptance: Settings gets an "Android" section (permissions, dynamic color toggle, background sync status, app version); screenshots.
+
+### T-021 [todo] Port Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics, Chat
+- Smoke routes: /quran,/azkar,/weekly-planner,/analytics
+- Acceptance: inherit shell + tokens; fix anything broken at 360–412dp; RTL Arabic text renders correctly; screenshots.
+
+### T-022 [todo] Notifications on Android
+- Acceptance: notification channels (tasks, habits, prayers, finance), POST_NOTIFICATIONS handled by onboarding, local notifications scheduled through existing logic; push only if google-services.json exists (else documented in APPROVALS.md).
+- Smoke routes: /settings
+
+### T-023 [todo] App identity: adaptive + themed icon, splash, name
+- Acceptance: adaptive icon (foreground/background/monochrome for Android 13 themed icons) generated from existing brand assets, Android 12+ SplashScreen API with brand colour, versionCode/versionName derived from package.json.
+- Smoke routes: /
+
+### T-024 [todo] Release signing + release APK
+- Acceptance:
+  - `android/app/build.gradle` reads signing config from `$LIFEOS_KEYSTORE_PROPERTIES` (default `/mnt/data/toolchain/secrets/keystore.properties`, outside git); missing file → release build stays unsigned, never fails debug.
+  - `scripts/android/make-keystore.sh` creates the keystore + properties with random passwords into the secrets dir (never printed) — run it, then build `BUILD_TYPE=release` and verify with `apksigner verify`.
+  - R8/minify enabled for release with keep rules for Capacitor plugins; release APK passes smoke on 2 devices.
+  - Document backup of the keystore in loop/APPROVALS.md (the human must copy it somewhere safe).
+- Smoke routes: /,/login
+
+### T-025 [todo] Final acceptance pass
+- Acceptance:
+  - Release APK smoke on 3 devices (Pixel 8 / Android 14, Samsung Galaxy S23 / 13, one Android 15 or 16 device), all main routes in demo mode, light + dark.
+  - `loop/RELEASE_NOTES.md`: install steps (one tap from the link), the permission steps that cannot be automated, known limitations.
+  - PROGRESS.md states "READY".
+- Smoke routes: /,/login
+
+---
+
+## Discovered (agents append here; a human promotes items to tasks)
+

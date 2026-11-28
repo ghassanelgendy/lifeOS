@@ -1,0 +1,48 @@
+#!/usr/bin/env bash
+# Control the android-loop supervisor (systemd user service "lifeos-loop").
+#   loopctl start        install/refresh the unit, clear STOP, start (survives reboot via linger)
+#   loopctl stop         graceful stop: STOP file (current run is terminated) + stop the unit
+#   loopctl status       service state, sleep/limit state, backlog counts, latest APK link
+#   loopctl logs         follow supervisor log
+#   loopctl max N        set max runs cap (default 150) and restart
+set -euo pipefail
+REPO="$(cd "$(dirname "$0")/../.." && pwd)"
+STATE="${LOOP_STATE:-/mnt/data/lifeos-loop}"
+UNIT=lifeos-loop.service
+UNIT_DIR="$HOME/.config/systemd/user"
+mkdir -p "$STATE"
+
+install_unit() {
+  mkdir -p "$UNIT_DIR"
+  sed "s#@REPO@#$REPO#g; s#@STATE@#$STATE#g; s#@MAXRUNS@#$(cat "$STATE/max_runs" 2>/dev/null || echo 150)#g" \
+    "$REPO/scripts/loop/lifeos-loop.service" > "$UNIT_DIR/$UNIT"
+  systemctl --user daemon-reload
+  systemctl --user enable "$UNIT" >/dev/null 2>&1
+  loginctl show-user "$USER" -p Linger | grep -q yes || loginctl enable-linger "$USER"
+}
+
+case "${1:-status}" in
+  start)
+    rm -f "$STATE/STOP"; install_unit; systemctl --user restart "$UNIT"
+    echo "started. follow with: $0 logs" ;;
+  stop)
+    touch "$STATE/STOP"; systemctl --user stop "$UNIT" || true
+    echo "stopped (STOP file at $STATE/STOP; 'loopctl start' clears it)" ;;
+  status)
+    systemctl --user --no-pager status "$UNIT" 2>/dev/null | head -5 || true
+    [ -f "$STATE/STOP" ] && echo "STOP file present"
+    python3 - "$STATE/state.json" <<'PY'
+import json, sys, time, datetime
+try: s = json.load(open(sys.argv[1]))
+except Exception: print("no state yet"); sys.exit()
+print(f"runs: {s['runs']}  attempts: {s.get('attempts')}  in progress: {(s.get('in_progress') or {}).get('task')}")
+if s.get("sleep_until", 0) > time.time():
+    print(f"sleeping until {datetime.datetime.utcfromtimestamp(s['sleep_until']):%Y-%m-%d %H:%M} UTC — {s.get('sleep_reason')}")
+PY
+    grep -oE '^### T-[0-9]+ \[(todo|done|blocked)\]' "$REPO/loop/BACKLOG.md" | awk '{print $3}' | sort | uniq -c | tr '\n' ' '; echo
+    [ -f /mnt/data/lifeos-apk/latest-link.txt ] && echo "latest APK: $(head -1 /mnt/data/lifeos-apk/latest-link.txt)"
+    [ -f "$STATE/ntfy_topic" ] && echo "notifications: https://ntfy.sh/$(cat "$STATE/ntfy_topic")" ;;
+  logs) tail -n 50 -F "$STATE/supervisor.log" ;;
+  max)  echo "${2:?usage: loopctl max N}" > "$STATE/max_runs"; install_unit; systemctl --user restart "$UNIT"; echo "max runs = $2" ;;
+  *) sed -n '2,8p' "$0"; exit 2 ;;
+esac

@@ -9,39 +9,32 @@ import path from 'node:path'
 const isIos6Legacy = process.env.IOS6_LEGACY === '1'
 
 // https://vite.dev/config/
-function platformResolvePlugin(platform: 'ios' | 'web' | 'pake'): PluginOption {
+type Platform = 'ios' | 'web' | 'pake' | 'android';
+
+// Platforms that fall back to the web variant when no platform-specific file exists.
+// iOS deliberately does NOT fall back (an ios build missing a .ios file must fail loudly).
+const FALLBACK_TO_WEB = new Set(['pake', 'android']);
+
+function platformResolvePlugin(platform: Platform): PluginOption {
+  const pick = (importer: string | undefined, candidates: string[]): Platform => {
+    if (!FALLBACK_TO_WEB.has(platform) || !importer) return platform;
+    const dir = path.dirname(importer);
+    return candidates.some((c) => fs.existsSync(path.resolve(dir, c))) ? platform : 'web';
+  };
   return {
     name: 'platform-resolve',
     enforce: 'pre',
     resolveId(source, importer) {
       if (source.endsWith('.platform')) {
-        let resolvedPlatform = platform;
-        if (platform === 'pake' && importer) {
-          const importerDir = path.dirname(importer);
-          const relativePath = source.replace('.platform', '.pake.tsx');
-          const pakeFile = path.resolve(importerDir, relativePath);
-          const relativePathTs = source.replace('.platform', '.pake.ts');
-          const pakeFileTs = path.resolve(importerDir, relativePathTs);
-
-          if (!fs.existsSync(pakeFile) && !fs.existsSync(pakeFileTs)) {
-            resolvedPlatform = 'web';
-          }
-        }
-        const resolved = source.replace('.platform', `.${resolvedPlatform}`);
-        return this.resolve(resolved, importer, { skipSelf: true });
+        const p = pick(importer, [
+          source.replace('.platform', `.${platform}.tsx`),
+          source.replace('.platform', `.${platform}.ts`),
+        ]);
+        return this.resolve(source.replace('.platform', `.${p}`), importer, { skipSelf: true });
       }
       if (source.endsWith('index.css')) {
-        let resolvedPlatform = platform;
-        if (platform === 'pake' && importer) {
-          const importerDir = path.dirname(importer);
-          const relativePath = source.replace('index.css', 'index.pake.css');
-          const pakeFile = path.resolve(importerDir, relativePath);
-          if (!fs.existsSync(pakeFile)) {
-            resolvedPlatform = 'web';
-          }
-        }
-        const resolved = source.replace('index.css', `index.${resolvedPlatform}.css`);
-        return this.resolve(resolved, importer, { skipSelf: true });
+        const p = pick(importer, [source.replace('index.css', `index.${platform}.css`)]);
+        return this.resolve(source.replace('index.css', `index.${p}.css`), importer, { skipSelf: true });
       }
       return null;
     }
@@ -50,7 +43,8 @@ function platformResolvePlugin(platform: 'ios' | 'web' | 'pake'): PluginOption {
 
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
-  const platform = mode === 'ios' ? 'ios' : mode === 'pake' ? 'pake' : 'web';
+  const platform: Platform =
+    mode === 'ios' ? 'ios' : mode === 'pake' ? 'pake' : mode === 'android' ? 'android' : 'web';
   console.log(`[Vite Platform Build] Mode: ${mode} -> Target Platform: ${platform}`);
 
   return {
@@ -312,7 +306,7 @@ export default defineConfig(({ mode }) => {
       ];
 
       // iOS 6 WebKit: no service workers; registerSW + modern SW can break or confuse old Safari.
-      if (isIos6Legacy) return basePlugins
+      if (isIos6Legacy || platform === 'android') return basePlugins
 
       return [
         ...basePlugins,

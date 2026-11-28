@@ -1,0 +1,39 @@
+{
+  "$comment": "Permissions for headless android-loop runs. Anything not allowed here is denied (headless mode cannot prompt). Deny rules win over allow rules.",
+  "permissions": {
+    "allow": [
+      "Read", "Edit", "Write", "Glob", "Grep", "TodoWrite", "WebSearch", "WebFetch", "Skill",
+      "Bash(pnpm typecheck)", "Bash(pnpm -s typecheck)", "Bash(pnpm lint)", "Bash(pnpm -s lint)",
+      "Bash(pnpm test)", "Bash(pnpm -s test)", "Bash(pnpm test *)", "Bash(pnpm exec vitest *)",
+      "Bash(pnpm exec tsc *)", "Bash(pnpm exec eslint *)", "Bash(pnpm build:android)",
+      "Bash(pnpm add *)", "Bash(pnpm remove *)", "Bash(pnpm install)", "Bash(pnpm install --frozen-lockfile)",
+      "Bash(pnpm exec cap sync android)", "Bash(pnpm exec cap sync android *)",
+      "Bash(pnpm exec vite build --mode android*)", "Bash(node scripts/typecheck.mjs*)", "Bash(node scripts/lint.mjs)",
+      "Bash(bash scripts/android/build-apk.sh)", "Bash(bash scripts/loop/gate.sh*)",
+      "Bash(node scripts/android/bs-smoke.mjs *)",
+      "Bash(bash ./gradlew *)", "Bash(cd android && bash ./gradlew *)",
+      "Bash(git status*)", "Bash(git diff*)", "Bash(git log*)", "Bash(git show*)", "Bash(git add *)",
+      "Bash(git commit *)", "Bash(git restore *)", "Bash(git mv *)", "Bash(git rm *)", "Bash(git stash*)",
+      "Bash(git blame *)", "Bash(git grep *)",
+      "Bash(ls*)", "Bash(grep *)", "Bash(rg *)", "Bash(find *)", "Bash(wc *)", "Bash(head *)", "Bash(tail *)",
+      "Bash(sed -n *)", "Bash(mkdir *)", "Bash(cp *)", "Bash(mv *)", "Bash(sort *)", "Bash(uniq *)",
+      "Bash(diff *)", "Bash(du *)", "Bash(file *)", "Bash(unzip -l *)",
+      "Bash(date*)", "Bash(echo *)", "Bash(true)", "Bash(test *)", "Bash(which *)", "Bash(jq *)"
+    ],
+    "deny": [
+      "Bash(git push*)", "Bash(git checkout main*)", "Bash(git switch main*)", "Bash(git merge*)",
+      "Bash(git rebase*)", "Bash(git reset*)", "Bash(git branch -D*)", "Bash(git worktree*)",
+      "Bash(git remote*)", "Bash(git config*)", "Bash(git tag*)",
+      "Bash(supabase *)", "Bash(pnpm exec supabase*)", "Bash(pnpm supabase*)", "Bash(npx *)", "Bash(pnpm dlx*)", "Bash(vercel*)", "Bash(pnpm exec vercel*)", "Bash(gh *)", "Bash(curl*)", "Bash(wget*)",
+      "Bash(ssh*)", "Bash(scp*)", "Bash(sudo*)", "Bash(rm -rf /*)", "Bash(rm -rf ~*)",
+      "Bash(env)", "Bash(printenv*)", "Bash(set)", "Bash(cat *secrets*)",
+      "Bash(systemctl*)", "Bash(crontab*)", "Bash(*loopctl*)",
+      "Read(/mnt/data/toolchain/secrets/**)", "Edit(/mnt/data/toolchain/**)", "Write(/mnt/data/toolchain/**)",
+      "Read(/mnt/data/lifeos-loop/**)", "Edit(/mnt/data/lifeos-loop/**)", "Write(/mnt/data/lifeos-loop/**)",
+      "Read(**/.env)", "Read(**/.env.*)", "Read(~/.ssh/**)", "Read(~/.claude/**)",
+      "Edit(scripts/loop/**)", "Write(scripts/loop/**)",
+      "Edit(supabase/migrations/**)", "Write(supabase/migrations/**)",
+      "mcp__*"
+    ]
+  }
+}

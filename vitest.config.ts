@@ -4,39 +4,32 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 
-function platformResolvePlugin(platform: 'ios' | 'web' | 'pake') {
+type Platform = 'ios' | 'web' | 'pake' | 'android';
+
+// Platforms that fall back to the web variant when no platform-specific file exists.
+// iOS deliberately does NOT fall back (an ios build missing a .ios file must fail loudly).
+const FALLBACK_TO_WEB = new Set(['pake', 'android']);
+
+function platformResolvePlugin(platform: Platform) {
+  const pick = (importer: string | undefined, candidates: string[]): Platform => {
+    if (!FALLBACK_TO_WEB.has(platform) || !importer) return platform;
+    const dir = path.dirname(importer);
+    return candidates.some((c) => fs.existsSync(path.resolve(dir, c))) ? platform : 'web';
+  };
   return {
     name: 'platform-resolve',
     enforce: 'pre' as const,
     resolveId(source: string, importer?: string) {
       if (source.endsWith('.platform')) {
-        let resolvedPlatform = platform;
-        if (platform === 'pake' && importer) {
-          const importerDir = path.dirname(importer);
-          const relativePath = source.replace('.platform', '.pake.tsx');
-          const pakeFile = path.resolve(importerDir, relativePath);
-          const relativePathTs = source.replace('.platform', '.pake.ts');
-          const pakeFileTs = path.resolve(importerDir, relativePathTs);
-
-          if (!fs.existsSync(pakeFile) && !fs.existsSync(pakeFileTs)) {
-            resolvedPlatform = 'web';
-          }
-        }
-        const resolved = source.replace('.platform', `.${resolvedPlatform}`);
-        return this.resolve(resolved, importer, { skipSelf: true });
+        const p = pick(importer, [
+          source.replace('.platform', `.${platform}.tsx`),
+          source.replace('.platform', `.${platform}.ts`),
+        ]);
+        return this.resolve(source.replace('.platform', `.${p}`), importer, { skipSelf: true });
       }
       if (source.endsWith('index.css')) {
-        let resolvedPlatform = platform;
-        if (platform === 'pake' && importer) {
-          const importerDir = path.dirname(importer);
-          const relativePath = source.replace('index.css', 'index.pake.css');
-          const pakeFile = path.resolve(importerDir, relativePath);
-          if (!fs.existsSync(pakeFile)) {
-            resolvedPlatform = 'web';
-          }
-        }
-        const resolved = source.replace('index.css', `index.${resolvedPlatform}.css`);
-        return this.resolve(resolved, importer, { skipSelf: true });
+        const p = pick(importer, [source.replace('index.css', `index.${platform}.css`)]);
+        return this.resolve(source.replace('index.css', `index.${p}.css`), importer, { skipSelf: true });
       }
       return null;
     }

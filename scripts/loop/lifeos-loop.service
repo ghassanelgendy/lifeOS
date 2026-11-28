@@ -1,0 +1,25 @@
+# Template — installed to ~/.config/systemd/user/ by `scripts/loop/loopctl start`.
+[Unit]
+Description=lifeOS android-loop supervisor (headless Claude Code, one backlog task per run)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@REPO@
+Environment=LOOP_REPO=@REPO@
+Environment=LOOP_STATE=@STATE@
+Environment=LOOP_MAX_RUNS=@MAXRUNS@
+Environment=PYTHONUNBUFFERED=1
+ExecStart=/usr/bin/python3 @REPO@/scripts/loop/supervisor.py
+# Exit 0 = finished (backlog empty / STOP / max runs) -> stay down. Crash -> come back.
+Restart=on-failure
+RestartSec=120
+# Don't SIGKILL a run mid-commit on stop; the supervisor terminates claude on STOP itself.
+TimeoutStopSec=90
+KillMode=mixed
+StandardOutput=append:@STATE@/systemd.log
+StandardError=append:@STATE@/systemd.log
+
+[Install]
+WantedBy=default.target

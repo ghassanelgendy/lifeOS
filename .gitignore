@@ -79,3 +79,6 @@ supabase/supabase_logs (1).json
 /lifeos.deb
 /lifeOS.exe
 /lifeOS.msi
+
+# android-loop
+__pycache__/
