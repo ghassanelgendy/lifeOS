@@ -300,3 +300,14 @@ completed: agent made no commit. Agent's last words:
 ```
 
 **Marked blocked after 3 attempts.**
+
+### T-016 attempt 1 failed (20261128-185454-T-016)
+
+```
+completed: agent made no commit. Agent's last words:
+**T-016 is blocked and not done.** I changed and committed nothing, and ran no typecheck, lint, tests, normal APK build or smoke test.
+- **Blocker:** acceptance needs Habits screenshots. Signed out, earlier smoke runs sent app screens to `/login`, so this needs the demo APK. I tried `DEMO=1 bash scripts/android/build-apk.sh` once; it was denied ("requires approval"), and I didn't try to get around that.
+- **No code:** `supervisor.py` appears to discard work from a run with no commit, and committing the port as done would skip a required check.
+- **Fix (human):** add `"Bash(DEMO=1 bash scripts/android/build-apk.sh)"` to `allow` in `scripts/loop/claude-settings.json` (T-003 in `loop/APPROVALS.md`), or waive screenshots for the porting tasks and check them on a phone.
+- **Then:** pause the loop until fixed (T-017 to T-019 also ask for screenshots) and reset blocked tasks (T-014, T-015, and T-016 if marked) to `[todo]`. The demo APK has never been built, and `bs-smoke.mjs` has no dark-mode option for the dark-mode check.
+```
