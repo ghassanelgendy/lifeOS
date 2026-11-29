@@ -10,6 +10,7 @@ import type {
   WordRef,
 } from '@tilawa/core';
 import type { PreparedMicrophone } from '@tilawa/core/web';
+import { Capacitor } from '@capacitor/core';
 import type { AppLanguage } from './i18n';
 
 export type TilawaTierPreference = 'auto' | 'full' | 'lite';
@@ -258,6 +259,19 @@ export async function clearTilawaCache(): Promise<void> {
   }
 }
 
+/** The deployed web app, for builds that aren't served from it (iOS, Android, desktop). */
+const HOSTED_APP_ORIGIN = 'https://life-os-tan.vercel.app';
+const TILAWA_ORIGIN_BASE = 'https://tilawa.dev/v1/';
+
+/**
+ * Where to download the model and reference from, best first. Some networks time out reaching
+ * tilawa.dev, so our own domain relays it (see the `/tilawa` rewrite in vercel.json); the direct
+ * address stays as the fallback.
+ */
+export function tilawaAssetBases(origin: string, packagedApp: boolean): string[] {
+  return [`${packagedApp ? HOSTED_APP_ORIGIN : origin}/tilawa/`, TILAWA_ORIGIN_BASE];
+}
+
 /** Messages browsers and the model loader use when a download fails in transit. */
 const NETWORK_FAILURE_RE =
   /failed to fetch|load failed|networkerror|network (error|request failed|connection was lost)|dynamically imported module|importing a module script failed|truncated|\b(408|429|5\d\d) fetching/i;
@@ -335,12 +349,20 @@ export async function getOrCreateTilawaEngine(options: {
     cachedEngine = null;
     cachedTier = null;
   }
+  const bases = tilawaAssetBases(
+    window.location.origin,
+    Capacitor.isNativePlatform() || '__TAURI__' in window,
+  );
+  let attempt = 0;
   const engine = await withNetworkRetry(async () => {
+    // Each retry switches to the other address.
+    const assetBase = bases[attempt++ % bases.length];
     const webMod = await loadTilawaWebModule();
     // The ONNX runtime ships with the app, so only the model and reference come from the network.
     const { default: wasm } = await import('onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url');
     return webMod.createTilawa({
       tier: options.tier,
+      assetBase,
       onProgress: options.onProgress,
       signal: options.signal,
       wasmPaths: { wasm: new URL(wasm, window.location.href).href },

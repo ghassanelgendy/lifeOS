@@ -83,6 +83,10 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       strictPort: true,
+      // Mirrors the `/tilawa` rewrite in vercel.json (Quran recitation model downloads).
+      proxy: {
+        '/tilawa': { target: 'https://tilawa.dev', changeOrigin: true, rewrite: (p: string) => p.replace(/^\/tilawa/, '/v1') },
+      },
     },
     build: {
       // iOS WKWebView follows the OS version (deployment target iOS 15): transpile for Safari 15.

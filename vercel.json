@@ -3,7 +3,7 @@
   "installCommand": "pnpm install --frozen-lockfile",
   "buildCommand": "pnpm build",
   "outputDirectory": "dist",
-  "rewrites": [{"source": "/((?!api/).*)", "destination": "/index.html"}],
+  "rewrites": [{"source": "/tilawa/:path*", "destination": "https://tilawa.dev/v1/:path*"}, {"source": "/((?!api/).*)", "destination": "/index.html"}],
   "functions": {
     "api/ai.ts": { "maxDuration": 60 }
   }

@@ -10,6 +10,7 @@ import {
   isWordBeforeOrEqual,
   mergeCheckerEvent,
   splitAyahWords,
+  tilawaAssetBases,
   withNetworkRetry,
 } from './tilawaRecitation';
 
@@ -111,5 +112,16 @@ describe('model download retry', () => {
     await expect(withNetworkRetry(load, undefined, [0])).rejects.toBe(abort);
     expect(load).toHaveBeenCalledTimes(1);
     expect(isTilawaNetworkError(new Error('Checksum mismatch for reference/ref-v2.json'))).toBe(false);
+  });
+});
+
+describe('model download address', () => {
+  it('uses our own domain first, with the original host as fallback', () => {
+    expect(tilawaAssetBases('https://example.test', false)).toEqual([
+      'https://example.test/tilawa/',
+      'https://tilawa.dev/v1/',
+    ]);
+    // A packaged app's own origin (https://localhost) serves no relay.
+    expect(tilawaAssetBases('https://localhost', true)[0]).toBe('https://life-os-tan.vercel.app/tilawa/');
   });
 });
