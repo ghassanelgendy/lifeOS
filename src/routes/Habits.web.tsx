@@ -604,7 +604,6 @@ export default function Habits() {
     const onNavAdd = () => handleOpenModal();
     window.addEventListener('lifeos:habits:add', onNavAdd);
     return () => window.removeEventListener('lifeos:habits:add', onNavAdd);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   if (isLoading) {

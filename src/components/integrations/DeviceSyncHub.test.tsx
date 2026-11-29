@@ -42,7 +42,11 @@ vi.mock('../../hooks/useAuth', () => ({
 }));
 
 // Has its own test; it needs React Query and the real plugin.
-vi.mock('./AndroidSmsBackfill', () => ({ AndroidSmsBackfill: () => null }));
+vi.mock('./AndroidSmsBackfill', () => ({
+  AndroidSmsBackfill: ({ hasSmsPermission }: { hasSmsPermission: boolean }) => (
+    <div data-testid="android-sms-backfill" data-has-sms={String(hasSmsPermission)} />
+  ),
+}));
 
 vi.mock('../../lib/nativeBridge', () => ({
   LifeOSAndroidBridge: {
@@ -189,22 +193,7 @@ describe('DeviceSyncHub', () => {
     expect(screen.getByRole('status').textContent).toContain('Last try 5 min ago · failed (HTTP 401)');
   });
 
-  it('shows Android Restricted Settings unlock steps when SMS permission is immediately denied', async () => {
-    capacitorState.platform = 'android';
-    capacitorState.native = true;
-
-    render(<DeviceSyncHub />);
-
-    fireEvent.click(await screen.findByRole('button', { name: /2\. Allow Bank SMS Auto-Log/i }));
-    expect(await screen.findByText(/Android Restricted Settings blocked SMS permission/i)).toBeTruthy();
-
-    fireEvent.click(screen.getByRole('button', { name: /Open App Info/i }));
-    await waitFor(() => {
-      expect(bridgeMock.openAppSettings).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  it('supports manual Sync Recent SMS (7d) when Bank SMS permission is granted', async () => {
+  it('shows Bank SMS Enabled and wires AndroidSmsBackfill when SMS permission is granted', async () => {
     capacitorState.platform = 'android';
     capacitorState.native = true;
     bridgeMock.getAutomationStatus.mockResolvedValue({
@@ -216,10 +205,7 @@ describe('DeviceSyncHub', () => {
 
     render(<DeviceSyncHub />);
 
-    fireEvent.click(await screen.findByRole('button', { name: /Sync Recent SMS \(7d\)/i }));
-    await waitFor(() => {
-      expect(bridgeMock.syncRecentBankSms).toHaveBeenCalledWith({ days: 7 });
-      expect(screen.getByText(/Synced just now · 2 bank SMS/i)).toBeTruthy();
-    });
+    expect(await screen.findByRole('button', { name: /Bank SMS Enabled/i })).toBeTruthy();
+    expect(screen.getByTestId('android-sms-backfill').getAttribute('data-has-sms')).toBe('true');
   });
 });

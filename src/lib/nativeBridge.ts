@@ -13,9 +13,9 @@ import { systemHapticsEnabled } from './haptics';
 import { DEMO_MODE } from './demo/demoMode';
 import { LifeOSAndroidBridge, buildNativeBridgeConfig, shouldUseNativeAuthStorage } from './androidNativeSession';
 import { getCurrentWirdInfo, advanceWirdOnHabitComplete } from '../../lib/quran-memorizer/src/services/quranData';
-import { ensureReminderChannels, replaceableReminders, snoozedExtra, withAndroidOptions } from './androidNotifications';
+import { ensureReminderChannels, REMINDER_CHANNELS, replaceableReminders, snoozedExtra, withAndroidOptions } from './androidNotifications';
 
-export { ensureReminderChannels as ensureAndroidNotificationChannels };
+export { ensureReminderChannels as ensureAndroidNotificationChannels, REMINDER_CHANNELS as ANDROID_NOTIFICATION_CHANNELS };
 
 export type HapticStyle = 'light' | 'medium' | 'heavy' | 'success' | 'error' | 'selection';
 
@@ -26,9 +26,9 @@ export async function triggerHaptics(style: HapticStyle = 'medium') {
   if (!systemHapticsEnabled()) return;
   try {
     if (style === 'selection') {
-      await Haptics.selectionStart();
+      await Haptics.selectionStart?.();
       await Haptics.selectionChanged();
-      await Haptics.selectionEnd();
+      await Haptics.selectionEnd?.();
     } else if (style === 'success') {
       await Haptics.notification({ type: NotificationType.Success });
     } else if (style === 'error') {
@@ -38,6 +38,15 @@ export async function triggerHaptics(style: HapticStyle = 'medium') {
       await Haptics.impact({ style: impactStyle });
     }
   } catch (e) {
+    if (Capacitor.getPlatform() === 'android') {
+      try {
+        const duration = style === 'light' || style === 'selection' ? 12 : style === 'heavy' || style === 'error' ? 35 : 22;
+        await Haptics.vibrate({ duration });
+        return;
+      } catch {
+        // Ignore fallback failure
+      }
+    }
     console.error('Haptics failed', e);
   }
 }
