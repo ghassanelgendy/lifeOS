@@ -174,7 +174,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Document backup of the keystore in loop/APPROVALS.md (the human must copy it somewhere safe).
 - Smoke routes: /,/login
 
-### T-025 [todo] Final acceptance pass
+### T-025 [blocked] Final acceptance pass
 - Acceptance:
   - Release APK smoke on 3 devices (Pixel 8 / Android 14, Samsung Galaxy S23 / 13, one Android 15 or 16 device), all main routes in demo mode, light + dark.
   - `loop/RELEASE_NOTES.md`: install steps (one tap from the link), the permission steps that cannot be automated, known limitations.
