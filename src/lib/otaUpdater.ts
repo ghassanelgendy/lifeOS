@@ -8,6 +8,21 @@ const CURRENT_COMMIT_KEY = 'lifeos_local_ota_commit';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
 const VERSION_URL = `${SUPABASE_URL}/storage/v1/object/public/app-updates/version.json`;
 
+/** True when semver `a` (major.minor.patch) is strictly lower than `b`. Unparseable input is never "older". */
+export function isOlderVersion(a: string, b: string): boolean {
+  const parse = (v: string) => {
+    const m = /^(\d+)\.(\d+)\.(\d+)/.exec(v.trim());
+    return m ? [Number(m[1]), Number(m[2]), Number(m[3])] : null;
+  };
+  const pa = parse(a);
+  const pb = parse(b);
+  if (!pa || !pb) return false;
+  for (let i = 0; i < 3; i++) {
+    if (pa[i] !== pb[i]) return pa[i] < pb[i];
+  }
+  return false;
+}
+
 function resolveOtaBundleUrl(url: string): string | null {
   const raw = url.trim();
   if (!raw) return null;
@@ -68,6 +83,16 @@ export async function checkAndApplyUpdates() {
 
     const isDifferentVersion = latest?.version && latest.version !== currentVersion;
     const isDifferentCommit = latest?.commit && latest.commit !== currentCommit;
+
+    // Never replace the bundle shipped inside this binary with an OLDER published one (a fresh install
+    // of a newer native build would otherwise be downgraded to the previous release's web bundle).
+    if (latest?.version && isOlderVersion(String(latest.version), packageJson.version)) {
+      addSystemLog(
+        `OTA check: Published bundle ${latest.version} is older than the installed build ${packageJson.version}. Skipping.`,
+        'info'
+      );
+      return;
+    }
 
     if (latest && latest.url && (isDifferentVersion || isDifferentCommit)) {
       const bundleUrl = resolveOtaBundleUrl(latest.url);

@@ -47,4 +47,13 @@ describe('otaUpdater', () => {
 
     expect(updaterMock.reset).toHaveBeenCalledTimes(1);
   });
+
+  it('detects strictly older semver versions so a newer binary is never downgraded by OTA', async () => {
+    const { isOlderVersion } = await import('./otaUpdater');
+    expect(isOlderVersion('3.1.0', '3.2.0')).toBe(true);
+    expect(isOlderVersion('2.9.9', '3.0.0')).toBe(true);
+    expect(isOlderVersion('3.2.0', '3.2.0')).toBe(false);
+    expect(isOlderVersion('3.2.1', '3.2.0')).toBe(false);
+    expect(isOlderVersion('abc', '3.2.0')).toBe(false);
+  });
 });

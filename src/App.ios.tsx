@@ -345,8 +345,9 @@ function AppInner() {
       }
     });
 
-    let showListener: any;
-    let hideListener: any;
+    // Capacitor's addListener returns a Promise<PluginListenerHandle>: it must be awaited to remove.
+    let showListener: Promise<{ remove: () => unknown }> | undefined;
+    let hideListener: Promise<{ remove: () => unknown }> | undefined;
 
     if (Capacitor.isNativePlatform()) {
       try {
@@ -366,8 +367,8 @@ function AppInner() {
     }
 
     return () => {
-      showListener?.remove();
-      hideListener?.remove();
+      void Promise.resolve(showListener).then((h) => h?.remove?.()).catch(() => undefined);
+      void Promise.resolve(hideListener).then((h) => h?.remove?.()).catch(() => undefined);
     };
   }, []);
 
