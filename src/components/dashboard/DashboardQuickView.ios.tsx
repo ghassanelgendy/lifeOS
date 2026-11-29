@@ -363,11 +363,12 @@ function DueTodayRow({
               {azkarCategory && (
                 <button
                   type="button"
+                  data-compact-pill
                   onClick={(e) => {
                     e.stopPropagation();
                     navigate('/azkar');
                   }}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] leading-tight font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
                   title={`فتح ${azkarCategory} في قسم الأذكار`}
                 >
                   <Sparkles size={10} />
@@ -377,6 +378,7 @@ function DueTodayRow({
               {quranTarget && (
                 <button
                   type="button"
+                  data-compact-pill
                   onClick={(e) => {
                     e.stopPropagation();
                     localStorage.setItem('quran_active_page_v1', quranTarget.page.toString());
@@ -392,7 +394,7 @@ function DueTodayRow({
                     }));
                     navigate(`/quran?page=${quranTarget.page}&surah=${quranTarget.surahId}&ayah=${quranTarget.ayahNumber || 1}&mode=reading&tab=reader`);
                   }}
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[10px] leading-tight font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
                   title={`فتح ${quranTarget.surahName} في المصحف`}
                 >
                   <BookOpen size={10} />
@@ -402,11 +404,12 @@ function DueTodayRow({
               {hasSubtasks && (
                 <button
                   type="button"
+                  data-compact-pill
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsExpanded(!isExpanded);
                   }}
-                  className="text-[10px] px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold hover:bg-primary/20 transition-colors flex items-center gap-1 cursor-pointer border-none outline-none"
+                  className="text-[10px] leading-tight px-1.5 py-0.5 rounded bg-primary/10 text-primary font-semibold hover:bg-primary/20 transition-colors flex items-center gap-1 cursor-pointer border-none outline-none"
                 >
                   <span>{completedCount}/{totalCount} ({percentage}%)</span>
                   {isExpanded ? <ChevronDown size={10} /> : <ChevronRight size={10} />}

@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { getSpecificSurahHabitTarget } from '../../lib/quran-memorizer';
 import { getAzkarHabitCategory } from '../hooks/useAzkar';
+import { formatWeekdayShort, useI18n } from '../lib/i18n';
 import {
   format,
   startOfWeek,
@@ -166,6 +167,7 @@ function computeDetoxTarget(detox: DetoxConfig, createdAt: string): number {
 }
 
 export default function Habits() {
+  const { lang } = useI18n();
   const habitsPrayerDefaultExpanded = useUIStore((s) => s.habitsPrayerDefaultExpanded);
   const habitsPageWidgetOrder = useUIStore((s) => s.pageWidgetOrder.habits);
   const habitsPageWidgetVisible = useUIStore((s) => s.pageWidgetVisible.habits);
@@ -812,11 +814,12 @@ export default function Habits() {
                                 return (
                                   <button
                                     type="button"
+                                    data-compact-pill
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       handleOpenAzkarTarget(azkarCat);
                                     }}
-                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-caption font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
+                                    className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] leading-tight font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
                                     title={`فتح ${azkarCat} في قسم الأذكار`}
                                   >
                                     <Sparkles size={10} />
@@ -829,11 +832,12 @@ export default function Habits() {
                               return (
                                 <button
                                   type="button"
+                                  data-compact-pill
                                   onClick={(e) => {
                                     e.stopPropagation();
                                     handleOpenQuranTarget(quranTarget);
                                   }}
-                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-caption font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
+                                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-full text-[11px] leading-tight font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
                                   title={`فتح ${quranTarget.surahName} في المصحف`}
                                 >
                                   <BookOpen size={10} />
@@ -873,7 +877,7 @@ export default function Habits() {
                             <span className="rounded-md bg-secondary/50 px-2 py-1">{insight.bestDayLabel}</span>
                           </div>
                         )}
-                        <div className="flex items-center gap-1 overflow-x-auto pb-1 -mx-1">
+                        <div className="flex items-center gap-1.5 overflow-x-auto pb-1 px-2">
                           {weekDays.map((day: Date) => {
                             const isScheduled = isHabitScheduledForDate(habit, day);
                             const isCompleted = isScheduled && isHabitCompletedForDay(habit.id, day);
@@ -883,12 +887,12 @@ export default function Habits() {
                             const isPastMissed = !isDetox && isScheduled && !isCompleted && day < today && !isToday(day) && !(isYesterday(day) && isGracePeriod);
                             const canClick = canToggle || isPastMissed;
                             return (
-                              <div key={day.toISOString()} className="flex flex-col items-center flex-shrink-0 min-w-[2.25rem]">
+                              <div key={day.toISOString()} className="flex flex-col items-center flex-shrink-0 min-w-[2.4rem]">
                                 <span className={cn(
-                                  "text-caption text-muted-foreground",
+                                  "text-[11px] leading-tight text-muted-foreground whitespace-nowrap",
                                   isToday(day) && "text-primary font-medium"
                                 )}>
-                                  {format(day, 'EEE')}
+                                  {formatWeekdayShort(day, lang)}
                                 </span>
                                 <button
                                   data-haptic={canToggle ? 'complete' : undefined}
@@ -956,7 +960,7 @@ export default function Habits() {
                           isToday(day) && "bg-secondary/50 rounded-t-lg"
                         )}
                       >
-                        <div className="text-xs text-muted-foreground">{format(day, 'EEE')}</div>
+                        <div className="text-xs text-muted-foreground">{formatWeekdayShort(day, lang)}</div>
                         <div className={cn(
                           "text-sm font-medium",
                           isToday(day) && "text-primary"
@@ -1176,7 +1180,7 @@ export default function Habits() {
                               data-haptic-checked={false}
                               onClick={() => handleToggleHabit(habit)}
                               className={cn(
-                                "flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all bg-card shadow-sm hover:shadow-md",
+                                "flex items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition-all bg-card shadow-sm hover:shadow-md",
                                 isDetox
                                   ? "border-emerald-500/50 bg-emerald-500/10"
                                   : "border-border hover:border-muted-foreground hover:bg-secondary/20"
@@ -1184,21 +1188,21 @@ export default function Habits() {
                             >
                               <div
                                 className={cn(
-                                  "w-12 h-12 rounded-xl flex items-center justify-center transition-all",
+                                  "w-9 h-9 shrink-0 rounded-xl flex items-center justify-center transition-all",
                                   "border border-border bg-background"
                                 )}
                               >
-                                <div className="w-6 h-6 rounded-full border-2 border-muted-foreground" />
+                                <div className="w-5 h-5 rounded-full border-2 border-muted-foreground" />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   <h3
                                     data-haptic="none"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setSelectedHabitForStats(habit);
                                     }}
-                                    className="font-medium hover:text-primary hover:underline cursor-pointer transition-colors"
+                                    className="text-sm font-medium hover:text-primary hover:underline cursor-pointer transition-colors"
                                     title="View habit stats"
                                   >
                                     {habit.title}
@@ -1209,14 +1213,15 @@ export default function Habits() {
                                       return (
                                         <button
                                           type="button"
+                                          data-compact-pill
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             handleOpenAzkarTarget(azkarCat);
                                           }}
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
                                           title={`فتح ${azkarCat} في قسم الأذكار`}
                                         >
-                                          <Sparkles size={11} />
+                                          <Sparkles size={10} />
                                           <span>{azkarCat}</span>
                                         </button>
                                       );
@@ -1226,20 +1231,22 @@ export default function Habits() {
                                     return (
                                       <button
                                         type="button"
+                                        data-compact-pill
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           handleOpenQuranTarget(quranTarget);
                                         }}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
                                         title={`فتح ${quranTarget.surahName} في المصحف`}
                                       >
-                                        <BookOpen size={11} />
+                                        <BookOpen size={10} />
                                         <span>{quranTarget.label}</span>
                                       </button>
                                     );
                                   })()}
                                   <button
                                     type="button"
+                                    data-compact-pill
                                     onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                                       e.stopPropagation();
                                       handleOpenModal(habit);
@@ -1323,7 +1330,7 @@ export default function Habits() {
                               data-haptic-checked
                               onClick={() => handleToggleHabit(habit)}
                               className={cn(
-                                "flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all bg-card shadow-sm",
+                                "flex items-center gap-3 px-3 py-2.5 rounded-xl border cursor-pointer transition-all bg-card shadow-sm",
                                 isDetox
                                   ? "border-red-500/50 bg-red-500/10"
                                   : "border-green-500/50 bg-green-500/10"
@@ -1331,16 +1338,16 @@ export default function Habits() {
                             >
                               <div
                                 className={cn(
-                                  "w-12 h-12 rounded-xl flex items-center justify-center transition-all text-white"
+                                  "w-9 h-9 shrink-0 rounded-xl flex items-center justify-center transition-all text-white"
                                 )}
                                 style={{ backgroundColor: isDetox ? '#ef4444' : habit.color }}
                               >
-                                <Check size={24} />
+                                <Check size={18} />
                               </div>
                               <div className="flex-1 min-w-0">
-                                <div className="flex items-center gap-2 flex-wrap">
+                                <div className="flex items-center gap-1.5 flex-wrap">
                                   <h3 className={cn(
-                                    "font-medium",
+                                    "text-sm font-medium",
                                     !isDetox && "line-through text-muted-foreground"
                                   )}>
                                     {habit.title}
@@ -1351,14 +1358,15 @@ export default function Habits() {
                                       return (
                                         <button
                                           type="button"
+                                          data-compact-pill
                                           onClick={(e) => {
                                             e.stopPropagation();
                                             handleOpenAzkarTarget(azkarCat);
                                           }}
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
                                           title={`فتح ${azkarCat} في قسم الأذكار`}
                                         >
-                                          <Sparkles size={11} />
+                                          <Sparkles size={10} />
                                           <span>{azkarCat}</span>
                                         </button>
                                       );
@@ -1368,11 +1376,12 @@ export default function Habits() {
                                     return (
                                       <button
                                         type="button"
+                                        data-compact-pill
                                         onClick={(e) => {
                                           e.stopPropagation();
                                           handleOpenQuranTarget(quranTarget);
                                         }}
-                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-caption font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+                                        className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95"
                                         title={`فتح ${quranTarget.surahName} في المصحف`}
                                       >
                                         <BookOpen size={11} />

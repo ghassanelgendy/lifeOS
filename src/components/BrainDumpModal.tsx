@@ -65,6 +65,15 @@ export function BrainDumpModal({ isOpen, onClose, initialText = '', onSavedNote,
   const [rawText, setRawText] = useState(initialText);
   const [saveSuccessMsg, setSaveSuccessMsg] = useState<string | null>(null);
   const [isListening, setIsListening] = useState(false);
+  const captureTextareaRef = useRef<HTMLTextAreaElement>(null);
+
+  useEffect(() => {
+    if (!isOpen || activeTab !== 'capture') return;
+    const timer = window.setTimeout(() => {
+      captureTextareaRef.current?.focus({ preventScroll: true });
+    }, 240);
+    return () => window.clearTimeout(timer);
+  }, [isOpen, activeTab]);
 
   // Inbox & Search State
   const [inboxSearch, setInboxSearch] = useState('');
@@ -959,18 +968,23 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
             <div>
               <div className="relative">
                 <textarea
+                  ref={captureTextareaRef}
                   value={rawText}
                   onChange={(e) => setRawText(e.target.value)}
                   onKeyDown={handleKeyDown}
+                  onFocus={(e) => {
+                    window.setTimeout(() => {
+                      e.target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+                    }, 180);
+                  }}
                   placeholder="Dump any thought, task, or realization without friction..."
-                  className="w-full h-32 sm:h-44 p-3.5 text-sm rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:outline-none resize-none leading-relaxed"
-                  autoFocus
+                  className="w-full min-h-[112px] h-28 sm:h-44 p-3.5 text-sm rounded-xl border border-border bg-background focus:ring-2 focus:ring-primary focus:outline-none resize-none leading-relaxed"
                 />
                 <button
                   type="button"
                   onClick={handleSpeechDictation}
                   className={cn(
-                    "absolute bottom-3 right-3 p-2 rounded-full border transition-all active:scale-95",
+                    "absolute bottom-3 end-3 p-2 rounded-full border transition-all active:scale-95",
                     isListening
                       ? "bg-rose-500 text-white border-rose-600 animate-pulse"
                       : "bg-secondary text-muted-foreground hover:text-foreground border-border"

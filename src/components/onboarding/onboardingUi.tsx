@@ -17,6 +17,7 @@ interface ShellProps {
   /** 0-1 */
   progress: number;
   groupLabel: string;
+  skipLabel?: string;
   onSkip: () => void;
   footer: ReactNode;
   children: ReactNode;
@@ -27,6 +28,7 @@ interface ShellProps {
 export function OnboardingShell({
   progress,
   groupLabel,
+  skipLabel = 'Skip setup',
   onSkip,
   footer,
   children,
@@ -76,9 +78,9 @@ export function OnboardingShell({
           <button
             type="button"
             onClick={onSkip}
-            className="ml-auto min-h-11 rounded-full px-3 text-sm font-medium text-ink-3 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
+            className="ms-auto min-h-11 rounded-full px-3 text-sm font-medium text-ink-3 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50"
           >
-            Skip setup
+            {skipLabel}
           </button>
         </header>
 
@@ -379,7 +381,7 @@ export function PrimaryButton({
       {loading && <Loader2 className="size-4 animate-spin" />}
       <span className="relative">{children}</span>
       {arrow && !loading && (
-        <ArrowRight className="relative size-4 transition-transform duration-200 group-hover:translate-x-1" />
+        <ArrowRight className="relative size-4 transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
       )}
     </motion.button>
   );
@@ -407,15 +409,15 @@ export function SecondaryButton({
   );
 }
 
-export function BackButton({ onClick }: { onClick: () => void }) {
+export function BackButton({ onClick, label = 'Back' }: { onClick: () => void; label?: string }) {
   return (
     <button
       type="button"
       onClick={onClick}
       className="group inline-flex h-12 items-center gap-1.5 rounded-full px-4 text-base font-medium text-ink-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
     >
-      <ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-1" />
-      Back
+      <ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-1 rtl:rotate-180 rtl:group-hover:translate-x-1" />
+      {label}
     </button>
   );
 }

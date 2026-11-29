@@ -14,6 +14,27 @@ export { LANGUAGE_OPTIONS, getLanguageOption, isAppLanguage, isRtlLanguage };
 export type { AppLanguage, MessageKey };
 export { translateUiPhrase };
 
+const WEEKDAYS_SHORT: Record<AppLanguage, readonly string[]> = {
+  en: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'],
+  ar: ['أحد', 'إثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'],
+  'ar-EG': ['حد', 'اتنين', 'تلات', 'أربع', 'خميس', 'جمعة', 'سبت'],
+};
+
+/** Short localized weekday name (`Sun` / `أحد` / `حد`, `Sat` / `سبت`). */
+export function formatWeekdayShort(date: Date, lang: AppLanguage): string {
+  return WEEKDAYS_SHORT[lang]?.[date.getDay()] ?? WEEKDAYS_SHORT.en[date.getDay()];
+}
+
+/** Localized short month + day (`Nov 29` / `29 نوفمبر`). */
+export function formatMonthDay(date: Date, lang: AppLanguage): string {
+  const locale = getLanguageOption(lang).intlLocale;
+  try {
+    return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(date);
+  } catch {
+    return `${date.getMonth() + 1}/${date.getDate()}`;
+  }
+}
+
 const PUBLIC_LANG_STORAGE_KEY = 'lifeos.publicLang';
 
 /** Interpolate `{var}` placeholders into a translated template string. */

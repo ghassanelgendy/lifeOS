@@ -3787,6 +3787,8 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - `src/lib/i18n/phraseMap.ts` — Exact-match UI string and parameterized regex translator (`translateUiPhrase`) covering all modules in MSA (`ar`) and Egyptian Arabic (`ar-EG`).
 - `src/lib/i18n/index.ts` — `useI18n`, `translateKey`, `syncDocumentLanguage`.
 - `src/components/I18nSync.tsx` — Root-level document `lang`/`dir` synchronizer and React-safe `WeakMap` DOM phrase translator skipping user content, code blocks, and Quranic text.
+- `src/lib/i18n/onboardingCopy.ts` — Localized Setup Wizard copy (`en`, `ar`, `ar-EG`), 4-madhhab Qadaa fiqh comparisons (`shafii`, `hanbali`, `hanafi`, `maliki`), and `estimateQadaaTotal` (accounting for gender and Hanafi Witr).
+- `src/hooks/useAndroidKeyboardInset.ts` — Android keyboard inset listener syncing `--keyboard-height` and `html[data-keyboard-open="true"]` without double-offsetting `adjustResize`.
 - `src/components/settings/LanguageSelector.tsx` — 3-way radio group in Settings → Appearance (Web, iOS, Android).
 
 ---

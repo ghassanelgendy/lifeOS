@@ -321,11 +321,12 @@ const ACCENT_DOT: Record<DueKind, string> = {
               {azkarCategory && (
                 <button
                   type="button"
+                  data-compact-pill
                   onClick={(e) => {
                     e.stopPropagation();
                     window.location.href = '/azkar';
                   }}
-                  className="ds-t inline-flex items-center gap-1 px-2 py-1 rounded-control text-caption font-medium bg-sunken text-ink hover:bg-hover shrink-0 cursor-pointer"
+                  className="ds-t inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight font-medium bg-sunken text-ink hover:bg-hover shrink-0 cursor-pointer"
                   title={`فتح ${azkarCategory} في قسم الأذكار`}
                 >
                   <Sparkles size={10} />
@@ -335,6 +336,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
               {quranTarget && (
                 <button
                   type="button"
+                  data-compact-pill
                   onClick={(e) => {
                     e.stopPropagation();
                     localStorage.setItem('quran_active_page_v1', quranTarget.page.toString());
@@ -350,7 +352,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
                     }));
                     window.location.href = `/quran?page=${quranTarget.page}&surah=${quranTarget.surahId}&ayah=${quranTarget.ayahNumber || 1}&mode=reading&tab=reader`;
                   }}
-                  className="ds-t inline-flex items-center gap-1 px-2 py-1 rounded-control text-caption font-medium bg-sunken text-ink hover:bg-hover shrink-0 cursor-pointer"
+                  className="ds-t inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight font-medium bg-sunken text-ink hover:bg-hover shrink-0 cursor-pointer"
                   title={`فتح ${quranTarget.surahName} في المصحف`}
                 >
                   <BookOpen size={10} />

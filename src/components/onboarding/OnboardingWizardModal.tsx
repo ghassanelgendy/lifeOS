@@ -69,6 +69,13 @@ import {
 } from '../../lib/onboardingRecommendations';
 import { cn, getDisplayName } from '../../lib/utils';
 import { useBackLayer } from '../../lib/backStack';
+import { LANGUAGE_OPTIONS, useI18n } from '../../lib/i18n';
+import {
+  estimateQadaaTotal,
+  getOnboardingCopy,
+  type FourMadhab,
+  type OnboardingGender,
+} from '../../lib/i18n/onboardingCopy';
 
 type Screen =
   | 'welcome'
@@ -113,6 +120,8 @@ const DEFAULT_CAIRO_LABEL = 'Cairo, Egypt';
 
 export function OnboardingWizardModal() {
   const { user } = useAuth();
+  const { lang, setLang, isRtl, translateText } = useI18n();
+  const copy = useMemo(() => getOnboardingCopy(lang), [lang]);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const createTask = useCreateTask();
@@ -155,6 +164,26 @@ export function OnboardingWizardModal() {
   const [locationCustomized, setLocationCustomized] = useState(false);
   const [customFirstTask, setCustomFirstTask] = useState('');
   const [showSyncHub, setShowSyncHub] = useState(false);
+
+  // Qadaa onboarding details (age, gender, madhhab, daily capacity alongside the 5 daily prayers)
+  const [qadaaGender, setQadaaGender] = useState<OnboardingGender>('male');
+  const [qadaaAge, setQadaaAge] = useState<number>(22);
+  const [qadaaTakleefAge, setQadaaTakleefAge] = useState<number>(15);
+  const [qadaaYearsMissed, setQadaaYearsMissed] = useState<number>(3);
+  const [qadaaMadhab, setQadaaMadhab] = useState<FourMadhab>('shafii');
+  const [qadaaDailyTarget, setQadaaDailyTarget] = useState<number>(5);
+  const [showMadhabCompare, setShowMadhabCompare] = useState(false);
+
+  const qadaaEstimate = useMemo(
+    () =>
+      estimateQadaaTotal({
+        yearsMissed: qadaaYearsMissed,
+        gender: qadaaGender,
+        madhab: qadaaMadhab,
+        dailyQadaa: qadaaDailyTarget,
+      }),
+    [qadaaYearsMissed, qadaaGender, qadaaMadhab, qadaaDailyTarget],
+  );
 
   const generationAbortRef = useRef<AbortController | null>(null);
 
@@ -409,32 +438,38 @@ export function OnboardingWizardModal() {
         }
       }
 
-      // 3b. Qadaa: only start tracking when the user said they have something to make up.
-      //     "recent" starts at zero so each prayer marked missed adds one; "years" is done
-      //     later through the Qadaa setup (checklist item), where the real count is worked out.
-      if (recommendation.qadaaPlan === 'recent' && user?.id && !isOfflineUser && navigator.onLine) {
+      // 3b. Qadaa: save the user's configured backlog (recent or multi-year with madhhab/age/gender/daily rate).
+      if (
+        (recommendation.qadaaPlan === 'recent' || recommendation.qadaaPlan === 'years') &&
+        user?.id &&
+        !isOfflineUser &&
+        navigator.onLine
+      ) {
+        const isYears = recommendation.qadaaPlan === 'years';
+        const perPrayer = isYears ? qadaaEstimate.targetPerPrayer : 0;
+        const includeWitr = isYears ? qadaaEstimate.includesWitr : qadaaMadhab === 'hanafi';
         await supabase
           .from('qadaa_settings')
           .upsert(
             {
               user_id: user.id,
-              madhab: 'shafii',
+              madhab: qadaaMadhab,
               calculation_basis: 'actual_age',
               birth_date: null,
-              takleef_age: 14,
-              current_age: 14,
+              takleef_age: qadaaTakleefAge,
+              current_age: qadaaAge,
               is_lunar_calendar: true,
-              include_witr: false,
-              target_fajr: 0,
-              target_dhuhr: 0,
-              target_asr: 0,
-              target_maghrib: 0,
-              target_isha: 0,
-              target_witr: 0,
-              daily_target_prayers: 1,
+              include_witr: includeWitr,
+              target_fajr: perPrayer,
+              target_dhuhr: perPrayer,
+              target_asr: perPrayer,
+              target_maghrib: perPrayer,
+              target_isha: perPrayer,
+              target_witr: includeWitr ? perPrayer : 0,
+              daily_target_prayers: Math.max(1, qadaaDailyTarget),
               is_active: true,
             },
-            { onConflict: 'user_id', ignoreDuplicates: true }
+            { onConflict: 'user_id' }
           )
           .then(() => undefined, () => undefined);
       }
@@ -521,10 +556,10 @@ export function OnboardingWizardModal() {
   const progress = screenIndex / (screens.length - 1);
   const groupLabel =
     screenIndex <= screens.indexOf('setup')
-      ? 'About you'
+      ? copy.groups.about
       : screen === 'location' || screen === 'finish'
-        ? 'Finish'
-        : 'Your setup';
+        ? copy.groups.finish
+        : copy.groups.setup;
   const selectedHabitCount = recommendation.starterHabits.filter((h) => selectedHabitKeys[h.key]).length;
   const userIdentifier = user?.email || user?.id || 'lifeos-user';
 
@@ -538,54 +573,84 @@ export function OnboardingWizardModal() {
   const goBack = () => goTo(screens[Math.max(screenIndex - 1, 0)], -1);
 
   const nextLabel: Record<Screen, string> = {
-    welcome: 'Start',
-    focus: 'Next',
-    prayer: 'Next',
-    style: 'Next',
-    intent: 'Next',
-    setup: 'Build my setup',
-    summary: 'Looks good',
-    modules: 'Next',
-    habits: 'Next',
-    location: 'Next',
-    finish: 'Enter lifeOS',
+    welcome: copy.next.welcome,
+    focus: copy.next.focus,
+    prayer: copy.next.prayer,
+    style: copy.next.style,
+    intent: copy.next.intent,
+    setup: copy.next.setup,
+    summary: copy.next.summary,
+    modules: copy.next.modules,
+    habits: copy.next.habits,
+    location: copy.next.location,
+    finish: copy.next.finish,
   };
 
+  const primaryActionGroup = (
+    <div className="flex items-center gap-3">
+      {screen === 'setup' && isGenerating && (
+        <button
+          type="button"
+          onClick={() => void handleGenerateSetup(true)}
+          className="text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink"
+        >
+          {copy.next.skipWait}
+        </button>
+      )}
+      <PrimaryButton onClick={goNext} loading={screen === 'setup' && isGenerating}>
+        {screen === 'setup' && isGenerating ? copy.next.building : nextLabel[screen]}
+      </PrimaryButton>
+    </div>
+  );
+
+  const finishActionGroup = (
+    <div className="flex items-center gap-2">
+      <SecondaryButton onClick={() => void finalizeAndEnter(true)} disabled={isApplying}>
+        {copy.next.tour}
+      </SecondaryButton>
+      <PrimaryButton onClick={() => void finalizeAndEnter(false)} loading={isApplying}>
+        {copy.next.finish}
+      </PrimaryButton>
+    </div>
+  );
+
+  const backButtonNode = <BackButton onClick={goBack} label={copy.back} />;
+
+  // In RTL (Arabic / Egyptian Arabic), place Next/Continue on the right (start) and Back on the left (end).
   const footer =
     screen === 'welcome' ? (
-      <>
-        <span className="text-sm text-ink-3">Takes about a minute</span>
-        <PrimaryButton onClick={goNext}>{nextLabel.welcome}</PrimaryButton>
-      </>
+      isRtl ? (
+        <>
+          <PrimaryButton onClick={goNext}>{nextLabel.welcome}</PrimaryButton>
+          <span className="text-sm text-ink-3">{copy.takesAMinute}</span>
+        </>
+      ) : (
+        <>
+          <span className="text-sm text-ink-3">{copy.takesAMinute}</span>
+          <PrimaryButton onClick={goNext}>{nextLabel.welcome}</PrimaryButton>
+        </>
+      )
     ) : screen === 'finish' ? (
+      isRtl ? (
+        <>
+          {finishActionGroup}
+          {backButtonNode}
+        </>
+      ) : (
+        <>
+          {backButtonNode}
+          {finishActionGroup}
+        </>
+      )
+    ) : isRtl ? (
       <>
-        <BackButton onClick={goBack} />
-        <div className="flex items-center gap-2">
-          <SecondaryButton onClick={() => void finalizeAndEnter(true)} disabled={isApplying}>
-            Take a 30s tour
-          </SecondaryButton>
-          <PrimaryButton onClick={() => void finalizeAndEnter(false)} loading={isApplying}>
-            Enter lifeOS
-          </PrimaryButton>
-        </div>
+        {primaryActionGroup}
+        {backButtonNode}
       </>
     ) : (
       <>
-        <BackButton onClick={goBack} />
-        <div className="flex items-center gap-3">
-          {screen === 'setup' && isGenerating && (
-            <button
-              type="button"
-              onClick={() => void handleGenerateSetup(true)}
-              className="text-sm font-medium text-ink-2 underline underline-offset-4 hover:text-ink"
-            >
-              Skip the wait
-            </button>
-          )}
-          <PrimaryButton onClick={goNext} loading={screen === 'setup' && isGenerating}>
-            {screen === 'setup' && isGenerating ? 'Building your setup' : nextLabel[screen]}
-          </PrimaryButton>
-        </div>
+        {backButtonNode}
+        {primaryActionGroup}
       </>
     );
 
@@ -593,30 +658,55 @@ export function OnboardingWizardModal() {
     setAnswers((p) => ({ ...p, context: { ...p.context, [key]: !p.context[key] } }));
 
   const stagger = { hidden: {}, show: { transition: { staggerChildren: 0.045 } } };
+  const selectedMadhabInfo = copy.prayer.madhabs[qadaaMadhab];
 
   return (
     <OnboardingShell
       screenKey={screen}
-      direction={direction}
+      direction={isRtl ? ((direction * -1) as 1 | -1) : direction}
       progress={progress}
       groupLabel={groupLabel}
+      skipLabel={copy.skipSetup}
       onSkip={handleSkipSetup}
       footer={footer}
     >
       {screen === 'welcome' && (
         <div className="flex flex-col gap-6">
-          <motion.div
-            initial={{ scale: 0.6, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            transition={{ type: 'spring', stiffness: 260, damping: 18 }}
-            className="flex items-center gap-3"
-          >
-            <UserBlobatar identifier={userIdentifier} size={52} className="shrink-0 ring-1 ring-border" />
-            <p className="text-base text-ink-2">As-salamu alaykum</p>
-          </motion.div>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <motion.div
+              initial={{ scale: 0.6, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              transition={{ type: 'spring', stiffness: 260, damping: 18 }}
+              className="flex items-center gap-3"
+            >
+              <UserBlobatar identifier={userIdentifier} size={52} className="shrink-0 ring-1 ring-border" />
+              <p className="text-base text-ink-2">{copy.welcome.greeting}</p>
+            </motion.div>
+            <div className="flex items-center gap-1 rounded-full bg-sunken p-1" role="radiogroup" aria-label="Language">
+              {LANGUAGE_OPTIONS.map((opt) => {
+                const active = lang === opt.code;
+                return (
+                  <button
+                    key={opt.code}
+                    type="button"
+                    role="radio"
+                    aria-checked={active}
+                    data-no-translate
+                    onClick={() => setLang(opt.code)}
+                    className={cn(
+                      'min-h-9 rounded-full px-3 text-xs font-semibold transition-colors',
+                      active ? 'bg-primary text-primary-foreground' : 'text-ink-2 hover:text-ink',
+                    )}
+                  >
+                    {opt.shortLabel}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
           <WordReveal
-            text="Set up lifeOS around your day."
-            className="max-w-[14ch] text-balance text-5xl font-semibold leading-[1.05] tracking-tight sm:text-6xl"
+            text={copy.welcome.headline}
+            className="max-w-[16ch] text-balance text-4xl font-semibold leading-[1.15] tracking-tight sm:text-6xl"
           />
           <motion.p
             initial={{ opacity: 0, y: 10 }}
@@ -624,7 +714,7 @@ export function OnboardingWizardModal() {
             transition={{ delay: 0.6, duration: 0.4 }}
             className="max-w-prose text-lg text-ink-2"
           >
-            Answer a few questions and lifeOS shows only the pages and habits that fit. You can change any of it later.
+            {copy.welcome.subtitle}
           </motion.p>
           <motion.div
             initial={{ opacity: 0, y: 10 }}
@@ -633,14 +723,14 @@ export function OnboardingWizardModal() {
             className="max-w-sm"
           >
             <label htmlFor="onboarding-display-name" className="mb-1.5 block text-sm font-medium text-ink-2">
-              What should we call you?
+              {copy.welcome.nameLabel}
             </label>
             <input
               id="onboarding-display-name"
               type="text"
               value={displayName}
               onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Your name"
+              placeholder={copy.welcome.namePlaceholder}
               onKeyDown={(e) => e.key === 'Enter' && goNext()}
               className="h-12 w-full rounded-2xl border border-separator bg-raised px-4 text-base text-ink placeholder:text-ink-3 transition-shadow focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
@@ -651,21 +741,24 @@ export function OnboardingWizardModal() {
       {screen === 'focus' && (
         <>
           <ScreenHeading
-            title="What do you want help with?"
-            hint="Pick as many as you like. Each one adds pages to your sidebar."
+            title={copy.focus.title}
+            hint={copy.focus.hint}
           />
           <Stack className="sm:grid sm:grid-cols-2">
-            {FOCUS_AREA_OPTIONS.map((opt, i) => (
-              <ChoiceTile
-                key={opt.id}
-                index={i}
-                selected={answers.focusAreas.includes(opt.id)}
-                onClick={() => toggleFocusArea(opt.id)}
-                icon={FOCUS_ICONS[opt.id]}
-                title={opt.title}
-                subtitle={opt.subtitle}
-              />
-            ))}
+            {FOCUS_AREA_OPTIONS.map((opt, i) => {
+              const loc = copy.focus.options[opt.id];
+              return (
+                <ChoiceTile
+                  key={opt.id}
+                  index={i}
+                  selected={answers.focusAreas.includes(opt.id)}
+                  onClick={() => toggleFocusArea(opt.id)}
+                  icon={FOCUS_ICONS[opt.id]}
+                  title={loc.title}
+                  subtitle={loc.subtitle}
+                />
+              );
+            })}
           </Stack>
         </>
       )}
@@ -673,41 +766,218 @@ export function OnboardingWizardModal() {
       {screen === 'prayer' && (
         <>
           <ScreenHeading
-            title="Do you have prayers to make up?"
-            hint="This decides whether Qadaa shows up at all. You can change it any time."
+            title={copy.prayer.title}
+            hint={copy.prayer.hint}
           />
           <Stack>
-            {PRAYER_BACKLOG_OPTIONS.map((opt, i) => (
-              <ChoiceTile
-                key={opt.id}
-                index={i}
-                kind="radio"
-                selected={(answers.prayerBacklog ?? 'none') === opt.id}
-                onClick={() => setAnswers((p) => ({ ...p, prayerBacklog: opt.id }))}
-                title={opt.title}
-                subtitle={opt.subtitle}
-              />
-            ))}
+            {PRAYER_BACKLOG_OPTIONS.map((opt, i) => {
+              const loc = copy.prayer.options[opt.id];
+              return (
+                <ChoiceTile
+                  key={opt.id}
+                  index={i}
+                  kind="radio"
+                  selected={(answers.prayerBacklog ?? 'none') === opt.id}
+                  onClick={() => setAnswers((p) => ({ ...p, prayerBacklog: opt.id }))}
+                  title={loc.title}
+                  subtitle={loc.subtitle}
+                />
+              );
+            })}
           </Stack>
+
+          {(answers.prayerBacklog === 'years' || answers.prayerBacklog === 'recent') && (
+            <div className="mt-6 flex flex-col gap-5 rounded-2xl border border-separator bg-raised/60 p-5">
+              <div className="flex flex-col gap-1">
+                <p className="text-base font-semibold text-ink">{copy.prayer.detailsHeading}</p>
+              </div>
+
+              {/* Gender */}
+              <div className="flex flex-col gap-2">
+                <Segmented<OnboardingGender>
+                  label={copy.prayer.genderLabel}
+                  value={qadaaGender}
+                  onChange={(g) => {
+                    setQadaaGender(g);
+                    const info = copy.prayer.madhabs[qadaaMadhab];
+                    const nextTakleef = g === 'female' ? info.defaultTakleefFemale : info.defaultTakleefMale;
+                    setQadaaTakleefAge(nextTakleef);
+                  }}
+                  options={[
+                    { value: 'male', label: copy.prayer.male },
+                    { value: 'female', label: copy.prayer.female },
+                  ]}
+                />
+                {qadaaGender === 'female' && (
+                  <p className="text-xs text-ink-3">{copy.prayer.femaleNote}</p>
+                )}
+              </div>
+
+              {/* Age + Takleef Age + Years missed (for multi-year backlog) */}
+              {answers.prayerBacklog === 'years' && (
+                <div className="grid grid-cols-3 gap-2.5">
+                  <div>
+                    <label htmlFor="qadaa-age" className="mb-1 block text-xs font-medium text-ink-2">
+                      {copy.prayer.ageLabel}
+                    </label>
+                    <input
+                      id="qadaa-age"
+                      type="number"
+                      min={10}
+                      max={100}
+                      value={qadaaAge}
+                      onChange={(e) => {
+                        const v = Math.max(10, Math.min(100, Number(e.target.value) || 10));
+                        setQadaaAge(v);
+                        setQadaaYearsMissed(Math.max(0, v - qadaaTakleefAge));
+                      }}
+                      className="h-11 w-full rounded-2xl border border-separator bg-background px-3 text-base font-semibold tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="qadaa-takleef" className="mb-1 block text-xs font-medium text-ink-2">
+                      {copy.prayer.takleefLabel}
+                    </label>
+                    <input
+                      id="qadaa-takleef"
+                      type="number"
+                      min={qadaaGender === 'female' ? selectedMadhabInfo.minTakleefFemale : selectedMadhabInfo.minTakleefMale}
+                      max={20}
+                      value={qadaaTakleefAge}
+                      onChange={(e) => {
+                        const minT = qadaaGender === 'female' ? selectedMadhabInfo.minTakleefFemale : selectedMadhabInfo.minTakleefMale;
+                        const v = Math.max(minT, Math.min(20, Number(e.target.value) || minT));
+                        setQadaaTakleefAge(v);
+                        setQadaaYearsMissed(Math.max(0, qadaaAge - v));
+                      }}
+                      className="h-11 w-full rounded-2xl border border-separator bg-background px-3 text-base font-semibold tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                  </div>
+                  <div>
+                    <label htmlFor="qadaa-years" className="mb-1 block text-xs font-medium text-ink-2">
+                      {copy.prayer.yearsMissedLabel}
+                    </label>
+                    <input
+                      id="qadaa-years"
+                      type="number"
+                      min={0}
+                      max={80}
+                      step={0.5}
+                      value={qadaaYearsMissed}
+                      onChange={(e) => setQadaaYearsMissed(Math.max(0, Math.min(80, Number(e.target.value) || 0)))}
+                      className="h-11 w-full rounded-2xl border border-separator bg-background px-3 text-base font-semibold tabular-nums text-ink focus:outline-none focus:ring-2 focus:ring-primary/50"
+                    />
+                  </div>
+                </div>
+              )}
+
+              {/* Madhhab selector + differences */}
+              <div className="flex flex-col gap-2.5">
+                <div>
+                  <p className="text-sm font-medium text-ink">{copy.prayer.madhabLabel}</p>
+                  <p className="text-xs text-ink-3">{copy.prayer.madhabHint}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {(['shafii', 'hanbali', 'hanafi', 'maliki'] as FourMadhab[]).map((m) => (
+                    <Chip
+                      key={m}
+                      selected={qadaaMadhab === m}
+                      onClick={() => {
+                        setQadaaMadhab(m);
+                        const nextInfo = copy.prayer.madhabs[m];
+                        const minT = qadaaGender === 'female' ? nextInfo.minTakleefFemale : nextInfo.minTakleefMale;
+                        if (qadaaTakleefAge < minT) setQadaaTakleefAge(minT);
+                      }}
+                    >
+                      {copy.prayer.madhabs[m].name}
+                    </Chip>
+                  ))}
+                </div>
+
+                {/* Selected madhhab ruling detail */}
+                <div className="rounded-2xl border border-primary/30 bg-primary/8 px-4 py-3 space-y-1">
+                  <p className="text-sm font-semibold text-ink">{selectedMadhabInfo.name} — {selectedMadhabInfo.shortRule}</p>
+                  <p className="text-xs leading-relaxed text-ink-2">{selectedMadhabInfo.details}</p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setShowMadhabCompare((v) => !v)}
+                  className="inline-flex w-fit items-center gap-1.5 text-xs font-medium text-primary hover:underline"
+                >
+                  {showMadhabCompare ? copy.prayer.compareToggleHide : copy.prayer.compareToggleShow}
+                  {showMadhabCompare ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+                </button>
+
+                {showMadhabCompare && (
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {(['shafii', 'hanbali', 'hanafi', 'maliki'] as FourMadhab[]).map((m) => {
+                      const info = copy.prayer.madhabs[m];
+                      return (
+                        <div
+                          key={m}
+                          className={cn(
+                            'rounded-2xl border px-3.5 py-2.5 text-xs space-y-0.5',
+                            qadaaMadhab === m ? 'border-primary/50 bg-primary/10' : 'border-separator bg-background/60',
+                          )}
+                        >
+                          <p className="font-semibold text-ink">{info.name}</p>
+                          <p className="text-ink-2 leading-relaxed">{info.shortRule}</p>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+
+              {/* Daily Qadaa capacity alongside the 5 daily prayers */}
+              <div className="flex flex-col gap-2">
+                <div>
+                  <p className="text-sm font-medium text-ink">{copy.prayer.dailyQadaaLabel}</p>
+                  <p className="text-xs text-ink-3">{copy.prayer.dailyQadaaHint}</p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {[1, 2, 3, 5, 10].map((n) => (
+                    <Chip key={n} selected={qadaaDailyTarget === n} onClick={() => setQadaaDailyTarget(n)}>
+                      +{n} {copy.prayer.perDayUnit}
+                    </Chip>
+                  ))}
+                </div>
+                {answers.prayerBacklog === 'years' && qadaaEstimate.totalPrayers > 0 && (
+                  <p className="rounded-xl bg-sunken px-3.5 py-2 text-xs font-medium text-ink">
+                    {copy.prayer.estimateSummary(
+                      qadaaEstimate.totalPrayers,
+                      qadaaEstimate.daysToFinish,
+                      qadaaDailyTarget,
+                      qadaaEstimate.includesWitr,
+                    )}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </>
       )}
 
       {screen === 'style' && (
         <>
-          <ScreenHeading title="How do you plan your day?" hint="This sets which pages sit closest to hand." />
+          <ScreenHeading title={copy.style.title} hint={copy.style.hint} />
           <Stack>
-            {WORKFLOW_STYLE_OPTIONS.map((opt, i) => (
-              <ChoiceTile
-                key={opt.id}
-                index={i}
-                kind="radio"
-                selected={answers.workflowStyle === opt.id}
-                onClick={() => setAnswers((p) => ({ ...p, workflowStyle: opt.id }))}
-                icon={STYLE_ICONS[opt.id]}
-                title={opt.title}
-                subtitle={opt.subtitle}
-              />
-            ))}
+            {WORKFLOW_STYLE_OPTIONS.map((opt, i) => {
+              const loc = copy.style.options[opt.id];
+              return (
+                <ChoiceTile
+                  key={opt.id}
+                  index={i}
+                  kind="radio"
+                  selected={answers.workflowStyle === opt.id}
+                  onClick={() => setAnswers((p) => ({ ...p, workflowStyle: opt.id }))}
+                  icon={STYLE_ICONS[opt.id]}
+                  title={loc.title}
+                  subtitle={loc.subtitle}
+                />
+              );
+            })}
           </Stack>
         </>
       )}
@@ -715,8 +985,8 @@ export function OnboardingWizardModal() {
       {screen === 'intent' && (
         <>
           <ScreenHeading
-            title="Anything you want to build or quit?"
-            hint="Tap a few, or write your own. We turn these into starter habits."
+            title={copy.intent.title}
+            hint={copy.intent.hint}
           />
           <motion.div
             variants={stagger}
@@ -730,20 +1000,20 @@ export function OnboardingWizardModal() {
                 variants={{ hidden: { opacity: 0, y: 8 }, show: { opacity: 1, y: 0 } }}
               >
                 <Chip selected={answers.intentionChips.includes(chip)} onClick={() => toggleIntentionChip(chip)}>
-                  {chip}
+                  {copy.intent.chips[chip] ?? chip}
                 </Chip>
               </motion.div>
             ))}
           </motion.div>
           <label htmlFor="onboarding-intention-input" className="mb-1.5 mt-7 block text-sm font-medium text-ink-2">
-            In your own words (optional)
+            {copy.intent.freeTextLabel}
           </label>
           <textarea
             id="onboarding-intention-input"
             rows={3}
             value={answers.freeTextGoal}
             onChange={(e) => setAnswers((p) => ({ ...p, freeTextGoal: e.target.value }))}
-            placeholder="Stop missing Fajr, quit late-night YouTube, finish my thesis"
+            placeholder={copy.intent.freeTextPlaceholder}
             className="w-full resize-none rounded-2xl border border-separator bg-raised px-4 py-3 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary/50"
           />
         </>
@@ -751,48 +1021,48 @@ export function OnboardingWizardModal() {
 
       {screen === 'setup' && (
         <>
-          <ScreenHeading title="Your devices and daily limits" hint="Used for reminders, sync and your weekly review." />
+          <ScreenHeading title={copy.setup.title} hint={copy.setup.hint} />
           <div className="flex flex-wrap gap-2.5">
             <Chip
               selected={answers.context.hasDesktop}
               onClick={() => toggleContext('hasDesktop')}
               icon={<Monitor className="size-4" />}
             >
-              PC or web
+              {copy.setup.desktop}
             </Chip>
             <Chip
               selected={answers.context.hasIOS}
               onClick={() => toggleContext('hasIOS')}
               icon={<Smartphone className="size-4" />}
             >
-              iPhone
+              {copy.setup.phone}
             </Chip>
             <Chip
               selected={answers.context.wantAI}
               onClick={() => toggleContext('wantAI')}
               icon={<Bot className="size-4" />}
             >
-              AI suggestions
+              {copy.setup.ai}
             </Chip>
           </div>
           <div className="mt-8 flex flex-col gap-5 rounded-2xl border border-separator bg-raised/60 p-5">
             <Segmented
-              label="Tasks per day"
+              label={copy.setup.tasksPerDay}
               value={answers.rhythm.tasksPerDay}
               onChange={(n) => setAnswers((p) => ({ ...p, rhythm: { ...p.rhythm, tasksPerDay: n } }))}
               options={([3, 5, 8] as const).map((n) => ({ value: n, label: String(n) }))}
             />
             <Segmented
-              label="Sleep"
+              label={copy.setup.sleep}
               value={answers.rhythm.sleepHours}
               onChange={(h) => setAnswers((p) => ({ ...p, rhythm: { ...p.rhythm, sleepHours: h } }))}
-              options={([7, 8, 9] as const).map((h) => ({ value: h, label: `${h}h` }))}
+              options={([7, 8, 9] as const).map((h) => ({ value: h, label: `${h}${copy.setup.hourUnit}` }))}
             />
             <Segmented
-              label="Screen time up to"
+              label={copy.setup.screenTime}
               value={answers.rhythm.screenLimitHours}
               onChange={(h) => setAnswers((p) => ({ ...p, rhythm: { ...p.rhythm, screenLimitHours: h } }))}
-              options={([4, 6, 8] as const).map((h) => ({ value: h, label: `${h}h` }))}
+              options={([4, 6, 8] as const).map((h) => ({ value: h, label: `${h}${copy.setup.hourUnit}` }))}
             />
           </div>
         </>
@@ -801,7 +1071,7 @@ export function OnboardingWizardModal() {
       {screen === 'summary' && (
         <div className="flex flex-col gap-5">
           <p className="text-sm font-medium text-ink-3">
-            {recommendation.source === 'ai' ? 'Built with AI from your answers' : 'Built from your answers'}
+            {recommendation.source === 'ai' ? copy.summary.builtWithAi : copy.summary.builtFromAnswers}
           </p>
           <WordReveal
             text={recommendation.profileLabel}
@@ -821,18 +1091,18 @@ export function OnboardingWizardModal() {
               onClick={() => applyRecommendationToLocalDraft(buildRecommendedSetup(answers))}
               className="inline-flex w-fit items-center gap-1.5 text-sm text-ink-3 underline-offset-4 hover:text-ink hover:underline"
             >
-              <RotateCcw className="size-3.5" /> Use the basic preset instead
+              <RotateCcw className="size-3.5" /> {copy.summary.useBasicPreset}
             </button>
           )}
 
           <div className="mt-2 flex flex-col gap-4">
-            <p className="text-base font-semibold">How should it look?</p>
+            <p className="text-base font-semibold">{copy.summary.lookHeading}</p>
             <div className="flex flex-wrap gap-2.5">
               {(
                 [
-                  ['system', 'Auto', <Monitor key="s" className="size-4" />],
-                  ['light', 'Light', <Sun key="l" className="size-4" />],
-                  ['dark', 'Dark', <Moon key="d" className="size-4" />],
+                  ['system', copy.summary.auto, <Monitor key="s" className="size-4" />],
+                  ['light', copy.summary.light, <Sun key="l" className="size-4" />],
+                  ['dark', copy.summary.dark, <Moon key="d" className="size-4" />],
                 ] as const
               ).map(([mode, label, icon]) => (
                 <Chip key={mode} selected={theme === mode} onClick={() => setTheme(mode)} icon={icon}>
@@ -871,8 +1141,8 @@ export function OnboardingWizardModal() {
       {screen === 'modules' && (
         <>
           <ScreenHeading
-            title="Which pages go in your sidebar?"
-            hint="We picked these from your answers. Tap to add or remove. All pages stay available in Settings."
+            title={copy.modules.title}
+            hint={copy.modules.hint}
           />
           <motion.div layout className="flex flex-wrap gap-2.5">
             {DEFAULT_DESKTOP_NAV.map((href) => {
@@ -887,7 +1157,7 @@ export function OnboardingWizardModal() {
                   icon={Icon ? <Icon size={16} /> : undefined}
                   onClick={() => setEditableNavVisible((prev) => ({ ...prev, [href]: !active }))}
                 >
-                  {navLabelMap.get(href) ?? href.replace('/', '')}
+                  {translateText(navLabelMap.get(href) ?? href.replace('/', ''))}
                 </Chip>
               );
             })}
@@ -898,8 +1168,8 @@ export function OnboardingWizardModal() {
       {screen === 'habits' && (
         <>
           <ScreenHeading
-            title="Starter habits and tasks"
-            hint={`${selectedHabitCount} habit${selectedHabitCount === 1 ? '' : 's'} selected. Untick anything you don't want.`}
+            title={copy.habits.title}
+            hint={copy.habits.hint(selectedHabitCount)}
           />
           <Stack>
             {recommendation.starterHabits.map((h, i) => {
@@ -913,7 +1183,7 @@ export function OnboardingWizardModal() {
                   icon={isDetox ? <ShieldOff className="size-5" /> : <Flame className="size-5" />}
                   title={h.title}
                   titleDir="auto"
-                  subtitle={h.description || (isDetox ? 'Quit' : 'Build')}
+                  subtitle={h.description || (isDetox ? copy.habits.quit : copy.habits.build)}
                   trailing={<span className="text-sm tabular-nums text-ink-3">{h.time}</span>}
                 />
               );
@@ -921,7 +1191,7 @@ export function OnboardingWizardModal() {
           </Stack>
           {recommendation.starterTasks.length > 0 && (
             <>
-              <h2 className="mb-3 mt-8 text-lg font-semibold">Tasks for today</h2>
+              <h2 className="mb-3 mt-8 text-lg font-semibold">{copy.habits.tasksForToday}</h2>
               <Stack>
                 {recommendation.starterTasks.map((t, i) => (
                   <ChoiceTile
@@ -942,13 +1212,13 @@ export function OnboardingWizardModal() {
       {screen === 'location' && (
         <>
           <ScreenHeading
-            title="Where do you pray?"
-            hint="Used for prayer times and reminders."
+            title={copy.location.title}
+            hint={copy.location.hint}
           />
           <div className="mb-4 flex items-center gap-3 rounded-2xl border border-primary/40 bg-primary/10 px-4 py-3">
             <MapPin className="size-5 shrink-0 text-primary" />
             <div className="min-w-0">
-              <span className="block text-xs font-medium text-ink-3">Current location</span>
+              <span className="block text-xs font-medium text-ink-3">{copy.location.currentLocation}</span>
               <span className="block truncate text-base font-semibold text-ink" data-testid="prayer-location-label">
                 {prayerLocationLabel}
               </span>
@@ -958,17 +1228,17 @@ export function OnboardingWizardModal() {
             <div className="relative flex-1">
               <input
                 type="text"
-                aria-label="Search for your city"
+                aria-label={copy.location.searchPlaceholder}
                 value={cityQuery}
                 onChange={(e) => setCityQuery(e.target.value)}
-                placeholder="Search your city"
+                placeholder={copy.location.searchPlaceholder}
                 className="h-12 w-full rounded-2xl border border-separator bg-raised px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary/50"
               />
-              {isSearchingCity && <Loader2 className="absolute right-4 top-3.5 size-5 animate-spin text-ink-3" />}
+              {isSearchingCity && <Loader2 className="absolute end-4 top-3.5 size-5 animate-spin text-ink-3" />}
             </div>
             <SecondaryButton onClick={handleDetectGps} disabled={isDetectingGps}>
-              {isDetectingGps ? <Loader2 className="mr-2 size-4 animate-spin" /> : <MapPin className="mr-2 size-4" />}
-              Use my location
+              {isDetectingGps ? <Loader2 className="me-2 size-4 animate-spin" /> : <MapPin className="me-2 size-4" />}
+              {copy.location.useMyLocation}
             </SecondaryButton>
           </div>
           <AnimatePresence initial={false}>
@@ -984,7 +1254,7 @@ export function OnboardingWizardModal() {
                     <button
                       type="button"
                       onClick={() => handleSelectCity(hit)}
-                      className="min-h-12 w-full px-4 text-left text-base text-ink transition-colors hover:bg-hover"
+                      className="min-h-12 w-full px-4 text-start text-base text-ink transition-colors hover:bg-hover"
                     >
                       {hit.label}
                     </button>
@@ -1011,7 +1281,7 @@ export function OnboardingWizardModal() {
                     pt.isNext ? 'border-primary bg-primary/10' : 'border-separator bg-raised/70'
                   )}
                 >
-                  <span className="block text-xs font-medium text-ink-3">{pt.name}</span>
+                  <span className="block text-xs font-medium text-ink-3">{translateText(pt.name)}</span>
                   <span className="mt-0.5 block text-base font-semibold tabular-nums text-ink">
                     {pt.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                   </span>
@@ -1049,17 +1319,17 @@ export function OnboardingWizardModal() {
               transition={{ duration: 0.4, delay: 0.5, ease: 'easeOut' }}
             />
           </motion.svg>
-          <ScreenHeading title="You're ready" hint="One last thing, then you're in." />
+          <ScreenHeading title={copy.finish.title} hint={copy.finish.hint} />
           <div>
             <label htmlFor="onboarding-first-task" className="mb-1.5 block text-sm font-medium text-ink-2">
-              Add a task for today (optional)
+              {copy.finish.firstTaskLabel}
             </label>
             <input
               id="onboarding-first-task"
               type="text"
               value={customFirstTask}
               onChange={(e) => setCustomFirstTask(e.target.value)}
-              placeholder="Call parents after Asr"
+              placeholder={copy.finish.firstTaskPlaceholder}
               className="h-12 w-full rounded-2xl border border-separator bg-raised px-4 text-base text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-primary/50"
             />
           </div>
@@ -1070,7 +1340,7 @@ export function OnboardingWizardModal() {
               aria-expanded={showSyncHub}
               className="inline-flex min-h-11 items-center gap-2 rounded-full text-base font-medium text-ink-2 transition-colors hover:text-ink"
             >
-              Connect screen time, sleep and bank SMS
+              {copy.finish.connectIntegrations}
               {showSyncHub ? <ChevronUp className="size-4" /> : <ChevronDown className="size-4" />}
             </button>
             <AnimatePresence initial={false}>

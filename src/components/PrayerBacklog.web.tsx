@@ -9,6 +9,7 @@ import { useAuth } from '../hooks/useAuth';
 import { getPrayerTrackingStart, isUnloggedDayMissed } from '../lib/prayerTracking';
 import type { PrayerLog } from '../types/schema';
 import { Spinner } from './ui/Spinner';
+import { formatMonthDay, formatWeekdayShort, useI18n } from '../lib/i18n';
 
 const PRAYER_NAMES = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
 
@@ -23,6 +24,7 @@ type PrayerBacklogProps = {
 
 export function PrayerBacklog({ embedded = false }: PrayerBacklogProps) {
   const { user } = useAuth();
+  const { lang, translateText } = useI18n();
   const { setPrayerStatusAtDate } = useSetPrayerStatusAtDate();
   const [view, setView] = useState<'weekly' | 'monthly'>('weekly');
   const [monthCursor, setMonthCursor] = useState(() => startOfMonth(new Date()));
@@ -205,21 +207,21 @@ export function PrayerBacklog({ embedded = false }: PrayerBacklogProps) {
       {/* Stats Strip */}
       <div className="grid grid-cols-3 gap-3 mt-3.5 p-3 rounded-xl border border-border/60 bg-muted/20">
         <div>
-          <div className="text-caption font-medium text-muted-foreground">Prayed</div>
+          <div className="text-caption font-medium text-muted-foreground">{lang === 'en' ? 'Prayed' : 'صليت'}</div>
           <div className="text-xl font-bold text-foreground tabular-nums mt-0.5 flex items-center gap-1.5">
             <span>{stats.prayed}</span>
             <span className="w-2 h-2 rounded-full bg-emerald-500" />
           </div>
         </div>
         <div>
-          <div className="text-caption font-medium text-muted-foreground">Late</div>
+          <div className="text-caption font-medium text-muted-foreground">{lang === 'en' ? 'Late' : 'متأخرة'}</div>
           <div className="text-xl font-bold text-foreground tabular-nums mt-0.5 flex items-center gap-1.5">
             <span>{stats.late}</span>
             <span className="w-2 h-2 rounded-full bg-amber-500" />
           </div>
         </div>
         <div>
-          <div className="text-caption font-medium text-muted-foreground">Missed</div>
+          <div className="text-caption font-medium text-muted-foreground">{lang === 'en' ? 'Missed' : lang === 'ar-EG' ? 'فاتتني' : 'فائتة'}</div>
           <div className="text-xl font-bold text-foreground tabular-nums mt-0.5 flex items-center gap-1.5">
             <span>{stats.missed}</span>
             <span className="w-2 h-2 rounded-full bg-rose-500" />
@@ -228,14 +230,14 @@ export function PrayerBacklog({ embedded = false }: PrayerBacklogProps) {
       </div>
 
       {/* Calendar Grid */}
-      <div className="overflow-x-auto mt-4 flex-1 min-h-0 -mx-1 px-1">
+      <div className="overflow-x-auto mt-4 flex-1 min-h-0 -mx-1 px-2">
         <div className="min-w-[340px] sm:min-w-full h-full flex flex-col">
           {/* Header row with prayer names */}
           <div className="grid grid-cols-6 gap-2 mb-2">
-            <div className="text-xs font-medium text-muted-foreground p-2">Date</div>
+            <div className="text-xs font-medium text-muted-foreground p-2 ps-3">{translateText('Date')}</div>
             {PRAYER_NAMES.map((name) => (
               <div key={name} className="text-xs font-medium text-muted-foreground text-center p-2">
-                {name}
+                {translateText(name)}
               </div>
             ))}
           </div>
@@ -259,12 +261,12 @@ export function PrayerBacklog({ embedded = false }: PrayerBacklogProps) {
                     isPast && !isToday(day) && "opacity-60"
                   )}
                 >
-                  <div className="flex items-center gap-2">
-                    <Calendar size={14} className="text-muted-foreground" />
-                    <div>
-                      <div className="text-sm font-medium">{format(day, 'EEE')}</div>
+                  <div className="flex items-center gap-1.5 ps-2">
+                    <Calendar size={14} className="text-muted-foreground shrink-0" />
+                    <div className="min-w-0">
+                      <div className="text-sm font-medium whitespace-nowrap">{formatWeekdayShort(day, lang)}</div>
                       {view !== 'weekly' && (
-                        <div className="text-xs text-muted-foreground">{format(day, 'MMM d')}</div>
+                        <div className="text-xs text-muted-foreground whitespace-nowrap">{formatMonthDay(day, lang)}</div>
                       )}
                     </div>
                   </div>

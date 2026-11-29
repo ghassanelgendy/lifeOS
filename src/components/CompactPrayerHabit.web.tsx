@@ -23,6 +23,7 @@ import { usePrayerTracker } from '../hooks/usePrayerHabits';
 import { useQadaaTracker, type QadaaPrayerKey } from '../hooks/useQadaaTracker';
 import type { PrayerStatus } from '../types/schema';
 import { Spinner } from './ui/Spinner';
+import { useI18n } from '../lib/i18n';
 
 const STATUS_BUTTONS: Record<PrayerStatus, { label: string; className: string }> = {
   Prayed: { label: 'Prayed', className: 'bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 border-emerald-500/30' },
@@ -37,6 +38,14 @@ type CompactPrayerHabitProps = {
 };
 
 export function CompactPrayerHabit({ embedded = false }: CompactPrayerHabitProps) {
+  const { lang, translateText } = useI18n();
+  const statusLabel = (s: PrayerStatus): string => {
+    if (lang === 'en') return STATUS_BUTTONS[s].label;
+    if (s === 'Prayed') return 'صليت';
+    if (s === 'Late') return 'متأخرة';
+    if (s === 'Missed') return lang === 'ar-EG' ? 'فاتتني' : 'فائتة';
+    return lang === 'ar-EG' ? 'تخطي' : 'تخطي';
+  };
   const { times, locationLabel } = usePrayerTimes();
   const today = new Date();
   const { isLoading: isTrackerLoading, tracker, statusOptions, togglePrayerStatus } = usePrayerTracker(today);
@@ -172,7 +181,7 @@ export function CompactPrayerHabit({ embedded = false }: CompactPrayerHabitProps
                     </div>
                     <div className="min-w-0">
                       <p className="font-semibold text-xs md:text-sm text-foreground flex items-center gap-1.5">
-                        <span>{item.prayerName}</span>
+                        <span>{translateText(item.prayerName)}</span>
                         {item.status === 'Prayed' && <CheckCircle2 size={13} className="text-emerald-500 shrink-0" />}
                         {item.status === 'Late' && <Clock3 size={13} className="text-amber-500 shrink-0" />}
                         {item.status === 'Missed' && <XCircle size={13} className="text-rose-500 shrink-0" />}
@@ -194,18 +203,19 @@ export function CompactPrayerHabit({ embedded = false }: CompactPrayerHabitProps
                           <button
                             key={status}
                             type="button"
+                            data-compact-pill
                             onClick={(e) => {
                               e.stopPropagation();
                               togglePrayerStatus(item, status);
                             }}
                             className={cn(
-                              'text-caption sm:text-caption font-medium px-1.5 sm:px-2 py-1 rounded-md transition-all cursor-pointer',
+                              'text-caption sm:text-caption font-medium px-2 py-1 rounded-md transition-all cursor-pointer',
                               isActive
                                 ? meta.className
                                 : 'text-muted-foreground hover:bg-muted/60 hover:text-foreground'
                             )}
                           >
-                            {meta.label}
+                            {statusLabel(status)}
                           </button>
                         );
                       })}

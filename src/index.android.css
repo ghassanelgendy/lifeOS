@@ -134,11 +134,12 @@
 /* The top app bar already names the screen. */
 [data-m3-page] [data-page-title] { display: none; }
 
-/* 48dp touch targets. Quran and compact Calendar grid cells handle density separately. */
-[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="calendar"], [data-m3-page="tasks"]) :is(button:not([role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="file"], .opacity-0)) {
+/* 48dp touch targets for secondary T-021 screens only. Core screens (dashboard, habits, tasks,
+   finance, calendar, quran) manage their own compact pills, habit cards, and grids directly. */
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="calendar"], [data-m3-page="tasks"], [data-m3-page="dashboard"], [data-m3-page="habits"], [data-m3-page="finance"]) :is(button:not([role="switch"], [data-compact-pill]), select, input:not([type="checkbox"], [type="radio"], [type="file"], .opacity-0)) {
   min-height: 48px;
 }
-[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="calendar"], [data-m3-page="tasks"]) button:not([role="switch"]) { min-width: 48px; }
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="calendar"], [data-m3-page="tasks"], [data-m3-page="dashboard"], [data-m3-page="habits"], [data-m3-page="finance"]) button:not([role="switch"], [data-compact-pill]) { min-width: 48px; }
 
 /* There is no hover on a phone: buttons revealed on hover must always show. */
 [data-m3-page] button[class*="group-hover:opacity-100"] { opacity: 1; }

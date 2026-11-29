@@ -168,6 +168,7 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
         height: '100%',
         overscrollBehavior: 'contain',
         paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 8px)',
+        paddingBottom: 'var(--keyboard-height, 0px)',
       }}
       onMouseDown={(e) => {
         pointerDownOnBackdropRef.current = e.target === overlayRef.current;
@@ -190,8 +191,7 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
         )}
         style={{
           position: 'relative',
-          bottom: 'var(--keyboard-height, 0px)',
-          maxHeight: 'calc(100% - var(--keyboard-height, 0px))',
+          maxHeight: '100%',
           paddingBottom: isIOS ? 0 : 'var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px))',
           transform: (typeof window !== 'undefined' && window.innerWidth >= 640)
             ? (sheetVisible ? 'none' : 'scale(0.96)')
@@ -242,15 +242,15 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
             'flex items-center justify-between p-4',
             isIOS ? 'border-b border-border bg-transparent' : 'border-b border-border bg-card'
           )}>
-            <h2 className={cn('font-semibold truncate pr-8', isIOS ? 'text-[17px]' : 'text-lg')}>{title}</h2>
+            <h2 className={cn('font-semibold truncate pe-8', isIOS ? 'text-[17px]' : 'text-lg')}>{title}</h2>
             <button
               onClick={onClose}
               aria-label="Close"
               className={cn(
                 'rounded-full transition-all touch-manipulation absolute active:scale-95',
                 isIOS
-                  ? 'right-1 top-1 size-11 flex items-center justify-center text-muted-foreground active:opacity-60'
-                  : 'p-1 right-3 top-3 hover:bg-secondary text-foreground'
+                  ? 'end-1 top-1 size-11 flex items-center justify-center text-muted-foreground active:opacity-60'
+                  : 'p-1 end-3 top-3 hover:bg-secondary text-foreground'
               )}
             >
               <X size={20} />
