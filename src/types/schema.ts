@@ -396,6 +396,8 @@ export interface Transaction {
   direction?: 'In' | 'Out';
   account?: string; // e.g. ***50
   reference?: string;
+  source?: string;
+  processing_notes?: string;
   statement_verified?: boolean;
   created_at: string;
   updated_at: string;

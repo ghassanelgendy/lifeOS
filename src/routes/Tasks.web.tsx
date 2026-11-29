@@ -2595,7 +2595,9 @@ export default function Tasks() {
               <CheckSquare size={15} />
               <span className="hidden sm:inline">{isSelectionMode ? "Done" : "Select"}</span>
             </button>
-            <AddButton onClick={handleOpenNewTaskSheet} label="Add task" />
+            <span data-tasks-header-add>
+              <AddButton onClick={handleOpenNewTaskSheet} label="Add task" />
+            </span>
           </div>
         </header>
 

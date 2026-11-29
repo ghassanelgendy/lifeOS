@@ -30,11 +30,13 @@
 }
 
 /*
- * Ported screens (`data-m3-page`): Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics, Chat.
- * They keep the web markup. Their colour utilities resolve to the M3 roles here, so they follow
- * dynamic colour like the shell. Dialogs portaled to <body> keep the web theme.
+ * Ported screens (`data-m3-page`), portaled dialogs (`data-lifeos-modal`) and portaled FABs
+ * (`data-fab-container`). Their colour utilities resolve to the M3 roles here, so every ported
+ * screen, sheet, dialog and FAB follows Material You dynamic colour like the shell.
  */
-[data-m3-page] {
+[data-m3-page],
+[data-lifeos-modal],
+[data-fab-container] {
   --color-background: var(--md-sys-color-surface);
   --color-foreground: var(--md-sys-color-on-surface);
   --color-card: var(--md-sys-color-surface-container-low);
@@ -67,7 +69,8 @@
 }
 
 /* The default <Button> is the M3 filled button. */
-[data-m3-page] [data-ds].bg-ink {
+[data-m3-page] [data-ds].bg-ink,
+[data-lifeos-modal] [data-ds].bg-ink {
   background-color: var(--md-sys-color-primary);
   color: var(--md-sys-color-on-primary);
 }
@@ -77,19 +80,70 @@
 [data-m3-page="azkar"] input { text-overflow: ellipsis; }
 
 /* The shell already pads the content and owns the bottom bar: drop the web page's own gutters. */
-[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="chat"]) {
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="chat"], [data-m3-page="tasks"]) {
   padding-inline: 0;
   padding-bottom: 16px;
+}
+
+/* Core M3 screens (T-014..T-019): drop inner max-w/px gutters when wrapped by an Android route. */
+[data-m3-page="dashboard"] > *,
+[data-m3-page="habits"] > *,
+[data-m3-page="finance"] > *,
+[data-m3-page="calendar"] > *,
+[data-m3-page="health"] > *,
+[data-m3-page="sleep"] > *,
+[data-m3-page="screentime"] > * {
+  padding-inline: 0;
+}
+
+/* Tasks: keep fixed layout, M3 list surface, compact view title (shows Inbox/Today/list name). */
+[data-m3-page="tasks"] header h1 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+[data-m3-page="tasks"] [data-tasks-header-add] {
+  display: none;
+}
+
+/* Finance: M3 segmented control pills + themed charts. */
+[data-m3-page="finance"] [data-m3-segmented] {
+  border-radius: 9999px;
+  background-color: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+[data-m3-page="finance"] [data-m3-segmented] button[data-active="true"] {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-radius: 9999px;
+}
+
+/* Calendar: keep 7-column month grid and agenda readable at 360dp width. */
+[data-m3-page="calendar"] .grid-cols-7 {
+  gap: 2px;
+}
+[data-m3-page="calendar"] .grid-cols-7 button {
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* Charts across Finance, Health, Sleep, Screentime adopt M3 text/grid tokens. */
+[data-m3-page] .recharts-cartesian-axis-tick-value {
+  fill: var(--md-sys-color-on-surface-variant);
+}
+[data-m3-page] .recharts-cartesian-grid line {
+  stroke: var(--md-sys-color-outline-variant);
+  stroke-opacity: 0.45;
 }
 
 /* The top app bar already names the screen. */
 [data-m3-page] [data-page-title] { display: none; }
 
-/* 48dp touch targets. The Quran reader is dense, so it is handled separately below. */
-[data-m3-page]:not([data-m3-page="quran"]) :is(button:not([role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="file"], .opacity-0)) {
+/* 48dp touch targets. Quran and compact Calendar grid cells handle density separately. */
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="calendar"], [data-m3-page="tasks"]) :is(button:not([role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="file"], .opacity-0)) {
   min-height: 48px;
 }
-[data-m3-page]:not([data-m3-page="quran"]) button:not([role="switch"]) { min-width: 48px; }
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="calendar"], [data-m3-page="tasks"]) button:not([role="switch"]) { min-width: 48px; }
 
 /* There is no hover on a phone: buttons revealed on hover must always show. */
 [data-m3-page] button[class*="group-hover:opacity-100"] { opacity: 1; }

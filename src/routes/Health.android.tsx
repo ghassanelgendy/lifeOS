@@ -1,13 +1,11 @@
 import { HealthConnectCard } from '../components/health/HealthConnectCard';
 import WebHealth from './Health.web';
 
-/** Android: the web screen with the Health Connect sync card above it. */
+/** Android (M3): Bio-Metrics / Health screen with the Health Connect sync card and M3 theme. */
 export default function Health() {
   return (
-    <div className="space-y-4">
-      <div className="mx-auto w-full max-w-7xl px-3 sm:px-6">
-        <HealthConnectCard />
-      </div>
+    <div data-m3-page="health" className="space-y-4">
+      <HealthConnectCard />
       <WebHealth />
     </div>
   );

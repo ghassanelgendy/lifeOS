@@ -110,7 +110,10 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
                 style={{ transform: `translateY(${Math.min(pullDistance, 48) - 48}px)` }}
             >
                 <div className={cn(
-                    "bg-card border border-border rounded-full p-2 shadow-sm flex items-center justify-center transition-opacity",
+                    "border rounded-full p-2 shadow-sm flex items-center justify-center transition-opacity",
+                    isAndroidNative()
+                      ? "bg-m3-surface-container-high border-m3-outline-variant text-m3-primary"
+                      : "bg-card border-border",
                     pullDistance > 10 ? "opacity-100" : "opacity-0"
                 )}>
                     {isRefreshing ? (

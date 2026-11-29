@@ -15,6 +15,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Edit2, Check, Plus, Calendar, ListTodo, Flame, Wallet, Mic, Sun } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { triggerHaptics } from '../lib/nativeBridge';
+import { isAndroidNative } from '../lib/androidAuth';
 import { useBackLayer } from '../lib/backStack';
 import type { PrayerName } from '../types/schema';
 
@@ -1006,11 +1007,15 @@ export default function Dashboard() {
   }, [searchParams, setSearchParams, calendarEvents]);
 
   const label = dashboardMode === 'quick_view' ? '' : DASHBOARD_MODE_LABELS[dashboardMode];
+  const androidNative = isAndroidNative();
 
   return (
-    <div className="space-y-4 sm:space-y-5 overflow-x-hidden w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
+    <div
+      data-m3-page="dashboard"
+      className="space-y-4 sm:space-y-5 overflow-x-hidden w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12"
+    >
       {label && (
-        <header className="rounded-lg border border-transparent px-1 py-1 -mx-1" aria-live="polite">
+        <header data-page-title className="rounded-lg border border-transparent px-1 py-1 -mx-1" aria-live="polite">
           <h1 className="text-3xl font-bold tracking-tight">{label}</h1>
         </header>
       )}
@@ -1099,7 +1104,12 @@ export default function Dashboard() {
                   animate={{ opacity: 1, scale: 1, y: 0 }}
                   exit={{ opacity: 0, scale: 0.95, y: 12 }}
                   transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                  className="absolute bottom-full mb-3 right-0 w-44 rounded-2xl bg-raised border border-separator shadow-overlay overflow-hidden p-1 flex flex-col gap-0.5 origin-bottom-right"
+                  className={cn(
+                    "absolute bottom-full mb-3 right-0 w-44 overflow-hidden p-1 flex flex-col gap-0.5 origin-bottom-right",
+                    androidNative
+                      ? "rounded-m3-large bg-m3-surface-container-high border border-m3-outline-variant shadow-lg"
+                      : "rounded-2xl bg-raised border border-separator shadow-overlay"
+                  )}
                 >
                   <div className="px-3 py-1.5 text-caption font-semibold text-muted-foreground border-b border-border/40 select-none">
                     Quick create
@@ -1111,6 +1121,7 @@ export default function Dashboard() {
                       <button
                         key={item.type}
                         type="button"
+                        data-haptic="selection"
                         data-fab-item-index={idx}
                         onClick={() => handleQuickAdd(item.type)}
                         className={cn(
@@ -1135,6 +1146,7 @@ export default function Dashboard() {
             <button
               ref={buttonRef}
               type="button"
+              data-haptic="selection"
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
@@ -1149,8 +1161,10 @@ export default function Dashboard() {
                 }
               }}
               className={cn(
-                "w-14 h-14 rounded-full flex items-center justify-center active:scale-95 hover:brightness-105 transition-[transform,filter] cursor-pointer transform-gpu duration-200",
-                "bg-raised border border-separator text-primary shadow-[0_2px_8px_rgba(0,0,0,0.06)]", // taste-skill-ignore: floating action button overlay
+                "w-14 h-14 flex items-center justify-center active:scale-95 hover:brightness-105 transition-[transform,filter] cursor-pointer transform-gpu duration-200",
+                androidNative
+                  ? "rounded-m3-large bg-m3-primary-container text-m3-on-primary-container shadow-lg"
+                  : "rounded-full bg-raised border border-separator text-primary shadow-[0_2px_8px_rgba(0,0,0,0.06)]", // taste-skill-ignore: floating action button overlay
                 isMenuOpen ? "rotate-45" : "rotate-0"
               )}
               aria-label="Quick Add"

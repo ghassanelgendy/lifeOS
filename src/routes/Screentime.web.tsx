@@ -618,7 +618,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
     return (
       <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
         {/* Header */}
-        <div>
+        <div data-page-title>
           <h1 className="text-3xl font-bold tracking-tight">Screen Time</h1>
           <p className="text-muted-foreground">
             Track your digital usage across devices

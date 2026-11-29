@@ -114,7 +114,7 @@ export function buildDemoFixtures(now: Date = new Date()): DemoTables {
   const txBase = { is_recurring: false, ...owner, ...stamps };
   const transactions: Transaction[] = [
     { ...txBase, id: uid(6, 1), type: 'income', category: 'salary', amount: 42000, description: 'Monthly salary', date: ymd(day(-3)), direction: 'In', bank: 'Demo Bank' },
-    { ...txBase, id: uid(6, 2), type: 'expense', category: 'food', amount: 380, description: 'Lunch with team', date: ymd(day(0)), time: '13:15', direction: 'Out', bank: 'Demo Bank' },
+    { ...txBase, id: uid(6, 2), type: 'expense', category: 'food', amount: 380, description: 'Lunch with team', date: ymd(day(0)), time: '13:15', direction: 'Out', bank: 'Demo Bank', source: 'sms', processing_notes: 'sms_dedup=demo' },
     { ...txBase, id: uid(6, 3), type: 'expense', category: 'transport', amount: 120, description: 'Ride to office', date: ymd(day(-1)), direction: 'Out' },
     { ...txBase, id: uid(6, 4), type: 'expense', category: 'utilities', amount: 950, description: 'Electricity bill', date: ymd(day(-2)), direction: 'Out', is_recurring: true },
     { ...txBase, id: uid(6, 5), type: 'expense', category: 'shopping', amount: 1600, description: 'Running shoes', date: ymd(day(-4)), direction: 'Out' },
@@ -171,6 +171,12 @@ export function buildDemoFixtures(now: Date = new Date()): DemoTables {
     },
   ];
 
+  const screentime_daily_app_stats = [
+    { id: uid(14, 1), ...owner, date: ymd(day(0)), app_name: 'VS Code', platform: 'linux', duration_seconds: 5400, ...stamps },
+    { id: uid(14, 2), ...owner, date: ymd(day(0)), app_name: 'lifeOS', platform: 'mobile', duration_seconds: 1800, ...stamps },
+    { id: uid(14, 3), ...owner, date: ymd(day(-1)), app_name: 'Chrome', platform: 'mobile', duration_seconds: 2700, ...stamps },
+  ];
+
   return {
     tasks,
     task_lists,
@@ -185,5 +191,6 @@ export function buildDemoFixtures(now: Date = new Date()): DemoTables {
     notes,
     note_folders,
     user_app_settings,
+    screentime_daily_app_stats,
   } as unknown as DemoTables;
 }
