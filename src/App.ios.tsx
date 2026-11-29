@@ -348,11 +348,18 @@ function AppInner() {
     // Capacitor's addListener returns a Promise<PluginListenerHandle>: it must be awaited to remove.
     let showListener: Promise<{ remove: () => unknown }> | undefined;
     let hideListener: Promise<{ remove: () => unknown }> | undefined;
+    let shownListener: Promise<{ remove: () => unknown }> | undefined;
 
     if (Capacitor.isNativePlatform()) {
       try {
         showListener = Keyboard.addListener('keyboardWillShow', (info) => {
           document.documentElement.style.setProperty('--keyboard-height', `${info.keyboardHeight}px`);
+        });
+
+        // The page just got shorter: keep the field being typed in on screen.
+        shownListener = Keyboard.addListener('keyboardDidShow', () => {
+          const field = document.activeElement;
+          if (field?.closest('.keyboard-viewport')) field.scrollIntoView({ block: 'nearest' });
         });
 
         hideListener = Keyboard.addListener('keyboardWillHide', () => {
@@ -368,6 +375,7 @@ function AppInner() {
 
     return () => {
       void Promise.resolve(showListener).then((h) => h?.remove?.()).catch(() => undefined);
+      void Promise.resolve(shownListener).then((h) => h?.remove?.()).catch(() => undefined);
       void Promise.resolve(hideListener).then((h) => h?.remove?.()).catch(() => undefined);
     };
   }, []);

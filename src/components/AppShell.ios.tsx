@@ -425,7 +425,7 @@ export function AppShell() {
   }, [isOnTasks, isOnQuran, isOnAzkar, currentIndex, mobileNavigationMapped, navigate, setMobileSidebarOpen]);
 
   return (
-    <div className="flex h-screen w-full overflow-hidden bg-background text-foreground font-sans">
+    <div className="keyboard-viewport flex h-screen w-full overflow-hidden bg-background text-foreground font-sans">
       <CommandPalette />
       {/* Mobile drawer (slide from left) */}
       <>

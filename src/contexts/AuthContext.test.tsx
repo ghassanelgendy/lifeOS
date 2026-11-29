@@ -2,6 +2,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, act, waitFor } from '@testing-library/react';
 import { AuthProvider } from './AuthContext';
 import { useAuth } from '../hooks/useAuth';
+import { supabase } from '../lib/supabase';
 
 // Mock Supabase
 vi.mock('../lib/supabase', () => ({
@@ -61,6 +62,42 @@ describe('AuthContext offline resilience', () => {
     expect(getByTestId('user-id').textContent).toBe('cached-user-123');
     expect(getByTestId('loading').textContent).toBe('ready');
     expect(authVal.user?.id).toBe('cached-user-123');
+  });
+
+  const storeServerSession = () => {
+    const user = { id: 'expired-user', email: 'expired@test.local', user_metadata: {} };
+    localStorage.setItem(
+      'lifeos_offline_session',
+      JSON.stringify({ session: { access_token: 'old', refresh_token: 'revoked', user }, user }),
+    );
+  };
+
+  it('asks to sign in again when the server no longer accepts the cached session', async () => {
+    storeServerSession();
+    const { getByTestId } = render(
+      <AuthProvider>
+        <Consumer onValue={() => {}} />
+      </AuthProvider>
+    );
+
+    await waitFor(() => expect(getByTestId('user-id').textContent).toBe('no-user'));
+    expect(localStorage.getItem('lifeos_offline_session')).toBeNull();
+  });
+
+  it('keeps the cached session when the refresh only failed to reach the server', async () => {
+    storeServerSession();
+    vi.mocked(supabase.auth.getSession).mockResolvedValueOnce({
+      data: { session: null },
+      error: new Error('Failed to fetch') as never,
+    });
+    const { getByTestId } = render(
+      <AuthProvider>
+        <Consumer onValue={() => {}} />
+      </AuthProvider>
+    );
+
+    await act(async () => {});
+    expect(getByTestId('user-id').textContent).toBe('expired-user');
   });
 
   it('creates offline user when continueOffline is invoked', async () => {

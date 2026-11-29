@@ -8,6 +8,9 @@ import { clearInFlightRequests } from '../lib/api-limiter';
 
 const PERSISTED_CACHE_KEY = 'lifeos_query_cache';
 const OFFLINE_AUTH_KEY = 'lifeos_offline_session';
+/** Who was signed in when the server ended the session; their cached data is kept for a re-login. */
+const EXPIRED_USER_KEY = 'lifeos_expired_session_user';
+const OFFLINE_REFRESH_TOKEN = 'offline-refresh-token';
 const DEFAULT_OFFLINE_USER_ID = '00000000-0000-4000-8000-000000000001';
 
 async function clearAllUserDataCache() {
@@ -80,6 +83,11 @@ function clearOfflineSession(): void {
   } catch {}
 }
 
+/** True when a cached session came from the server, so only the server can keep it valid. */
+function isServerSession(session: Session | null | undefined): boolean {
+  return !!session?.refresh_token && session.refresh_token !== OFFLINE_REFRESH_TOKEN;
+}
+
 function createOfflineUser(email?: string, id?: string): { user: User; session: Session } {
   const userId = id || DEFAULT_OFFLINE_USER_ID;
   const userEmail = email && email.trim() ? email.trim() : 'ghesso@best.com';
@@ -95,7 +103,7 @@ function createOfflineUser(email?: string, id?: string): { user: User; session: 
   };
   const offlineSession: Session = {
     access_token: 'offline-token',
-    refresh_token: 'offline-refresh-token',
+    refresh_token: OFFLINE_REFRESH_TOKEN,
     expires_in: 315360000, // 10 years
     expires_at: Math.floor(Date.now() / 1000) + 315360000,
     token_type: 'bearer',
@@ -164,6 +172,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   useEffect(() => {
+    // The server rejected the refresh token: requests now go out anonymously and return nothing,
+    // so show the login screen. Unsynced offline writes stay for the same user's next sign-in.
+    const endExpiredSession = (userId: string) => {
+      window.localStorage.setItem(EXPIRED_USER_KEY, userId);
+      window.localStorage.removeItem(PERSISTED_CACHE_KEY);
+      clearOfflineSession();
+      clearInFlightRequests();
+      queryClient.clear();
+      setSession(null);
+      setUser(null);
+      previousUserIdRef.current = null;
+    };
+
     // ── Immediate offline bootstrap ──────────────────────────────────────────
     // If we have an existing offline or local session, persist and activate it immediately.
     const offlineRecord = getStoredOfflineSession();
@@ -199,7 +220,9 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           // Supabase returned null session. Check if offline or if we have an active offline session
           const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : false;
           const currentOffline = getStoredOfflineSession();
-          if (onlineNow && !currentOffline?.user && !localUsr) {
+          if (onlineNow && currentOffline?.user && isServerSession(currentOffline.session)) {
+            endExpiredSession(currentOffline.user.id);
+          } else if (onlineNow && !currentOffline?.user && !localUsr) {
             setSession(null);
             setUser(null);
             previousUserIdRef.current = null;
@@ -236,7 +259,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
 
       if (s?.user) {
         const nextUserId = s.user.id;
-        const prevUserId = previousUserIdRef.current;
+        const prevUserId = previousUserIdRef.current ?? window.localStorage.getItem(EXPIRED_USER_KEY);
+        window.localStorage.removeItem(EXPIRED_USER_KEY);
         setSession(s);
         setUser(s.user);
         persistOfflineSession(s, s.user);
@@ -271,6 +295,11 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       // and we are offline OR have a stored session, DO NOT WIPE THE USER!
       const onlineNow = typeof navigator !== 'undefined' ? navigator.onLine : false;
       const cached = getStoredOfflineSession();
+      // SIGNED_OUT means Supabase removed the session; a network failure does not emit it.
+      if (event === 'SIGNED_OUT' && onlineNow && cached?.user && isServerSession(cached.session)) {
+        endExpiredSession(cached.user.id);
+        return;
+      }
       if (!onlineNow || cached?.user) {
         console.info(`[Auth] Retaining offline session despite Supabase ${event} event.`);
         if (cached?.user) {

@@ -47,7 +47,7 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
   const a = t.auth;
 
   return (
-    <div dir={dir} lang={lang} className={cn('grid h-dvh select-text overflow-y-auto bg-background text-foreground lg:grid-cols-2', lang === 'ar' && 'lang-ar')}>
+    <div dir={dir} lang={lang} className={cn('keyboard-viewport grid h-dvh select-text overflow-y-auto bg-background text-foreground lg:grid-cols-2', lang === 'ar' && 'lang-ar')}>
       <div className="flex min-h-full flex-col px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-10">
         <div className="flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2 rounded-lg" aria-label={a.home}>

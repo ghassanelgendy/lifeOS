@@ -4085,6 +4085,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - **`getStoredOfflineSession`** — Utility function for get stored offline session.
 - **`persistOfflineSession`** — Utility function for persist offline session.
 - **`clearOfflineSession`** — Utility function for clear offline session.
+- **`isServerSession`** — True when a cached session came from Supabase (not the offline workspace); only such a session is dropped when the server rejects it.
 - **`createOfflineUser`** — Utility function for create offline user.
 - **`tryGetLocalSession`** — Utility function for try get local session.
 

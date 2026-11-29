@@ -316,6 +316,14 @@ html.light[data-accent="amber"] {
   background: var(--color-muted-foreground);
 }
 
+/*
+ * The native keyboard overlays the web view (Keyboard resize: none). Page layouts end at the top of
+ * the keyboard, so everything below the fold can still be scrolled into view while typing.
+ */
+.keyboard-viewport {
+  height: calc(100dvh - var(--keyboard-height, 0px));
+}
+
 /* Charts: no text/element selection (iOS-friendly) */
 .recharts-wrapper,
 .recharts-surface {

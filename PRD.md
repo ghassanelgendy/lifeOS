@@ -456,6 +456,8 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
   → Online: Email+Password or Google OAuth → Supabase Auth JWT session
   → Offline: Direct Offline Mode / "Continue in Offline Mode" → Local UUID session
   → AuthContext updates global state & synchronously hydrates from `lifeos_offline_session`
+  → iOS keyboard open → page layouts shrink to the space above it and stay scrollable
+  → Online and server session rejected (refresh token gone) → login screen; unsynced offline writes kept for the same user
   → user_app_settings fetched (or local fallback) and applied (theme, accent, nav)
   → Instant Redirect to Dashboard (no loading flash on offline restarts)
 ```
