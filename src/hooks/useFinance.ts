@@ -9,6 +9,7 @@ import { idbSaveTransactions, idbGetTransactions } from '../db/indexedDb';
 import { trackTransactionLogged } from '../lib/gtag';
 import { ensureUserBankRegistered } from './useUserBanks';
 import type { ExistingSmsRow } from '../lib/androidSms/dedup';
+import { recordSmsCorrection } from '../lib/smsModel/learning';
 import type { SmsTransactionInsert } from '../lib/androidSms/ingest';
 import type { TransactionRule } from '../../supabase/functions/_shared/smsParsing.ts';
 
@@ -206,6 +207,19 @@ export async function fetchSmsImportContext(userId: string, from: string, to: st
   };
 }
 
+/** Saved SMS texts and their labels, for the on-device model to learn from. Fetched once per phone. */
+export async function fetchSmsHistory(userId: string) {
+  const { data, error } = await supabase
+    .from('transactions')
+    .select('raw_sms,sender,direction,category')
+    .eq('user_id', userId)
+    .not('raw_sms', 'is', null)
+    .order('date', { ascending: false })
+    .limit(600);
+  if (error) throw error;
+  return data ?? [];
+}
+
 /**
  * Batch insert for transactions parsed from bank SMS on the device. Unlike useCreateTransaction
  * there is no "same amount within 3 minutes" guard (callers dedup per message, and a backfill
@@ -273,7 +287,10 @@ export function useUpdateTransaction() {
   return useMutation({
     mutationFn: async ({ id, data }: { id: string; data: UpdateInput<Transaction> }) => {
       const prev = (queryClient.getQueryData(key) as Transaction[] | undefined)?.find((t) => t.id === id);
-      if (user?.id) void learnCategoryFromCorrection(user.id, prev, data);
+      if (user?.id) {
+        void learnCategoryFromCorrection(user.id, prev, data);
+        recordSmsCorrection(user.id, prev, data);
+      }
 
       if (!isOnline()) {
         addToOfflineQueue({ entity: 'transactions', op: 'update', id, payload: data as Record<string, unknown> });
@@ -307,6 +324,8 @@ export function useDeleteTransaction() {
 
   return useMutation({
     mutationFn: async (id: string) => {
+      const removed = (queryClient.getQueryData(key) as Transaction[] | undefined)?.find((t) => t.id === id);
+      if (user?.id) recordSmsCorrection(user.id, removed, null);
       if (!isOnline()) {
         addToOfflineQueue({ entity: 'transactions', op: 'delete', id });
         queryClient.setQueryData(key, (old: Transaction[] | undefined) => (old ?? []).filter((t) => t.id !== id));

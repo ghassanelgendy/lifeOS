@@ -31,6 +31,8 @@ export class TransactionParser {
   /** Priority: transaction amount only (never balance). Then generic EGP but skip if in balance context. */
   private reAmountsTransactionOnly = [
     /with amount\s+([\d,]+(?:\.\d+)?)\s*EGP/i,
+    // Orange Cash top-ups: "with 100.00 amount . Your ... balance is EGP 0.50"
+    /\bwith\s+([\d,]+(?:\.\d+)?)\s+amount\b/i,
     /(?:cash out transaction\s+)?(?:with\s+)?amount\s+EGP\s*([\d,]+(?:\.\d+)?)/i,
     /(?:transaction\s+to|successful transaction to)\s+\([^)]*\)\s*,?\s*with amount\s+([\d,]+(?:\.\d+)?)\s*EGP/i,
     /(?:transaction\s+of|transaction\s+with)\s+EGP\s*([\d,]+(?:\.\d+)?)/i,
@@ -296,9 +298,10 @@ export class TransactionParser {
     }
 
     if (text.includes(' EGP ') && text.match(/\d+\.\d+\s*[-+]/)) {
-      const plusMinus = text.match(/(\d+\.\d+)\s*([-+])/);
+      // The thousands separator matters: "1,000.00-" is a thousand, not zero.
+      const plusMinus = text.match(/(\d[\d,]*\.\d+)\s*([-+])/);
       if (plusMinus) {
-        data.amount = plusMinus[1];
+        data.amount = plusMinus[1].replace(/,/g, '');
         data.direction = plusMinus[2] === '+' ? 'In' : 'Out';
       }
     }
@@ -375,7 +378,7 @@ export class TransactionParser {
     data.amount = this.extractAmount(text);
 
     const lower = text.toLowerCase();
-    if (/successful transfer of\s+EGP\s+[\d.]+ to\s+\d+/i.test(text)) {
+    if (/successful (?:money )?transfer of\s+EGP\s+[\d,.]+ to\s+\d+/i.test(text)) {
       data.type = 'Transfer Out';
       data.direction = 'Out';
       const match = /to\s+(\d+)/.exec(text);
@@ -390,12 +393,12 @@ export class TransactionParser {
       data.direction = 'Out';
       const match = /\(([^)]+)\)/.exec(text);
       if (match) data.entity = match[1].trim();
-    } else if (/recharged to\s+\d+/i.test(lower)) {
+    } else if (/(?:recharged to|successful recharge for)\s+\d+/i.test(lower)) {
       data.type = 'Mobile Top-up';
       data.direction = 'Out';
-      const match = /recharged to\s+(\d+)/i.exec(text);
+      const match = /(?:recharged to|recharge for)\s+(\d+)/i.exec(text);
       if (match) data.entity = match[1];
-    } else if (/you received money transfer|استقبلت تحويل|إستلام عملية تحويل|لقد استقبلت/i.test(text)) {
+    } else if (/you received money transfer|you have received EGP|تم استلام مبلغ|استقبلت تحويل|إستلام عملية تحويل|لقد استقبلت/i.test(text)) {
       data.type = 'Transfer In';
       data.direction = 'In';
       let match = /from\s+(.+?)(?:\s+Your|\s+Your new|\.\s*Transaction)/i.exec(text);

@@ -9,11 +9,12 @@ import { Capacitor } from '@capacitor/core';
 import { LifeOSAndroidBridge, shouldUseNativeAuthStorage } from '../lib/androidNativeSession';
 import { createSeenStore } from '../lib/androidSms/dedup';
 import { ingestPendingSms, type SmsIngestResult } from '../lib/androidSms/ingest';
-import { loadSmsModel } from '../lib/smsModel';
+import { loadPersonalSmsModel } from '../lib/smsModel';
+import { rememberMessages } from '../lib/smsModel/learning';
 import { DEMO_MODE } from '../lib/demo/demoMode';
 import { isOnline } from '../lib/offlineSync';
 import { useAuth } from './useAuth';
-import { fetchSmsImportContext, useImportSmsTransactions } from './useFinance';
+import { fetchSmsHistory, fetchSmsImportContext, useImportSmsTransactions } from './useFinance';
 
 /** Runs are serialised app-wide, so a resume during a backfill can't import a message twice. */
 let queue: Promise<unknown> = Promise.resolve();
@@ -38,7 +39,8 @@ export function useRunSmsImport() {
         fetchContext: (from, to) => fetchSmsImportContext(userId, from, to),
         insert: (rows) => mutateAsync(rows),
         seen: createSeenStore(window.localStorage, userId),
-        loadModel: loadSmsModel,
+        loadModel: () => loadPersonalSmsModel(userId, () => fetchSmsHistory(userId)),
+        remember: (messages) => rememberMessages(userId, messages),
       });
     });
     queue = run.catch(() => undefined);

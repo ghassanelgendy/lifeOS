@@ -36,3 +36,15 @@ Make a JSONL file **outside the repository**, one message per line:
 Saved transactions only contain messages that became transactions, so OTPs, offers and declines must
 be added from the phone's inbox. Weights trained on real messages are derived from private data:
 review before committing them.
+
+## Learning on the phone
+
+`src/lib/smsModel/personal.ts` trains a small layer on top of the shipped weights from the owner's
+saved SMS transactions and later edits. It takes well under a second for a few hundred messages.
+
+Measured on one owner's 591 saved messages (November 2026), learning from the oldest 70% and testing
+the newest 30%: direction 94.5% → 97.5% for the model alone; categories it was at least 80% sure of
+were right 55 of 60 times. A pretrained `multilingual-e5-small` (int8, about 135 MB with tokenizer)
+with linear heads scored about the same on type and direction and clearly worse on confident
+categories, so it was not adopted. The rules were also fixed against these messages, so their scores
+on this set are optimistic.

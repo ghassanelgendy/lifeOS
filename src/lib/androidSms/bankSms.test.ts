@@ -73,3 +73,27 @@ describe('parseBankSms: messages that must be ignored', () => {
     ).toEqual({ kind: 'ignored', reason: 'foreign_currency' });
   });
 });
+
+describe('wording found in real messages', () => {
+  const parse = (body: string) => parseBankSms('BANK', body);
+
+  it('reads thousands in HSBC cash withdrawals', () => {
+    expect(parse('From HSBC: 01SEP26 ATM Cash Withdrawal from 025-111***-001 EGP 1,000.00- Your available balance is EGP 42.05'))
+      .toMatchObject({ kind: 'transaction', amount: 1000, parsed: { direction: 'Out' } });
+  });
+
+  it('takes the top-up amount, not the wallet balance', () => {
+    expect(parse('Successfully recharged to 01000000000 with 100.00 amount . Your Orange Cash current balance is EGP 0.50. Transaction ID 123456'))
+      .toMatchObject({ kind: 'transaction', amount: 100 });
+  });
+
+  it('keeps a receipt that ends with an advert', () => {
+    expect(parse('Successful money transfer of EGP 500.00 to 01000000000, transfer fee EGP 0.00, your current balance is EGP 9.00. An offer you cant miss! Get 65% off a subscription'))
+      .toMatchObject({ kind: 'transaction', amount: 500, parsed: { direction: 'Out' } });
+  });
+
+  it('reads money received into a wallet as incoming', () => {
+    expect(parse('You have received EGP 500.00 from Test Person, your current balance is EGP 500.50. Orange Cash'))
+      .toMatchObject({ kind: 'transaction', amount: 500, parsed: { direction: 'In' } });
+  });
+});

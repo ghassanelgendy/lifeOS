@@ -56,7 +56,7 @@ const CURRENCY_TOKEN = /EGP|\bL\.?E\b|جنيه|جنية|جم(?=[\s.,،]|$)|USD|U
 
 /** Wording that confirms money actually moved (an OTP or promo never says this). */
 const CONFIRMED_MOVEMENT =
-  /\b(?:debited|credited|charged|withdrawn|was used|has been (?:sent|received|transferred|deducted)|you have (?:sent|received)|received money|successful(?:ly)? (?:transaction|transfer|payment)|transfer (?:sent|received))\b|تم\s+(?:خصم|إضافة|اضافة|تنفيذ|استلام|إستلام|سحب|تحويل|دفع|سداد|شراء|إيداع|ايداع)|استقبلت/i;
+  /\b(?:debited|credited|charged|withdrawn|was used|has been (?:sent|received|transferred|deducted)|you have (?:sent|received)|received money|successful(?:ly)? (?:money )?(?:transaction|transfer|payment|recharged?|cash ?out)|transfer (?:sent|received))\b|تم\s+(?:خصم|إضافة|اضافة|تنفيذ|استلام|إستلام|سحب|تحويل|دفع|سداد|شراء|إيداع|ايداع)|استقبلت/i;
 
 const OTP_WORDING =
   /\botp\b|one[\s-]?time (?:password|pin|code)|verification code|activation code|passcode|رمز التحقق|كود التحقق|كود التفعيل|رمز التفعيل|الرمز السري|الكود السري|كلمة السر المؤقتة|هذا الكود سر/i;
@@ -67,7 +67,7 @@ const PROMO_WORDING =
 const IN_WORDING =
   /\bcredited\b|\breceived\b|\bdeposit(?:ed)?\b|\brefund(?:ed)?\b|تم\s+(?:إضافة|اضافة|استلام|إستلام|إيداع|ايداع)|استقبلت/i;
 const OUT_WORDING =
-  /\bcharged\b|\bdebited\b|\bpurchase\b|\bwas used\b|\bwithdrawn\b|\bwithdrawal\b|\bsent\b|\bpaid\b|\bpayment\b|تم\s+(?:خصم|سحب|تحويل|دفع|سداد|شراء)/i;
+  /\bcharged\b|\bdebited\b|\bpurchase\b|\bwas used\b|\bwithdrawn\b|\bwithdrawal\b|\bsent\b|\bpaid\b|\bpayment\b|\bsuccessful (?:money )?transfer\b|\brecharged?\b|تم\s+(?:خصم|سحب|تحويل|دفع|سداد|شراء)/i;
 
 function firstIndex(re: RegExp, text: string): number {
   const m = re.exec(text);
@@ -194,7 +194,8 @@ function fromModel(sender: string, body: string, prediction: SmsPrediction): Ban
 function parseWithRules(sender: string, body: string, prediction?: SmsPrediction): BankSmsResult {
   const confirmed = CONFIRMED_MOVEMENT.test(body);
   if (OTP_WORDING.test(body) && !confirmed) return { kind: 'ignored', reason: 'otp' };
-  if (isPromotionQuickFilter(body)) return { kind: 'ignored', reason: 'promotion' };
+  // Receipts often end with an advert, so wording that confirms movement wins.
+  if (isPromotionQuickFilter(body) && !confirmed) return { kind: 'ignored', reason: 'promotion' };
   if (PROMO_WORDING.test(body) && !confirmed) return { kind: 'ignored', reason: 'promotion' };
 
   const parsed = parser.parse(body);
