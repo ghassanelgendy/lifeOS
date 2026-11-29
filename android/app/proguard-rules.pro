@@ -1,21 +1,19 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# R8 rules for the release build. Capacitor, AndroidX and WorkManager ship their own consumer rules;
+# these cover what is found by name or reflection in this app.
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Readable stack traces from release crashes.
+-keepattributes SourceFile,LineNumberTable,*Annotation*
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Capacitor plugins are loaded by class name (assets/capacitor.plugins.json) and their methods are
+# called by reflection.
+-keep @com.getcapacitor.annotation.CapacitorPlugin class * { *; }
+-keep class * extends com.getcapacitor.Plugin { *; }
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# The app's own code is small. WorkManager stores worker class names on the device, so they must not
+# change between releases.
+-keep class com.ghassanelgendy.lifeos.** { *; }
+
+# Plugins whose helper classes may be created reflectively: the OTA updater, and the launcher badge
+# library behind @capawesome/capacitor-badge (instantiates one class per launcher).
+-keep class ee.forgr.capacitor_updater.** { *; }
+-keep class me.leolin.shortcutbadger.** { *; }

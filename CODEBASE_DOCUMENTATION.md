@@ -5932,6 +5932,13 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="android-release-signing"></a>
+### Android release signing
+
+**File Purpose:** Signed, shrunk release APK. `android/app/build.gradle` reads `$LIFEOS_KEYSTORE_PROPERTIES` (default `/mnt/data/toolchain/secrets/keystore.properties`); without a usable file the release APK stays unsigned. Release uses R8 with `android/app/proguard-rules.pro`. `scripts/android/make-keystore.sh` creates the keystore and properties (random password, never printed, never overwritten). `BUILD_TYPE=release bash scripts/android/build-apk.sh` runs `apksigner verify` and links `lifeos-release-latest.apk`; `lifeos-latest.apk` stays the debug build. `bs-smoke.mjs --native` calls read-only plugin methods; smoke needs WebView debugging, which release builds turn off.
+
+---
+
 <a name="src-lib-nativebridge-ts"></a>
 ### src/lib/nativeBridge.ts
 

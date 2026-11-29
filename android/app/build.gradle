@@ -14,6 +14,29 @@ if (appMinor > 99 || appPatch > 99) {
 }
 def appVersionCode = appMajor * 10000 + appMinor * 100 + appPatch
 
+// Release signing lives outside git (scripts/android/make-keystore.sh creates it). Without a usable
+// properties file the release APK is left unsigned; debug builds never depend on it. A relative
+// storeFile is resolved next to the properties file.
+def keystorePropsFile = new File(System.getenv('LIFEOS_KEYSTORE_PROPERTIES') ?: '/mnt/data/toolchain/secrets/keystore.properties')
+def releaseSigning = null
+if (keystorePropsFile.isFile() && keystorePropsFile.canRead()) {
+    def props = new Properties()
+    keystorePropsFile.withInputStream { props.load(it) }
+    def missing = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].findAll { !props.getProperty(it) }
+    def store = null
+    if (!missing) {
+        store = new File(props.getProperty('storeFile'))
+        if (!store.isAbsolute()) store = new File(keystorePropsFile.absoluteFile.parentFile, store.path)
+    }
+    if (store?.isFile()) {
+        releaseSigning = [storeFile: store, storePassword: props.getProperty('storePassword'),
+                          keyAlias: props.getProperty('keyAlias'), keyPassword: props.getProperty('keyPassword')]
+    } else {
+        logger.warn("Release signing off: ${keystorePropsFile} " +
+            (missing ? "is missing ${missing.join(', ')}" : "points to a keystore that does not exist"))
+    }
+}
+
 android {
     namespace = "com.ghassanelgendy.lifeos"
     compileSdk = rootProject.ext.compileSdkVersion
@@ -34,10 +57,23 @@ android {
     kotlinOptions {
         jvmTarget = '21'
     }
+    signingConfigs {
+        if (releaseSigning) {
+            release {
+                storeFile releaseSigning.storeFile
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }

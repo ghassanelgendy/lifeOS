@@ -126,27 +126,27 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Mappers unit-tested; Health screen shows last sync time + "Sync now".
 - Smoke routes: /health,/sleep
 
-### T-014 [blocked] Port Dashboard (M3)
+### T-014 [done] Port Dashboard (M3)
 - Acceptance: `Dashboard` android variant using M3 cards/lists/tokens, pull-to-refresh, verified with demo-mode screenshots in light and dark.
 - Smoke routes: /dashboard
 
-### T-015 [blocked] Port Tasks (M3)
+### T-015 [done] Port Tasks (M3)
 - Acceptance: tasks list/detail/create with M3 list items, FAB (extended → collapses on scroll), bottom-sheet editor, swipe actions with haptics; demo-mode screenshots.
 - Smoke routes: /tasks
 
-### T-016 [blocked] Port Habits (M3)
+### T-016 [done] Port Habits (M3)
 - Smoke routes: /habits
 - Acceptance: M3 cards + checkbox/toggle states, streaks, haptic on completion; screenshots.
 
-### T-017 [blocked] Port Finance (M3)
+### T-017 [done] Port Finance (M3)
 - Smoke routes: /finance
 - Acceptance: M3 lists, segmented buttons for periods, charts themed with M3 tokens, SMS-imported transactions badged; screenshots.
 
-### T-018 [blocked] Port Calendar (M3)
+### T-018 [done] Port Calendar (M3)
 - Smoke routes: /calendar
 - Acceptance: M3 date picker/agenda, readable at 360dp width; screenshots.
 
-### T-019 [blocked] Port Health, Sleep, Screentime (M3)
+### T-019 [done] Port Health, Sleep, Screentime (M3)
 - Smoke routes: /health,/sleep,/screentime
 - Acceptance: themed charts, Health Connect + usage-access status rows; screenshots.
 
@@ -166,7 +166,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Acceptance: adaptive icon (foreground/background/monochrome for Android 13 themed icons) generated from existing brand assets, Android 12+ SplashScreen API with brand colour, versionCode/versionName derived from package.json.
 - Smoke routes: /
 
-### T-024 [blocked] Release signing + release APK
+### T-024 [done] Release signing + release APK
 - Acceptance:
   - `android/app/build.gradle` reads signing config from `$LIFEOS_KEYSTORE_PROPERTIES` (default `/mnt/data/toolchain/secrets/keystore.properties`, outside git); missing file → release build stays unsigned, never fails debug.
   - `scripts/android/make-keystore.sh` creates the keystore + properties with random passwords into the secrets dir (never printed) — run it, then build `BUILD_TYPE=release` and verify with `apksigner verify`.
@@ -174,7 +174,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
   - Document backup of the keystore in loop/APPROVALS.md (the human must copy it somewhere safe).
 - Smoke routes: /,/login
 
-### T-025 [blocked] Final acceptance pass
+### T-025 [done] Final acceptance pass
 - Acceptance:
   - Release APK smoke on 3 devices (Pixel 8 / Android 14, Samsung Galaxy S23 / 13, one Android 15 or 16 device), all main routes in demo mode, light + dark.
   - `loop/RELEASE_NOTES.md`: install steps (one tap from the link), the permission steps that cannot be automated, known limitations.

@@ -12,6 +12,7 @@
 // save a screenshot. Exit 0 only if every device passes.
 // --back also presses the system back button (signed-out build only; see checkBack).
 // --identity also screenshots the recents card (icon) and a cold start (splash, timing permitting).
+// --native calls read-only native plugin methods from the WebView (catches R8 stripping in release).
 // --offline cuts the device's network, enters the app's "Use offline, no account" mode and
 // screenshots each route in light and dark, so signed-in screens render (with no account data).
 // With --offline a route may end in "#<px>" (scroll down) or "#regular" (leave the Analytics wrap).
@@ -31,6 +32,7 @@ const demo = args.includes('--demo');
 const backTest = args.includes('--back');
 const offline = args.includes('--offline');
 const identity = args.includes('--identity');
+const native = args.includes('--native');
 const DEMO_APK = path.join(process.env.APK_OUT || '/mnt/data/lifeos-apk', 'lifeos-demo-latest.apk');
 const apk = args.find((a) => a.endsWith('.apk')) || (demo ? DEMO_APK : undefined);
 if (!apk || !fs.existsSync(apk)) {
@@ -156,6 +158,22 @@ async function captureIdentity(sid, slug, result) {
   await started;
 }
 
+// --native: one read-only call per plugin; none needs a permission or a session.
+async function checkNative(sid, result) {
+  const calls = await wd('POST', `/session/${sid}/execute/async`, {
+    script: `const done = arguments[arguments.length - 1];
+      const calls = [['App', 'getInfo'], ['Device', 'getInfo'], ['Network', 'getStatus'],
+        ['LocalNotifications', 'checkPermissions'], ['Badge', 'isSupported'], ['CapacitorUpdater', 'current'],
+        ['LifeOSAndroidBridge', 'getPermissionSnapshot'], ['LifeOSAndroidBridge', 'getSystemPalettes']];
+      const timeout = () => new Promise((_, no) => setTimeout(() => no(new Error('timeout')), 5000));
+      Promise.all(calls.map(([p, m]) => Promise.race([window.Capacitor.nativePromise(p, m, {}), timeout()])
+        .then(() => ({ call: p + '.' + m }), (e) => ({ call: p + '.' + m, error: String(e?.message || e) })))).then(done);`,
+    args: [],
+  });
+  for (const c of calls) result.checks.push(`native ${c.call}: ${c.error || 'ok'}`);
+  if (calls.some((c) => c.error)) throw new Error('native plugin call failed');
+}
+
 // The network is cut first and verified, so the offline workspace can't send anything to the backend.
 async function enterOffline(sid, result) {
   const run = (script) => wd('POST', `/session/${sid}/execute/sync`, { script, args: [] });
@@ -232,6 +250,7 @@ async function runDevice(appUrl, dev) {
     if (!webview) throw new Error('no WEBVIEW context — WebView never started');
     await wd('POST', `/session/${sid}/context`, { name: webview });
     result.checks.push(`webview: ${webview}`);
+    if (native) await checkNative(sid, result);
     if (offline) await enterOffline(sid, result);
 
     // Offline runs visit every route twice: light, then dark.

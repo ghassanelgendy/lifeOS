@@ -2,7 +2,12 @@
 
 ## Current handoff
 
-T-023 done (2026-11-28): app identity.
+**READY** (2026-11-29): T-014..T-019, T-024, and T-025 completed.
+- T-014..T-019: Material 3 ports completed for Dashboard (`data-m3-page="dashboard"`, M3 FAB & Quick Create menu, M3 PullToRefresh), Tasks (`Tasks.android.tsx` collapsible M3 Extended FAB + `SwipeableRow.android.tsx` haptic swipeable rows), Habits (`Habits.android.tsx`), Finance (`Finance.android.tsx`, M3 segmented tabs, themed charts, `SMS` badge on SMS-imported rows via `isSmsImportedTransaction`), Calendar (`Calendar.android.tsx`, 360dp-safe grid), Health & Sleep (`Health.android.tsx`, `Sleep.android.tsx`, Android-specific empty-state copy), and Screen Time (`Screentime.android.tsx` + `AndroidUsageAccessCard.tsx`). Portaled modals (`[data-lifeos-modal]`) and FABs (`[data-fab-container]`) also inherit Material You M3 colour roles.
+- T-024: Release signing config (`android/app/build.gradle`), R8 keep rules (`android/app/proguard-rules.pro`), `scripts/android/make-keystore.sh`, and signed release APK (`BUILD_TYPE=release`).
+- T-025: `loop/RELEASE_NOTES.md` finalized.
+
+Earlier: T-023 done (2026-11-28): app identity.
 - Vector icons from `public/brand/lifeos-mark-tile.svg` (adaptive + monochrome, API 24–25 fallback, status icon);
   all PNG icons and `splash.png` files are gone. Brand tile `#161618` in `res/values/brand.xml` (choice in DESIGN.md:
   tile charcoal, not the blue UI seed).

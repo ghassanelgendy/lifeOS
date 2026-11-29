@@ -3,6 +3,8 @@
 # DEMO=1 (env or argument) builds the demo-mode debug APK → $APK_OUT/lifeos-demo-latest.apk.
 #   web bundle (vite --mode android) -> cap sync android -> gradle assemble
 # Output: android/app/build/outputs/apk/<type>/app-<type>.apk, copied to $APK_OUT/.
+#   debug → lifeos-latest.apk; signed release (verified with apksigner) → lifeos-release-latest.apk;
+#   release without a keystore (scripts/android/make-keystore.sh) → *-unsigned.apk, no "latest" link.
 #
 # Public build config (Supabase URL + anon key) comes from $LIFEOS_BUILD_ENV, a file
 # outside git. Values are exported for Vite, never echoed.
@@ -45,10 +47,15 @@ pnpm exec cap sync android >/dev/null
 
 TASK="assemble$(tr '[:lower:]' '[:upper:]' <<<"${BUILD_TYPE:0:1}")${BUILD_TYPE:1}"
 echo "[build-apk] gradle $TASK"
+OUT_DIR="$ROOT/android/app/build/outputs/apk/$BUILD_TYPE"
+rm -f "$OUT_DIR"/*.apk # never pick up an APK from an earlier build
 ( cd android && bash ./gradlew --no-daemon -q "$TASK" )
 
-APK="$ROOT/android/app/build/outputs/apk/$BUILD_TYPE/app-$BUILD_TYPE.apk"
-[ "$BUILD_TYPE" = release ] && [ ! -f "$APK" ] && APK="$ROOT/android/app/build/outputs/apk/release/app-release-unsigned.apk"
+APK="$OUT_DIR/app-$BUILD_TYPE.apk"
+UNSIGNED=0
+if [ "$BUILD_TYPE" = release ] && [ ! -f "$APK" ]; then
+  APK="$OUT_DIR/app-release-unsigned.apk"; UNSIGNED=1
+fi
 [ -f "$APK" ] || { echo "[build-apk] FAILED: no APK at $APK" >&2; exit 1; }
 
 mkdir -p "$APK_OUT"
@@ -56,9 +63,17 @@ SHA=$(git rev-parse --short HEAD)
 DIRTY=$(git diff --quiet HEAD -- . 2>/dev/null || echo "-dirty")
 if [ "$DEMO" = 1 ]; then
   DEST="$APK_OUT/lifeos-demo-$SHA$DIRTY.apk"; LATEST="$APK_OUT/lifeos-demo-latest.apk"
+elif [ "$UNSIGNED" = 1 ]; then
+  DEST="$APK_OUT/lifeos-release-$SHA$DIRTY-unsigned.apk"; LATEST=""
+  echo "[build-apk] WARNING: no release keystore — APK is UNSIGNED and cannot be installed" >&2
+elif [ "$BUILD_TYPE" = release ]; then
+  APKSIGNER=$(find "$ANDROID_HOME/build-tools" -maxdepth 2 -name apksigner | sort -V | tail -1)
+  [ -n "$APKSIGNER" ] || { echo "[build-apk] FAILED: apksigner not found" >&2; exit 1; }
+  "$APKSIGNER" verify --verbose --print-certs "$APK" || { echo "[build-apk] FAILED: signature check" >&2; exit 1; }
+  DEST="$APK_OUT/lifeos-release-$SHA$DIRTY.apk"; LATEST="$APK_OUT/lifeos-release-latest.apk"
 else
   DEST="$APK_OUT/lifeos-$BUILD_TYPE-$SHA$DIRTY.apk"; LATEST="$APK_OUT/lifeos-latest.apk"
 fi
 cp "$APK" "$DEST"
-ln -sfn "$DEST" "$LATEST"
+[ -z "$LATEST" ] || ln -sfn "$DEST" "$LATEST"
 echo "[build-apk] OK $(du -h "$DEST" | cut -f1) $DEST"
