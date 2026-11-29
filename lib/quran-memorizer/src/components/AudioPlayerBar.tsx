@@ -17,6 +17,7 @@ import {
 import type { Reciter, RepeatSettings } from '../types/quran';
 import { RECITERS } from '../services/quranData';
 import { useUIStore } from '../../../../src/stores/useUIStore';
+import { useBackLayer } from '../../../../src/lib/backStack';
 
 interface AudioPlayerBarProps {
   reciter: Reciter;
@@ -85,6 +86,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   forceSmall = false,
 }) => {
   const [showSettingsDrawer, setShowSettingsDrawer] = useState(false);
+  useBackLayer(showSettingsDrawer, () => setShowSettingsDrawer(false)); // Android system back
   // Hide the floating bar on scroll-down (compact mobile UX), matching the main dashboard bottom bar
   const [isBarHidden, setIsBarHidden] = useState(false);
   const lastScrollTopRef = useRef(0);

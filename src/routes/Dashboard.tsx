@@ -15,6 +15,8 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Edit2, Check, Plus, Calendar, ListTodo, Flame, Wallet, Mic, Sun } from 'lucide-react';
 import { Capacitor } from '@capacitor/core';
 import { triggerHaptics } from '../lib/nativeBridge';
+import { isAndroidNative } from '../lib/androidAuth';
+import { useBackLayer } from '../lib/backStack';
 import type { PrayerName } from '../types/schema';
 
 type PrayerHadith = {
@@ -486,6 +488,8 @@ function DashboardEntryDetails({ entry, onUpdateEntry }: { entry: any; onUpdateE
                 <div key={subtask.id} className="flex items-center gap-2.5 py-1 text-sm text-foreground">
                   <button
                     type="button"
+                    data-haptic="complete"
+                    data-haptic-checked={!!subtask.is_completed}
                     onClick={() => {
                       toggleTask.mutate(subtask.id);
                     }}
@@ -666,6 +670,8 @@ export default function Dashboard() {
   const [activeItemIndex, setActiveItemIndex] = useState<number | null>(null);
   const [isLongPressStateActive, setIsLongPressStateActive] = useState(false);
   const [isListening, setIsListening] = useState(false);
+  useBackLayer(isMenuOpen, () => setIsMenuOpen(false));
+  useBackLayer(isListening, () => setIsListening(false));
 
   // Block page scroll during active long press dragging on iOS
   useEffect(() => {
@@ -1004,11 +1010,15 @@ export default function Dashboard() {
 
   const isAndroid = import.meta.env.MODE === 'android' || (typeof window !== 'undefined' && Capacitor.getPlatform() === 'android');
   const label = dashboardMode === 'quick_view' ? '' : DASHBOARD_MODE_LABELS[dashboardMode];
+  const androidNative = isAndroidNative();
 
   return (
-    <div className="space-y-4 sm:space-y-5 overflow-x-hidden w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
+    <div
+      data-m3-page="dashboard"
+      className="space-y-4 sm:space-y-5 overflow-x-hidden w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12"
+    >
       {label && (
-        <header className="rounded-lg border border-transparent px-1 py-1 -mx-1" aria-live="polite">
+        <header data-page-title className="rounded-lg border border-transparent px-1 py-1 -mx-1" aria-live="polite">
           <h1 className="text-3xl font-bold tracking-tight">{label}</h1>
         </header>
       )}
@@ -1099,8 +1109,8 @@ export default function Dashboard() {
                   transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.7 }}
                   className={cn(
                     "absolute bottom-full mb-3 right-0 w-48 overflow-hidden p-1.5 flex flex-col gap-0.5 origin-bottom-right",
-                    isAndroid
-                      ? "rounded-[20px] bg-m3-surface-container-high border border-m3-outline-variant/40 shadow-xl"
+                    androidNative
+                      ? "rounded-m3-large bg-m3-surface-container-high border border-m3-outline-variant shadow-lg"
                       : "rounded-2xl bg-raised border border-separator shadow-overlay"
                   )}
                 >
@@ -1114,6 +1124,7 @@ export default function Dashboard() {
                       <button
                         key={item.type}
                         type="button"
+                        data-haptic="selection"
                         data-fab-item-index={idx}
                         onClick={() => handleQuickAdd(item.type)}
                         className={cn(
@@ -1138,6 +1149,7 @@ export default function Dashboard() {
             <button
               ref={buttonRef}
               type="button"
+              data-haptic="selection"
               onTouchStart={handleTouchStart}
               onTouchMove={handleTouchMove}
               onTouchEnd={handleTouchEnd}
@@ -1152,9 +1164,9 @@ export default function Dashboard() {
                 }
               }}
               className={cn(
-                "w-14 h-14 flex items-center justify-center active:scale-92 hover:brightness-105 transition-[transform,filter,box-shadow] cursor-pointer transform-gpu duration-200",
-                isAndroid
-                  ? "rounded-[16px] bg-m3-primary-container text-m3-on-primary-container shadow-lg"
+                "w-14 h-14 flex items-center justify-center active:scale-95 hover:brightness-105 transition-[transform,filter,box-shadow] cursor-pointer transform-gpu duration-200",
+                androidNative
+                  ? "rounded-m3-large bg-m3-primary-container text-m3-on-primary-container shadow-lg"
                   : "rounded-full bg-raised border border-separator text-primary shadow-[0_2px_8px_rgba(0,0,0,0.06)]", // taste-skill-ignore: floating action button overlay
                 isMenuOpen ? "rotate-45" : "rotate-0"
               )}

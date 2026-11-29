@@ -21,6 +21,7 @@ import { usePrayerTracker } from '../../hooks/usePrayerHabits.web';
 import { usePrayerTimes } from '../../hooks/usePrayerTimes';
 import { isPrayerStatusComplete } from '../../lib/prayerStatus';
 import { useAuth } from '../../hooks/useAuth';
+import { useHaptics } from '../../hooks/useHaptics';
 import { useToggleCalendarEvent } from '../../hooks/useCalendar';
 import { supabase } from '../../lib/supabase';
 import type { Task } from '../../types/schema';
@@ -28,6 +29,7 @@ import { HadithWidget } from './HadithWidget';
 import { AzkarDashboardWidget } from './AzkarDashboardWidget';
 import { GettingStartedChecklist } from './GettingStartedChecklist';
 import { MarqueeTitle } from '../ui/MarqueeTitle';
+import { useBackLayer } from '../../lib/backStack';
 
 
 function formatDurationMinutes(minutes: number) {
@@ -187,6 +189,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
           : 'border-transparent bg-sunken hover:bg-hover',
       )}
       onContextMenu={onContextMenu}
+      data-haptic-longpress={onContextMenu ? '' : undefined}
     >
       <div 
         className={cn("flex items-stretch gap-3 w-full", onClick && 'cursor-pointer')}
@@ -484,6 +487,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
   const [hoveredSegment, setHoveredSegment] = useState<string | null>(null);
   const [contextMenu, setContextMenu] = useState<ContextMenuState>(null);
   const contextMenuRef = useRef<HTMLDivElement>(null);
+  useBackLayer(contextMenu !== null, () => setContextMenu(null));
 
   const togglingEventsRef = useRef<Record<string, boolean>>({});
 
@@ -697,6 +701,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
   const toggleTask = useToggleTask();
   const createTask = useCreateTask();
   const logHabit = useLogHabit();
+  const haptic = useHaptics();
   const toggleCalendarEvent = useToggleCalendarEvent();
   const { tracker: prayerTracker, togglePrayerStatus, isLoading: prayerLoading } = usePrayerTracker(today);
   const { times: prayerTimesList, nextPrayer: nextPrayerKey, nextPrayerTime } = usePrayerTimes();
@@ -1980,6 +1985,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
                     const taskId = contextMenu.entry.id || contextMenu.entry.entityId;
                     const taskTitle = contextMenu.entry.title || 'Task';
                     if (taskId && window.confirm(`Delete "${taskTitle}"?`)) {
+                      haptic('destructive');
                       deleteTask.mutate(taskId);
                     }
                     setContextMenu(null);

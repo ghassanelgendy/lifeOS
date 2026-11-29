@@ -606,7 +606,7 @@ export default function Habits() {
     <div className="flex flex-col gap-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
       {/* Header */}
       <div className="flex items-center justify-between gap-2">
-        <div>
+        <div data-page-title>
           <h1 className="text-3xl font-bold tracking-tight">Habits</h1>
           <p className="text-muted-foreground">Build good habits and detox bad ones</p>
         </div>
@@ -891,6 +891,8 @@ export default function Habits() {
                                   {format(day, 'EEE')}
                                 </span>
                                 <button
+                                  data-haptic={canToggle ? 'complete' : undefined}
+                                  data-haptic-checked={isCompleted}
                                   onClick={async () => {
                                     if (canToggle) {
                                       handleToggleHabit(habit, day);
@@ -1054,6 +1056,8 @@ export default function Habits() {
                                   )}
                                 >
                                   <button
+                                    data-haptic={canToggle ? 'complete' : undefined}
+                                    data-haptic-checked={isCompleted}
                                     onClick={async () => {
                                       if (canToggle) {
                                         handleToggleHabit(habit, day);
@@ -1168,6 +1172,8 @@ export default function Habits() {
                           return (
                             <div
                               key={habit.id}
+                              data-haptic="complete"
+                              data-haptic-checked={false}
                               onClick={() => handleToggleHabit(habit)}
                               className={cn(
                                 "flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all bg-card shadow-sm hover:shadow-md",
@@ -1187,6 +1193,7 @@ export default function Habits() {
                               <div className="flex-1 min-w-0">
                                 <div className="flex items-center gap-2 flex-wrap">
                                   <h3
+                                    data-haptic="none"
                                     onClick={(e) => {
                                       e.stopPropagation();
                                       setSelectedHabitForStats(habit);
@@ -1312,6 +1319,8 @@ export default function Habits() {
                           return (
                             <div
                               key={habit.id}
+                              data-haptic="complete"
+                              data-haptic-checked
                               onClick={() => handleToggleHabit(habit)}
                               className={cn(
                                 "flex items-center gap-4 p-4 rounded-xl border cursor-pointer transition-all bg-card shadow-sm",

@@ -68,6 +68,7 @@ import {
   type RecommendedSetup,
 } from '../../lib/onboardingRecommendations';
 import { cn, getDisplayName } from '../../lib/utils';
+import { useBackLayer } from '../../lib/backStack';
 
 type Screen =
   | 'welcome'
@@ -502,6 +503,16 @@ export function OnboardingWizardModal() {
       'finish',
     ],
     [wantsPrayerQuestion]
+  );
+
+  // Android system back: previous step. On the first step it leaves the app (setup stays open).
+  useBackLayer(
+    isOpen,
+    screens.indexOf(screen) > 0
+      ? () => {
+          if (!isApplying) goTo(screens[screens.indexOf(screen) - 1], -1);
+        }
+      : null,
   );
 
   if (!isOpen) return null;

@@ -1,0 +1,186 @@
+/**
+ * On-device bank SMS parsing (Android APK). Builds on the shared rules in
+ * supabase/functions/_shared/smsParsing.ts (the same ones the `process-sms` edge function runs)
+ * and adds what the device knows and the edge function didn't: the SMS sender ID (bank / wallet),
+ * stricter OTP and promotion filtering, and direction / merchant fallbacks for wording the shared
+ * parser leaves as `Unknown` (CIB, Banque Misr, InstaPay, Vodafone Cash...).
+ *
+ * Pure: no I/O. The raw body never leaves this module except as the parsed fields.
+ */
+import {
+  TransactionParser,
+  isPromotionQuickFilter,
+  type ParsedTransaction,
+} from '../../../supabase/functions/_shared/smsParsing.ts';
+
+export type BankSmsIgnoreReason = 'not_financial' | 'promotion' | 'otp' | 'not_transaction' | 'declined' | 'no_amount' | 'foreign_currency' | 'personal_sender';
+
+export type BankSmsResult =
+  | {
+      kind: 'transaction';
+      parsed: ParsedTransaction;
+      amount: number;
+      currency: string;
+      /** Bank reference / transaction id, if the message has one. */
+      reference: string | null;
+    }
+  | { kind: 'ignored'; reason: BankSmsIgnoreReason };
+
+const parser = new TransactionParser();
+
+/** Sender ID or wording → institution name. First match wins; sender is checked before the body. */
+const INSTITUTIONS: Array<{ name: string; sender: RegExp; body: RegExp }> = [
+  { name: 'InstaPay', sender: /insta\s*pay|ipn/i, body: /insta\s*pay|انستا\s*باي|إنستاباي/i },
+  { name: 'Vodafone Cash', sender: /vf[-\s]?cash|vodafone\s*cash/i, body: /vodafone\s*cash|فودافون\s*كاش/i },
+  { name: 'Orange Cash', sender: /orange\s*(?:cash|money)/i, body: /orange\s*(?:cash|money)|اورنج\s*كاش|اورنچ\s*كاش/i },
+  { name: 'Etisalat Cash', sender: /etisalat\s*cash|e&\s*cash/i, body: /etisalat\s*cash|اتصالات\s*كاش/i },
+  { name: 'WE Pay', sender: /^we\s*pay$/i, body: /we\s*pay|وي\s*باي/i },
+  { name: 'CIB', sender: /^cib/i, body: /\bCIB\b/ },
+  { name: 'Banque Misr', sender: /banque\s*misr|^bm$|bank\s*misr/i, body: /banque\s*misr|bank\s*misr|بنك\s*مصر/i },
+  { name: 'NBE', sender: /^nbe|^al\s*ahly$|ahly\s*bank/i, body: /\bNBE\b|البنك الأهلي|الاهلى/i },
+  { name: 'QNB', sender: /qnb/i, body: /\bQNB\b/i },
+  { name: 'HSBC', sender: /hsbc/i, body: /\bHSBC\b/i },
+];
+
+const CURRENCY_TOKEN = /EGP|\bL\.?E\b|جنيه|جنية|جم(?=[\s.,،]|$)|USD|US\$|\$|EUR|€|SAR|AED/i;
+
+/** Wording that confirms money actually moved (an OTP or promo never says this). */
+const CONFIRMED_MOVEMENT =
+  /\b(?:debited|credited|charged|withdrawn|was used|has been (?:sent|received|transferred|deducted)|you have (?:sent|received)|received money|successful(?:ly)? (?:transaction|transfer|payment)|transfer (?:sent|received))\b|تم\s+(?:خصم|إضافة|اضافة|تنفيذ|استلام|إستلام|سحب|تحويل|دفع|سداد|شراء|إيداع|ايداع)|استقبلت/i;
+
+const OTP_WORDING =
+  /\botp\b|one[\s-]?time (?:password|pin|code)|verification code|activation code|passcode|رمز التحقق|كود التحقق|كود التفعيل|رمز التفعيل|الرمز السري|الكود السري|كلمة السر المؤقتة|هذا الكود سر/i;
+
+const PROMO_WORDING =
+  /\d+\s*%|\boffers?\b|\bpromo|\bwin\b|\benjoy\b|T&Cs?\b|terms and conditions|عرض|اكسب|تكسب|استمتع|جوائز|جوايز|الشروط والأحكام|احصل على/i;
+
+const IN_WORDING =
+  /\bcredited\b|\breceived\b|\bdeposit(?:ed)?\b|\brefund(?:ed)?\b|تم\s+(?:إضافة|اضافة|استلام|إستلام|إيداع|ايداع)|استقبلت/i;
+const OUT_WORDING =
+  /\bcharged\b|\bdebited\b|\bpurchase\b|\bwas used\b|\bwithdrawn\b|\bwithdrawal\b|\bsent\b|\bpaid\b|\bpayment\b|تم\s+(?:خصم|سحب|تحويل|دفع|سداد|شراء)/i;
+
+function firstIndex(re: RegExp, text: string): number {
+  const m = re.exec(text);
+  return m ? m.index : -1;
+}
+
+export function detectInstitution(sender: string, body: string): string | null {
+  const s = (sender || '').trim();
+  for (const inst of INSTITUTIONS) if (s && inst.sender.test(s)) return inst.name;
+  for (const inst of INSTITUTIONS) if (inst.body.test(body)) return inst.name;
+  return null;
+}
+
+export function detectCurrency(body: string): string {
+  if (/\bUSD\b|US\$|\$/.test(body)) return 'USD';
+  if (/\bEUR\b|€/.test(body)) return 'EUR';
+  if (/\bSAR\b/.test(body)) return 'SAR';
+  if (/\bAED\b/.test(body)) return 'AED';
+  return 'EGP';
+}
+
+export function extractReference(body: string): string | null {
+  const m =
+    /(?:ref(?:erence)?(?:\s*(?:no\.?|number|#))?|transaction id|trx id)\s*[:#.]?\s*([A-Za-z0-9-]{4,})/i.exec(body) ??
+    /(?:رقم مرجعي|الرقم المرجعي|رقم العملية)\s*[:#]?\s*([A-Za-z0-9-]{4,})/.exec(body);
+  return m ? m[1] : null;
+}
+
+/** Merchant / counterparty for wording the shared parser doesn't cover. */
+function fallbackEntity(body: string, direction: string): string | null {
+  const stop = String.raw`(?=\s+(?:on|at|from|with|via|using|يوم|بتاريخ|الساعة|الساعه|على|رقم|بنجاح|رصيد|رصيدك)\b|\s+(?:يوم|بتاريخ|الساعة|الساعه|على|رقم|بنجاح|رصيد|رصيدك)(?=[\s.,،]|$)|\s*[.,،]\s|\s*[.,،]?$)`;
+  const patterns =
+    direction === 'In'
+      ? [new RegExp(String.raw`\bfrom\s+(?!your\b)(.+?)` + stop, 'i'), new RegExp(String.raw`من\s+(?:رقم\s+)?(?!حساب|بطاق)(.+?)` + stop)]
+      : [
+          new RegExp(String.raw`\b(?:at|@)\s+(.+?)` + stop, 'i'),
+          new RegExp(String.raw`(?:لدى|عند)\s+(.+?)` + stop),
+          new RegExp(String.raw`\bto\s+(?!your\b)(.+?)` + stop, 'i'),
+          new RegExp(String.raw`(?:إلى|الى)\s+(?:رقم\s+)?(.+?)` + stop),
+        ];
+  for (const re of patterns) {
+    const m = re.exec(body);
+    const v = m?.[1]?.trim();
+    // "at 10:15" / "on 12/11" are timestamps, not a merchant.
+    if (v && v.length <= 60 && !/^\d{1,2}[/:-]\d{1,2}/.test(v)) return v;
+  }
+  return null;
+}
+
+function fallbackType(body: string, direction: 'In' | 'Out'): string {
+  if (direction === 'In') return /transfer|تحويل|insta\s*pay|انستا/i.test(body) ? 'Transfer In' : 'Credit';
+  if (/\batm\b|سحب/i.test(body)) return 'ATM Withdrawal';
+  if (/\bsent\b|transfer|تحويل/i.test(body)) return 'Transfer Out';
+  if (/card|بطاقة|charged|purchase|شراء|was used/i.test(body)) return 'Card Purchase';
+  return 'Debit';
+}
+
+export function isPhoneNumberSender(sender: string): boolean {
+  return /^\+?\d{8,}$/.test((sender || '').replace(/[\s()-]/g, ''));
+}
+
+/**
+ * Classifies one SMS. Returns the parsed transaction, or why it was ignored (OTP, promotion,
+ * declined, not a bank message...). Ignored messages must never create a transaction.
+ */
+export function parseBankSms(sender: string, rawBody: string): BankSmsResult {
+  const body = (rawBody || '').trim();
+  // Banks and wallets send from alphanumeric IDs or short codes. A message from a phone number is
+  // a person (or a spoofing attempt) and must never create a transaction.
+  if (isPhoneNumberSender(sender)) return { kind: 'ignored', reason: 'personal_sender' };
+  if (!body || !CURRENCY_TOKEN.test(body)) return { kind: 'ignored', reason: 'not_financial' };
+
+  const confirmed = CONFIRMED_MOVEMENT.test(body);
+  if (OTP_WORDING.test(body) && !confirmed) return { kind: 'ignored', reason: 'otp' };
+  if (isPromotionQuickFilter(body)) return { kind: 'ignored', reason: 'promotion' };
+  if (PROMO_WORDING.test(body) && !confirmed) return { kind: 'ignored', reason: 'promotion' };
+
+  const parsed = parser.parse(body);
+  if (parsed.skipInsert) return { kind: 'ignored', reason: 'not_transaction' };
+  if (parsed.type === 'Declined' || parsed.direction === 'None') return { kind: 'ignored', reason: 'declined' };
+
+  const amount = parsed.amount == null ? NaN : Number(parsed.amount);
+  if (!Number.isFinite(amount) || amount <= 0) return { kind: 'ignored', reason: 'no_amount' };
+
+  const refined: ParsedTransaction = { ...parsed };
+
+  // Bank: the sender ID is the most reliable signal. The shared parser falls back to "QNB".
+  const institution = detectInstitution(sender, body);
+  if (institution) refined.bank = institution;
+
+  if (refined.type === 'Unknown') {
+    const inAt = firstIndex(IN_WORDING, body);
+    const outAt = firstIndex(OUT_WORDING, body);
+    if (inAt < 0 && outAt < 0) return { kind: 'ignored', reason: 'not_transaction' };
+    const direction: 'In' | 'Out' = inAt >= 0 && (outAt < 0 || inAt < outAt) ? 'In' : 'Out';
+    refined.direction = direction;
+    refined.type = fallbackType(body, direction);
+    refined.cashFlow = parser.determineCashFlow(direction, refined.type);
+  }
+
+  if (refined.entity) {
+    // The shared HSBC rule can capture the whole "From HSBC: ... from NAME" prefix.
+    refined.entity = refined.entity.replace(/^.*\bfrom\s+/i, '').trim() || null;
+  }
+  if (!refined.entity) refined.entity = fallbackEntity(body, refined.direction);
+
+  if (!refined.account) {
+    const ending = /(?:ending(?:\s+with|\s+in)?|المنتهي(?:ة)?\s*ب)\s*[*x]*\s*(\d{4})\b/i.exec(body);
+    if (ending) refined.account = `****${ending[1]}`;
+  }
+  // Wallet messages: a phone number that is the counterparty is not the user's account.
+  if (refined.account && refined.account === refined.entity) refined.account = null;
+
+  // Only EGP is stored (transactions have no currency column). For other currencies the shared
+  // amount rules can pick up the wrong number, so skip rather than record a wrong amount.
+  const currency = detectCurrency(body);
+  if (currency !== 'EGP') return { kind: 'ignored', reason: 'foreign_currency' };
+
+  return {
+    kind: 'transaction',
+    parsed: refined,
+    amount: Math.round(amount * 100) / 100,
+    currency,
+    reference: extractReference(body),
+  };
+}

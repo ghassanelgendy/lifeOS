@@ -1,16 +1,14 @@
 package com.ghassanelgendy.lifeos;
 
 import android.Manifest;
-import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageManager;
-import android.net.Uri;
 import android.os.Build;
-import android.os.PowerManager;
 import android.provider.Settings;
 import android.util.Log;
 
+import androidx.activity.result.ActivityResult;
 import androidx.core.content.ContextCompat;
 import androidx.work.Constraints;
 import androidx.work.ExistingPeriodicWorkPolicy;
@@ -18,15 +16,22 @@ import androidx.work.NetworkType;
 import androidx.work.PeriodicWorkRequest;
 import androidx.work.WorkManager;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
+import com.getcapacitor.annotation.PermissionCallback;
 
 import org.json.JSONObject;
 
+import java.lang.ref.WeakReference;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -36,10 +41,9 @@ import java.util.concurrent.TimeUnit;
  *
  * - storageGetItem / storageSetItem / storageRemoveItem: supabase-js auth storage on Android, backed
  *   by {@link SecureStore} (Android Keystore), so native workers share and refresh the same session.
- * - configure: backend URL + anon key + auth storage key after sign-in; schedules the 4h worker.
+ * - configure: backend URL + anon key + auth storage key after sign-in; schedules the screen time
+ *   (4h) and Health Connect (3h) workers.
  * - clearSession: sign-out; wipes the session and config and cancels background work.
- * - triggerScreenTimeSyncNow / syncRecentBankSms / openAppSettings / requestBatteryOptimizationExemption:
- *   user-triggered automation & permission helpers for Usage Access, sideload Restricted Settings, and Doze.
  */
 @CapacitorPlugin(
     name = "LifeOSAndroidBridge",
@@ -47,6 +51,20 @@ import java.util.concurrent.TimeUnit;
         @Permission(
             alias = "sms",
             strings = { Manifest.permission.RECEIVE_SMS, Manifest.permission.READ_SMS }
+        ),
+        @Permission(
+            alias = "notifications",
+            strings = { Manifest.permission.POST_NOTIFICATIONS }
+        ),
+        @Permission(
+            alias = "health",
+            strings = {
+                "android.permission.health.READ_STEPS",
+                "android.permission.health.READ_SLEEP",
+                "android.permission.health.READ_WEIGHT",
+                "android.permission.health.READ_EXERCISE",
+                "android.permission.health.READ_HEALTH_DATA_IN_BACKGROUND"
+            }
         )
     }
 )
@@ -56,6 +74,8 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
 
     // Network work off the shared plugin thread, so auth storage calls never wait on an upload.
     private final ExecutorService syncExecutor = Executors.newSingleThreadExecutor();
+
+    private static volatile WeakReference<LifeOSAndroidBridgePlugin> active = new WeakReference<>(null);
 
     @PluginMethod
     public void configure(PluginCall call) {
@@ -75,6 +95,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         Context context = getContext();
         NativeConfig.save(context, userId, supabaseUrl, anonKey, storageKey);
         schedulePeriodicScreenTimeSync(context);
+        HealthSyncWorker.schedule(context);
 
         JSObject ret = new JSObject();
         ret.put("configured", true);
@@ -92,10 +113,13 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
     public void clearSession(PluginCall call) {
         Context context = getContext();
         WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME);
-        SecureStore.clear(context);
+        SmsHandoffWorker.cancel(context);
+        FinanceNotifications.cancelSmsWaiting(context);
+        HealthSyncWorker.cancel(context);
+        SecureStore.clear(context); // session and queued SMS
         NativeConfig.clearUser(context);
         ScreenTimeSync.clear(context);
-        SmsSync.clear(context);
+        HealthSync.clear(context);
         Log.i(TAG, "Cleared native session");
         call.resolve();
     }
@@ -127,27 +151,298 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         call.resolve();
     }
 
+    /** Whether system touch feedback is on; the haptics plugin doesn't check it itself. */
+    @PluginMethod
+    @SuppressWarnings("deprecation") // still the readable switch for apps; intensity keys are hidden
+    public void getHapticSettings(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("enabled", Settings.System.getInt(
+                getContext().getContentResolver(), Settings.System.HAPTIC_FEEDBACK_ENABLED, 1) != 0);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void getPendingSms(PluginCall call) {
+        int limit = call.getInt("limit", 100);
+        try {
+            JSObject ret = new JSObject();
+            ret.put("messages", SmsStore.pending(getContext(), limit));
+            call.resolve(ret);
+        } catch (Exception e) {
+            call.reject("Could not read the SMS queue");
+        }
+    }
+
+    @PluginMethod
+    public void ackSms(PluginCall call) {
+        JSArray ids = call.getArray("ids");
+        if (ids == null) { call.reject("ids is required"); return; }
+        try {
+            if (SmsStore.remove(getContext(), new HashSet<>(ids.<String>toList()))) {
+                if (SmsStore.isEmpty(getContext())) FinanceNotifications.cancelSmsWaiting(getContext());
+                call.resolve();
+            } else {
+                call.reject("SMS queue write failed");
+            }
+        } catch (Exception e) {
+            call.reject("Could not update the SMS queue");
+        }
+    }
+
+    /** One-off, user-initiated import of the last N days of the inbox into the on-device queue. */
+    @PluginMethod
+    public void backfillSms(PluginCall call) {
+        final Context context = getContext().getApplicationContext();
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            call.reject("SMS permission is not granted");
+            return;
+        }
+        final NativeConfig config = NativeConfig.load(context);
+        if (!config.isComplete()) { call.reject("Not signed in"); return; }
+        final int days = Math.max(1, Math.min(60, call.getInt("days", 60)));
+        syncExecutor.execute(() -> {
+            try {
+                List<SmsStore.Message> inbox =
+                        SmsInbox.since(context, System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days));
+                JSObject ret = new JSObject();
+                ret.put("scanned", inbox.size());
+                ret.put("queued", SmsStore.add(context, config.userId, inbox));
+                call.resolve(ret);
+            } catch (Exception e) {
+                Log.e(TAG, "SMS backfill failed", e);
+                call.reject("Could not read the SMS inbox");
+            }
+        });
+    }
+
+    /** From {@link SmsHandoffWorker}: tell a running WebView there is something to parse. */
+    static void notifySmsPending() {
+        LifeOSAndroidBridgePlugin plugin = active.get();
+        if (plugin != null) plugin.notifyListeners("smsPending", new JSObject());
+    }
+
+    @Override
+    public void load() {
+        active = new WeakReference<>(this);
+    }
+
+    /** Between the activity's start and stop. False in a process started only for background work. */
+    private static volatile boolean appVisible;
+
+    static boolean isAppVisible() {
+        return appVisible;
+    }
+
+    @Override
+    protected void handleOnStart() {
+        super.handleOnStart();
+        appVisible = true;
+        // The app imports the queued SMS now.
+        FinanceNotifications.cancelSmsWaiting(getContext());
+    }
+
+    @Override
+    protected void handleOnStop() {
+        super.handleOnStop();
+        appVisible = false;
+    }
+
+    /** {palettes} from {@link SystemPalettes}, or {palettes: null} below Android 12. */
+    @PluginMethod
+    public void getSystemPalettes(PluginCall call) {
+        JSObject ret = new JSObject();
+        ret.put("palettes", Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                ? SystemPalettes.read(getContext())
+                : JSObject.NULL);
+        call.resolve(ret);
+    }
+
     @PluginMethod
     public void getAutomationStatus(PluginCall call) {
         Context context = getContext();
         NativeConfig config = NativeConfig.load(context);
 
-        boolean hasReceiveSms =
-                ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED;
-        boolean hasReadSms =
-                ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS) == PackageManager.PERMISSION_GRANTED;
-
         JSObject ret = new JSObject();
         ret.put("isAndroid", true);
-        ret.put("hasSmsPermission", hasReceiveSms && hasReadSms);
-        ret.put("hasReceiveSmsPermission", hasReceiveSms);
-        ret.put("hasReadSmsPermission", hasReadSms);
+        ret.put("hasSmsPermission",
+                ContextCompat.checkSelfPermission(context, Manifest.permission.RECEIVE_SMS) == PackageManager.PERMISSION_GRANTED);
         ret.put("hasUsageStatsPermission", ScreenTimeWorker.hasUsageStatsPermission(context));
-        ret.put("isIgnoringBatteryOptimizations", isIgnoringBatteryOptimizations(context));
         ret.put("isConfigured", config.isComplete());
         ret.put("configuredUserId", config.userId);
         ret.put("lastScreenTimeSync", toJs(ScreenTimeSync.lastStatus(context)));
-        ret.put("lastSmsSync", toJs(SmsSync.lastStatus(context)));
+        call.resolve(ret);
+    }
+
+    /** Live state of every capability on the permissions screen. */
+    @PluginMethod
+    public void getPermissionSnapshot(PluginCall call) {
+        Context context = getContext();
+        JSObject capabilities = new JSObject();
+        capabilities.put("notifications", Capabilities.notifications(context));
+        capabilities.put("sms", Capabilities.sms(context));
+        capabilities.put("usageAccess", Capabilities.usageAccess(context));
+        capabilities.put("healthConnect", Capabilities.healthConnect(context));
+        capabilities.put("battery", Capabilities.battery(context));
+
+        JSObject ret = new JSObject();
+        ret.put("sdkInt", Build.VERSION.SDK_INT);
+        ret.put("installedFromStore", Capabilities.installedFromStore(context));
+        ret.put("capabilities", capabilities);
+        ret.put("healthProvider", HealthConnect.availability(context));
+        call.resolve(ret);
+    }
+
+    /**
+     * The single "Allow" tap. Runtime permissions resolve after the system dialog with
+     * {granted, canAskAgain}; settings screens resolve at once with {openedSettings} and the web
+     * side re-reads the snapshot on resume.
+     */
+    @PluginMethod
+    public void requestCapability(PluginCall call) {
+        Context context = getContext();
+        String capability = call.getString("capability", "");
+        switch (capability) {
+            case "notifications":
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+                        && !Capabilities.has(context, Manifest.permission.POST_NOTIFICATIONS)) {
+                    requestPermissionForAlias("notifications", call, "capabilityPermissionCallback");
+                } else if (Capabilities.GRANTED.equals(Capabilities.notifications(context))) {
+                    resolveGranted(call, true, true);
+                } else {
+                    resolveOpened(call, Capabilities.openNotificationSettings(context));
+                }
+                break;
+            case "sms":
+                requestPermissionForAlias("sms", call, "capabilityPermissionCallback");
+                break;
+            case "healthConnect":
+                requestHealthAccess(call);
+                break;
+            case "usageAccess":
+                resolveOpened(call, Capabilities.openUsageAccessSettings(context));
+                break;
+            case "battery":
+                resolveOpened(call, Capabilities.requestBatteryExemption(context));
+                break;
+            default:
+                call.reject("Unknown capability");
+        }
+    }
+
+    private void requestHealthAccess(PluginCall call) {
+        Context context = getContext();
+        String availability = HealthConnect.availability(context);
+        if (HealthConnect.UNSUPPORTED.equals(availability)) {
+            call.reject("Health Connect needs Android 9 or newer");
+        } else if (HealthConnect.NEEDS_INSTALL.equals(availability)) {
+            resolveOpened(call, HealthConnect.openStore(context));
+        } else if (Build.VERSION.SDK_INT >= Capabilities.HEALTH_MIN_SDK) {
+            requestPermissionForAlias("health", call, "capabilityPermissionCallback");
+        } else {
+            try {
+                startActivityForResult(call, HealthConnect.permissionRequestIntent(context), "healthPermissionResult");
+            } catch (Exception e) {
+                call.reject("Could not open Health Connect");
+            }
+        }
+    }
+
+    /** Android 9-13: back from the Health Connect app's permission screen. */
+    @ActivityCallback
+    private void healthPermissionResult(PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        // The app stops showing its dialog after repeated denials, so point at its settings.
+        resolveGranted(call, Capabilities.GRANTED.equals(Capabilities.healthConnect(getContext())), false);
+    }
+
+    @PluginMethod
+    public void openHealthConnectStore(PluginCall call) {
+        if (HealthConnect.openStore(getContext())) call.resolve();
+        else call.reject("Could not open the Play Store");
+    }
+
+    /** Availability, access and the last sync, for the Health Connect card. */
+    @PluginMethod
+    public void getHealthStatus(PluginCall call) {
+        Context context = getContext();
+        Set<String> granted = HealthConnect.grantedPermissions(context);
+        JSObject ret = new JSObject();
+        ret.put("availability", HealthConnect.availability(context));
+        ret.put("permission", HealthConnect.permissionState(granted));
+        ret.put("backgroundAllowed", granted.contains(HealthConnect.BACKGROUND));
+        ret.put("backgroundSupported", HealthConnect.backgroundSupported(context));
+        ret.put("lastSync", toJs(HealthSync.lastStatus(context)));
+        call.resolve(ret);
+    }
+
+    /** "Sync now": runs one Health Connect sync and resolves with its outcome (as lastSync). */
+    @PluginMethod
+    public void triggerHealthSyncNow(PluginCall call) {
+        final Context context = getContext().getApplicationContext();
+        syncExecutor.execute(() -> call.resolve(toJs(HealthSync.run(context))));
+    }
+
+    @PermissionCallback
+    private void capabilityPermissionCallback(PluginCall call) {
+        Context context = getContext();
+        String capability = call.getString("capability", "");
+        String state;
+        String permission;
+        switch (capability) {
+            case "notifications":
+                state = Capabilities.notifications(context);
+                permission = Manifest.permission.POST_NOTIFICATIONS;
+                break;
+            case "sms":
+                state = Capabilities.sms(context);
+                permission = Manifest.permission.RECEIVE_SMS;
+                break;
+            default:
+                state = Capabilities.healthConnect(context);
+                permission = "android.permission.health.READ_STEPS";
+        }
+        // false after a denial means Android will not show the dialog again (or never did).
+        boolean canAskAgain = getActivity().shouldShowRequestPermissionRationale(permission);
+        resolveGranted(call, Capabilities.GRANTED.equals(state), canAskAgain);
+    }
+
+    @PluginMethod
+    public void openSettingsScreen(PluginCall call) {
+        Context context = getContext();
+        String screen = call.getString("screen", "");
+        boolean opened;
+        switch (screen) {
+            case "notifications":
+                opened = Capabilities.openNotificationSettings(context);
+                break;
+            case "channel":
+                opened = Capabilities.openChannelSettings(context, call.getString("channelId"));
+                break;
+            case "health":
+                opened = Capabilities.openHealthSettings(context);
+                break;
+            default:
+                opened = Capabilities.openAppInfo(context);
+        }
+        if (opened) call.resolve();
+        else call.reject("Could not open Settings");
+    }
+
+    private static void resolveGranted(PluginCall call, boolean granted, boolean canAskAgain) {
+        JSObject ret = new JSObject();
+        ret.put("granted", granted);
+        ret.put("canAskAgain", canAskAgain);
+        call.resolve(ret);
+    }
+
+    private static void resolveOpened(PluginCall call, boolean opened) {
+        if (!opened) {
+            call.reject("Could not open Settings");
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("openedSettings", true);
         call.resolve(ret);
     }
 
@@ -162,17 +457,9 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         }
 
         try {
-            // Try direct per-package Usage Access settings first (API 29+), fall back to generic list.
             Intent intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
-            intent.setData(Uri.parse("package:" + context.getPackageName()));
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            try {
-                context.startActivity(intent);
-            } catch (Exception fallbackEx) {
-                Intent generic = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
-                generic.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(generic);
-            }
+            context.startActivity(intent);
 
             JSObject ret = new JSObject();
             ret.put("openedSettings", true);
@@ -182,90 +469,15 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         }
     }
 
-    /** Opens Android App Info so sideloaded APK users can tap "⋮ -> Allow restricted settings" for SMS. */
-    @PluginMethod
-    public void openAppSettings(PluginCall call) {
-        Context context = getContext();
-        try {
-            Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-            intent.setData(Uri.parse("package:" + context.getPackageName()));
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
-            JSObject ret = new JSObject();
-            ret.put("opened", true);
-            call.resolve(ret);
-        } catch (Exception e) {
-            call.reject("Could not open App Settings: " + e.getMessage());
-        }
-    }
-
-    /** Requests Android battery optimization exemption so background SMS & ScreenTime workers stay alive. */
-    @SuppressLint("BatteryLife")
-    @PluginMethod
-    public void requestBatteryOptimizationExemption(PluginCall call) {
-        Context context = getContext();
-        if (isIgnoringBatteryOptimizations(context)) {
-            JSObject ret = new JSObject();
-            ret.put("granted", true);
-            call.resolve(ret);
-            return;
-        }
-        try {
-            Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
-            intent.setData(Uri.parse("package:" + context.getPackageName()));
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            context.startActivity(intent);
-            JSObject ret = new JSObject();
-            ret.put("openedSettings", true);
-            call.resolve(ret);
-        } catch (Exception e) {
-            try {
-                Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
-                fallback.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                context.startActivity(fallback);
-                JSObject ret = new JSObject();
-                ret.put("openedSettings", true);
-                call.resolve(ret);
-            } catch (Exception e2) {
-                call.reject("Could not open Battery Optimization settings: " + e2.getMessage());
-            }
-        }
-    }
-
-    /** "Sync now": runs one forced screen-time sync and resolves with its outcome. */
+    /** "Sync now": runs one sync and resolves with its outcome (same shape as lastScreenTimeSync). */
     @PluginMethod
     public void triggerScreenTimeSyncNow(PluginCall call) {
         final Context context = getContext().getApplicationContext();
-        final boolean force = call.getBoolean("force", true);
         syncExecutor.execute(() -> {
-            JSObject ret = toJs(ScreenTimeSync.run(context, force));
-            if (ret == null) ret = new JSObject();
+            JSObject ret = toJs(ScreenTimeSync.run(context));
             ret.put("triggered", true);
             call.resolve(ret);
         });
-    }
-
-    /** Scans the last N days of SMS Inbox for bank alerts and uploads any unsent transactions. */
-    @PluginMethod
-    public void syncRecentBankSms(PluginCall call) {
-        final Context context = getContext().getApplicationContext();
-        final int days = call.getInt("days", 7);
-        syncExecutor.execute(() -> {
-            JSObject ret = toJs(SmsSync.syncRecentInbox(context, days));
-            if (ret == null) ret = new JSObject();
-            ret.put("triggered", true);
-            call.resolve(ret);
-        });
-    }
-
-    private static boolean isIgnoringBatteryOptimizations(Context context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
-        try {
-            PowerManager pm = (PowerManager) context.getSystemService(Context.POWER_SERVICE);
-            return pm != null && pm.isIgnoringBatteryOptimizations(context.getPackageName());
-        } catch (Exception e) {
-            return false;
-        }
     }
 
     private static JSObject toJs(JSONObject o) {

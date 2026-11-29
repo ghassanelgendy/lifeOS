@@ -270,7 +270,7 @@ export function ZekrCard({
                 <span className="text-sm font-semibold">{targetCount}</span>
               </>
             ) : (
-              <span className="text-base font-extrabold tracking-tight font-mono">
+              <span dir="ltr" className="text-base font-extrabold tracking-tight font-mono">
                 {completedCount} / {targetCount}
               </span>
             )}

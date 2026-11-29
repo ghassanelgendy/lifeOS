@@ -33,6 +33,7 @@ import type { Ayah, RepeatSettings, RatingGrade, MemorizationStatus } from '../t
 import { fetchSurahVerses, fetchPageVerses } from '../services/quranApi';
 import { SURAHS, addReadingSeconds } from '../services/quranData';
 import { BlindModeOverlay } from './BlindModeOverlay';
+import { useBackLayer } from '../../../../src/lib/backStack';
 
 const getSurahForPage = (page: number) => {
   let found = SURAHS[0];
@@ -406,6 +407,13 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     ayah: Ayah;
     surah: { id: number; name: string };
   } | null>(null);
+
+  // Android system back closes the topmost of these (no effect on other platforms).
+  useBackLayer(isFullscreen, () => setIsFullscreen(false));
+  useBackLayer(showSurahPicker, () => setShowSurahPicker(false));
+  useBackLayer(showToolsSheet, () => setShowToolsSheet(false));
+  useBackLayer(ayahContextMenu !== null, () => setAyahContextMenu(null));
+  useBackLayer(tafseerAyah !== null, () => setTafseerAyah(null));
 
   // Hovered menu action for slide-to-select gesture
   const [hoveredMenuAction, setHoveredMenuAction] = useState<string | null>(null);
@@ -942,7 +950,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
   return (
     <div dir="rtl" className="mt-2.5 sm:mt-3.5 space-y-3 font-arabic-body text-right">
       {/* 1. ULTRA-CLEAN iOS NATIVE HEADER BAR (Responsive, No Overflow) */}
-      <div className="w-full max-w-full overflow-hidden px-1.5 sm:px-2 py-1.5 rounded-2xl bg-card/90 backdrop-blur-2xl border border-border shadow-sm flex items-center justify-between gap-1 sm:gap-2 font-arabic-title">
+      <div data-quran-toolbar className="w-full max-w-full overflow-hidden px-1.5 sm:px-2 py-1.5 rounded-2xl bg-card/90 backdrop-blur-2xl border border-border shadow-sm flex items-center justify-between gap-1 sm:gap-2 font-arabic-title">
         {/* Right: Surah & Page Selector Pill Trigger */}
         <button
           type="button"

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Brand tile and mark (public/brand/lifeos-mark-tile.svg): icon and splash. Same in light
+         and dark, and not replaced by wallpaper colours. -->
+    <color name="lifeos_brand">#161618</color>
+    <color name="lifeos_brand_mark">#F4F4F5</color>
+</resources>

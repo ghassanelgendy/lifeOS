@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
 import { marked } from 'marked';
-import { format, parseISO } from 'date-fns';
 import { Eye, FileText, Folder, Pencil, Save, Search, Trash2, Sparkles, Pin, Brain, Check, Calendar, Edit2, FolderPlus, ListTodo } from 'lucide-react';
 import { AddButton, Button, ConfirmSheet, PageHeader, SectionLoader } from '../components/ui';
 import { cn } from '../components/ui/cn';
@@ -12,60 +11,22 @@ import { BrainDumpModal } from '../components/BrainDumpModal';
 import { BrainDumpGraphView } from '../components/BrainDumpGraphView';
 import { AINoteOrganizerSheet } from '../components/AINoteOrganizerSheet';
 import { AttachmentManager } from '../components/AttachmentManager';
+import { useBackLayer } from '../lib/backStack';
+import {
+  ALL_NOTES,
+  BRAIN_DUMP_NOTES,
+  NO_FOLDER,
+  PINNED_NOTES,
+  cleanMarkdownPreview,
+  filterNotes,
+  formatNoteDate,
+  noteTitle,
+  setChecklistItem,
+  todayInputDate,
+} from '../lib/notes';
 import type { Note, MediaAttachment } from '../types/schema';
 
 const NEW_NOTE_ID = 'new';
-const ALL_NOTES = 'all';
-const PINNED_NOTES = 'pinned';
-const BRAIN_DUMP_NOTES = 'braindump';
-const NO_FOLDER = 'none';
-
-function todayInputDate(): string {
-  return new Date().toISOString().slice(0, 10);
-}
-
-function noteTitle(title: string, body: string, isBrainDump?: boolean, noteDate?: string | null): string {
-  if (isBrainDump && noteDate) {
-    const parts = noteDate.split('T')[0].split('-');
-    if (parts.length === 3) return `${parseInt(parts[2], 10)}/${parseInt(parts[1], 10)}`;
-  }
-  const trimmedTitle = title.trim();
-  if (trimmedTitle) return trimmedTitle;
-  const firstLine = body.trim().split(/\r?\n/)[0]?.trim();
-  return firstLine ? firstLine.slice(0, 80) : 'Untitled note';
-}
-
-function getNoteEffectiveTimestamp(note: { note_date?: string | null; updated_at?: string | null; created_at?: string | null }): number {
-  if (note.note_date) {
-    const time = new Date(note.note_date.split('T')[0] + 'T23:59:59').getTime();
-    if (!isNaN(time)) return time;
-  }
-  return new Date(note.updated_at || note.created_at || 0).getTime();
-}
-
-function cleanMarkdownPreview(text: string | null | undefined): string {
-  if (!text) return 'No content...';
-  return text
-    .replace(/#{1,6}\s+/g, '') // remove headers #, ##, ###
-    .replace(/\*\*(.*?)\*\*/g, '$1') // remove bold **text**
-    .replace(/\*(.*?)\*/g, '$1') // remove italics *text*
-    .replace(/__(.*?)__/g, '$1') // remove underline __text__
-    .replace(/`{1,3}(.*?)`{1,3}/g, '$1') // remove code ticks
-    .replace(/\[(.*?)\]\(.*?\)/g, '$1') // remove markdown links [text](url)
-    .replace(/^>\s+/gm, '') // remove blockquotes
-    .replace(/^[-*+]\s+/gm, '• ') // clean list bullets
-    .replace(/^\d+\.\s+/gm, '') // clean numbered lists
-    .trim();
-}
-
-function formatNoteDate(value: string | null | undefined): string {
-  if (!value) return '';
-  try {
-    return format(parseISO(value), value.includes('T') ? 'MMM d, h:mm a' : 'MMM d, yyyy');
-  } catch {
-    return '';
-  }
-}
 
 export default function NotesWeb() {
   const { data: notes = [], isLoading, error } = useNotes();
@@ -150,31 +111,10 @@ export default function NotesWeb() {
   }, [activeId, activeNote, notes]);
 
   // Filtered & Sorted Notes
-  const filteredNotes = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return notes
-      .filter((note) => {
-        if (activeFolderFilter === PINNED_NOTES && !note.is_pinned) return false;
-        if (activeFolderFilter === BRAIN_DUMP_NOTES && !note.is_brain_dump) return false;
-        if (activeFolderFilter === NO_FOLDER && note.folder_id) return false;
-        if (
-          activeFolderFilter !== ALL_NOTES &&
-          activeFolderFilter !== PINNED_NOTES &&
-          activeFolderFilter !== BRAIN_DUMP_NOTES &&
-          activeFolderFilter !== NO_FOLDER &&
-          note.folder_id !== activeFolderFilter
-        ) {
-          return false;
-        }
-        if (!q) return true;
-        return `${note.title}\n${note.body}`.toLowerCase().includes(q);
-      })
-      .sort((a, b) => {
-        if (a.is_pinned && !b.is_pinned) return -1;
-        if (!a.is_pinned && b.is_pinned) return 1;
-        return getNoteEffectiveTimestamp(b) - getNoteEffectiveTimestamp(a);
-      });
-  }, [notes, activeFolderFilter, search]);
+  const filteredNotes = useMemo(
+    () => filterNotes(notes, activeFolderFilter, search),
+    [notes, activeFolderFilter, search]
+  );
 
   const counts = useMemo(() => {
     let pinned = 0;
@@ -310,6 +250,7 @@ export default function NotesWeb() {
     setIsSelectMode(false);
     setSelectedNoteIds(new Set());
   };
+  useBackLayer(isSelectMode, handleExitSelectMode); // Android system back
 
   const handleBulkDeleteSelected = async () => {
     if (selectedNoteIds.size === 0) return;
@@ -390,15 +331,7 @@ export default function NotesWeb() {
       const isChecked = (target as HTMLInputElement).checked;
 
       // Update note body
-      const taskTitleEscaped = text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-      let newBody = draftBody;
-      if (isChecked) {
-        const regexUnchecked = new RegExp(`(-\\s*\\[\\s*\\]\\s*)(${taskTitleEscaped})`, 'gi');
-        newBody = newBody.replace(regexUnchecked, `- [x] $2`);
-      } else {
-        const regexChecked = new RegExp(`(-\\s*\\[x\\]\\s*)(${taskTitleEscaped})`, 'gi');
-        newBody = newBody.replace(regexChecked, `- [ ] $2`);
-      }
+      const newBody = setChecklistItem(draftBody, text, isChecked);
       setDraftBody(newBody);
 
       // Prefer a task scoped to *this* note first — two different notes can easily produce a

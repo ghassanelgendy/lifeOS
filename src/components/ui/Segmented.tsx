@@ -36,6 +36,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
             aria-checked={on}
             tabIndex={on ? 0 : -1}
             data-ds
+            data-haptic={on ? undefined : 'selection'}
             onClick={() => onChange(o.value)}
             onKeyDown={(e) => onKey(e, i)}
             className={cn(

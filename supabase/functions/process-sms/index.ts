@@ -1,9 +1,15 @@
 /// <reference path="../deno.d.ts" />
 import { serve } from 'https://deno.land/std@0.168.0/http/server.ts';
 import { createClient } from 'npm:@supabase/supabase-js@2';
-import { TransactionParser } from './parser.ts';
+import {
+  TransactionParser,
+  VALID_CATEGORIES,
+  categorizeParsedTransaction,
+  isPromotionQuickFilter,
+  resolveCashFlow,
+  type TransactionRule,
+} from '../_shared/smsParsing.ts';
 
-type TransactionRule = { id?: string; entity_pattern?: string; bank?: string; transaction_type?: string; category: string; type: 'income' | 'expense' };
 type InsertedTransaction = { id: string; amount: number; category: string; type: string; entity?: string | null; bank?: string | null };
 
 const corsHeaders = {
@@ -29,24 +35,6 @@ function getMessageFromBody(body: Record<string, unknown>): string | null {
 function getUserIdFromBody(body: Record<string, unknown>): string | undefined {
   const v = body['user_id'] ?? body['userId'];
   return typeof v === 'string' && v.trim() ? v.trim() : undefined;
-}
-
-/** Quick filter: promotions/ads (does not affect transaction detection). */
-function isPromotionQuickFilter(message: string): boolean {
-  const m = message.trim();
-  // Shortcode/ref in QNB promos (e.g. ت.ض204899052)
-  if (/\b204899052\b/.test(m)) return true;
-  // "Reply 1 now" / subscription prompt (نجم أفلام, etc.)
-  if (/رد\s*ب\s*1\s*(?:الاّن|الآن)/.test(m)) return true;
-  // "Congrats you won X gift" / prize promo
-  if (/مبروك\s*كسبت\s*[\d\s]*(?:وحدة\s*)?هدية/.test(m)) return true;
-  // "Subscribe to X" (نجم أفلام format)
-  if (/اشترك\s*في\s*[^ب]+ب\s*\d+\s*جنيه/.test(m)) return true;
-  // "Your chance to win" promo
-  if (/فرصتك\s*تكسب\s*[\d,]+/.test(m)) return true;
-  // Cashback promo (خروجة ال Valentine, etc.)
-  if (/كاش\s*باك|cash\s*back|100%\s*كاش\s*باك|رجعلك\s*100%/.test(m)) return true;
-  return false;
 }
 
 function parseFormUrlEncoded(text: string): Record<string, unknown> {
@@ -171,53 +159,10 @@ serve(async (req: Request) => {
       .order('priority', { ascending: false });
     const rules = (rulesData ?? []) as TransactionRule[];
 
-    let category = 'Uncategorized';
-    let type: 'income' | 'expense' = parsed.direction === 'In' ? 'income' : 'expense';
-    if (parsed.direction === 'None' || parsed.type === 'Declined') type = 'expense';
-
-    let matchedRule = false;
-    if (rules.length > 0) {
-      for (const rule of rules) {
-        let matches = false;
-
-        // Check entity pattern
-        if (rule.entity_pattern && parsed.entity) {
-          const regex = new RegExp(rule.entity_pattern, 'i');
-          if (regex.test(parsed.entity)) {
-            matches = true;
-          }
-        }
-
-        // Check bank
-        if (rule.bank && parsed.bank === rule.bank) {
-          matches = true;
-        }
-
-        // Check transaction type
-        if (rule.transaction_type && parsed.type === rule.transaction_type) {
-          matches = true;
-        }
-
-        if (matches) {
-          category = rule.category;
-          type = rule.type;
-          matchedRule = true;
-          console.log('Applied rule:', rule.id, category);
-          break; // Use first matching rule (highest priority)
-        }
-      }
-    }
-
-    // Fallback categorization based on transaction type
-    if (category === 'Uncategorized') {
-      category = getDefaultCategory(parsed.type, parsed.entity);
-    }
-    category = toSchemaCategory(category);
-
-    // Ensure category is never blank - default based on transaction type
-    if (!category || category.trim() === '' || category === 'Uncategorized') {
-      category = type === 'income' ? 'other_income' : 'other_expense';
-    }
+    // Shared with the Android app's on-device parser (../_shared/smsParsing.ts).
+    const categorized = categorizeParsedTransaction(parsed, rules);
+    const { category, type, matchedRule } = categorized;
+    if (matchedRule) console.log('Applied rule:', categorized.ruleId, category);
 
     // ===== DATE: always use invocation date (edge function clock) =====
     const now = new Date();
@@ -246,9 +191,7 @@ serve(async (req: Request) => {
     }
 
     // ===== INSERT TRANSACTION =====
-    const cashFlow = ['Cash In (+)', 'Cash Out (-)', 'Unknown'].includes(parsed.cashFlow)
-      ? parsed.cashFlow
-      : (type === 'income' ? 'Cash In (+)' : 'Cash Out (-)');
+    const cashFlow = resolveCashFlow(parsed, type);
 
     const finalAmount = parsed.amount ? parseFloat(parsed.amount) : 0;
     const finalBank = parsed.bank && parsed.bank.toLowerCase() !== 'unknown' ? parsed.bank : null;
@@ -461,58 +404,7 @@ serve(async (req: Request) => {
 });
 
 // ===== HELPER FUNCTIONS =====
-const VALID_CATEGORIES = new Set([
-  'salary', 'freelance', 'investment', 'other_income',
-  'food', 'transport', 'utilities', 'entertainment', 'health', 'education', 'shopping', 'ipn', 'other_expense'
-]);
-
-function toSchemaCategory(cat: string): string {
-  if (VALID_CATEGORIES.has(cat)) return cat;
-  const lower = cat.toLowerCase();
-  if (/salary|payroll/.test(lower)) return 'salary';
-  if (/freelance|invoice/.test(lower)) return 'freelance';
-  if (/investment|dividend/.test(lower)) return 'investment';
-  if (/food|grocery|dining|restaurant/.test(lower)) return 'food';
-  if (/transport|taxi|uber|petrol/.test(lower)) return 'transport';
-  if (/utility|bill|fee/.test(lower)) return 'utilities';
-  if (/entertainment|cinema/.test(lower)) return 'entertainment';
-  if (/health|pharmacy|hospital/.test(lower)) return 'health';
-  if (/education|school|course/.test(lower)) return 'education';
-  if (/shopping|mall|store/.test(lower)) return 'shopping';
-  if (/ipn|transfer/.test(lower)) return 'ipn';
-  if (/income|in|credit/.test(lower)) return 'other_income';
-  if (lower === 'other') return 'other_expense';
-  return 'other_expense';
-}
-
-function getDefaultCategory(transactionType: string, entity: string | null): string {
-  const type = transactionType.toLowerCase();
-  const ent = (entity || '').toLowerCase().trim();
-  const isIn = /in|credit|received|deposit|إضافة|reversal/.test(type) || /in|credit|received/.test(ent);
-
-  if (isIn) {
-    if (type.includes('salary') || type.includes('payroll')) return 'salary';
-    if (type.includes('freelance') || type.includes('invoice')) return 'freelance';
-    if (type.includes('investment') || type.includes('dividend')) return 'investment';
-    return 'other_income';
-  }
-
-  if (type.includes('atm') || type.includes('withdrawal') || type.includes('cash')) return 'other_expense';
-  if (type.includes('fee') || type.includes('charge') || type.includes('charges')) return 'utilities';
-  if (type.includes('ipn') || type.includes('transfer')) return 'ipn';
-
-  if (
-    /gourmet|carrefour|metro|market|grocery|سوبرماركت|restaurant|cafe|مطعم|كافيه|valu|valu\s*shop|noon\s*e\s*commerce|noon|mcdonald|kfc|starbucks|dominos|pizza|food|dining/.test(ent)
-  ) return 'food';
-
-  if (/uber|taxi|careem|didi|mobility|swvl|indrive|bolt|petrol|بنزين|مواصلات|mwaslat|transport|fuel|gas/.test(ent)) return 'transport';
-  if (/cinema|netflix|entertainment|apple\.com|spotify|game/.test(ent)) return 'entertainment';
-  if (/hospital|pharmacy|doctor|صيدلية|clinic|medical/.test(ent)) return 'health';
-  if (/school|university|course|تعليم|education/.test(ent)) return 'education';
-  if (/mall|shop|store|متجر|shopping|acceptmerchant|merchant/.test(ent)) return 'shopping';
-
-  return 'other_expense';
-}
+// Parsing + categorization rules live in ../_shared/smsParsing.ts (shared with the Android app).
 
 interface AiModelCandidate {
   provider: 'bynara' | 'dahl';

@@ -108,3 +108,26 @@ decelerate in, accelerate out. Honour `prefers-reduced-motion` (cross-fade only)
 - Haptics: selection tick on nav/segment change, confirm on completion, heavy on destructive confirm.
 - RTL: Arabic UI mirrors layout (`dir="rtl"`); icons with direction (back, chevrons) mirror.
 - Back: system back/predictive back closes the topmost layer (sheet → dialog → detail → destination root → background app).
+
+## App identity
+
+- Mark: the tree in a ring from `public/brand/lifeos-mark-tile.svg`, redrawn as Android vector drawables (the
+  geometry is repeated in the launcher foreground, the legacy icons and the status icon; a test keeps them equal).
+- Icon and splash use the **brand tile colour** `#161618` with the mark in `#F4F4F5` (`res/values/brand.xml`),
+  in light and dark. This is separate from the blue UI seed above, and wallpaper colours don't replace it.
+- Themed icons (Android 13+) use the mark as the monochrome layer.
+- Splash: androidx `core-splashscreen` theme, gone at the activity's first frame (no artificial delay).
+- Name: lifeOS. `versionName` / `versionCode` come from `package.json` (3.0.2 → 30002).
+
+## Health Connect (native sync)
+
+| Option | Background reads without a WebView | Fit |
+|---|---|---|
+| `@capgo/capacitor-health`, Capawesome Health, `@capacitor/health-fitness` | JS APIs; found nothing documenting that our WorkManager job could read changes-token deltas and upload while the app is closed | Reading would still need the app open, or a second native path beside the plugin |
+| **Own Kotlin code on `androidx.health.connect:connect-client` 1.1.0** (chosen) | Yes: `HealthSyncWorker` reads and uploads with the shared native session | No new npm dependency; one bridge, one permissions screen; Android 9+ |
+
+The app's only Kotlin is the `Health*.kt` files (the library API is coroutine based). `minSdk` stays 24:
+the library is overridden in the manifest and only called from API 28. Sleep goes to `upload-sleep`;
+steps, weight and workouts go to `health_daily` / `health_workouts` (SQL queued in `loop/APPROVALS.md`).
+Weight is deliberately not written to `inbody_scans`, whose rows are full body-composition scans.
+The sync card sits at the top of Health and Sleep (M3 card, 48dp buttons).

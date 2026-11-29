@@ -446,8 +446,11 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/logger.ts](#src-lib-logger-ts)
 - [src/lib/androidAuth.ts](#src-lib-androidauth-ts)
 - [src/lib/androidNativeSession.ts](#src-lib-androidnativesession-ts)
+- [src/lib/androidPermissions/](#src-lib-androidpermissions)
 - [src/lib/androidSystemBars.ts](#src-lib-androidsystembars-ts)
 - [src/lib/m3/m3Tokens.ts](#src-lib-m3-m3tokens-ts)
+- [src/components/AppShell.android.tsx (Android app shell)](#src-components-appshell-android)
+- [Android app identity](#android-app-identity)
 - [src/lib/demo/ (Android demo mode)](#src-lib-demo)
 - [src/lib/nativeBridge.ts](#src-lib-nativebridge-ts)
 - [src/lib/offlineSync.ts](#src-lib-offlinesync-ts)
@@ -567,7 +570,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 
 ### supabase/functions/process-sms
 - [supabase/functions/process-sms/index.ts](#supabase-functions-process-sms-index-ts)
-- [supabase/functions/process-sms/parser.ts](#supabase-functions-process-sms-parser-ts)
+- [supabase/functions/_shared/smsParsing.ts](#supabase-functions--shared-smsparsing-ts)
 
 ### supabase/functions/quick-expense
 - [supabase/functions/quick-expense/index.ts](#supabase-functions-quick-expense-index-ts)
@@ -5725,13 +5728,54 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 **File Purpose:** Lets the WebView and the native background jobs (screen time, bank SMS) share the user's Supabase session. On Android, `supabase.ts` stores auth data through the `LifeOSAndroidBridge` plugin instead of localStorage. The plugin keeps that data in `SecureStore.java`, encrypted with AES-GCM under an Android Keystore key. Native code reads the same session and refreshes the access token itself when it is close to expiring (`NativeSession.java`). It then writes the new session back. supabase-js reads storage again before each use, so the WebView never reuses a refresh token that native has already used, which would revoke the session. Web, iOS, pake and demo builds keep localStorage.
 
 **Function Details:**
-- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `hasSmsPermission`, `hasUsageStatsPermission`, `isIgnoringBatteryOptimizations`, `lastScreenTimeSync`, `lastSmsSync`), `requestUsageStatsPermission`, `openAppSettings`, `requestBatteryOptimizationExemption`, `triggerScreenTimeSyncNow` (manual forced sync + OEM `INTERVAL_DAILY` fallback), and `syncRecentBankSms` (7-day inbox bank SMS backfill with on-device financial filter & SHA-256 deduplication in `SmsSync.java` + offline WorkManager retries via `SmsSyncWorker.java`).
+- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `lastScreenTimeSync`), `requestUsageStatsPermission`, `triggerScreenTimeSyncNow`, `getPendingSms`/`ackSms`/`backfillSms` (with `smsPending` event), `getPermissionSnapshot`/`requestCapability`/`openSettingsScreen`, `getSystemPalettes`, `getHapticSettings`, `getHealthStatus`/`triggerHealthSyncNow`/`openHealthConnectStore`.
 - **`shouldUseNativeAuthStorage`** — True only for the `android` Vite mode on an Android device outside demo mode.
 - **`createNativeAuthStorage`** — The supabase-js `auth.storage` adapter. It falls back to localStorage if the bridge fails, and moves sessions that older APKs left in localStorage into the native store.
 - **`buildNativeBridgeConfig`** / **`defaultAuthStorageKey`** — Build the URL, anon key and `sb-<ref>-auth-token` storage key passed to `configure`. If the build has no https URL or anon key, they return null instead of a fallback (no backend address is built in).
-- **`installNativeSignOutSync`** — On `SIGNED_OUT`, calls `clearSession`, which wipes the secure store and cancels the 4h worker.
+- **`installNativeSignOutSync`** — On `SIGNED_OUT`, calls `clearSession`, which wipes the secure store and cancels the background workers.
 
 Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTimeSync` (shared by the worker and Sync Now) turns `UsageAggregator` output (foreground time per app since local midnight, from `UsageEvents`) into a payload with `ScreenTimePayload`. The payload has `source: mobile`, `is_cumulative: true` and only the apps whose time grew by 30 s or more. It is POSTed to `upload-screentime` with the user's bearer token. `android/app/src/test/resources/screentime-payload.expected.json` pins the payload. The Java side checks it in `ScreenTimePayloadTest`, and `src/lib/androidScreenTimePayload.test.ts` checks it against the keys the edge function actually reads. `src/lib/screenTimeSyncStatus.ts` formats the last-sync line shown in `DeviceSyncHub`.
+
+---
+
+<a name="src-lib-androidsms"></a>
+### src/lib/androidSms/ and src/hooks/useAndroidSmsImport.ts
+
+**File Purpose:** On-device bank SMS → finance transactions (Android APK). Natively, `SmsBroadcastReceiver` and the inbox backfill (`SmsInbox`) put likely bank messages in an encrypted on-device queue (`SmsStore`, logic in `SmsQueue`); `SmsHandoffWorker` tells a running WebView. The message text never leaves the phone.
+
+**Function Details:**
+- **`parseBankSms`** (`bankSms.ts`) — Shared parser plus sender-based bank detection, OTP/promotion/declined/foreign-currency filtering and fallbacks for merchant, direction and account.
+- **`smsDedupKey`** / **`matchesExistingRow`** / **`createSeenStore`** (`dedup.ts`) — Message identity, matching against existing rows, and the local seen list.
+- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, parses, dedups, inserts and acknowledges.
+- **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and `fetchSmsImportContext` live in `useFinance.ts`.
+- **`AndroidSmsBackfill`** (`components/integrations/`) — The one-time "Import last 60 days" button in `DeviceSyncHub`.
+
+---
+
+<a name="src-lib-androidpermissions"></a>
+### src/lib/androidPermissions/ and src/routes/PermissionsOnboarding.android.tsx
+
+**File Purpose:** Android permissions onboarding (route `/permissions`, imported as `.platform`; the web file only redirects home). The native half is `Capabilities.java` behind `LifeOSAndroidBridge.getPermissionSnapshot` / `requestCapability` / `openSettingsScreen`, plus `HealthRationaleActivity` for Health Connect.
+
+**Function Details:**
+- **`helpAfterRequest`** — Which instructions a row shows after **Allow**, for example the sideload "restricted settings" steps for SMS.
+- **`allAvailableGranted`** — True when nothing is left to allow, which turns "Skip for now" into "Done".
+- **`shouldShowPermissionsOnboarding`** / **`markPermissionsOnboardingSeen`** — Once per user per install, Android only, never in demo mode.
+- **`AndroidOnboardingGate`** (`components/`) — Wraps the signed-in routes in `App.web.tsx` and redirects to `/permissions` on first sign-in.
+
+---
+
+<a name="src-lib-androidhealth"></a>
+### src/lib/androidHealth/, src/components/health/HealthConnectCard.tsx and the Health*.kt files
+
+**File Purpose:** Health Connect sync in the Android APK. `Health.android.tsx` and `Sleep.android.tsx` show the web screens with the sync card on top. The sync is native so it can run while the app is closed.
+
+**Function Details:**
+- **`HealthConnectCard`** — Last sync line, Sync now, access and Play Store buttons; re-reads status on resume and refetches the `sleep` queries when new sleep has been uploaded.
+- **`describeHealthSync`** (`androidHealth/status.ts`) — The status line text.
+- **`HealthConnect.kt`** — Availability, granted permissions, background support, Play Store and settings intents.
+- **`HealthSync.kt`** / **`HealthSyncWorker.kt`** — One sync (changes tokens per group, uploads to `upload-sleep`, `health_daily`, `health_workouts`) and its 3h WorkManager schedule.
+- **`HealthMappers.kt`** / **`HealthSyncRules.kt`** — Pure mapping and decisions, tested by `HealthMappersTest` / `HealthSyncRulesTest`. `health-payloads.expected.json` pins the payloads; `androidHealth/payload.test.ts` checks them against the edge function and the table SQL in `loop/APPROVALS.md`.
 
 ---
 
@@ -5760,6 +5804,113 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="src-lib-m3-dynamiccolor-ts"></a>
+### src/lib/m3/dynamicColor.ts and src/lib/androidDynamicColor.ts
+
+**File Purpose:** Material You for the Android app. The native half is `SystemPalettes.java` behind `LifeOSAndroidBridge.getSystemPalettes` (null below API 31). `dynamicColor.ts` is the pure palette → M3 role mapping; `androidDynamicColor.ts` injects the result as a `<style id="m3-dynamic-color">` that outranks `m3-tokens.css`, so theme switches need no JavaScript.
+
+**Function Details:**
+- **`parseSystemPalettes`** — Validates the native payload; null unless every shade is a hex color.
+- **`deriveDynamicColorRoles`** — All non-error roles for light or dark. Tones that Android doesn't provide (surface containers etc.) keep the nearest shade's hue and chroma (HCT).
+- **`renderDynamicColorCss`** — The override stylesheet for light, system dark and `.dark`.
+- **`syncAndroidDynamicColor`** — Applies or removes the override; no-op off Android. The color library is loaded lazily.
+- **`useAndroidDynamicColor`** (`hooks/`) — Runs the sync at startup, on setting change and on resume. The setting is `useDynamicColorStore` (device-local), shown by `components/settings/AndroidDynamicColorSetting.tsx`.
+
+---
+
+<a name="src-routes-notes-android"></a>
+### Android secondary screens (src/index.android.css, `data-m3-page`)
+
+**File Purpose:** Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics and Chat share the web components on Android. Each page root carries `data-m3-page="<name>"`; `index.android.css` uses it to map the colour variables to M3 roles, remove duplicate gutters and titles, enlarge touch targets and fix narrow layouts. The attribute has no styles on other platforms.
+
+**Smoke test:** `scripts/android/bs-smoke.mjs --offline` cuts the device network, enters the app's offline workspace and screenshots each route in light and dark. A route may end in `#<px>` (scroll) or `#regular` (leave the Analytics wrap).
+
+### src/routes/Notes.android.tsx, src/components/notes/ and src/lib/notes.ts
+
+**File Purpose:** The Android Notes screen (list → detail). `lib/notes.ts` holds the pure logic it shares with `Notes.web.tsx`.
+
+**Function Details:**
+- **`Notes`** — Search, filter chips, cards, selection mode and FAB. The open note is the `?note=<id>` search param (`&new=1` for a note not yet created).
+- **`AndroidNoteEditor`** — Draft editing, markdown preview with tappable checklists, attachments and AI actions. Saves on leave, on app hide and on **Save**.
+- **`AndroidFolderSheet`** — Folder create, rename and delete in an M3 bottom sheet.
+- **`lib/notes.ts`** — `filterNotes`, `setChecklistItem`, `noteTitle`, preview and date formatting, and draft helpers (`draftFromNote`, `emptyDraft`, `isSameDraft`, `draftPayload`).
+
+---
+
+<a name="src-routes-settings-android"></a>
+### src/routes/Settings.android.tsx and src/components/settings/AndroidSettingsSection.tsx
+
+**File Purpose:** Android Settings. The route renders `Settings.web.tsx` with the `androidSection` prop, which adds the **Android** section, hides desktop and browser-extension options and turns on 48dp touch targets (`[data-android-settings]` in `index.android.css`).
+
+**Function Details:**
+- **`AndroidSettingsSection`** — Permissions summary, wallpaper colours, background sync status with **Sync now**, and the app version. Reads the native bridge on mount and on resume.
+- **`describePermissions`** — "N of M allowed", ignoring capabilities the phone doesn't have.
+
+---
+
+<a name="src-components-appshell-android"></a>
+### src/components/AppShell.android.tsx, src/components/m3/ and src/lib/androidNav.ts
+
+**File Purpose:** The Android app shell: Material 3 small top app bar, routed content (inside `PullToRefresh`), navigation bar and the "More" bottom sheet. It replaces the web drawer, sidebar and tab bar in android mode only.
+
+**Function Details:**
+- **`AppShell`** — Mounts the same global modals as the web shell and listens for `lifeos:openBrainDump` / `lifeos:openAIChat`. Resets scroll on navigation and sets `data-nav-bar` (used by `index.android.css` to lift the Dashboard FAB).
+- **`TopAppBar`, `NavigationBar` / `NavigationBarItem`, `BottomSheet`** (`components/m3/`) — M3 primitives; the sheet is built on `vaul`.
+- **`androidNav.ts`** — Pure logic: primary destinations, `moreItems`, `screenTitle`, `showsNavigationBar`, `scrolledUnderAppBar` (ignores horizontal strips and small inner lists).
+
+---
+
+<a name="src-lib-androidback"></a>
+### src/lib/backStack.ts, src/lib/androidBack.ts and src/components/AndroidBackNavigation.tsx
+
+**File Purpose:** Android system back button / gesture.
+
+**Function Details:**
+- **`useBackLayer(open, onBack)`** — Any overlay or temporary mode registers here while open; the newest is closed first. `onBack: null` means back backgrounds the app. It has no effect on other platforms. New sheets and drawers that don't use `Modal`, `DetailsSheet`, `ConfirmSheet` or the M3 `BottomSheet` must call it.
+- **`decideBack` / `startDestination`** — Pure logic: `close-layer`, `background`, `pop` or `go-start`.
+- **`AndroidBackNavigation`** — Mounted inside the router in `App.web.tsx` (renders nothing off Android). Listens for the `@capacitor/app` `backButton` event. Backgrounding always uses `minimizeApp()`, because Android 14+ destroys a root activity that wasn't started from the home screen.
+
+---
+
+<a name="src-lib-haptics"></a>
+### src/lib/haptics.ts and src/hooks/useHaptics.ts
+
+**File Purpose:** Android haptics. No effect on web or pake.
+
+**Function Details:**
+- **`useHaptics()`** — Returns `haptic(kind)`: `selection`, `confirm`, `toggleOff`, `longPress` or `destructive`.
+- **`useAndroidHaptics`** — Mounted once in `ThemeSync` (`App.web.tsx`). Reads the system setting (plugin `getHapticSettings`) at start and on resume, and installs the document listeners.
+- **`hapticForClick`** — Declarative haptics: switches and checkboxes work automatically; other controls use `data-haptic="complete"` (with `data-haptic-checked`), `"selection"`, `"destructive"` or `"none"`. `data-haptic-longpress` marks context-menu targets.
+- **`systemHapticsEnabled`** — Also gates the older `triggerHaptics` in `nativeBridge.ts`.
+
+**Motion:** `routeTransition` in `lib/androidNav.ts` picks `m3-fade-through` or `m3-shared-axis-forward` / `-back`; the keyframes, sheet and FAB timing and the reduced-motion rules are in `index.android.css`.
+
+---
+
+<a name="android-notifications"></a>
+### Android notifications
+
+**File Purpose:** Local reminders in the Android app, reusing the iOS scheduler.
+
+- **`lib/androidNotifications.ts`** — `REMINDER_CHANNELS`, `channelForExtra`, `routeForExtra`, `withAndroidOptions` (channel, status icon `ic_stat_lifeos`, exact alarm only if allowed), `snoozedExtra` / `replaceableReminders`. All are pass-throughs off Android; `lib/nativeBridge.ts` calls them.
+- **`components/AndroidNotifications.tsx`** — Mounted in `App.web.tsx` (renders nothing elsewhere and in demo mode). Creates channels, registers action buttons and the tap listener, runs `syncAllLocalNotifications` on data changes and resume, and clears reminders on sign-out.
+- **`components/settings/AndroidNotificationSettings.tsx`** — Replaces the web push section of Settings through the `androidNotifications` prop.
+- **Native** — `FinanceNotifications.java` posts "bank messages waiting" from `SmsHandoffWorker` when the activity isn't started; `openSettingsScreen({ screen: 'channel', channelId })` opens one channel's settings.
+
+---
+
+<a name="android-app-identity"></a>
+### Android app identity
+
+**File Purpose:** Launcher icon, splash screen, status icon, name and version of the APK.
+
+- **Icons (`android/app/src/main/res/`)** — `drawable/ic_launcher_foreground.xml` (foreground, monochrome and splash icon), `mipmap-anydpi-v26/` (adaptive icons), `mipmap-anydpi/` (API 24–25), `drawable/ic_stat_lifeos.xml` (status bar). Colours are in `values/brand.xml`.
+- **Splash** — `AppTheme.NoActionBarLaunch` in `values/styles.xml`; `MainActivity` calls `SplashScreen.installSplashScreen` before `super.onCreate`.
+- **Version** — `android/app/build.gradle` reads `package.json`.
+- **Checks** — `src/lib/androidAppIdentity.test.ts`; `bs-smoke.mjs --identity` screenshots the recents icon and a cold start.
+
+---
+
 <a name="src-lib-demo"></a>
 ### src/lib/demo/ (Android demo mode)
 
@@ -5770,6 +5921,13 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`demoFixtures.ts` — `buildDemoFixtures`** — In-memory rows for tasks, lists, tags, habits + logs, transactions, banks, calendar events, InBody scans, sleep stages, notes + folders and `user_app_settings`. Dates are relative to today.
 - **`demoBackend.ts` — `createDemoBackend`** — A `fetch` that answers PostgREST (`/rest/v1`: filters `eq/neq/gt/gte/lt/lte/is/in/like/ilike/cs/ov`, `not.`, `or/and`, order, limit/offset, single/maybeSingle, counts, insert/upsert/update/delete), GoTrue (`/auth/v1`), Storage and Edge Function calls from memory. It never touches the network.
 - **Wiring (`src/lib/supabase.ts`)** — In demo mode the client uses the `.invalid` demo URL and the demo storage key, and gets `global.fetch` = the demo backend. The backend is loaded via dynamic import, so normal builds never load the fixtures. `syncAndroidNativeBridge` does nothing in demo mode. The demo build gets no real backend config.
+
+---
+
+<a name="android-release-signing"></a>
+### Android release signing
+
+**File Purpose:** Signed, shrunk release APK. `android/app/build.gradle` reads `$LIFEOS_KEYSTORE_PROPERTIES` (default `/mnt/data/toolchain/secrets/keystore.properties`); without a usable file the release APK stays unsigned. Release uses R8 with `android/app/proguard-rules.pro`. `scripts/android/make-keystore.sh` creates the keystore and properties (random password, never printed, never overwritten). `BUILD_TYPE=release bash scripts/android/build-apk.sh` runs `apksigner verify` and links `lifeos-release-latest.apk`; `lifeos-latest.apk` stays the debug build. `bs-smoke.mjs --native` calls read-only plugin methods; smoke needs WebView debugging, which release builds turn off.
 
 ---
 
@@ -7534,10 +7692,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 **Functions & Classes:**
 - `getMessageFromBody` (Function)
 - `getUserIdFromBody` (Function)
-- `isPromotionQuickFilter` (Function)
 - `parseFormUrlEncoded` (Function)
-- `toSchemaCategory` (Function)
-- `getDefaultCategory` (Function)
 - `cleanAiResponse` (Function)
 - `parseAiAudit` (Function)
 - `baseUrlMatchesDomain` (Function)
@@ -7545,24 +7700,25 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 **Function Details:**
 - **`getMessageFromBody`** — Utility function for get message from body.
 - **`getUserIdFromBody`** — Utility function for get user id from body.
-- **`isPromotionQuickFilter`** — Utility function for is promotion quick filter.
 - **`parseFormUrlEncoded`** — Utility function for parse form url encoded.
-- **`toSchemaCategory`** — Utility function for to schema category.
 
-**Lines:** 906
+Parsing and categorization rules come from `supabase/functions/_shared/smsParsing.ts`.
+
+**Lines:** 778
 
 ---
 
-<a name="supabase-functions-process-sms-parser-ts"></a>
-### supabase/functions/process-sms/parser.ts
+<a name="supabase-functions--shared-smsparsing-ts"></a>
+### supabase/functions/_shared/smsParsing.ts
 
-**File Purpose:** Multi-bank SMS transaction parser (`TransactionParser`). Detects banks from both message body and SMS `sender` header (CIB, Banque Misr, AlexBank, ADIB, AAIB, FABMISR, SAIB, NBE, QNB, HSBC, Orange Cash, Vodafone Cash, e& Cash, WE Pay, InstaPay, Telda, Klivvr, ValU, Mashreq, Emirates NBD, Al Rajhi, STC Pay, Revolut, Monzo, Chase, Wise, PayPal, or clean alphabetic sender ID fallback — never mislabeling unrecognized banks as QNB).
+**File Purpose:** Pure, dependency-free multi-bank SMS parsing and categorization rules (`TransactionParser`), shared by the `process-sms` edge function (Deno) and the Android app's on-device import.
 
 **Functions & Classes:**
 - `TransactionParser` (Class)
 - `ParsedTransaction` (Interface)
+- `isPromotionQuickFilter`, `categorizeParsedTransaction`, `resolveCashFlow`, `toSchemaCategory`, `getDefaultCategory` (Functions)
 
-**Lines:** 511
+**Lines:** 625
 
 ---
 

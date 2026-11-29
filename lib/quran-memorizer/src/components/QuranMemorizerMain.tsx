@@ -10,6 +10,7 @@ import { QuranReaderView } from './QuranReaderView';
 import { RevisionScheduler } from './RevisionScheduler';
 import { MutashabihatView } from './MutashabihatView';
 import { KhatmahPlannerView } from './KhatmahPlannerView';
+import { useBackLayer } from '../../../../src/lib/backStack';
 
 const QURAN_LAST_POSITION_KEY = 'quran_last_position_v1';
 const HADITH_LAST_SHOWN_KEY = 'quran_hadith_last_shown_v1';
@@ -92,6 +93,8 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
   // Full-screen reading mode shared with the reader + audio player bar so the
   // player can collapse to its small state while reading full-screen.
   const [readerFullscreen, setReaderFullscreen] = useState(false);
+
+  useBackLayer(showHadithModal && isMobile, () => setShowHadithModal(false)); // Android system back
 
   // 12-Hour Non-Repeating Hadith Dialog logic (Mobile Only - Never on PC)
   useEffect(() => {
@@ -554,6 +557,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
     <div dir="rtl" className="flex flex-col font-arabic-body text-right">
       {/* Native iOS Segmented Control Navbar */}
       <header
+        data-quran-tabs
         className={`sticky top-0 z-30 bg-background/80 backdrop-blur-2xl border-b border-border/30 px-3 py-2.5 ${
           bleedHeader ? '-mx-4 md:-mx-6 -mt-4 md:-mt-6' : 'mx-0 mt-0'
         } ${
@@ -662,6 +666,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
 
       {/* Main Content Body */}
       <main
+        data-quran-main={activeTab}
         className={`flex-1 max-w-6xl w-full mx-auto pb-32 md:pb-40 text-right ${
           activeTab === 'reader' ? 'px-2 sm:px-4 md:px-6 pt-1 sm:pt-2 space-y-3' : 'p-4 md:p-6 space-y-6'
         }`}

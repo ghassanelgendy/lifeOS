@@ -13,7 +13,7 @@ export function PageHeader({ title, subtitle, actions, className }: PageHeaderPr
   return (
     <div className={cn('flex flex-col sm:flex-row sm:items-center justify-between gap-4', className)}>
       <div className="min-w-0">
-        <h1 className="text-3xl font-bold tracking-tight">{title}</h1>
+        <h1 data-page-title className="text-3xl font-bold tracking-tight">{title}</h1>
         {subtitle ? <p className="text-muted-foreground mt-0.5">{subtitle}</p> : null}
       </div>
       {actions ? <div className="flex items-center gap-2 flex-wrap shrink-0">{actions}</div> : null}

@@ -53,6 +53,7 @@ import {
 import { FinanceHeroCard } from '../components/FinanceHeroCard';
 import { useUserBanks, useSyncDetectedBanks } from '../hooks/useUserBanks';
 import { detectActiveBanks } from '../lib/bankDetection';
+import { isSmsImportedTransaction } from '../lib/androidSms/badge';
 import {
   useInvestmentAccounts,
   useInvestmentTransactions,
@@ -904,7 +905,7 @@ Return ONLY raw JSON object.`;
     <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
       {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
+        <div data-page-title>
           <h1 className="text-3xl font-bold tracking-tight">Finance</h1>
           <p className="text-muted-foreground">Track income, expenses, and budgets</p>
         </div>
@@ -928,9 +929,11 @@ Return ONLY raw JSON object.`;
       </div>
 
       {/* Tabs */}
-      <div className="flex p-1 bg-secondary/50 rounded-xl">
+      <div data-m3-segmented className="flex p-1 bg-secondary/50 rounded-xl">
         <button
           type="button"
+          data-active={activeTab === 'transactions'}
+          data-haptic="selection"
           onClick={() => setActiveTab('transactions')}
           className={cn(
             'flex-1 py-2 rounded-lg text-sm font-medium transition-colors',
@@ -941,6 +944,8 @@ Return ONLY raw JSON object.`;
         </button>
         <button
           type="button"
+          data-active={activeTab === 'banks'}
+          data-haptic="selection"
           onClick={() => setActiveTab('banks')}
           className={cn(
             'flex-1 py-2 rounded-lg text-sm font-medium transition-colors',
@@ -951,6 +956,8 @@ Return ONLY raw JSON object.`;
         </button>
         <button
           type="button"
+          data-active={activeTab === 'investments'}
+          data-haptic="selection"
           onClick={() => setActiveTab('investments')}
           className={cn(
             'flex-1 py-2 rounded-lg text-sm font-medium transition-colors',
@@ -1358,6 +1365,14 @@ Return ONLY raw JSON object.`;
                     <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{transaction.account || '-'}</td>
                     <td className="px-4 py-3 font-medium max-w-[140px] truncate" title={transaction.description ?? undefined}>
                       {transaction.description || '-'}
+                      {isSmsImportedTransaction(transaction) && (
+                        <span
+                          data-sms-badge
+                          className="ml-2 inline-flex items-center rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+                        >
+                          SMS
+                        </span>
+                      )}
                       {transaction.is_recurring && (
                         <span className="ml-2 text-xs bg-secondary px-1.5 py-0.5 rounded">Recurring</span>
                       )}
@@ -1430,7 +1445,17 @@ Return ONLY raw JSON object.`;
 
                 {/* Title + category */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">{title}</p>
+                  <div className="flex items-center gap-1.5 min-w-0">
+                    <p className="text-sm font-semibold text-foreground truncate">{title}</p>
+                    {isSmsImportedTransaction(transaction) && (
+                      <span
+                        data-sms-badge
+                        className="shrink-0 inline-flex items-center rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+                      >
+                        SMS
+                      </span>
+                    )}
+                  </div>
                   <p className="text-caption text-muted-foreground mt-0.5">
                     {categoryLabel}
                     {transaction.is_recurring && ' · Recurring'}

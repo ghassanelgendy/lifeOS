@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { X, RotateCcw, Volume2, VolumeX, Smartphone } from 'lucide-react';
 import { cn } from '../../lib/utils';
 import { useAzkarStore } from '../../stores/useAzkarStore';
+import { useBackLayer } from '../../lib/backStack';
 
 const DEFAULT_PRESETS = [
   { text: 'سُبْحَانَ اللَّهِ', count: 33 },
@@ -29,6 +30,7 @@ export function TasbihCounterModal({ isOpen, onClose }: { isOpen: boolean; onClo
   } = useAzkarStore();
 
   const [isCompletedAnim, setIsCompletedAnim] = useState(false);
+  useBackLayer(isOpen, onClose);
 
   const triggerHaptic = useCallback(() => {
     if (!hapticFeedback) return;

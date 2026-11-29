@@ -5,6 +5,173 @@
  */
 @import "./index.web.css";
 @import "./styles/m3-tokens.css";
+/* Bundled so Arabic and Quran text render offline; index.html only loads these from Google Fonts. */
+@import "@fontsource/cairo/400.css";
+@import "@fontsource/cairo/500.css";
+@import "@fontsource/cairo/600.css";
+@import "@fontsource/cairo/700.css";
+@import "@fontsource/cairo/800.css";
+@import "@fontsource/amiri/400.css";
+@import "@fontsource/amiri/700.css";
+@import "@fontsource/scheherazade-new/400.css";
+@import "@fontsource/scheherazade-new/700.css";
+
+/* Letter spacing pulls joined Arabic letters apart. */
+[lang="ar"],
+[dir="rtl"],
+[dir="rtl"] *,
+.font-arabic-quran {
+  letter-spacing: normal !important;
+}
+
+/*
+ * Ported screens (`data-m3-page`), portaled dialogs (`data-lifeos-modal`) and portaled FABs
+ * (`data-fab-container`). Their colour utilities resolve to the M3 roles here, so every ported
+ * screen, sheet, dialog and FAB follows Material You dynamic colour like the shell.
+ */
+[data-m3-page],
+[data-lifeos-modal],
+[data-fab-container] {
+  --color-background: var(--md-sys-color-surface);
+  --color-foreground: var(--md-sys-color-on-surface);
+  --color-card: var(--md-sys-color-surface-container-low);
+  --color-card-foreground: var(--md-sys-color-on-surface);
+  --color-popover: var(--md-sys-color-surface-container);
+  --color-popover-foreground: var(--md-sys-color-on-surface);
+  --color-primary: var(--md-sys-color-primary);
+  --color-primary-foreground: var(--md-sys-color-on-primary);
+  --color-secondary: var(--md-sys-color-surface-container-high);
+  --color-secondary-foreground: var(--md-sys-color-on-surface);
+  --color-muted: var(--md-sys-color-surface-container);
+  --color-muted-foreground: var(--md-sys-color-on-surface-variant);
+  --color-accent: var(--md-sys-color-surface-container-highest);
+  --color-accent-foreground: var(--md-sys-color-on-surface);
+  --color-destructive: var(--md-sys-color-error);
+  --color-destructive-foreground: var(--md-sys-color-on-error);
+  --color-border: var(--md-sys-color-outline-variant);
+  --color-input: var(--md-sys-color-outline-variant);
+  --color-ring: var(--md-sys-color-primary);
+  /* The design-system names (styles/tokens.web.css) resolve on :root, so repeat them here. */
+  --color-surface: var(--md-sys-color-surface);
+  --color-raised: var(--md-sys-color-surface-container-low);
+  --color-sunken: var(--md-sys-color-surface-container-high);
+  --color-separator: var(--md-sys-color-outline-variant);
+  --color-ink: var(--md-sys-color-on-surface);
+  --color-ink-2: var(--md-sys-color-on-surface-variant);
+  --color-ink-3: var(--md-sys-color-on-surface-variant);
+  --color-danger: var(--md-sys-color-error);
+  color: var(--color-foreground);
+}
+
+/* The default <Button> is the M3 filled button. */
+[data-m3-page] [data-ds].bg-ink,
+[data-lifeos-modal] [data-ds].bg-ink {
+  background-color: var(--md-sys-color-primary);
+  color: var(--md-sys-color-on-primary);
+}
+
+/* Azkar: pills stay on one line, and a long search hint ends in an ellipsis. */
+[data-m3-page="azkar"] span.rounded-full { flex-shrink: 0; white-space: nowrap; }
+[data-m3-page="azkar"] input { text-overflow: ellipsis; }
+
+/* The shell already pads the content and owns the bottom bar: drop the web page's own gutters. */
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="chat"], [data-m3-page="tasks"]) {
+  padding-inline: 0;
+  padding-bottom: 16px;
+}
+
+/* Core M3 screens (T-014..T-019): drop inner max-w/px gutters when wrapped by an Android route. */
+[data-m3-page="dashboard"] > *,
+[data-m3-page="habits"] > *,
+[data-m3-page="finance"] > *,
+[data-m3-page="calendar"] > *,
+[data-m3-page="health"] > *,
+[data-m3-page="sleep"] > *,
+[data-m3-page="screentime"] > * {
+  padding-inline: 0;
+}
+
+/* Tasks: keep fixed layout, M3 list surface, compact view title (shows Inbox/Today/list name). */
+[data-m3-page="tasks"] header h1 {
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 500;
+}
+[data-m3-page="tasks"] [data-tasks-header-add] {
+  display: none;
+}
+
+/* Finance: M3 segmented control pills + themed charts. */
+[data-m3-page="finance"] [data-m3-segmented] {
+  border-radius: 9999px;
+  background-color: var(--md-sys-color-surface-container-high);
+  border: 1px solid var(--md-sys-color-outline-variant);
+}
+[data-m3-page="finance"] [data-m3-segmented] button[data-active="true"] {
+  background-color: var(--md-sys-color-secondary-container);
+  color: var(--md-sys-color-on-secondary-container);
+  border-radius: 9999px;
+}
+
+/* Calendar: keep 7-column month grid and agenda readable at 360dp width. */
+[data-m3-page="calendar"] .grid-cols-7 {
+  gap: 2px;
+}
+[data-m3-page="calendar"] .grid-cols-7 button {
+  min-width: 0;
+  min-height: 44px;
+}
+
+/* Charts across Finance, Health, Sleep, Screentime adopt M3 text/grid tokens. */
+[data-m3-page] .recharts-cartesian-axis-tick-value {
+  fill: var(--md-sys-color-on-surface-variant);
+}
+[data-m3-page] .recharts-cartesian-grid line {
+  stroke: var(--md-sys-color-outline-variant);
+  stroke-opacity: 0.45;
+}
+
+/* The top app bar already names the screen. */
+[data-m3-page] [data-page-title] { display: none; }
+
+/* 48dp touch targets. Quran and compact Calendar grid cells handle density separately. */
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="calendar"], [data-m3-page="tasks"]) :is(button:not([role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="file"], .opacity-0)) {
+  min-height: 48px;
+}
+[data-m3-page]:not([data-m3-page="quran"], [data-m3-page="calendar"], [data-m3-page="tasks"]) button:not([role="switch"]) { min-width: 48px; }
+
+/* There is no hover on a phone: buttons revealed on hover must always show. */
+[data-m3-page] button[class*="group-hover:opacity-100"] { opacity: 1; }
+
+/* Azkar reading preferences (routes/Azkar.web.tsx) overflow 360dp unless their rows wrap. */
+[data-azkar-preferences] div { flex-wrap: wrap; }
+[data-azkar-preferences] button { justify-content: center; }
+
+/* Qadaa: three 48dp buttons don't fit a half-width card, so "+1" takes its own row. */
+[data-m3-page="qadaa"] [data-qadaa-stepper] { flex-wrap: wrap; }
+[data-m3-page="qadaa"] [data-qadaa-stepper] > :first-child { flex-basis: 100%; }
+[data-m3-page="qadaa"] [data-qadaa-stepper] > :not(:first-child) { flex: 1; }
+
+/* Weekly planner: one column on phones, so day cards grow with their content (no nested scrolling). */
+[data-m3-page="planner"] [data-planner-day] { min-height: 0; }
+[data-m3-page="planner"] [data-planner-list] { max-height: none; }
+[data-m3-page="planner"] [data-planner-bar] { height: auto; }
+
+/* Chat: Arabic and English paragraphs each take their own direction. */
+[data-m3-page="chat"] :is(textarea, [dir="auto"] :is(p, li, h1, h2, h3, h4)) {
+  unicode-bidi: plaintext;
+  text-align: start;
+}
+
+/* Quran: the tab strip bleeds by exactly the shell padding, and fits four labels at 360dp. */
+[data-m3-page="quran"] [data-quran-tabs] { margin: -14px -14px 12px; }
+[data-m3-page="quran"] [data-quran-tabs] button { min-height: 48px; }
+[data-m3-page="quran"] [data-quran-main]:not([data-quran-main="reader"]) { padding-inline: 0; }
+[data-m3-page="quran"] [data-quran-toolbar] { flex-wrap: wrap; justify-content: center; }
+[data-m3-page="quran"] [data-quran-toolbar] button { min-height: 48px; min-width: 48px; }
+@media (max-width: 399px) {
+  [data-m3-page="quran"] [data-quran-tabs] svg { display: none; }
+}
 
 /*
  * Edge-to-edge insets (DESIGN.md › Layout). MainActivity is edge-to-edge and Capacitor SystemBars
@@ -305,4 +472,142 @@ body {
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;
   }
+}
+
+/*
+ * Android app shell (AppShell.android.tsx).
+ */
+
+/*
+ * Motion (DESIGN.md › Motion). Easings and durations are the `--md-sys-motion-*` tokens.
+ * No animation keeps a fill-forwards transform: a lasting one would create a containing block and
+ * trap fixed overlays such as the Tasks lists drawer.
+ */
+@keyframes m3-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes m3-fade-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+@keyframes m3-shared-axis-forward {
+  from { opacity: 0; transform: translateX(30px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes m3-shared-axis-back {
+  from { opacity: 0; transform: translateX(-30px); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Destination switch: fade-through. Opacity only (the Tasks screen has fixed overlays). */
+.m3-fade-through {
+  animation: m3-fade-in var(--md-sys-motion-duration-standard) var(--md-sys-motion-easing-standard-decelerate);
+}
+/* Into / out of a detail screen: shared-axis X, mirrored in RTL. */
+.m3-shared-axis-forward {
+  animation: m3-shared-axis-forward var(--md-sys-motion-duration-emphasized-decelerate) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+.m3-shared-axis-back {
+  animation: m3-shared-axis-back var(--md-sys-motion-duration-emphasized-decelerate) var(--md-sys-motion-easing-emphasized-decelerate);
+}
+[dir="rtl"] .m3-shared-axis-forward { animation-name: m3-shared-axis-back; }
+[dir="rtl"] .m3-shared-axis-back { animation-name: m3-shared-axis-forward; }
+
+/*
+ * Sheets: emphasized decelerate in, accelerate out. `!important` beats vaul's injected stylesheet
+ * and the inline transitions of Modal / DetailsSheet / ConfirmSheet. Only timing is overridden, so
+ * their `transition: none` while dragging still applies. Those three unmount on close (no exit).
+ */
+[data-vaul-drawer],
+[data-vaul-overlay],
+[data-lifeos-modal] > div {
+  transition-duration: var(--md-sys-motion-duration-emphasized-decelerate) !important;
+  transition-timing-function: var(--md-sys-motion-easing-emphasized-decelerate) !important;
+  animation-duration: var(--md-sys-motion-duration-emphasized-decelerate) !important;
+  animation-timing-function: var(--md-sys-motion-easing-emphasized-decelerate) !important;
+}
+[data-vaul-drawer][data-state="closed"],
+[data-vaul-overlay][data-state="closed"] {
+  animation-duration: var(--md-sys-motion-duration-emphasized-accelerate) !important;
+  animation-timing-function: var(--md-sys-motion-easing-emphasized-accelerate) !important;
+}
+
+/*
+ * FAB: grows in on entry; its show/hide on scroll uses the standard curve. The entry uses the
+ * `scale` property so it doesn't fight the inline `transform` that hides the button.
+ */
+@keyframes m3-fab-enter {
+  from { opacity: 0; scale: 0.6; }
+}
+[data-fab-container] {
+  animation: m3-fab-enter var(--md-sys-motion-duration-emphasized-decelerate) var(--md-sys-motion-easing-emphasized-decelerate) backwards;
+  transition-duration: var(--md-sys-motion-duration-standard) !important;
+  transition-timing-function: var(--md-sys-motion-easing-standard) !important;
+}
+
+/* Reduced motion: cross-fade only, nothing slides or scales. */
+@media (prefers-reduced-motion: reduce) {
+  .m3-fade-through,
+  .m3-shared-axis-forward,
+  .m3-shared-axis-back,
+  [data-fab-container] {
+    animation-name: m3-fade-in !important;
+    animation-duration: 100ms !important;
+  }
+  /* The panels jump into place while their scrim fades. */
+  [data-lifeos-modal] > div { transition-duration: 1ms !important; }
+  [data-fab-container] { transition-property: opacity !important; }
+  [data-vaul-drawer][data-state="open"] { animation-name: m3-fade-in !important; }
+  [data-vaul-drawer][data-state="closed"] { animation-name: m3-fade-out !important; }
+  [data-vaul-drawer],
+  [data-vaul-overlay] { animation-duration: 100ms !important; }
+}
+
+/*
+ * Settings (routes/Settings.android.tsx) reuses the web page: give its compact controls 48dp touch
+ * targets. Switches keep their drawn size and grow an invisible hit area instead.
+ */
+[data-android-settings] :is(button:not([role="switch"]), select, input:not([type="checkbox"], [type="radio"], [type="file"])) {
+  min-height: 48px;
+}
+[data-android-settings] button:not([role="switch"]) { min-width: 48px; }
+[data-android-settings] [role="switch"]::after {
+  content: "";
+  position: absolute;
+  inset: -12px -2px;
+}
+
+/* Rendered markdown in the note preview (components/notes/AndroidNoteEditor.tsx). */
+.m3-note-preview { overflow-wrap: anywhere; }
+.m3-note-preview > * + * { margin-top: 0.75em; }
+.m3-note-preview h1 { font-size: 24px; line-height: 32px; }
+.m3-note-preview h2 { font-size: 22px; line-height: 28px; }
+.m3-note-preview :is(h3, h4, h5, h6) { font-size: 16px; line-height: 24px; font-weight: 600; }
+.m3-note-preview ul { list-style: disc; padding-inline-start: 1.5em; }
+.m3-note-preview ol { list-style: decimal; padding-inline-start: 1.5em; }
+.m3-note-preview a { color: var(--md-sys-color-primary); text-decoration: underline; }
+.m3-note-preview pre { overflow-x: auto; padding: 12px; border-radius: 8px; background: var(--md-sys-color-surface-container-high); }
+.m3-note-preview blockquote { border-inline-start: 4px solid var(--md-sys-color-outline-variant); padding-inline-start: 12px; }
+.m3-note-preview img { max-width: 100%; }
+.m3-note-preview table { display: block; overflow-x: auto; }
+.m3-note-preview :is(th, td) { border: 1px solid var(--md-sys-color-outline-variant); padding: 4px 8px; }
+/* Checklist rows are the touch target (a tap anywhere on the row ticks it). */
+.m3-note-preview li:has(> input[type="checkbox"]) { list-style: none; min-height: 48px; padding-block: 12px; margin-inline-start: -1.5em; }
+.m3-note-preview li > input[type="checkbox"] { width: 20px; height: 20px; margin-inline-end: 12px; vertical-align: middle; accent-color: var(--md-sys-color-primary); }
+
+/* The Dashboard FAB (portaled to <body>) is positioned for the web tab bar: sit 16dp above the 80dp bar. */
+body:has([data-nav-bar="visible"]) [data-fab-container] {
+  bottom: calc(80px + var(--safe-area-inset-bottom) + 16px) !important;
+  right: 16px !important;
+}
+
+/* Without the navigation bar (Quran, Chat) the shell keeps content above the system bar itself. */
+[data-nav-bar="hidden"] {
+  padding-bottom: var(--safe-area-inset-bottom);
+}
+
+/* The navigation bar already takes the bottom inset: screens inside the shell must not add it again. */
+[data-nav-bar="visible"] [data-lifeos-scroll-root] main {
+  padding-bottom: 0;
 }

@@ -14,6 +14,9 @@ import { supabase } from './lib/supabase';
 import { askAI, extractJSON } from './lib/ai';
 import { useTransactionsRealtime } from './hooks/useFinance';
 import { useAzkarRealtime } from './hooks/useAzkar';
+import { useAndroidSmsImport } from './hooks/useAndroidSmsImport';
+import { useAndroidDynamicColor } from './hooks/useAndroidDynamicColor';
+import { useAndroidHaptics } from './hooks/useHaptics';
 import { usePakeLocalNotifications } from './hooks/usePakeLocalNotifications';
 import { useNativeTraySync } from './hooks/useNativeTraySync';
 import { syncAndroidNativeBridge } from './lib/nativeBridge';
@@ -54,6 +57,10 @@ import Landing from './routes/Landing';
 import QuranRoute from './routes/Quran';
 import Azkar from './routes/Azkar';
 import Qadaa from './routes/Qadaa';
+import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
+import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
+import { AndroidBackNavigation } from './components/AndroidBackNavigation';
+import { AndroidNotifications } from './components/AndroidNotifications';
 import './App.css';
 
 const persister = createSyncStoragePersister({
@@ -67,7 +74,7 @@ function ProtectedRoute() {
   const { user, loading } = useAuth();
   if (loading) return <LoadingScreen />;
   if (!user) return <Navigate to="/login" replace />;
-  return <MfaGate><Outlet /></MfaGate>;
+  return <MfaGate><AndroidOnboardingGate><Outlet /></AndroidOnboardingGate></MfaGate>;
 }
 
 function RequireGuest({ children }: { children: React.ReactNode }) {
@@ -138,6 +145,8 @@ function ThemeSync() {
   const effectiveTheme = useEffectiveTheme();
   const accentTheme = useUIStore((s) => s.accentTheme);
   const platformUIOverride = useUIStore((s) => s.platformUIOverride) || 'auto';
+  useAndroidDynamicColor(); // Android APK only: Material You wallpaper colours
+  useAndroidHaptics(); // Android APK only: taps on toggles, completion and destructive controls
   useEffect(() => {
     document.documentElement.classList.remove('light', 'dark');
     document.documentElement.classList.add(effectiveTheme);
@@ -184,6 +193,7 @@ function AppInner() {
   usePakeLocalNotifications(); // Run Pake local notifications engine in the background
   useNativeTraySync(); // Keep the native tray/AppIndicator in sync with the Settings toggle
   useDailyPointsSync(); // Run daily points sync worker in the background
+  useAndroidSmsImport(); // Android APK only: parse queued bank SMS on start and resume
   useEffect(() => {
     if (isOnline()) seedDatabase();
   }, []);
@@ -486,6 +496,8 @@ function AppInner() {
         <FaviconSync />
         <GoogleAnalyticsTracker />
         <AndroidAuthDeepLinks />
+        <AndroidBackNavigation />
+        <AndroidNotifications />
         <Routes>
           <Route path="/" element={<PublicHome />} />
           <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />
@@ -494,6 +506,8 @@ function AppInner() {
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/wiki" element={<Wiki />} />
           <Route path="/wiki/:pageTitle" element={<Wiki />} />
+          {/* Android APK only (redirects home elsewhere). Outside AppShell: full screen, no account data. */}
+          <Route path="/permissions" element={<PermissionsOnboarding />} />
           <Route path="*" element={<ProtectedRoute />}>
             <Route element={<AppShell />}>
               <Route path="dashboard" element={<Dashboard />} />

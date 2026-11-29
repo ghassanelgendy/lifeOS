@@ -13,6 +13,7 @@ import {
   Button as FluentButton,
 } from '@fluentui/react-components';
 import { Dismiss24Regular } from '@fluentui/react-icons';
+import { useBackLayer } from '../../lib/backStack';
 
 interface ModalProps {
   isOpen: boolean;
@@ -33,6 +34,7 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
   const [dragY, setDragY] = useState(0);
   const [sheetVisible, setSheetVisible] = useState(false);
   // ponytail: svh already excludes iOS keyboard — no JS tracking needed
+  useBackLayer(isOpen, onClose); // Android system back
 
   const platformUIOverride = useUIStore((s) => s.platformUIOverride) || 'auto';
   const isPake = import.meta.env.MODE === 'pake' && (platformUIOverride === 'pake' || platformUIOverride === 'auto');

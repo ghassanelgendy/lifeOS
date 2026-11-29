@@ -117,13 +117,14 @@ export default function Focus() {
   };
 
   return (
-    <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
+    <div data-m3-page="focus" className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold tracking-tight">Focus</h1>
+          <h1 data-page-title className="text-3xl font-bold tracking-tight">Focus</h1>
           <p className="text-muted-foreground">Pick a task, run a timer, and automatically log focus time.</p>
         </div>
-        {import.meta.env.MODE !== 'ios' && (
+        {/* The PiP window is a popup, which phone WebViews can't open. */}
+        {import.meta.env.MODE !== 'ios' && import.meta.env.MODE !== 'android' && (
           <Button variant="outline" onClick={togglePiP}>
             <PictureInPicture2 size={16} />
             {pipOpen ? 'Hide PiP' : 'Show PiP'}

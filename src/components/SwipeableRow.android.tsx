@@ -1,12 +1,12 @@
 import { useRef, useState } from 'react';
 import { Check, Clock, CircleSlash2 } from 'lucide-react';
 import { cn } from '../lib/utils';
-import { triggerHaptics } from '../lib/nativeBridge';
+import { useHaptics } from '../hooks/useHaptics';
 
-const SWIPE_THRESHOLD = 64;
-const DONE_WIDTH = 82;
-const WONT_DO_WIDTH = 92;
-const POSTPONE_WIDTH = 74;
+const SWIPE_THRESHOLD = 80;
+const DONE_WIDTH = 84;
+const WONT_DO_WIDTH = 96;
+const POSTPONE_WIDTH = 76;
 
 interface SwipeableRowProps {
   children: React.ReactNode;
@@ -16,15 +16,11 @@ interface SwipeableRowProps {
   onDelete?: () => void;
   showPostpone?: boolean;
   className?: string;
-  flat?: boolean;
 }
 
 /**
- * Silky 60fps Android Material 3 SwipeableRow:
- * - Axis-locked so vertical scrolling never triggers accidental sideways jitter
- * - Zero transition lag while actively dragging (direct 1:1 GPU translate3d)
- * - Elastic resistance beyond action drawer width + haptic tick when crossing snap threshold
- * - Smooth M3 emphasized-decelerate spring snap on release
+ * Android M3 swipeable list row: Material 3 tonal surface container, haptic feedback when
+ * crossing the swipe snap threshold and on action tap, and RTL-aware swipe direction.
  */
 export function SwipeableRow({
   children,
@@ -33,80 +29,42 @@ export function SwipeableRow({
   onPostpone,
   showPostpone = true,
   className,
-  flat = false,
 }: SwipeableRowProps) {
   const [offset, setOffset] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
+  const startX = useRef(0);
+  const currentX = useRef(0);
+  const crossedThreshold = useRef(false);
+  const haptic = useHaptics();
 
-  const startXRef = useRef(0);
-  const startYRef = useRef(0);
-  const startOffsetRef = useRef(0);
-  const lockedAxisRef = useRef<'x' | 'y' | null>(null);
-  const crossedThresholdRef = useRef(false);
+  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    startX.current = e.touches[0].clientX;
+    currentX.current = e.touches[0].clientX;
+    crossedThreshold.current = offset >= SWIPE_THRESHOLD;
+  };
 
   const visibleActionsWidth =
-    (onDone ? DONE_WIDTH : 0) +
-    (onWontDo ? WONT_DO_WIDTH : 0) +
-    (showPostpone && onPostpone ? POSTPONE_WIDTH : 0);
+    (onDone ? DONE_WIDTH : 0)
+    + (onWontDo ? WONT_DO_WIDTH : 0)
+    + (showPostpone && onPostpone ? POSTPONE_WIDTH : 0);
 
   const maxSwipe = Math.max(visibleActionsWidth, SWIPE_THRESHOLD);
 
-  const handleTouchStart = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    startXRef.current = t.clientX;
-    startYRef.current = t.clientY;
-    startOffsetRef.current = offset;
-    lockedAxisRef.current = null;
-    crossedThresholdRef.current = offset >= SWIPE_THRESHOLD;
-  };
-
   const handleTouchMove = (e: React.TouchEvent) => {
-    const t = e.touches[0];
-    const dx = startXRef.current - t.clientX; // positive = swiping left
-    const dy = Math.abs(t.clientY - startYRef.current);
-
-    if (lockedAxisRef.current === null) {
-      if (Math.abs(dx) < 8 && dy < 8) return;
-      if (Math.abs(dx) > dy * 1.25) {
-        lockedAxisRef.current = 'x';
-        setIsDragging(true);
-      } else {
-        lockedAxisRef.current = 'y';
-        return;
-      }
+    currentX.current = e.touches[0].clientX;
+    const rawDiff = isRtl ? currentX.current - startX.current : startX.current - currentX.current;
+    const value = Math.max(0, Math.min(rawDiff, maxSwipe));
+    if (value >= SWIPE_THRESHOLD && !crossedThreshold.current) {
+      crossedThreshold.current = true;
+      haptic('selection');
+    } else if (value < SWIPE_THRESHOLD && crossedThreshold.current) {
+      crossedThreshold.current = false;
     }
-
-    if (lockedAxisRef.current !== 'x') return;
-
-    const raw = startOffsetRef.current + dx;
-    let next: number;
-    if (raw <= 0) {
-      next = 0;
-    } else if (raw <= maxSwipe) {
-      next = raw;
-    } else {
-      // Soft rubber-band resistance beyond the action buttons
-      next = maxSwipe + Math.pow(raw - maxSwipe, 0.65);
-    }
-
-    if (next >= SWIPE_THRESHOLD && !crossedThresholdRef.current) {
-      crossedThresholdRef.current = true;
-      void triggerHaptics('selection');
-    } else if (next < SWIPE_THRESHOLD && crossedThresholdRef.current) {
-      crossedThresholdRef.current = false;
-    }
-
-    setOffset(next);
+    setOffset(value);
   };
 
   const handleTouchEnd = () => {
-    if (lockedAxisRef.current !== 'x') {
-      lockedAxisRef.current = null;
-      return;
-    }
-    lockedAxisRef.current = null;
-    setIsDragging(false);
-
     if (offset >= SWIPE_THRESHOLD) {
       setOffset(maxSwipe);
     } else {
@@ -114,93 +72,79 @@ export function SwipeableRow({
     }
   };
 
-  if (visibleActionsWidth <= 0) {
+  const hasActions = visibleActionsWidth > 0;
+
+  if (!hasActions) {
     return <div className={className}>{children}</div>;
   }
 
   return (
     <div
-      className={cn(
-        flat ? 'relative overflow-hidden' : 'relative overflow-hidden rounded-m3-large',
-        className
-      )}
+      className={cn('relative overflow-hidden rounded-m3-medium', className)}
       style={{ touchAction: 'pan-y' }}
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
       onTouchCancel={handleTouchEnd}
     >
-      {/* Revealed Material 3 action buttons */}
+      {/* Background M3 swipe actions */}
       <div
         className={cn(
-          'absolute inset-y-0 right-0 flex items-stretch overflow-hidden',
-          flat ? '' : 'rounded-r-m3-large',
-          offset <= 1 ? 'opacity-0 pointer-events-none' : 'opacity-100'
+          'absolute inset-y-0 flex items-stretch overflow-hidden',
+          isRtl ? 'left-0 rounded-l-m3-medium' : 'right-0 rounded-r-m3-medium',
         )}
-        style={{ transition: isDragging ? 'none' : 'opacity 160ms ease-out' }}
       >
         {onDone && (
           <button
             type="button"
+            data-haptic="complete"
             onClick={(e) => {
               e.stopPropagation();
-              void triggerHaptics('success');
               setOffset(0);
               onDone();
             }}
-            className="flex flex-col items-center justify-center gap-0.5 px-3 bg-emerald-600 text-white font-medium text-xs min-w-[82px] active:brightness-90 outline-none border-0"
+            className="flex min-h-12 min-w-[84px] items-center justify-center gap-1.5 bg-m3-primary px-3 text-m3-label-large text-m3-on-primary active:opacity-80 outline-none border-0"
           >
-            <Check size={18} strokeWidth={2.4} />
-            <span>Done</span>
+            <Check size={16} />
+            Done
           </button>
         )}
         {onWontDo && (
           <button
             type="button"
+            data-haptic="selection"
             onClick={(e) => {
               e.stopPropagation();
-              void triggerHaptics('medium');
               setOffset(0);
               onWontDo();
             }}
-            className="flex flex-col items-center justify-center gap-0.5 px-3 bg-m3-surface-variant text-m3-on-surface-variant font-medium text-xs min-w-[92px] active:brightness-90 outline-none border-0"
+            className="flex min-h-12 min-w-[88px] items-center justify-center gap-1.5 bg-m3-surface-container-highest px-3 text-m3-label-large text-m3-on-surface active:opacity-80 outline-none border-0"
           >
-            <CircleSlash2 size={18} />
-            <span>Skip</span>
+            <CircleSlash2 size={16} />
+            Won&apos;t do
           </button>
         )}
         {showPostpone && onPostpone && (
           <button
             type="button"
+            data-haptic="selection"
             onClick={(e) => {
               e.stopPropagation();
-              void triggerHaptics('light');
               setOffset(0);
               onPostpone();
             }}
-            className="flex flex-col items-center justify-center gap-0.5 px-3 bg-amber-600 text-white font-medium text-xs min-w-[74px] active:brightness-90 outline-none border-0"
+            className="flex min-h-12 min-w-[72px] items-center justify-center gap-1.5 bg-m3-tertiary-container px-3 text-m3-label-large text-m3-on-tertiary-container active:opacity-80 outline-none border-0"
           >
-            <Clock size={18} />
-            <span>+1h</span>
+            <Clock size={16} />
+            +1h
           </button>
         )}
       </div>
 
-      {/* Sliding foreground content */}
+      {/* Foreground M3 surface card */}
       <div
-        className={cn(
-          'relative z-10 overflow-hidden',
-          flat
-            ? offset > 0
-              ? 'bg-m3-surface-container-low'
-              : 'bg-transparent'
-            : 'bg-m3-surface-container-low border border-m3-outline-variant/45 rounded-m3-large'
-        )}
-        style={{
-          transform: `translate3d(-${offset}px, 0, 0)`,
-          transition: isDragging ? 'none' : 'transform 260ms cubic-bezier(0.05, 0.7, 0.1, 1)',
-          willChange: isDragging || offset > 0 ? 'transform' : 'auto',
-        }}
+        className="relative z-10 overflow-hidden rounded-m3-medium border border-m3-outline-variant bg-m3-surface-container-low transition-transform duration-150 ease-out"
+        style={{ transform: `translateX(${isRtl ? offset : -offset}px)` }}
       >
         {children}
       </div>

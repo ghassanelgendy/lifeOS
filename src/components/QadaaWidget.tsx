@@ -330,7 +330,7 @@ export const QadaaWidget: React.FC = () => {
             </span>
           </div>
           <div className="text-muted-foreground text-xs">
-            المتبقي: <span className="text-foreground font-bold tabular-nums">{remaining.total.toLocaleString()}</span> صلاة ({remaining.completionPct}%)
+            المتبقي: <span className="text-foreground font-bold tabular-nums">{remaining.total.toLocaleString()}</span> صلاة (<bdi dir="ltr">{remaining.completionPct}%</bdi>)
           </div>
         </div>
         <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
@@ -359,7 +359,7 @@ export const QadaaWidget: React.FC = () => {
           </p>
           <p className="text-xs text-muted-foreground flex items-center gap-1">
             <Calendar className="w-3 h-3" />
-            <span>تاريخ الإتمام المخطط: {format(velocityAndForecast.targetFinishDate, 'dd MMM yyyy')}</span>
+            <span>تاريخ الإتمام المخطط: <bdi>{format(velocityAndForecast.targetFinishDate, 'dd MMM yyyy')}</bdi></span>
           </p>
         </div>
 
@@ -380,7 +380,7 @@ export const QadaaWidget: React.FC = () => {
           <div className="flex items-center justify-between text-xs flex-wrap gap-1">
             <span className="text-muted-foreground flex items-center gap-1">
               <Calendar className="w-3 h-3" />
-              <span>{format(velocityAndForecast.actualFinishDate, 'dd MMM yyyy')}</span>
+              <bdi>{format(velocityAndForecast.actualFinishDate, 'dd MMM yyyy')}</bdi>
             </span>
             {velocityAndForecast.isAhead && (
               <span className="text-emerald-600 dark:text-emerald-400 font-medium bg-emerald-500/10 px-2 py-0.5 rounded text-[11px] border border-emerald-500/20">
@@ -411,7 +411,7 @@ export const QadaaWidget: React.FC = () => {
             className="font-semibold text-xs gap-1.5 h-8 bg-primary hover:bg-primary/90 text-primary-foreground cursor-pointer"
           >
             <Plus className="w-3.5 h-3.5" />
-            <span>+1 يوم كامل</span>
+            <span><bdi dir="ltr">+1</bdi> يوم كامل</span>
           </Button>
           <Button
             size="sm"
@@ -451,20 +451,20 @@ export const QadaaWidget: React.FC = () => {
                 </div>
                 <div className="mt-1.5">
                   <span className="text-[11px] font-medium text-foreground bg-muted/50 border border-border/40 px-2 py-0.5 rounded-md inline-block tabular-nums">
-                    اليوم: +{doneToday}
+                    اليوم: <bdi dir="ltr">+{doneToday}</bdi>
                   </span>
                 </div>
               </div>
 
               {/* Action Buttons Stepper */}
-              <div className="flex items-center gap-1 pt-1 border-t border-border/40">
+              <div data-qadaa-stepper className="flex items-center gap-1 pt-1 border-t border-border/40">
                 <Button
                   size="sm"
                   onClick={() => incrementPrayer(prayer.key, 1)}
                   className="flex-1 h-8 text-xs font-semibold gap-1 bg-primary text-primary-foreground hover:bg-primary/90 cursor-pointer"
                 >
                   <Plus className="w-3 h-3" />
-                  <span>+1</span>
+                  <span dir="ltr">+1</span>
                 </Button>
                 <Button
                   size="sm"
@@ -473,7 +473,7 @@ export const QadaaWidget: React.FC = () => {
                   className="h-8 px-2 text-[11px] font-semibold border-border/60 hover:bg-muted text-muted-foreground hover:text-foreground cursor-pointer"
                   title="إضافة 5 صلوات دفعة واحدة"
                 >
-                  +5
+                  <span dir="ltr">+5</span>
                 </Button>
                 <Button
                   size="sm"

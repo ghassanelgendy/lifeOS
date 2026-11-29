@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Habit } from '../types/schema';
 import { useHabitLogs } from '../hooks/useHabits';
+import { useBackLayer } from '../lib/backStack';
 import { format, subDays, isSameDay, parseISO } from 'date-fns';
 
 interface HabitStatsModalProps {
@@ -29,6 +30,7 @@ export const HabitStatsModal: React.FC<HabitStatsModalProps> = ({
   currentStreak = 0,
 }) => {
   const { data: logs = [], isLoading } = useHabitLogs(habit?.id || '');
+  useBackLayer(isOpen && Boolean(habit), onClose);
 
   // Compute detailed analytics for this habit
   const stats = useMemo(() => {

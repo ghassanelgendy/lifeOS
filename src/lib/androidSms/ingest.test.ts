@@ -1,0 +1,198 @@
+import { describe, expect, it, vi } from 'vitest';
+import { createSeenStore, matchesExistingRow, smsDedupKey, type ExistingSmsRow, type SmsIdentity } from './dedup';
+import { ingestPendingSms, SMS_PAGE_SIZE, type PendingSms, type SmsTransactionInsert } from './ingest';
+import { IGNORED_SAMPLES, TRANSACTION_SAMPLES, type SmsSample } from './smsSamples';
+import type { TransactionRule } from '../../../supabase/functions/_shared/smsParsing.ts';
+
+const AT = new Date(2026, 10, 12, 14, 32, 5).getTime();
+
+const sms = (sample: SmsSample, id: string, extra: Partial<PendingSms> = {}): PendingSms => ({
+  id,
+  userId: 'user-1',
+  sender: sample.sender,
+  body: sample.body,
+  timestamp: AT,
+  ...extra,
+});
+
+function memoryStorage() {
+  const data = new Map<string, string>();
+  return {
+    getItem: (k: string) => data.get(k) ?? null,
+    setItem: (k: string, v: string) => void data.set(k, v),
+  };
+}
+
+/** A fake device queue + database. */
+function world(options: { existing?: ExistingSmsRow[]; rules?: TransactionRule[] } = {}) {
+  let queue: PendingSms[] = [];
+  const db: ExistingSmsRow[] = [...(options.existing ?? [])];
+  const inserted: SmsTransactionInsert[] = [];
+  const deps = {
+    userId: 'user-1',
+    readPending: vi.fn(async (limit: number) => queue.slice(0, limit)),
+    acknowledge: vi.fn(async (ids: string[]) => {
+      queue = queue.filter((m) => !ids.includes(m.id));
+    }),
+    fetchContext: vi.fn(async () => ({ existing: [...db], rules: options.rules ?? [] })),
+    insert: vi.fn(async (rows: SmsTransactionInsert[]) => {
+      inserted.push(...rows);
+      db.push(...rows);
+    }),
+    seen: createSeenStore(memoryStorage(), 'user-1'),
+  };
+  return { deps, inserted, push: (...m: PendingSms[]) => queue.push(...m), queued: () => queue.length };
+}
+
+describe('smsDedupKey', () => {
+  const base: SmsIdentity = { sender: 'CIB', amount: 450, currency: 'EGP', timestamp: AT, account: '****1234', reference: null };
+
+  it('is stable within the minute and ignores sender case', () => {
+    expect(smsDedupKey(base)).toMatch(/^android-sms:[0-9a-f]{16}$/);
+    expect(smsDedupKey({ ...base, sender: 'cib', timestamp: AT + 30_000 })).toBe(smsDedupKey(base));
+  });
+
+  it.each<Partial<SmsIdentity>>([
+    { sender: 'NBE' },
+    { amount: 450.01 },
+    { currency: 'USD' },
+    { timestamp: AT + 60_000 },
+    { account: '****9999' },
+    { reference: 'AB12' },
+  ])('changes with %o', (change) => {
+    expect(smsDedupKey({ ...base, ...change })).not.toBe(smsDedupKey(base));
+  });
+});
+
+describe('matchesExistingRow', () => {
+  const candidate = { key: 'android-sms:aaaa', amount: 450, direction: 'Out', account: '****1234', date: '2026-11-12', times: ['14:32'] };
+  const edgeRow: ExistingSmsRow = { amount: '450.00', date: '2026-11-12', time: '14:32:00', direction: 'Out', account: '****1234', source: 'sms' };
+
+  it('matches a row the edge function already wrote for the same message', () => {
+    expect(matchesExistingRow(candidate, edgeRow)).toBe(true);
+    expect(matchesExistingRow(candidate, { ...edgeRow, time: null })).toBe(true);
+  });
+
+  it('keeps different or hand-entered transactions apart', () => {
+    expect(matchesExistingRow(candidate, { ...edgeRow, source: null })).toBe(false);
+    expect(matchesExistingRow(candidate, { ...edgeRow, amount: 451 })).toBe(false);
+    expect(matchesExistingRow(candidate, { ...edgeRow, direction: 'In' })).toBe(false);
+    expect(matchesExistingRow(candidate, { ...edgeRow, time: '18:00:00' })).toBe(false);
+    expect(matchesExistingRow(candidate, { ...edgeRow, account: '****0000' })).toBe(false);
+    expect(matchesExistingRow(candidate, { ...edgeRow, processing_notes: 'android-sms:bbbb' })).toBe(false);
+  });
+});
+
+describe('ingestPendingSms', () => {
+  it('uploads parsed fields only, never the message text', async () => {
+    const w = world();
+    w.push(sms(TRANSACTION_SAMPLES.cibCardPurchaseEn, 'a'));
+    await ingestPendingSms(w.deps);
+
+    expect(w.inserted).toHaveLength(1);
+    expect(w.inserted[0]).toMatchObject({
+      user_id: 'user-1',
+      type: 'expense',
+      category: 'food',
+      amount: 450,
+      description: 'CARREFOUR MAADI',
+      date: '2026-11-12',
+      time: '14:32:05',
+      bank: 'CIB',
+      direction: 'Out',
+      account: '****1234',
+      source: 'sms',
+      sender: 'CIB',
+      cash_flow: 'Cash Out (-)',
+    });
+    expect(w.inserted[0]).not.toHaveProperty('raw_sms');
+    expect(w.inserted[0]).not.toHaveProperty('original_message');
+    expect(JSON.stringify(w.inserted)).not.toContain('Available limit');
+    expect(w.queued()).toBe(0);
+  });
+
+  it('acknowledges OTPs, promotions and other users without any network call', async () => {
+    const w = world();
+    w.push(
+      sms(IGNORED_SAMPLES.otpWithAmountEn, 'a'),
+      sms(IGNORED_SAMPLES.promoWalletAr, 'b'),
+      sms(TRANSACTION_SAMPLES.cibCreditEn, 'c', { userId: 'someone-else' }),
+    );
+    const result = await ingestPendingSms(w.deps);
+
+    expect(result).toEqual({ imported: 0, duplicates: 0, ignored: 2, foreign: 0 });
+    expect(w.deps.fetchContext).not.toHaveBeenCalled();
+    expect(w.deps.insert).not.toHaveBeenCalled();
+    expect(w.queued()).toBe(0);
+  });
+
+  it('makes no network call for an empty queue', async () => {
+    const w = world();
+    await ingestPendingSms(w.deps);
+    expect(w.deps.fetchContext).not.toHaveBeenCalled();
+  });
+
+  it('treats replays as no-ops, within a batch and across runs', async () => {
+    const w = world();
+    w.push(sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, 'a'), sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, 'b'));
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ imported: 1, duplicates: 1 });
+
+    w.push(sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, 'c'));
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ imported: 0, duplicates: 1 });
+    expect(w.inserted).toHaveLength(1);
+  });
+
+  it('checks existing rows, so a fresh install does not import again', async () => {
+    const first = world();
+    first.push(sms(TRANSACTION_SAMPLES.hsbcIpnInEn, 'a'));
+    await ingestPendingSms(first.deps);
+
+    const reinstalled = world({ existing: first.inserted });
+    reinstalled.push(sms(TRANSACTION_SAMPLES.hsbcIpnInEn, 'a'));
+    expect(await ingestPendingSms(reinstalled.deps)).toMatchObject({ imported: 0, duplicates: 1 });
+    expect(reinstalled.deps.insert).not.toHaveBeenCalled();
+    expect(reinstalled.queued()).toBe(0);
+  });
+
+  it('imports two real purchases of the same amount made at different times', async () => {
+    const w = world();
+    w.push(
+      sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, 'a'),
+      sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, 'b', { timestamp: AT + 120_000 }),
+    );
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ imported: 2 });
+  });
+
+  it('keeps messages queued when the upload fails, and imports them on the next run', async () => {
+    const w = world();
+    w.push(sms(TRANSACTION_SAMPLES.nbeCardPurchaseAr, 'a'));
+    w.deps.insert.mockRejectedValueOnce(new Error('offline'));
+    await expect(ingestPendingSms(w.deps)).rejects.toThrow('offline');
+    expect(w.queued()).toBe(1);
+
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ imported: 1 });
+    expect(w.queued()).toBe(0);
+  });
+
+  it('applies user rules and skips a broken one', async () => {
+    const w = world({
+      rules: [
+        { entity_pattern: '(', category: 'health', type: 'expense' },
+        { entity_pattern: 'talabat', category: 'entertainment', type: 'expense' },
+      ],
+    });
+    w.push(sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, 'a'));
+    await ingestPendingSms(w.deps);
+    expect(w.inserted[0].category).toBe('entertainment');
+  });
+
+  it('drains a backfill larger than one page', async () => {
+    const w = world();
+    const count = SMS_PAGE_SIZE + 5;
+    for (let i = 0; i < count; i++) {
+      w.push(sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, `m${i}`, { timestamp: AT - i * 3_600_000 }));
+    }
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ imported: count });
+    expect(w.deps.insert).toHaveBeenCalledTimes(2);
+  });
+});

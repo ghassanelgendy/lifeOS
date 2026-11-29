@@ -19,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { useUIStore } from '../stores/useUIStore';
+import { useBackLayer } from '../lib/backStack';
 import { useEffectiveTheme } from '../lib/theme';
 import { useSleepStages, groupSegmentsByNight, useSleepMetrics } from '../hooks/useSleep';
 import { useScreentimeAppStats } from '../hooks/useScreentime';
@@ -292,6 +293,7 @@ export default function WeeklyPlanner() {
 
   // Next week smart scheduling state
   const [showSmartScheduleModal, setShowSmartScheduleModal] = useState(false);
+  useBackLayer(showSmartScheduleModal, () => setShowSmartScheduleModal(false));
   const [smartCandidates, setSmartCandidates] = useState<CandidateWeeklyTask[]>([]);
   const [isApplyingSchedule, setIsApplyingSchedule] = useState(false);
 
@@ -615,7 +617,7 @@ Provide a brief, encouraging paragraph highlighting any correlations or trends. 
   };
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 space-y-6">
+    <div data-m3-page="planner" className="w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 space-y-6">
       {/* Top Banner Control - Desktop-only */}
       <div className="hidden md:flex flex-row items-center justify-between gap-4">
         <div>
@@ -670,7 +672,7 @@ Provide a brief, encouraging paragraph highlighting any correlations or trends. 
       </div>
 
       {/* Top Banner Control - iOS / Mobile Native Viewport */}
-      <div className="flex md:hidden items-center justify-between bg-card/90 border border-border rounded-xl p-2 gap-2 h-11">
+      <div data-planner-bar className="flex md:hidden items-center justify-between bg-card/90 border border-border rounded-xl p-2 gap-2 h-11">
         {/* Centered Week picker that opens native input wheel on tap */}
         <div className="flex items-center gap-0.5">
           <Button
@@ -736,6 +738,7 @@ Provide a brief, encouraging paragraph highlighting any correlations or trends. 
                 }
               }}
               onDrop={(e) => handleDropOnDay(day.dateStr, e)}
+              data-planner-day
               className={cn(
                 "bg-card/90 backdrop-blur-xl border rounded-2xl overflow-hidden shadow-xs dark:shadow-md flex flex-col justify-between min-h-[510px] md:h-[510px] transition-all duration-200",
                 isDropTarget
@@ -1087,7 +1090,7 @@ function MustDoList({
           <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
-      <div className="space-y-1.5 max-h-[85px] overflow-y-auto pr-0.5">
+      <div data-planner-list className="space-y-1.5 max-h-[85px] overflow-y-auto pr-0.5">
         {sortedTasks.length > 0 ? (
           sortedTasks.map((task) => {
             const style = getPriorityStyle(task.priority);
@@ -1124,6 +1127,8 @@ function MustDoList({
                   </select>
                 </label>
                 <button
+                  data-haptic="complete"
+                  data-haptic-checked={!!task.is_completed}
                   onClick={() => toggleTask.mutate({ id: task.id, is_completed: !task.is_completed })}
                   className="flex items-center gap-1.5 text-xs text-left flex-1 min-w-0"
                 >
@@ -1185,6 +1190,7 @@ function AppointmentsList({
   onRedirect: () => void;
 }) {
   const [showAllPopover, setShowAllPopover] = useState(false);
+  useBackLayer(showAllPopover, () => setShowAllPopover(false));
 
   const dayEvents = useMemo(() => {
     return events.filter((e) => e.start_time.split('T')[0] === dateStr);
@@ -1252,7 +1258,7 @@ function AppointmentsList({
         </div>
       </div>
 
-      <div className="space-y-1 max-h-[85px] overflow-y-auto pr-0.5">
+      <div data-planner-list className="space-y-1 max-h-[85px] overflow-y-auto pr-0.5">
         {visibleEvents.length > 0 ? (
           visibleEvents.map((event) => {
             const timeStr = format(new Date(event.start_time), 'h:mm a');
@@ -1337,7 +1343,7 @@ function DailyHabitsList({
       <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground dark:text-zinc-500 block">
         Habits:
       </label>
-      <div className="space-y-2 max-h-[140px] overflow-y-auto pr-0.5 custom-scrollbar">
+      <div data-planner-list className="space-y-2 max-h-[140px] overflow-y-auto pr-0.5 custom-scrollbar">
         {dayHabits.length > 0 ? (
           dayHabits.map((habit) => {
             const isCompleted = isHabitLoggedOn(habit.id, dateStr);
@@ -1347,6 +1353,8 @@ function DailyHabitsList({
               <div key={habit.id} className="flex flex-col gap-1 group">
                 <div className="flex items-center justify-between gap-2">
                   <button
+                    data-haptic="complete"
+                    data-haptic-checked={!!isCompleted}
                     onClick={() => handleToggleHabitLog(habit.id, dateStr)}
                     className="flex items-center gap-1.5 text-xs text-left flex-1 min-w-0"
                   >

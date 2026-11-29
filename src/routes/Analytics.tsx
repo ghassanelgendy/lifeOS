@@ -633,7 +633,7 @@ export default function Analytics() {
 
   if (showWrap) {
     return (
-      <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 space-y-6 overflow-x-hidden">
+      <div data-m3-page="analytics" className="w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 space-y-6 overflow-x-hidden">
         <DayDetailsModal
           isOpen={!!selectedDay}
           onClose={closeDayDetails}
@@ -653,7 +653,7 @@ export default function Analytics() {
   }
 
   return (
-    <div className="w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 space-y-6 overflow-x-hidden">
+    <div data-m3-page="analytics" className="w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12 space-y-6 overflow-x-hidden">
       <DayDetailsModal
         isOpen={!!selectedDay}
         onClose={closeDayDetails}
@@ -667,7 +667,7 @@ export default function Analytics() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div>
-            <h1 className="text-3xl font-bold tracking-tight">Analytics</h1>
+            <h1 data-page-title className="text-3xl font-bold tracking-tight">Analytics</h1>
             <p className="text-muted-foreground mt-1">
               Insights across Sleep, Screen Time, Tasks, Habits, and Finance
             </p>

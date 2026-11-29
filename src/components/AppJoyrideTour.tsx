@@ -14,6 +14,7 @@ import { useUIStore } from '../stores/useUIStore';
 import { useEffectiveTheme } from '../lib/theme';
 import { X, ArrowRight, ArrowLeft, Check } from 'lucide-react';
 import { cn } from '../lib/utils';
+import { useBackLayer } from '../lib/backStack';
 
 interface AppJoyrideTourProps {
   run?: boolean;
@@ -319,6 +320,8 @@ export function AppJoyrideTour({ run }: AppJoyrideTourProps) {
       closeTour();
     }
   };
+
+  useBackLayer(shouldRun && steps.length > 0, closeTour); // Android system back ends the tour
 
   if (!shouldRun || steps.length === 0) {
     return null;

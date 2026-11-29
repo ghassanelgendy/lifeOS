@@ -2,7 +2,7 @@ import { registerPlugin } from '@capacitor/core';
 
 /**
  * Android APK: shares the user's Supabase session with native background work (screen time,
- * bank SMS) — see android/app/src/main/java/com/ghassanelgendy/lifeos/NativeSession.java.
+ * bank SMS, Health Connect) — see android/app/src/main/java/com/ghassanelgendy/lifeos/NativeSession.java.
  *
  * How: on Android, supabase-js uses `createNativeAuthStorage` as its auth storage, so the session
  * it writes (including every rotated refresh token) lives in the plugin's Keystore-encrypted
@@ -15,9 +15,17 @@ import { registerPlugin } from '@capacitor/core';
  * `clearSession`, which wipes the session and cancels background work.
  */
 
-import type { ScreenTimeSyncStatus, SmsSyncStatus } from './screenTimeSyncStatus';
+import type { ScreenTimeSyncStatus } from './screenTimeSyncStatus';
+import type { PendingSms } from './androidSms/ingest';
+import type { HealthStatus, HealthSyncStatus } from './androidHealth/status';
+import type {
+  CapabilityId,
+  CapabilityRequestResult,
+  PermissionSnapshot,
+  SettingsScreen,
+} from './androidPermissions/permissions';
 
-export type { ScreenTimeSyncState, ScreenTimeSyncStatus, SmsSyncState, SmsSyncStatus } from './screenTimeSyncStatus';
+export type { ScreenTimeSyncState, ScreenTimeSyncStatus } from './screenTimeSyncStatus';
 
 export interface NativeBridgeConfig {
   userId: string;
@@ -29,14 +37,10 @@ export interface NativeBridgeConfig {
 export interface AndroidAutomationStatus {
   isAndroid: boolean;
   hasSmsPermission: boolean;
-  hasReceiveSmsPermission?: boolean;
-  hasReadSmsPermission?: boolean;
   hasUsageStatsPermission: boolean;
-  isIgnoringBatteryOptimizations?: boolean;
   isConfigured: boolean;
   configuredUserId?: string | null;
   lastScreenTimeSync?: ScreenTimeSyncStatus | null;
-  lastSmsSync?: SmsSyncStatus | null;
 }
 
 export interface NativeAuthStorageBridge {
@@ -50,13 +54,31 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   clearSession(): Promise<void>;
   getAutomationStatus(): Promise<AndroidAutomationStatus>;
   requestUsageStatsPermission(): Promise<{ granted?: boolean; openedSettings?: boolean }>;
-  openAppSettings?(): Promise<{ opened?: boolean }>;
-  requestBatteryOptimizationExemption?(): Promise<{ granted?: boolean; openedSettings?: boolean }>;
-  /** Runs one screen-time sync and resolves with its outcome. */
-  triggerScreenTimeSyncNow(options?: { force?: boolean }): Promise<{ triggered: boolean } & Partial<ScreenTimeSyncStatus>>;
-  /** Scans the last N days of SMS Inbox for bank alerts and uploads any unsent transactions. */
-  syncRecentBankSms?(options?: { days?: number }): Promise<{ triggered: boolean } & Partial<SmsSyncStatus>>;
+  /** Runs one sync and resolves with its outcome. */
+  triggerScreenTimeSyncNow(): Promise<{ triggered: boolean } & Partial<ScreenTimeSyncStatus>>;
   requestPermissions?(options: { permissions: string[] }): Promise<{ sms?: string }>;
+  /** Bank SMS captured on the device and not yet processed, oldest first. */
+  getPendingSms(options: { limit: number }): Promise<{ messages: PendingSms[] }>;
+  /** Removes processed messages from the device queue. */
+  ackSms(options: { ids: string[] }): Promise<void>;
+  /** Queues likely bank messages from the last `days` days of the inbox (needs READ_SMS). */
+  backfillSms(options: { days: number }): Promise<{ scanned: number; queued: number }>;
+  addListener(event: 'smsPending', listener: () => void): Promise<{ remove: () => Promise<void> }>;
+  /** Live granted state for the permissions screen. */
+  getPermissionSnapshot(): Promise<PermissionSnapshot>;
+  /** Shows the system dialog, or opens the matching settings screen. */
+  requestCapability(options: { capability: CapabilityId }): Promise<CapabilityRequestResult>;
+  openSettingsScreen(options: { screen: SettingsScreen; channelId?: string }): Promise<void>;
+  /** Material You wallpaper palettes (see src/lib/m3/dynamicColor.ts); null below Android 12. */
+  getSystemPalettes(): Promise<{ palettes: unknown }>;
+  /** The system "Touch feedback" setting (see src/lib/haptics.ts). */
+  getHapticSettings(): Promise<{ enabled: boolean }>;
+  /** Health Connect availability, access and last sync. */
+  getHealthStatus(): Promise<HealthStatus>;
+  /** Runs one Health Connect sync and resolves with its outcome. */
+  triggerHealthSyncNow(): Promise<HealthSyncStatus>;
+  /** Play Store listing, for phones without (an up to date) Health Connect. */
+  openHealthConnectStore(): Promise<void>;
 }
 
 export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');

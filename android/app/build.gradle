@@ -1,13 +1,41 @@
 apply plugin: 'com.android.application'
+apply plugin: 'org.jetbrains.kotlin.android'
 
-import groovy.json.JsonSlurper
+// package.json is the single source of the app version: versionName is its "version", versionCode is
+// major * 10000 + minor * 100 + patch (3.0.2 → 30002), so minor and patch must stay below 100.
+def appVersionName = new groovy.json.JsonSlurper().parse(rootProject.file('../package.json')).version as String
+def appVersionParts = appVersionName =~ /^(\d+)\.(\d+)\.(\d+)(?:[-+].*)?$/
+if (!appVersionParts.matches()) {
+    throw new GradleException("package.json version '${appVersionName}' is not major.minor.patch")
+}
+def (appMajor, appMinor, appPatch) = (1..3).collect { appVersionParts.group(it) as int }
+if (appMinor > 99 || appPatch > 99) {
+    throw new GradleException("package.json version '${appVersionName}': minor and patch must be below 100")
+}
+def appVersionCode = appMajor * 10000 + appMinor * 100 + appPatch
 
-def pkgJson = new JsonSlurper().parseText(file('../../package.json').text)
-def pkgVersionName = (pkgJson.version ?: '1.0.0').toString()
-def verParts = pkgVersionName.split('\\.').collect { it.isInteger() ? it.toInteger() : 0 }
-def computedVersionCode = (verParts.size() > 0 ? verParts[0] : 1) * 10000 +
-    (verParts.size() > 1 ? verParts[1] : 0) * 100 +
-    (verParts.size() > 2 ? verParts[2] : 0)
+// Release signing lives outside git (scripts/android/make-keystore.sh creates it). Without a usable
+// properties file the release APK is left unsigned; debug builds never depend on it. A relative
+// storeFile is resolved next to the properties file.
+def keystorePropsFile = new File(System.getenv('LIFEOS_KEYSTORE_PROPERTIES') ?: '/mnt/data/toolchain/secrets/keystore.properties')
+def releaseSigning = null
+if (keystorePropsFile.isFile() && keystorePropsFile.canRead()) {
+    def props = new Properties()
+    keystorePropsFile.withInputStream { props.load(it) }
+    def missing = ['storeFile', 'storePassword', 'keyAlias', 'keyPassword'].findAll { !props.getProperty(it) }
+    def store = null
+    if (!missing) {
+        store = new File(props.getProperty('storeFile'))
+        if (!store.isAbsolute()) store = new File(keystorePropsFile.absoluteFile.parentFile, store.path)
+    }
+    if (store?.isFile()) {
+        releaseSigning = [storeFile: store, storePassword: props.getProperty('storePassword'),
+                          keyAlias: props.getProperty('keyAlias'), keyPassword: props.getProperty('keyPassword')]
+    } else {
+        logger.warn("Release signing off: ${keystorePropsFile} " +
+            (missing ? "is missing ${missing.join(', ')}" : "points to a keystore that does not exist"))
+    }
+}
 
 android {
     namespace = "com.ghassanelgendy.lifeos"
@@ -16,8 +44,8 @@ android {
         applicationId "com.ghassanelgendy.lifeos"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        versionCode computedVersionCode
-        versionName pkgVersionName
+        versionCode appVersionCode
+        versionName appVersionName
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
@@ -25,10 +53,27 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // Same JVM target as the Java sources (capacitor.build.gradle).
+    kotlinOptions {
+        jvmTarget = '21'
+    }
+    signingConfigs {
+        if (releaseSigning) {
+            release {
+                storeFile releaseSigning.storeFile
+                storePassword releaseSigning.storePassword
+                keyAlias releaseSigning.keyAlias
+                keyPassword releaseSigning.keyPassword
+            }
+        }
+    }
     buildTypes {
         release {
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
+            if (releaseSigning) {
+                signingConfig signingConfigs.release
+            }
         }
     }
 }
@@ -46,6 +91,12 @@ dependencies {
     implementation "androidx.coordinatorlayout:coordinatorlayout:$androidxCoordinatorLayoutVersion"
     implementation "androidx.core:core-splashscreen:$coreSplashScreenVersion"
     implementation "androidx.work:work-runtime:2.9.1"
+    // Health Connect (minSdk 26; guarded at runtime, see HealthConnect.kt and the manifest).
+    implementation "androidx.health.connect:connect-client:1.1.0"
+    implementation "org.jetbrains.kotlinx:kotlinx-coroutines-android:1.9.0"
+    // Already in the APK through connect-client; declared so Java workers can see ListenableFuture
+    // (Gradle swaps the standalone artifact for an empty one when Guava is present).
+    implementation "com.google.guava:guava:31.1-android"
     implementation project(':capacitor-android')
     testImplementation "junit:junit:$junitVersion"
     // Real org.json for JVM unit tests (android.jar's copy is stubbed there).

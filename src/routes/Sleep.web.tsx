@@ -8,6 +8,7 @@ import { cn } from '../components/ui/cn';
 import { DataCard } from '../components/DataCard';
 import { DetailsSheet } from '../components/ui/DetailsSheet';
 import { Button, PageHeader, SectionLoader } from '../components/ui';
+import { isAndroidNative } from '../lib/androidAuth';
 import { PAGE_WIDGET_DEFAULTS, useUIStore } from '../stores/useUIStore';
 import type { SleepStage } from '../types/schema';
 
@@ -261,7 +262,9 @@ export default function Sleep() {
           <div className="space-y-1.5 max-w-md mx-auto">
             <p className="text-base font-semibold text-foreground">No sleep sessions recorded yet.</p>
             <p className="text-xs leading-relaxed">
-              Sleep powers your 24-hour Day Progress and protects Fajr consistency. Open the lifeOS iOS app to sync Apple Health automatically, or adjust your sleep target in Settings.
+              {isAndroidNative()
+                ? 'Sleep powers your 24-hour Day Progress and protects Fajr consistency. Connect Health Connect above to sync sleep automatically, or adjust your sleep target in Settings.'
+                : 'Sleep powers your 24-hour Day Progress and protects Fajr consistency. Open the lifeOS iOS app to sync Apple Health automatically, or adjust your sleep target in Settings.'}
             </p>
           </div>
           <div className="flex flex-wrap items-center justify-center gap-2">

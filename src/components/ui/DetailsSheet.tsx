@@ -12,6 +12,7 @@ import {
   Button as FluentButton,
 } from '@fluentui/react-components';
 import { Dismiss24Regular, Checkmark24Regular } from '@fluentui/react-icons';
+import { useBackLayer } from '../../lib/backStack';
 
 interface DetailsSheetProps {
   isOpen: boolean;
@@ -43,6 +44,7 @@ export function DetailsSheet({
   const [dragY, setDragY] = useState(0);
   const [scrolled, setScrolled] = useState(false);
   const [sheetVisible, setSheetVisible] = useState(false);
+  useBackLayer(isOpen, onClose); // Android system back
 
   const onConfirmRef = useRef(onConfirm);
   onConfirmRef.current = onConfirm;
