@@ -530,3 +530,17 @@ completed: agent made no commit. Agent's last words:
 - **Verified:** typecheck, lint (2 warnings), 384 tests and the debug build pass. The unsigned R8 APK, built with Gradle, shows login on Pixel 8 and Galaxy S23. With WebView debugging temporarily on (since reverted), both passed `/`, `/login` and 8 plugin calls. As shipped, smoke can't attach to the release WebView. The signed path is untested.
 - **For you, before attempt 3 (else T-024 is blocked):** add both commands as `Bash(...)` allow entries in `scripts/loop/claude-settings.json`, or stop the loop, apply the stash and run them in that order. Then back up `lifeos-release.keystore` and `keystore.properties`. Details: `loop/T-024-HANDOFF.md`.
 ```
+
+### T-024 attempt 3 failed (20261128-235414-T-024)
+
+```
+completed: agent made no commit. Agent's last words:
+equires approval"), so there's no keystore, signed APK or `apksigner` check. I didn't try the release build command or work around the block.
+
+- **Saved:** the work is still in stash `cbf39aeb12c130946dec83f695701c5d428e1990` (`T-024-wip-attempt2`). I applied it, changed nothing, and left the tree clean.
+- **Verified this run:** with the stash applied, typecheck passes, lint has 0 errors (2 warnings), 384 tests pass and the debug APK builds. I didn't run a release build or device smoke test.
+- **For you:** in `scripts/loop/claude-settings.json`, allow `Bash(bash scripts/android/make-keystore.sh)` and `Bash(BUILD_TYPE=release bash scripts/android/build-apk.sh)`. Or stop the loop, `git stash apply` that SHA and run both yourself. This is attempt 3, so reset T-024 to `[todo]` if it's marked blocked, then back up `lifeos-release.keystore` and `keystore.properties`.
+- **Second blocker:** per attempt 2's notes, smoke tests can't attach to the release WebView because debugging is off. For "passes smoke on 2 devices", either accept the temporary debug-enabled build described in `loop/T-024-HANDOFF.md` (it doesn't test the shipped APK), or have a launch-and-screenshot-only smoke mode added.
+```
+
+**Marked blocked after 3 attempts.**

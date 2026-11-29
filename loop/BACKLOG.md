@@ -166,7 +166,7 @@ start from the iOS variant's structure and apply M3 components/tokens instead of
 - Acceptance: adaptive icon (foreground/background/monochrome for Android 13 themed icons) generated from existing brand assets, Android 12+ SplashScreen API with brand colour, versionCode/versionName derived from package.json.
 - Smoke routes: /
 
-### T-024 [todo] Release signing + release APK
+### T-024 [blocked] Release signing + release APK
 - Acceptance:
   - `android/app/build.gradle` reads signing config from `$LIFEOS_KEYSTORE_PROPERTIES` (default `/mnt/data/toolchain/secrets/keystore.properties`, outside git); missing file → release build stays unsigned, never fails debug.
   - `scripts/android/make-keystore.sh` creates the keystore + properties with random passwords into the secrets dir (never printed) — run it, then build `BUILD_TYPE=release` and verify with `apksigner verify`.
