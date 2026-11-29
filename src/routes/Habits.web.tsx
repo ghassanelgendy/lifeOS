@@ -600,6 +600,13 @@ export default function Habits() {
     setArchiveHabitId(id);
   };
 
+  useEffect(() => {
+    const onNavAdd = () => handleOpenModal();
+    window.addEventListener('lifeos:habits:add', onNavAdd);
+    return () => window.removeEventListener('lifeos:habits:add', onNavAdd);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   if (isLoading) {
     return <SectionLoader />;
   }
@@ -619,7 +626,9 @@ export default function Habits() {
               <span className="hidden sm:inline">Widgets</span>
             </Button>
           </Link>
-          <AddButton onClick={() => handleOpenModal()} label="New habit" />
+          <span data-android-hide-add>
+            <AddButton onClick={() => handleOpenModal()} label="New habit" />
+          </span>
         </div>
       </div>
 

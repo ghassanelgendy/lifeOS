@@ -210,6 +210,7 @@ Users shall be able to reorder dashboard widgets via up/down controls.
 3. The mobile web shell shall strictly bind to `100dvh` (Dynamic Viewport Height) to eliminate clipping caused by mobile browser address bars and bottom toolbars.
 4. Vertical thumb scrolling on mobile web shall not trigger horizontal tab switching or route hijacking.
 5. The mobile header shall dynamically display the current active view title and provide accessible touch targets for menu, brain dump, and profile settings.
+6. On Android (`AppShell.android.tsx` + `NavigationBar.tsx`), the bottom navigation bar renders as a centered `64dp` floating pill dock. On `/finance` and `/habits`, a companion `64dp` circular `+` button (`bg-[#D8E2FF] text-[#112F60]`, `10px` gap) sits beside the pill bar on the same horizontal row and dispatches `lifeos:finance:add` / `lifeos:habits:add` while hiding redundant header `+` controls. Android Screen Time (`AndroidUsageAccessCard`, 4-hour `WorkManager` periodic sync) and Health Connect (`HealthConnectCard`, 3-hour `WorkManager` periodic sync) cards render as compact single-row strips with inline action pills.
 
 #### FR-DASH-007: Desktop Sidebar Navigation
 The system shall display a collapsible sidebar on desktop with 11+ navigable sections. Users shall be able to reorder and toggle visibility of sidebar items.
@@ -897,6 +898,13 @@ The system shall dynamically calculate and display day-specific projected Wird p
 
 #### FR-QURAN-012: Reversed Khatmah Sequential Traversal (الناس إلى البقرة)
 In reverse khatmah plans (Surahs 114 to 1), page progression within any surah shall advance forward sequentially from its first page to its last page. Once the current surah's final page is completed, the cursor shall automatically transition to the first page (`pageStart`) of the next lower-numbered chapter.
+
+#### FR-QURAN-013: On-Device Streaming Quran Recitation & Memorization Checker (`@tilawa/core` + `onnxruntime-web`)
+Across Web, iOS (Capacitor WKWebView), and Android (Capacitor WebView), the Quran Memorizer shall provide a `recitation` (`التسميع`) tab powered by lazy-loaded `@tilawa/core/web` and `onnxruntime-web@1.30.0`:
+1. Streams live microphone audio (`RECORD_AUDIO` on Android, `NSMicrophoneUsageDescription` + synchronous `prepareMicrophone()` gesture acquisition on iOS/Web) directly into the on-device ONNX FastConformer model without transmitting audio off-device.
+2. Downloads and verifies the quantized ONNX model (~68 MB `full` or ~25 MB `lite`, `auto` tier default) and Quran phoneme reference once into the Cache API (`tilawa-models`), executing 100% offline thereafter, with local cache inspection and one-tap cache clearing.
+3. Supports both **Memorization Passage** mode (Surah + Ayah range with optional Blind/Hide-Words reveal) and **Free Recitation** mode (automatic Surah/Ayah lock across the full Mushaf), highlighting words live in Uthmani script (falling back to IndexedDB offline verses).
+4. Flags memorization mistakes (`wrong_word`, `omitted_word`, `added_word`, `skipped_passage`) with real-time state transitions (`suspected` → `confirmed` / `resolved`), localized labels (`en`, `ar`, `ar-EG`), and one-tap export to Sheikh Halqah Notes and spaced-repetition grading.
 
 #### FR-QURAN-013: 3D Ayah Action Context Menu, Bidirectional Habit Sync & Smooth Tafseer Sheet
 Long-pressing any verse in the reader shall trigger an iOS 3D lift visual effect and open a frosted glass context menu providing 5 distinct actions: Hide Ayah (temporary session test), Set Memorization Checkpoint, Set Reading Checkpoint, Bookmark to Notes, and Explain (Tafsir Al-Muyassar sheet drawer). Setting a checkpoint shall immediately update `quran_khatmah_plans` and localStorage with the exact Ayah and page, update the linked habit's description with the latest Ayah position, and mark today's habit log completed. Conversely, completing a Quran habit advances the Wird and updates the checkpoint accordingly. The menu shall support native iOS hold-and-slide-to-select touch gestures with global touchmove/touchend tracking, haptic tick feedback, and release-to-choose execution. Selected ayahs shall use a non-intrusive underline without layout shift or wiggles, and Tafsir Al-Muyassar shall slide smoothly from the bottom.

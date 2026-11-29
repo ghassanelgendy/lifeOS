@@ -2,17 +2,31 @@ import type { ElementType, ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { Link } from 'react-router-dom';
 
-/** M3 navigation bar: 80dp plus the gesture/navigation-bar inset. */
-export function NavigationBar({ children }: { children: ReactNode }) {
+/**
+ * M3 floating pill navigation bar (64dp height) centered above the gesture/navigation-bar inset.
+ * When `action` is supplied (e.g. the circular `+` button on Finance & Habits), the pill narrows
+ * slightly and sits beside `action` on the same centered horizontal row with a 10px gap.
+ */
+export function NavigationBar({ children, action }: { children: ReactNode; action?: ReactNode }) {
   return (
-    <nav
-      aria-label="Main"
-      data-tour="mobile-nav"
-      className="shrink-0 bg-m3-surface-container"
-      style={{ paddingBottom: 'var(--safe-area-inset-bottom)' }}
+    <div
+      className="shrink-0 w-full bg-m3-surface px-3 pt-1.5"
+      style={{ paddingBottom: 'calc(var(--safe-area-inset-bottom) + 10px)' }}
     >
-      <ul className="flex h-20 items-stretch gap-2">{children}</ul>
-    </nav>
+      <div className="mx-auto flex w-full max-w-[420px] items-center justify-center gap-2.5">
+        <nav
+          aria-label="Main"
+          data-tour="mobile-nav"
+          className={clsx(
+            'h-16 rounded-full border border-m3-outline-variant/60 bg-m3-surface-container-high px-1.5 shadow-md',
+            action ? 'min-w-0 flex-1 max-w-[330px]' : 'w-full max-w-[396px]',
+          )}
+        >
+          <ul className="flex h-full items-stretch gap-0.5">{children}</ul>
+        </nav>
+        {action}
+      </div>
+    </div>
   );
 }
 
@@ -30,26 +44,26 @@ interface NavigationBarItemProps {
 }
 
 export function NavigationBarItem({ label, icon: Icon, active, to, onClick, badge, expanded, tourId }: NavigationBarItemProps) {
-  const className = 'group flex h-full w-full select-none flex-col items-center justify-center gap-1 touch-manipulation';
+  const className = 'group flex h-full w-full select-none flex-col items-center justify-center gap-0.5 touch-manipulation';
   const content = (
     <>
       <span
         data-indicator
         className={clsx(
-          'relative flex h-8 w-16 items-center justify-center rounded-m3-full transition-colors duration-200',
+          'relative flex h-7 w-12 items-center justify-center rounded-m3-full transition-colors duration-200',
           active
             ? 'bg-m3-secondary-container text-m3-on-secondary-container'
             : 'text-m3-on-surface-variant group-active:bg-m3-on-surface/10',
         )}
       >
-        <Icon size={24} strokeWidth={active ? 2.4 : 2} aria-hidden />
+        <Icon size={21} strokeWidth={active ? 2.4 : 2} aria-hidden />
         {badge && (
-          <span data-badge className="absolute end-4 top-1 size-1.5 rounded-m3-full bg-m3-error" aria-hidden />
+          <span data-badge className="absolute end-2.5 top-0.5 size-1.5 rounded-m3-full bg-m3-error" aria-hidden />
         )}
       </span>
       <span
         className={clsx(
-          'max-w-full truncate text-m3-label-medium',
+          'max-w-full truncate px-0.5 text-[11px] font-medium leading-tight',
           active ? 'text-m3-on-surface' : 'text-m3-on-surface-variant',
         )}
       >

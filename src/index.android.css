@@ -97,7 +97,9 @@
   line-height: 28px;
   font-weight: 500;
 }
-[data-m3-page="tasks"] [data-tasks-header-add] {
+[data-m3-page="tasks"] [data-tasks-header-add],
+[data-m3-page="finance"] [data-android-hide-add],
+[data-m3-page="habits"] [data-android-hide-add] {
   display: none;
 }
 

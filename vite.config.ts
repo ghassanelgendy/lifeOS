@@ -77,6 +77,9 @@ export default defineConfig(({ mode }) => {
     clearScreen: false,
     envPrefix: ['VITE_'],
     publicDir: 'public',
+    optimizeDeps: {
+      exclude: ['onnxruntime-web', '@tilawa/core'],
+    },
     server: {
       port: 5173,
       strictPort: true,

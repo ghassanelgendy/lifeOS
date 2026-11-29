@@ -1,4 +1,5 @@
 import type { Ayah } from '../types/quran';
+import { SURAHS } from './quranData';
 import { idbGetQuranPage, idbSetQuranPage, idbSetQuranPagesBatch } from '../../../../src/db/indexedDb';
 
 // Cache in-memory for fast switching
@@ -14,9 +15,32 @@ async function setPageToIdb(p: number, ayahs: Ayah[]): Promise<void> {
   await idbSetQuranPage(p, ayahs);
 }
 
+async function getSurahFromIdb(surahNumber: number): Promise<Ayah[] | null> {
+  const idx = SURAHS.findIndex((s) => s.id === surahNumber);
+  if (idx < 0) return null;
+  const startPage = SURAHS[idx].pageStart;
+  const endPage = idx + 1 < SURAHS.length ? SURAHS[idx + 1].pageStart : 604;
+  const collected: Ayah[] = [];
+  for (let p = startPage; p <= endPage; p++) {
+    const pageAyahs = pageCache.get(p) ?? (await getPageFromIdb(p));
+    if (!pageAyahs) return null;
+    for (const a of pageAyahs) {
+      if (a.surahNumber === surahNumber) collected.push(a);
+    }
+  }
+  return collected.length > 0 ? collected : null;
+}
+
 export async function fetchSurahVerses(surahNumber: number): Promise<Ayah[]> {
   if (verseCache.has(surahNumber)) {
     return verseCache.get(surahNumber)!;
+  }
+
+  // Try offline IndexedDB cache first so recitation & reader work 100% offline
+  const idbSurah = await getSurahFromIdb(surahNumber).catch(() => null);
+  if (idbSurah && idbSurah.length > 0) {
+    verseCache.set(surahNumber, idbSurah);
+    return idbSurah;
   }
 
   try {

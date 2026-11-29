@@ -897,6 +897,15 @@ Return ONLY raw JSON object.`;
     }
   }, [location.state, navigate, location.pathname, activeTab, searchParams, setSearchParams]);
 
+  useEffect(() => {
+    const onNavAdd = () => {
+      if (activeTab === 'investments') handleOpenInvestmentModalRef.current();
+      else handleOpenModalRef.current();
+    };
+    window.addEventListener('lifeos:finance:add', onNavAdd);
+    return () => window.removeEventListener('lifeos:finance:add', onNavAdd);
+  }, [activeTab]);
+
   if (isLoading) {
     return <SectionLoader />;
   }
@@ -910,7 +919,9 @@ Return ONLY raw JSON object.`;
           <p className="text-muted-foreground">Track income, expenses, and budgets</p>
         </div>
         {activeTab === 'transactions' && (
-          <AddButton onClick={() => handleOpenModal()} label="Add transaction" />
+          <span data-android-hide-add>
+            <AddButton onClick={() => handleOpenModal()} label="Add transaction" />
+          </span>
         )}
         {activeTab === 'investments' && (
           <div className="flex items-center gap-2">
@@ -923,7 +934,9 @@ Return ONLY raw JSON object.`;
             >
               Correction
             </Button>
-            <AddButton onClick={() => handleOpenInvestmentModal()} label="Add investment transaction" />
+            <span data-android-hide-add>
+              <AddButton onClick={() => handleOpenInvestmentModal()} label="Add investment transaction" />
+            </span>
           </div>
         )}
       </div>

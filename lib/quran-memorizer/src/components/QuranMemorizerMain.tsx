@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { createPortal } from 'react-dom';
-import { BookOpen, Calendar, Layers, Award, Sparkles, Target, Clock, Trophy } from 'lucide-react';
+import { BookOpen, Calendar, Layers, Award, Sparkles, Target, Clock, Trophy, Mic } from 'lucide-react';
 import type { Reciter, RepeatSettings, HifdhRecord, LifeOSIntegrationProps, KhatmahPlan, ReadingWirdPlan } from '../types/quran';
 import { RECITERS, SURAHS, getKhatmaStats, type QuranKhatmaStats } from '../services/quranData';
 import { useQuranAudio } from '../hooks/useQuranAudio';
@@ -10,6 +10,7 @@ import { QuranReaderView } from './QuranReaderView';
 import { RevisionScheduler } from './RevisionScheduler';
 import { MutashabihatView } from './MutashabihatView';
 import { KhatmahPlannerView } from './KhatmahPlannerView';
+import { TilawaRecitationView } from './TilawaRecitationView';
 import { useBackLayer } from '../../../../src/lib/backStack';
 
 const QURAN_LAST_POSITION_KEY = 'quran_last_position_v1';
@@ -64,7 +65,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
   onBookmarkAyah,
   bleedHeader = true,
 }) => {
-  const [activeTab, setActiveTab] = useState<'reader' | 'khatmah' | 'revision' | 'mutashabihat'>(() => {
+  const [activeTab, setActiveTab] = useState<'reader' | 'recitation' | 'khatmah' | 'revision' | 'mutashabihat'>(() => {
     try {
       const saved = localStorage.getItem(QURAN_LAST_POSITION_KEY);
       if (saved) {
@@ -493,7 +494,14 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
         }
       }
 
-      if (targetTab && (targetTab === 'reader' || targetTab === 'khatmah' || targetTab === 'revision' || targetTab === 'mutashabihat')) {
+      if (
+        targetTab &&
+        (targetTab === 'reader' ||
+          targetTab === 'recitation' ||
+          targetTab === 'khatmah' ||
+          targetTab === 'revision' ||
+          targetTab === 'mutashabihat')
+      ) {
         setActiveTab(targetTab);
       }
 
@@ -566,53 +574,65 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
       >
         <div className="max-w-2xl mx-auto w-full">
           {/* iOS Native Segmented Tabs Pill */}
-          <div dir="rtl" className="w-full grid grid-cols-4 bg-muted/60 p-1 rounded-2xl border border-border/50 shadow-inner">
+          <div dir="rtl" className="w-full grid grid-cols-5 bg-muted/60 p-1 rounded-2xl border border-border/50 shadow-inner">
             <button
               onClick={() => setActiveTab('khatmah')}
-              className={`py-2 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                 activeTab === 'khatmah'
                   ? 'bg-background text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)]'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Target className="size-3.5 text-emerald-500 shrink-0" />
-              <span>الخاتمة</span>
+              <span className="truncate">الخاتمة</span>
             </button>
 
             <button
               onClick={() => setActiveTab('reader')}
-              className={`py-2 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                 activeTab === 'reader'
                   ? 'bg-background text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)]'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <BookOpen className="size-3.5 text-emerald-500 shrink-0" />
-              <span>المصحف</span>
+              <span className="truncate">المصحف</span>
+            </button>
+
+            <button
+              onClick={() => setActiveTab('recitation')}
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
+                activeTab === 'recitation'
+                  ? 'bg-background text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)]'
+                  : 'text-muted-foreground hover:text-foreground'
+              }`}
+            >
+              <Mic className="size-3.5 text-rose-500 shrink-0" />
+              <span className="truncate">التسميع</span>
             </button>
 
             <button
               onClick={() => setActiveTab('revision')}
-              className={`py-2 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                 activeTab === 'revision'
                   ? 'bg-background text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)]'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Calendar className="size-3.5 text-amber-500 shrink-0" />
-              <span>المراجعة</span>
+              <span className="truncate">المراجعة</span>
             </button>
 
             <button
               onClick={() => setActiveTab('mutashabihat')}
-              className={`py-2 rounded-xl text-xs font-bold transition-all text-center flex items-center justify-center gap-1.5 cursor-pointer active:scale-95 ${
+              className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
                 activeTab === 'mutashabihat'
                   ? 'bg-background text-foreground shadow-[0_2px_8px_rgba(0,0,0,0.08)]'
                   : 'text-muted-foreground hover:text-foreground'
               }`}
             >
               <Layers className="size-3.5 text-indigo-400 shrink-0" />
-              <span>المتشابهات</span>
+              <span className="truncate">المتشابهات</span>
             </button>
           </div>
         </div>
@@ -762,6 +782,21 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             reciterName={reciter.name}
             isFullscreen={readerFullscreen}
             onFullscreenChange={setReaderFullscreen}
+          />
+        )}
+
+        {activeTab === 'recitation' && (
+          <TilawaRecitationView
+            selectedSurah={selectedSurah}
+            startAyah={startAyah}
+            endAyah={endAyah}
+            onSelectSurah={handleSurahChange}
+            onStartAyahChange={setStartAyah}
+            onEndAyahChange={setEndAyah}
+            onCreateHalqahNote={onCreateHalqahNote}
+            onGradeVerse={(grade) =>
+              memorizerStore.reviewRecord(selectedSurah, startAyah, endAyah, grade)
+            }
           />
         )}
 

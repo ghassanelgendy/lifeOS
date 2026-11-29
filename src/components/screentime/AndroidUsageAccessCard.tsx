@@ -11,9 +11,9 @@ import { describeScreenTimeSync } from '../../lib/screenTimeSyncStatus';
 import { useI18n } from '../../lib/i18n';
 
 const BUTTON =
-  'inline-flex min-h-12 items-center justify-center gap-2 rounded-m3-full px-6 text-m3-label-large disabled:opacity-40';
+  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-m3-full px-3 text-xs font-medium leading-none whitespace-nowrap disabled:opacity-40 transition-colors';
 const FILLED = `${BUTTON} bg-m3-primary text-m3-on-primary`;
-const OUTLINED = `${BUTTON} border border-m3-outline text-m3-primary`;
+const OUTLINED = `${BUTTON} border border-m3-outline/70 text-m3-primary`;
 
 /**
  * Android (M3) Usage Access status card shown at the top of Screen Time: shows whether Android
@@ -85,18 +85,20 @@ export function AndroidUsageAccessCard() {
   return (
     <section
       aria-label="Android Usage Access"
-      className="rounded-m3-medium border border-m3-outline-variant bg-m3-surface-container-low p-4 text-m3-on-surface space-y-3"
+      className="rounded-xl border border-m3-outline-variant/70 bg-m3-surface-container-low px-3 py-2 text-m3-on-surface"
     >
-      <div className="flex items-start gap-3">
-        <div className="flex size-10 shrink-0 items-center justify-center rounded-m3-medium bg-m3-secondary-container text-m3-on-secondary-container">
-          <Smartphone className="size-5" aria-hidden />
+      <div className="flex items-center gap-2.5">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-m3-secondary-container text-m3-on-secondary-container">
+          <Smartphone className="size-4" aria-hidden />
         </div>
         <div className="min-w-0 flex-1">
-          <div className="flex items-center justify-between gap-2">
-            <h2 className="text-m3-title-medium text-m3-on-surface">{t('screentime.androidCardTitle')}</h2>
+          <div className="flex items-center gap-1.5">
+            <h2 className="truncate text-[13px] font-semibold leading-tight text-m3-on-surface">
+              {t('screentime.androidCardTitle')}
+            </h2>
             <span
               className={clsx(
-                'rounded-m3-full px-2.5 py-0.5 text-m3-label-small',
+                'shrink-0 rounded-full px-1.5 py-0.5 text-[10px] font-medium leading-none',
                 granted
                   ? 'bg-m3-primary-container text-m3-on-primary-container'
                   : 'bg-m3-surface-container-highest text-m3-on-surface-variant',
@@ -105,32 +107,27 @@ export function AndroidUsageAccessCard() {
               {granted ? t('common.connected') : t('common.accessNeeded')}
             </span>
           </div>
-          <p role="status" className="mt-1 text-m3-body-medium text-m3-on-surface-variant">
+          <p role="status" className="mt-0.5 truncate text-[11px] leading-tight text-m3-on-surface-variant">
             {syncLine}
           </p>
-          {error && (
-            <p role="alert" className="mt-1 text-m3-body-small text-m3-error">
-              {error}
-            </p>
-          )}
         </div>
-      </div>
 
-      <div className="flex flex-wrap gap-2">
         {granted ? (
           <button
             type="button"
+            data-compact-pill
             data-haptic="selection"
             onClick={() => void syncNow()}
             disabled={busy !== null}
             className={OUTLINED}
           >
-            <RefreshCw className={clsx('size-4', busy === 'sync' && 'animate-spin')} aria-hidden />
+            <RefreshCw className={clsx('size-3.5', busy === 'sync' && 'animate-spin')} aria-hidden />
             {busy === 'sync' ? t('common.syncing') : t('common.syncNow')}
           </button>
         ) : (
           <button
             type="button"
+            data-compact-pill
             data-haptic="selection"
             onClick={() => void allow()}
             disabled={busy !== null}
@@ -140,6 +137,12 @@ export function AndroidUsageAccessCard() {
           </button>
         )}
       </div>
+
+      {error && (
+        <p role="alert" className="mt-1.5 text-[11px] leading-snug text-m3-error">
+          {error}
+        </p>
+      )}
     </section>
   );
 }

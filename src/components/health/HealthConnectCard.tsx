@@ -16,10 +16,10 @@ import { syncAndroidNativeBridge } from '../../lib/nativeBridge';
 /** Newest sleep upload the cached sleep data already includes. */
 export const SLEEP_SEEN_KEY = 'lifeos_android_health_sleep_seen';
 
-// 48dp minimum touch height (DESIGN.md › Layout).
-const BUTTON = 'inline-flex min-h-12 items-center justify-center gap-2 rounded-m3-full px-6 text-m3-label-large disabled:opacity-40';
+const BUTTON =
+  'inline-flex h-8 shrink-0 items-center justify-center gap-1.5 rounded-m3-full px-3 text-xs font-medium leading-none whitespace-nowrap disabled:opacity-40 transition-colors';
 const FILLED = `${BUTTON} bg-m3-primary text-m3-on-primary`;
-const OUTLINED = `${BUTTON} border border-m3-outline text-m3-primary`;
+const OUTLINED = `${BUTTON} border border-m3-outline/70 text-m3-primary`;
 
 export function HealthConnectCard() {
   const { user } = useAuth();
@@ -128,60 +128,86 @@ export function HealthConnectCard() {
   return (
     <section
       aria-label="Health Connect"
-      className="rounded-m3-medium bg-m3-surface-container-low p-4 text-m3-on-surface"
+      className="rounded-xl border border-m3-outline-variant/70 bg-m3-surface-container-low px-3 py-2 text-m3-on-surface"
     >
-      <div className="flex items-center gap-3">
-        <HeartPulse aria-hidden className="size-6 shrink-0 text-m3-on-surface-variant" />
+      <div className="flex items-center gap-2.5">
+        <div className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-m3-secondary-container text-m3-on-secondary-container">
+          <HeartPulse aria-hidden className="size-4" />
+        </div>
         <div className="min-w-0 flex-1">
-          <h2 className="text-m3-title-medium">Health Connect</h2>
+          <h2 className="truncate text-[13px] font-semibold leading-tight text-m3-on-surface">Health Connect</h2>
           <p
             role="status"
             aria-live="polite"
-            className={clsx('text-m3-body-small', failed ? 'text-m3-error' : 'text-m3-on-surface-variant')}
+            className={clsx(
+              'mt-0.5 truncate text-[11px] leading-tight',
+              failed ? 'text-m3-error' : 'text-m3-on-surface-variant',
+            )}
           >
             {busy === 'sync' ? 'Syncing…' : status ? describeHealthSync(status.lastSync) : 'Checking…'}
           </p>
         </div>
+
+        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+          {!status && error && (
+            <button type="button" data-compact-pill className={OUTLINED} onClick={() => void refresh()}>
+              Retry
+            </button>
+          )}
+          {status?.availability === 'needs_install' && (
+            <button
+              type="button"
+              data-compact-pill
+              className={FILLED}
+              disabled={busy != null}
+              onClick={() => void install()}
+            >
+              Get Health Connect
+            </button>
+          )}
+          {(needsAccess || showBackgroundButton) &&
+            (blocked ? (
+              <button
+                type="button"
+                data-compact-pill
+                className={OUTLINED}
+                disabled={busy != null}
+                onClick={() => void openSettings()}
+              >
+                Open Health Connect
+              </button>
+            ) : (
+              <button
+                type="button"
+                data-compact-pill
+                className={canSync ? OUTLINED : FILLED}
+                disabled={busy != null}
+                onClick={() => void allow()}
+              >
+                {needsAccess ? 'Allow access' : 'Allow background sync'}
+              </button>
+            ))}
+          {canSync && (
+            <button
+              type="button"
+              data-compact-pill
+              data-haptic="selection"
+              className={FILLED}
+              disabled={busy != null}
+              onClick={() => void syncNow()}
+            >
+              <RefreshCw aria-hidden className={clsx('size-3.5', busy === 'sync' && 'animate-spin')} />
+              Sync now
+            </button>
+          )}
+        </div>
       </div>
-      {note && <p className="pt-2 text-m3-body-medium text-m3-on-surface-variant">{note}</p>}
+      {note && <p className="mt-1.5 text-[11px] leading-snug text-m3-on-surface-variant">{note}</p>}
       {error && (
-        <p role="alert" className="pt-2 text-m3-body-medium text-m3-error">
+        <p role="alert" className="mt-1.5 text-[11px] leading-snug text-m3-error">
           {error}
         </p>
       )}
-      <div className="flex flex-wrap justify-end gap-2 pt-3">
-        {!status && error && (
-          <button type="button" className={OUTLINED} onClick={() => void refresh()}>
-            Retry
-          </button>
-        )}
-        {status?.availability === 'needs_install' && (
-          <button type="button" className={FILLED} disabled={busy != null} onClick={() => void install()}>
-            Get Health Connect
-          </button>
-        )}
-        {(needsAccess || showBackgroundButton) &&
-          (blocked ? (
-            <button type="button" className={OUTLINED} disabled={busy != null} onClick={() => void openSettings()}>
-              Open Health Connect
-            </button>
-          ) : (
-            <button
-              type="button"
-              className={canSync ? OUTLINED : FILLED}
-              disabled={busy != null}
-              onClick={() => void allow()}
-            >
-              {needsAccess ? 'Allow access' : 'Allow background sync'}
-            </button>
-          ))}
-        {canSync && (
-          <button type="button" className={FILLED} disabled={busy != null} onClick={() => void syncNow()}>
-            <RefreshCw aria-hidden className={clsx('size-5', busy === 'sync' && 'animate-spin')} />
-            Sync now
-          </button>
-        )}
-      </div>
     </section>
   );
 }

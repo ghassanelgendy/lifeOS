@@ -125,4 +125,32 @@ describe('AppShell (android)', () => {
     });
     expect(screen.getByTestId('brain-dump').textContent).toBe('hello');
   });
+
+  it('places a circular + button beside the pill nav on Finance and Habits only', () => {
+    const onFinanceAdd = vi.fn();
+    const onHabitsAdd = vi.fn();
+    window.addEventListener('lifeos:finance:add', onFinanceAdd);
+    window.addEventListener('lifeos:habits:add', onHabitsAdd);
+    try {
+      const { unmount } = renderAt('/finance');
+      const financeAdd = screen.getByRole('button', { name: 'Add transaction' });
+      expect(financeAdd.hasAttribute('data-nav-add-fab')).toBe(true);
+      fireEvent.click(financeAdd);
+      expect(onFinanceAdd).toHaveBeenCalledTimes(1);
+      unmount();
+
+      const { unmount: unmountHabits } = renderAt('/habits');
+      const habitsAdd = screen.getByRole('button', { name: 'New habit' });
+      expect(habitsAdd.hasAttribute('data-nav-add-fab')).toBe(true);
+      fireEvent.click(habitsAdd);
+      expect(onHabitsAdd).toHaveBeenCalledTimes(1);
+      unmountHabits();
+
+      renderAt('/dashboard');
+      expect(document.querySelector('[data-nav-add-fab]')).toBeNull();
+    } finally {
+      window.removeEventListener('lifeos:finance:add', onFinanceAdd);
+      window.removeEventListener('lifeos:habits:add', onHabitsAdd);
+    }
+  });
 });

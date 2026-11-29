@@ -6940,7 +6940,11 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="src-routes-quran-tsx"></a>
 ### src/routes/Quran.tsx
 
-**File Purpose:** Page-level route component for the Quran.tsx module. Renders the main view when navigating to this section.
+**File Purpose:** Page-level route component for the Quran.tsx module. Renders `QuranMemorizerMain` across Web, iOS, and Android, including the Khatmah Planner, Mushaf Reader, Revision Scheduler, Mutashabihat Explorer, and the **Live Offline Recitation (`التسميع`)** tab (`lib/quran-memorizer/src/components/TilawaRecitationView.tsx`) powered by `src/lib/tilawaRecitation.ts` (`@tilawa/core/web` + `onnxruntime-web@1.30.0`, lazy-loaded, Cache API offline model storage, iOS-safe synchronous `prepareMicrophone()`, Android `RECORD_AUDIO`, and word-by-word mistake tracking).
+
+**Android Navigation & Compact Sync Strips:**
+- `src/components/m3/NavigationBar.tsx` + `src/components/AppShell.android.tsx`: Centered `64dp` floating pill navigation dock with an optional `64dp` circular lavender `+` sibling button (`10px` gap) rendered beside the pill on `/finance` and `/habits` (dispatching `lifeos:finance:add` / `lifeos:habits:add` while hiding redundant header `+` controls via `data-android-hide-add`).
+- `src/components/screentime/AndroidUsageAccessCard.tsx` (4-hour `ScreenTimeWorker`) and `src/components/health/HealthConnectCard.tsx` (3-hour `HealthSyncWorker`): Compact single-row status strips with inline `data-compact-pill` action buttons.
 
 **Functions & Classes:**
 - `QuranRoute` (React Component)

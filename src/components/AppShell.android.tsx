@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type UIEvent } from 'react';
 import { Link, Outlet, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
-import { Brain, Ellipsis } from 'lucide-react';
+import { Brain, Ellipsis, Plus } from 'lucide-react';
 import { clsx } from 'clsx';
 import { useUIStore } from '../stores/useUIStore';
 import { useAuth } from '../hooks/useAuth';
@@ -172,7 +172,26 @@ export function AppShell() {
       </div>
 
       {hasNavBar && (
-        <NavigationBar>
+        <NavigationBar
+          action={
+            activePath === '/finance' || activePath === '/habits' ? (
+              <button
+                type="button"
+                data-haptic="selection"
+                data-nav-add-fab
+                aria-label={activePath === '/finance' ? t('finance.addTransaction') : t('habits.newHabit')}
+                onClick={() =>
+                  window.dispatchEvent(
+                    new CustomEvent(activePath === '/finance' ? 'lifeos:finance:add' : 'lifeos:habits:add'),
+                  )
+                }
+                className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[#D8E2FF] text-[#112F60] shadow-md transition-transform duration-150 active:scale-95 dark:bg-[#ADC6FF] dark:text-[#112F60]"
+              >
+                <Plus size={26} strokeWidth={2.4} aria-hidden />
+              </button>
+            ) : undefined
+          }
+        >
           {ANDROID_PRIMARY_ITEMS.map((item) => {
             const active = activePath === item.href || activePath.startsWith(`${item.href}/`);
             return (
