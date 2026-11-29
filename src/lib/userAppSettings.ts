@@ -1,3 +1,4 @@
+import { isAppLanguage } from './i18n/types';
 import {
   ACCENT_THEMES,
   DASHBOARD_WIDGET_IDS,
@@ -212,6 +213,9 @@ export function parsePersistedUiFromRemote(remote: unknown): Partial<PersistedUi
   patch.reportHabitsTargetPrevious = asNum(remote.reportHabitsTargetPrevious, asNum(remote.reportHabitsTarget, 100));
   patch.lastAutopilotAdjustedWeek = asStrOrNull(remote.lastAutopilotAdjustedWeek);
   patch.brainDumpAutoOrganizeEnabled = asBool(remote.brainDumpAutoOrganizeEnabled, false);
+  if (isAppLanguage(remote.language)) {
+    patch.language = remote.language;
+  }
   if (remote.settingsComplexityMode === 'simple' || remote.settingsComplexityMode === 'advanced') {
     patch.settingsComplexityMode = remote.settingsComplexityMode;
   }

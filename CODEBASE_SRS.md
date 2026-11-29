@@ -1694,3 +1694,9 @@ The iOS build (`pnpm build:ios`) is styled to feel native and is driven mostly f
 - **Text:** `font-black/extrabold` render as 700, sub-11px text renders as 11px, uppercase and wide tracking render as normal case, light-mode pastel text colors are darkened.
 - **System UI:** `window.alert` is replaced by a bottom toast (`src/lib/iosToast.ts`); `LiquidTabBar` shows labels; the Quran player pill matches the tab bar.
 - **Accessibility:** reduced motion and reduced transparency are honored globally.
+
+### App-Wide Localization & RTL (`en` / `ar` / `ar-EG`)
+
+- **FR-I18N-001 (Language Selection & Sync):** The system shall support `'en'` (English), `'ar'` (Modern Standard Arabic), and `'ar-EG'` (Egyptian Arabic) in `useUIStore.language`, normalized and synced across devices via `src/lib/userAppSettings.ts`, and surfaced via `LanguageSelector` in `Settings.web.tsx` and `Settings.ios.tsx` as well as the public/auth pages (`src/components/landing/i18n.ts`).
+- **FR-I18N-002 (Global RTL & Typography):** Selecting `'ar'` or `'ar-EG'` shall set `<html dir="rtl" lang="...">`, apply Cairo Arabic typography and normal letter spacing (`src/styles/rtl.css`), mirror directional controls (back arrows, swipe rows, portaled FABs), and isolate emails, URLs, numbers, and code blocks in LTR.
+- **FR-I18N-003 (Whole-UI Translation):** `src/lib/i18n/` (`dictionaries.ts`, `phraseMap.ts`, `index.ts`) and `src/components/I18nSync.tsx` shall translate typed keys (`t()`) with fallback `ar-EG → ar → en` and exact-match UI strings/patterns across all screens without mutating user-entered data, code blocks, or Quranic text.

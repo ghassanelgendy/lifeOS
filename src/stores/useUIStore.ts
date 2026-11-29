@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
+import type { AppLanguage } from '../lib/i18n/types';
 
 // Default mobile nav items (5 max)
 export const DEFAULT_MOBILE_NAV = ['/dashboard', '/tasks', '/focus', '/habits', '/calendar'];
@@ -116,6 +117,9 @@ interface UIState {
   // Theme (matches system/iOS by default)
   theme: 'system' | 'dark' | 'light';
   setTheme: (theme: 'system' | 'dark' | 'light') => void;
+  /** Whole-app interface language: English, Modern Standard Arabic, or Egyptian Arabic. */
+  language: AppLanguage;
+  setLanguage: (language: AppLanguage) => void;
   accentTheme: AccentTheme;
   setAccentTheme: (accent: AccentTheme) => void;
   platformUIOverride: 'auto' | 'web' | 'pake' | 'linux';
@@ -284,6 +288,7 @@ export type PersistedUiSlice = {
   prayerLongitude: number;
   prayerLocationLabel: string;
   theme: 'system' | 'dark' | 'light';
+  language: AppLanguage;
   accentTheme: AccentTheme;
   platformUIOverride: 'auto' | 'web' | 'pake' | 'linux';
   showSystemTray: boolean;
@@ -418,6 +423,8 @@ export const useUIStore = create<UIState>()(
       // Theme
       theme: 'system',
       setTheme: (theme) => set({ theme }),
+      language: 'en',
+      setLanguage: (language) => set({ language }),
       accentTheme: 'zinc',
       setAccentTheme: (accentTheme) => set({ accentTheme }),
       platformUIOverride: 'auto',
@@ -686,6 +693,7 @@ export function getPersistedUiSlice(state: UIState): PersistedUiSlice {
     prayerLongitude: state.prayerLongitude,
     prayerLocationLabel: state.prayerLocationLabel,
     theme: state.theme,
+    language: state.language,
     accentTheme: state.accentTheme,
     platformUIOverride: state.platformUIOverride,
     showSystemTray: state.showSystemTray,

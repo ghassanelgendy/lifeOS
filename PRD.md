@@ -1092,3 +1092,8 @@ Based on `CODEBASE_DOCUMENTATION.md` analysis:
 
 ### iOS look and feel
 The iOS app follows Apple Human Interface Guidelines: system colors, a single corner-radius scale, solid grouped cards, labelled floating tab bar, 44pt touch targets, switches for on/off settings, and toast messages instead of native alerts.
+
+### Whole-App Localization (English, Modern Standard Arabic & Egyptian Arabic)
+- Supported languages across Web, iOS, Desktop, and Android: **English (`en`)**, **Modern Standard Arabic (`ar` — العربية الفصحى)**, and **Egyptian Arabic (`ar-EG` — العامية المصرية)**.
+- Switching languages in **Settings → Appearance → Language** (or from the public/auth pages) updates `<html lang dir>` live, persists in `useUIStore.language`, and syncs across devices via `user_app_settings`.
+- Arabic modes (`ar` and `ar-EG`) automatically enable right-to-left (`dir="rtl"`) layout, bundled Cairo Arabic typography (`src/styles/rtl.css`), directional icon/FAB mirroring, LTR isolation for emails/numbers/code, and translated labels across navigation, shells, settings, auth, onboarding, Android native cards, and all core modules without touching user-entered content or Quranic script.

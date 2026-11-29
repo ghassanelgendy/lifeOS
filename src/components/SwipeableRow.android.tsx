@@ -2,6 +2,7 @@ import { useRef, useState } from 'react';
 import { Check, Clock, CircleSlash2 } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useHaptics } from '../hooks/useHaptics';
+import { useI18n } from '../lib/i18n';
 
 const SWIPE_THRESHOLD = 80;
 const DONE_WIDTH = 84;
@@ -35,8 +36,7 @@ export function SwipeableRow({
   const currentX = useRef(0);
   const crossedThreshold = useRef(false);
   const haptic = useHaptics();
-
-  const isRtl = typeof document !== 'undefined' && document.documentElement.dir === 'rtl';
+  const { isRtl, t } = useI18n();
 
   const handleTouchStart = (e: React.TouchEvent) => {
     startX.current = e.touches[0].clientX;
@@ -106,7 +106,7 @@ export function SwipeableRow({
             className="flex min-h-12 min-w-[84px] items-center justify-center gap-1.5 bg-m3-primary px-3 text-m3-label-large text-m3-on-primary active:opacity-80 outline-none border-0"
           >
             <Check size={16} />
-            Done
+            {t('common.done')}
           </button>
         )}
         {onWontDo && (
@@ -121,7 +121,7 @@ export function SwipeableRow({
             className="flex min-h-12 min-w-[88px] items-center justify-center gap-1.5 bg-m3-surface-container-highest px-3 text-m3-label-large text-m3-on-surface active:opacity-80 outline-none border-0"
           >
             <CircleSlash2 size={16} />
-            Won&apos;t do
+            {t('common.wontDo')}
           </button>
         )}
         {showPostpone && onPostpone && (

@@ -1,0 +1,46 @@
+/*
+ * Global Right-to-Left (RTL) layout & Arabic typography rules for Modern Standard Arabic (`ar`)
+ * and Egyptian Arabic (`ar-EG`) across Web, iOS, Pake, and Android.
+ */
+
+html[dir="rtl"] {
+  font-family: 'Cairo', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+html[dir="rtl"],
+html[dir="rtl"] * {
+  letter-spacing: normal !important;
+}
+
+/* Preserve Quran serif fonts where explicitly applied. */
+html[dir="rtl"] .font-arabic-quran {
+  font-family: 'Scheherazade New', 'Amiri', serif;
+}
+
+/* Keep emails, passwords, URLs, numbers, and code cleanly left-to-right inside RTL layouts. */
+html[dir="rtl"] input[type="email"],
+html[dir="rtl"] input[type="url"],
+html[dir="rtl"] input[type="tel"],
+html[dir="rtl"] input[type="number"],
+html[dir="rtl"] code,
+html[dir="rtl"] pre {
+  direction: ltr;
+  text-align: start;
+}
+
+/* Mirror directional arrows/chevrons tagged with `.rtl-flip` when in RTL mode. */
+html[dir="rtl"] .rtl-flip {
+  transform: scaleX(-1);
+}
+
+/* Mirror portaled Dashboard FAB to the bottom-left edge in RTL. */
+html[dir="rtl"] [data-fab-container] {
+  right: auto !important;
+  left: 16px !important;
+}
+
+html[dir="rtl"] [data-fab-container] .origin-bottom-right {
+  right: auto;
+  left: 0;
+  transform-origin: bottom left;
+}

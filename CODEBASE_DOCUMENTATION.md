@@ -3764,15 +3764,30 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 <a name="src-components-landing-i18n-ts"></a>
 ### src/components/landing/i18n.ts
 
-**File Purpose:** English and Arabic copy for the public pages (landing, sign in, sign up) and the store that remembers the visitor's language.
+**File Purpose:** English (`en`), Modern Standard Arabic (`ar`), and Egyptian Arabic (`ar-EG`) copy for the public pages (landing, sign in, sign up, password recovery, MFA), synchronized with `useUIStore.language` so the chosen dialect carries straight into the signed-in app.
 
 **Functions & Classes:**
 - `usePublicLang` (Hook)
 - `formatClock` (Function)
 
 **Function Details:**
-- **`usePublicLang`** — Returns the copy (`t`), language, direction and a `toggle`.
+- **`usePublicLang`** — Returns the copy (`t`), language (`en | ar | ar-EG`), RTL flag, direction, `setLang`, and a 3-way `toggle`.
 - **`formatClock`** — 12-hour time and today's Hijri date in the given language.
+
+---
+
+<a name="src-lib-i18n"></a>
+### src/lib/i18n/ & src/components/I18nSync.tsx & src/components/settings/LanguageSelector.tsx
+
+**File Purpose:** App-wide localization engine supporting English (`en`), Modern Standard Arabic (`ar` — العربية الفصحى), and Egyptian Arabic (`ar-EG` — العامية المصرية) with global RTL layout (`src/styles/rtl.css`).
+
+**Modules:**
+- `src/lib/i18n/types.ts` — `AppLanguage`, `LANGUAGE_OPTIONS`, `isAppLanguage`, `isRtlLanguage`, `getLanguageOption`.
+- `src/lib/i18n/dictionaries.ts` — Typed message keys across navigation, common actions, settings, dashboard, tasks, habits, finance, calendar, health/sleep/screentime, and permissions in `en`, `ar`, and `ar-EG`.
+- `src/lib/i18n/phraseMap.ts` — Exact-match UI string and parameterized regex translator (`translateUiPhrase`) covering all modules in MSA (`ar`) and Egyptian Arabic (`ar-EG`).
+- `src/lib/i18n/index.ts` — `useI18n`, `translateKey`, `syncDocumentLanguage`.
+- `src/components/I18nSync.tsx` — Root-level document `lang`/`dir` synchronizer and React-safe `WeakMap` DOM phrase translator skipping user content, code blocks, and Quranic text.
+- `src/components/settings/LanguageSelector.tsx` — 3-way radio group in Settings → Appearance (Web, iOS, Android).
 
 ---
 

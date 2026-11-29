@@ -61,6 +61,7 @@ import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import { AndroidBackNavigation } from './components/AndroidBackNavigation';
 import { AndroidNotifications } from './components/AndroidNotifications';
+import { I18nSync } from './components/I18nSync';
 import './App.css';
 
 const persister = createSyncStoragePersister({
@@ -491,6 +492,7 @@ function AppInner() {
     <>
       <UserAppSettingsBridge />
       <ThemeSync />
+      <I18nSync />
       <Analytics />
       <Router>
         <FaviconSync />

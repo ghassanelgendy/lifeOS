@@ -26,6 +26,7 @@ import { UserBlobatar } from './ui/UserBlobatar';
 import { APP_BAR_BUTTON, TopAppBar } from './m3/TopAppBar';
 import { NavigationBar, NavigationBarItem } from './m3/NavigationBar';
 import { BottomSheet } from './m3/BottomSheet';
+import { useI18n } from '../lib/i18n';
 
 const scrollRoot = () => document.querySelector<HTMLElement>('[data-lifeos-scroll-root]');
 
@@ -42,6 +43,7 @@ export function AppShell() {
     lastViewedMonthlyWrap,
   } = useUIStore();
   const { user } = useAuth();
+  const { t, translateText } = useI18n();
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const navigationType = useNavigationType();
@@ -101,7 +103,7 @@ export function AppShell() {
   const wrapReady =
     (isWeeklyWrapDay && lastViewedWeeklyWrap !== weeklyWrapKey) ||
     (isMonthlyWrapDay && lastViewedMonthlyWrap !== monthlyWrapKey);
-  const wrapLabel = isMonthlyWrapDay && !isWeeklyWrapDay ? 'Monthly wrap ready' : 'Weekly wrap ready';
+  const wrapLabel = isMonthlyWrapDay && !isWeeklyWrapDay ? t('nav.monthlyWrapReady') : t('nav.weeklyWrapReady');
 
   const sheetItems = moreItems({ aiEnabled, order: desktopNavOrder, visible: desktopNavVisible, wrapReady });
   const isPrimary = isPrimaryDestination(pathname);
@@ -126,7 +128,7 @@ export function AppShell() {
       className="flex h-[100dvh] max-h-[100dvh] w-full flex-col overflow-hidden bg-m3-surface text-foreground font-sans"
     >
       <TopAppBar
-        title={screenTitle(pathname)}
+        title={translateText(screenTitle(pathname))}
         scrolled={scrolledOn === pathname}
         onBack={isPrimary ? undefined : goBack}
         actions={
@@ -135,12 +137,12 @@ export function AppShell() {
               type="button"
               data-tour="mobile-brain-dump"
               onClick={() => setIsBrainDumpOpen(true)}
-              aria-label="Brain dump"
+              aria-label={t('nav.brainDump')}
               className={clsx(APP_BAR_BUTTON, 'text-m3-on-surface-variant')}
             >
               <Brain size={24} aria-hidden />
             </button>
-            <Link to="/settings" aria-label="Settings and profile" className={APP_BAR_BUTTON}>
+            <Link to="/settings" aria-label={t('nav.settings')} className={APP_BAR_BUTTON}>
               <UserBlobatar identifier={user?.email || user?.id} size={32} />
             </Link>
           </>
@@ -176,7 +178,7 @@ export function AppShell() {
             return (
               <NavigationBarItem
                 key={item.href}
-                label={item.label}
+                label={translateText(item.label)}
                 icon={item.icon}
                 to={item.href}
                 active={active && !isMoreOpen}
@@ -186,7 +188,7 @@ export function AppShell() {
             );
           })}
           <NavigationBarItem
-            label="More"
+            label={t('nav.more')}
             icon={Ellipsis}
             active={isMoreOpen || !isPrimary}
             expanded={isMoreOpen}
@@ -197,8 +199,8 @@ export function AppShell() {
         </NavigationBar>
       )}
 
-      <BottomSheet open={isMoreOpen} onOpenChange={(open) => setMoreOpenOn(open ? pathname : null)} title="More">
-        <nav aria-label="More destinations">
+      <BottomSheet open={isMoreOpen} onOpenChange={(open) => setMoreOpenOn(open ? pathname : null)} title={t('nav.more')}>
+        <nav aria-label={t('nav.more')}>
           <ul>
             {sheetItems.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
@@ -217,7 +219,7 @@ export function AppShell() {
                     )}
                   >
                     <Icon size={24} className="shrink-0" aria-hidden />
-                    <span className="min-w-0 flex-1 truncate">{label}</span>
+                    <span className="min-w-0 flex-1 truncate">{translateText(label)}</span>
                     {href === '/analytics' && wrapReady && (
                       <span className="shrink-0 text-m3-label-small text-m3-primary">{wrapLabel}</span>
                     )}

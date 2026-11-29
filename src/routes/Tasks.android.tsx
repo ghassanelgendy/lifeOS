@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Plus } from 'lucide-react';
 import clsx from 'clsx';
+import { useI18n } from '../lib/i18n';
 import TasksWeb from './Tasks.web';
 
 /**
@@ -9,6 +10,7 @@ import TasksWeb from './Tasks.web';
  * on downward scroll and expands again on upward scroll.
  */
 export default function Tasks() {
+  const { t } = useI18n();
   const hostRef = useRef<HTMLDivElement>(null);
   const lastScrollTop = useRef(0);
   const [extended, setExtended] = useState(true);
@@ -37,7 +39,7 @@ export default function Tasks() {
         type="button"
         data-haptic="selection"
         data-m3-tasks-fab
-        aria-label="New task"
+        aria-label={t('tasks.newTask')}
         onClick={() => window.dispatchEvent(new CustomEvent('lifeos:openNewTask'))}
         style={{ bottom: 'calc(80px + var(--safe-area-inset-bottom) + 16px)' }}
         className={clsx(
@@ -48,7 +50,7 @@ export default function Tasks() {
         )}
       >
         <Plus className="size-6 shrink-0" aria-hidden />
-        {extended && <span className="text-m3-label-large whitespace-nowrap">New task</span>}
+        {extended && <span className="text-m3-label-large whitespace-nowrap">{t('tasks.newTask')}</span>}
       </button>
     </div>
   );

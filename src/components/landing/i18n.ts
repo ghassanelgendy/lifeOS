@@ -1,32 +1,19 @@
 /**
- * English and Arabic copy for the public pages (landing, sign in, sign up),
- * plus the small store that remembers which one the visitor picked.
- *
- * Scope: these pages only. The app itself is not translated, which is why the
- * product UI shown inside the landing's frames stays in English and
- * left-to-right in both languages: it shows the app as it really is.
+ * English (`en`), Modern Standard Arabic (`ar`), and Egyptian Arabic (`ar-EG`) copy for the
+ * public pages (landing, sign in, sign up), synchronized with `useUIStore.language` so the
+ * visitor's choice carries straight into the signed-in app.
  */
-import { create } from 'zustand';
+import { useUIStore } from '../../stores/useUIStore';
+import { isRtlLanguage, type AppLanguage } from '../../lib/i18n/types';
 
-export type Lang = 'en' | 'ar';
+export type Lang = AppLanguage;
 
 const STORAGE_KEY = 'lifeos.publicLang';
 
-function initialLang(): Lang {
-  try {
-    const saved = localStorage.getItem(STORAGE_KEY);
-    if (saved === 'en' || saved === 'ar') return saved;
-    if (typeof navigator !== 'undefined' && navigator.language?.toLowerCase().startsWith('ar')) return 'ar';
-  } catch {
-    // storage unavailable: fall through to English
-  }
-  return 'en';
-}
-
 const en = {
   langName: 'English',
-  switchTo: 'العربية',
-  switchLabel: 'عرض الصفحة بالعربية',
+  switchTo: 'العربية الفصحى',
+  switchLabel: 'عرض الصفحة بالعربية الفصحى',
   skip: 'Skip to content',
   nav: { day: 'Your day', life: 'Use cases', assistant: 'Assistant', integrations: 'Integrations', wiki: 'Wiki', signIn: 'Sign in', start: 'Get started', sections: 'Sections', home: 'lifeOS home', clock: "Today's Hijri date and your local time" },
   hero: {
@@ -501,45 +488,160 @@ const ar: Copy = {
   },
 };
 
-const COPY: Record<Lang, Copy> = { en, ar };
-
-interface LangState {
-  lang: Lang;
-  setLang: (lang: Lang) => void;
-}
-
-const useLangStore = create<LangState>((set) => ({
-  lang: initialLang(),
-  setLang: (lang) => {
-    try {
-      localStorage.setItem(STORAGE_KEY, lang);
-    } catch {
-      // not persisted; the choice still applies for this visit
-    }
-    set({ lang });
+const arEG: Copy = {
+  ...ar,
+  langName: 'مصري',
+  switchTo: 'English',
+  switchLabel: 'Switch to English',
+  skip: 'انزل للمحتوى على طول',
+  nav: {
+    ...ar.nav,
+    day: 'يومك',
+    life: 'هتستخدمه في إيه',
+    assistant: 'المساعد',
+    integrations: 'الربط والمزامنة',
+    wiki: 'الدليل',
+    signIn: 'سجّل دخول',
+    start: 'ابدأ مجانًا',
+    sections: 'الأقسام',
+    home: 'الصفحة الرئيسية لـ lifeOS',
   },
-}));
+  hero: {
+    stay: 'خلّيك',
+    words: ['منظّم', 'مركّز', 'منتظم', 'مسيطر على يومك'],
+    line2: 'كل يوم.',
+    lead: 'نظام تشغيلك الشخصي. صلواتك ومهامك وعاداتك ومصاريفك ونومك في شاشة واحدة، ومعاك مساعد ذكي ينفّذ اللي تقوله عليه.',
+    cta: 'اعمل حساب مجاني',
+    google: 'كمّل بحساب Google',
+    facts: 'مجاني بالكامل. 12 قسم. الكود مفتوح على GitHub.',
+  },
+  auth: {
+    ...ar.auth,
+    home: 'الصفحة الرئيسية لـ lifeOS',
+    email: 'الإيميل',
+    password: 'كلمة السر',
+    show: 'اظهر كلمة السر',
+    hide: 'اخفي كلمة السر',
+    or: 'أو',
+    google: 'كمّل بحساب Google',
+    offline: 'استخدمه من غير نت ومن غير حساب',
+    panelLabel: 'نظام تشغيلك الشخصي',
+    panelHead: 'صلواتك ومهامك وعاداتك وفلوسك ونومك.',
+    panelTail: 'كلهم في مكان واحد.',
+    facts: ['كل بياناتك بتاعتك لوحدك وبحسابك.', 'شغال من غير نت وبيحدّث نفسه لما النت يرجع.', 'مجاني والكود مفتوح على GitHub.'],
+    login: {
+      title: 'أهلًا بيك تاني',
+      lead: 'ادخل على حسابك عشان تكمّل يومك من مكان ما وقفت.',
+      submit: 'دخول',
+      busy: 'بيدخّلك...',
+      demo: 'جرّب الحساب التجريبي',
+      demoBusy: 'بيفتح الحساب التجريبي...',
+      offlineTitle: 'مفيش نت دلوقتي',
+      offlineBody: 'lifeOS شغال من غير نت. افتح مهامك وعاداتك وصلواتك ونوتسك المحفوظة دلوقتي، وادخل بحسابك بعدين.',
+      offlineCta: 'كمّل من غير نت',
+      failed: 'ماقدرتش أسجّل دخولك',
+      googleFailed: 'حصل مشكلة في الدخول بحساب Google',
+      verifyHint: 'لسه عامل حساب؟ افتح لينك التأكيد في إيميلك الأول وبعدين ادخل.',
+      switchPrompt: 'جديد على lifeOS؟',
+      switchLink: 'اعمل حساب مجاني',
+    },
+    recover: {
+      ...ar.auth.recover,
+      forgot: 'نسيت كلمة السر؟',
+      forgotTitle: 'غيّر كلمة السر',
+      forgotLead: 'اكتب إيميلك وهنبعتلك لينك تختار منه كلمة سر جديدة.',
+      send: 'ابعت اللينك',
+      sending: 'بيتبعت...',
+      sentTitle: 'بص في إيميلك',
+      sentLead: 'لو في حساب بالإيميل ده',
+      sentTail: 'بعتنالك لينك تغيير كلمة السر. ممكن ياخد دقيقة، وبص برضه في الـ Spam.',
+      back: 'ارجع لتسجيل الدخول',
+      resetTitle: 'اختار كلمة سر جديدة',
+      resetLead: 'اختار كلمة سر قوية مش بتستخدمها في حتة تانية.',
+      save: 'احفظ كلمة السر',
+      saving: 'بيتحفظ...',
+      doneTitle: 'كلمة السر اتغيرت',
+      doneLead: 'إنت دلوقتي داخل بكلمة السر الجديدة.',
+      doneCta: 'افتح lifeOS',
+      invalid: 'اللينك ده مش شغال أو خلص وقته. اطلب لينك جديد.',
+      again: 'ابعت لينك جديد',
+      failed: 'ماقدرتش أغيّر كلمة السر',
+      mfaTitle: 'تأكيد بخطوتين',
+      mfaLead: 'اكتب الكود اللي من 6 أرقام من تطبيق المصادقة.',
+      mfaLabel: 'الكود',
+      mfaVerify: 'تأكيد',
+      mfaBusy: 'بيتأكد...',
+      mfaWrong: 'الكود غلط. جرّب الكود اللي بعده.',
+      mfaSignOut: 'اخرج من الحساب',
+    },
+    signup: {
+      ...ar.auth.signup,
+      title: 'اعمل حسابك',
+      lead: 'مجاني. هتأكد إيميلك قبل أول دخول.',
+      submit: 'اعمل الحساب',
+      busy: 'بيتعمل...',
+      nameLabel: 'اسمك',
+      nameHint: 'هنناديك بيه جوه البرنامج.',
+      nameMissing: 'اكتب اسمك',
+      rulesTitle: 'كلمة السر لازم يكون فيها',
+      rules: { length: '8 حروف أو أكتر', case: 'حرف كبير وحرف صغير (إنجليزي)', digit: 'رقم', unique: 'ما تكونش سهلة أو زي اسمك أو إيميلك' },
+      strength: ['ضعيفة أوي', 'ضعيفة', 'نص نص', 'كويسة', 'قوية'],
+      tooShort: 'كمّل كل شروط كلمة السر عشان نكمّل',
+      failed: 'ماقدرتش أعمل الحساب',
+      switchPrompt: 'عندك حساب قبل كده؟',
+      switchLink: 'ادخل عليه',
+      sentTitle: 'بص في إيميلك',
+      sentLead: 'بعتنالك لينك التأكيد على',
+      steps: ['افتح الرسالة اللي جاتلك من lifeOS (وبص في الـ Spam لو مالقيتهاش).', 'دوس على لينك التأكيد اللي جواها.', 'ارجع ادخل بإيميلك وكلمة السر.'],
+      sentNote: 'مش هتقدر تدخل قبل ما تأكّد إيميلك.',
+      sentCta: 'روح لتسجيل الدخول',
+    },
+  },
+};
+
+const COPY: Record<Lang, Copy> = {
+  en,
+  ar: { ...ar, switchTo: 'مصري', switchLabel: 'عرض الصفحة بالمصري' },
+  'ar-EG': arEG,
+};
+
+const CYCLE_ORDER: readonly Lang[] = ['en', 'ar', 'ar-EG'];
 
 /** The visitor's language for the public pages: copy, direction, and formatters. */
 export function usePublicLang() {
-  const lang = useLangStore((s) => s.lang);
-  const setLang = useLangStore((s) => s.setLang);
-  const rtl = lang === 'ar';
+  const lang = useUIStore((s) => s.language);
+  const setUiLang = useUIStore((s) => s.setLanguage);
+  const rtl = isRtlLanguage(lang);
+
+  const setLang = (next: Lang) => {
+    try {
+      localStorage.setItem(STORAGE_KEY, next);
+    } catch {
+      // ignore storage errors
+    }
+    setUiLang(next);
+  };
+
   return {
     lang,
     rtl,
     dir: (rtl ? 'rtl' : 'ltr') as 'rtl' | 'ltr',
-    t: COPY[lang],
-    toggle: () => setLang(rtl ? 'en' : 'ar'),
+    t: COPY[lang] ?? COPY.en,
+    setLang,
+    toggle: () => {
+      const idx = CYCLE_ORDER.indexOf(lang);
+      setLang(CYCLE_ORDER[(idx + 1) % CYCLE_ORDER.length]);
+    },
   };
 }
 
 /** 12-hour clock time and today's Hijri date, in the visitor's language. */
 export function formatClock(now: Date, lang: Lang) {
-  const time = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).format(now);
+  const rtl = isRtlLanguage(lang);
+  const time = new Intl.DateTimeFormat(rtl ? 'ar-EG' : 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true }).format(now);
   let hijri = '';
   try {
-    hijri = new Intl.DateTimeFormat(lang === 'ar' ? 'ar-SA-u-ca-islamic-umalqura' : 'en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
+    hijri = new Intl.DateTimeFormat(rtl ? 'ar-SA-u-ca-islamic-umalqura' : 'en-u-ca-islamic-umalqura', { day: 'numeric', month: 'long', year: 'numeric' }).format(now);
   } catch {
     hijri = '';
   }

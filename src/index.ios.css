@@ -1,5 +1,6 @@
 @import "tailwindcss";
 @import "./styles/tokens.web.css";
+@import "./styles/rtl.css";
 
 /* Drive dark: utilities from the in-app theme (html.dark), not the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));

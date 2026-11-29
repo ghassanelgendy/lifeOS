@@ -51,6 +51,7 @@ import { useAuth } from '../hooks/useAuth';
 import { useTaskLists } from '../hooks/useTasks';
 import { useArchivedHabits, useUnarchiveHabit } from '../hooks/useHabits';
 import { useEffectiveTheme } from '../lib/theme';
+import { LanguageSelector } from '../components/settings/LanguageSelector';
 import { dbUtils } from '../db/database';
 import { resetDatabase } from '../db/seed';
 import { Button, ConfirmSheet, Input, Spinner } from '../components/ui';
@@ -78,7 +79,7 @@ export interface SettingsNavItem {
 
 const SETTINGS_NAV: SettingsNavItem[] = [
   { id: 'account', label: 'Account', category: 'General', icon: User, keywords: 'user email profile avatar login signout' },
-  { id: 'appearance', label: 'Appearance', category: 'General', icon: Palette, keywords: 'theme dark mode light accent color glass background wallpaper material you dynamic' },
+  { id: 'appearance', label: 'Appearance', category: 'General', icon: Palette, keywords: 'theme dark mode light accent color glass background wallpaper material you dynamic language arabic egyptian لغة عربي مصري' },
   { id: 'defaults', label: 'App defaults', category: 'General', icon: SlidersHorizontal, keywords: 'default tab task view calendar modals' },
   { id: 'shortcuts', label: 'Connect Devices & Sync', category: 'General', icon: Zap, keywords: 'android pwa ios chronos windows linux chrome extension screentime sleep sms shortcuts' },
 
@@ -721,6 +722,8 @@ export default function SettingsPage({
           <h2 className="font-semibold">Appearance</h2>
         </div>
         <div className="p-4 space-y-4">
+          {/* Language & Dialect */}
+          <LanguageSelector />
           {/* Theme Toggle */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">

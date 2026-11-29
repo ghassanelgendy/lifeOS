@@ -8,6 +8,7 @@ import { isAndroidNative } from '../../lib/androidAuth';
 import { LifeOSAndroidBridge, type AndroidAutomationStatus } from '../../lib/androidNativeSession';
 import { syncAndroidNativeBridge } from '../../lib/nativeBridge';
 import { describeScreenTimeSync } from '../../lib/screenTimeSyncStatus';
+import { useI18n } from '../../lib/i18n';
 
 const BUTTON =
   'inline-flex min-h-12 items-center justify-center gap-2 rounded-m3-full px-6 text-m3-label-large disabled:opacity-40';
@@ -20,6 +21,7 @@ const OUTLINED = `${BUTTON} border border-m3-outline text-m3-primary`;
  */
 export function AndroidUsageAccessCard() {
   const { user } = useAuth();
+  const { t, translateText } = useI18n();
   const queryClient = useQueryClient();
   const [status, setStatus] = useState<AndroidAutomationStatus | null>(null);
   const [busy, setBusy] = useState<'sync' | 'allow' | null>(null);
@@ -49,8 +51,8 @@ export function AndroidUsageAccessCard() {
 
   const granted = status?.hasUsageStatsPermission ?? false;
   const syncLine = granted
-    ? describeScreenTimeSync(status?.lastScreenTimeSync)
-    : 'Allow Usage Access so lifeOS can track this phone’s app screen time.';
+    ? translateText(describeScreenTimeSync(status?.lastScreenTimeSync))
+    : t('screentime.usagePrompt');
 
   const allow = async () => {
     setBusy('allow');
@@ -91,7 +93,7 @@ export function AndroidUsageAccessCard() {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="text-m3-title-medium text-m3-on-surface">Android Screen Time</h2>
+            <h2 className="text-m3-title-medium text-m3-on-surface">{t('screentime.androidCardTitle')}</h2>
             <span
               className={clsx(
                 'rounded-m3-full px-2.5 py-0.5 text-m3-label-small',
@@ -100,7 +102,7 @@ export function AndroidUsageAccessCard() {
                   : 'bg-m3-surface-container-highest text-m3-on-surface-variant',
               )}
             >
-              {granted ? 'Connected' : 'Access needed'}
+              {granted ? t('common.connected') : t('common.accessNeeded')}
             </span>
           </div>
           <p role="status" className="mt-1 text-m3-body-medium text-m3-on-surface-variant">
@@ -124,7 +126,7 @@ export function AndroidUsageAccessCard() {
             className={OUTLINED}
           >
             <RefreshCw className={clsx('size-4', busy === 'sync' && 'animate-spin')} aria-hidden />
-            {busy === 'sync' ? 'Syncing…' : 'Sync now'}
+            {busy === 'sync' ? t('common.syncing') : t('common.syncNow')}
           </button>
         ) : (
           <button
@@ -134,7 +136,7 @@ export function AndroidUsageAccessCard() {
             disabled={busy !== null}
             className={FILLED}
           >
-            Allow Usage Access
+            {t('screentime.allowUsageAccess')}
           </button>
         )}
       </div>

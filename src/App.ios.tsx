@@ -28,6 +28,7 @@ import { useUserAppSettingsSync } from './hooks/useUserAppSettingsSync';
 import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { FaviconSync } from './components/FaviconSync';
+import { I18nSync } from './components/I18nSync';
 import { LifeLoader } from './components/LifeLoader';
 import Dashboard from './routes/Dashboard';
 import Tasks from './routes/Tasks';
@@ -577,6 +578,7 @@ function AppInner() {
     <>
       <UserAppSettingsBridge />
       <ThemeSync />
+      <I18nSync />
       <Analytics />
       <BrowserRouter>
         <FaviconSync />
