@@ -33,46 +33,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
         // Called when the application is about to terminate. Save data if appropriate. See also applicationDidEnterBackground:.
     }
 
-    func application(_ app: UIApplication, open url: URL, options: [UIApplication.OpenURLOptionsKey: Any] = [:]) -> Bool {
-        // Called when the app was launched with a url. Feel free to add additional processing here,
-        // but if you want the App API to support tracking app url opens, make sure to keep this call
-        return ApplicationDelegateProxy.shared.application(app, open: url, options: options)
-    }
-
-    func application(_ application: UIApplication, continue userActivity: NSUserActivity, restorationHandler: @escaping ([UIUserActivityRestoring]?) -> Void) -> Bool {
-        // Called when the app was launched with an activity, including Universal Links.
-        // Feel free to add additional processing here, but if you want the App API to support
-        // tracking app url opens, make sure to keep this call
-        return ApplicationDelegateProxy.shared.application(application, continue: userActivity, restorationHandler: restorationHandler)
-    }
-
-    func application(_ application: UIApplication, performActionFor shortcutItem: UIApplicationShortcutItem, completionHandler: @escaping (Bool) -> Void) {
-        let handled = handleShortcutItem(shortcutItem)
-        completionHandler(handled)
-    }
-
-    private func handleShortcutItem(_ shortcutItem: UIApplicationShortcutItem) -> Bool {
-        var urlString: String?
-        switch shortcutItem.type {
-        case "com.ghassanelgendy.lifeos.dashboard":
-            urlString = "lifeos://dashboard"
-        case "com.ghassanelgendy.lifeos.tasks":
-            urlString = "lifeos://tasks?action=new"
-        case "com.ghassanelgendy.lifeos.braindump":
-            urlString = "lifeos://braindump"
-        case "com.ghassanelgendy.lifeos.calendar":
-            urlString = "lifeos://calendar"
-        case "com.ghassanelgendy.lifeos.addexpense":
-            urlString = "lifeos://finance?action=new"
-        default:
-            return false
-        }
-        
-        guard let urlStr = urlString, let url = URL(string: urlStr) else {
-            return false
-        }
-        
-        return ApplicationDelegateProxy.shared.application(UIApplication.shared, open: url, options: [:])
+    func application(_ application: UIApplication,
+                     configurationForConnecting connectingSceneSession: UISceneSession,
+                     options: UIScene.ConnectionOptions) -> UISceneConfiguration {
+        let config = UISceneConfiguration(name: "Default Configuration",
+                                          sessionRole: connectingSceneSession.role)
+        config.delegateClass = SceneDelegate.self
+        return config
     }
 
 }
