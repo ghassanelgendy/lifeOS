@@ -1,14 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import type { CheckerEvent } from '@tilawa/core';
 import {
   compareWordRef,
   formatTilawaErrorClass,
   formatTilawaFailure,
   formatTrackerState,
+  isTilawaNetworkError,
   isSameWord,
   isWordBeforeOrEqual,
   mergeCheckerEvent,
   splitAyahWords,
+  withNetworkRetry,
 } from './tilawaRecitation';
 
 describe('tilawaRecitation helpers', () => {
@@ -84,5 +86,30 @@ describe('tilawaRecitation helpers', () => {
     const denied = Object.assign(new Error('denied'), { name: 'MicrophoneError', reason: 'denied' });
     expect(formatTilawaFailure(denied, 'en')).toContain('Microphone access was denied');
     expect(formatTilawaFailure(denied, 'ar-EG')).toContain('صلاحية المايكروفون');
+  });
+});
+
+describe('model download retry', () => {
+  const offline = new Error('Could not load the model: Failed to fetch');
+
+  it('retries a download that failed in transit', async () => {
+    const load = vi.fn().mockRejectedValueOnce(offline).mockResolvedValue('engine');
+    await expect(withNetworkRetry(load, undefined, [0, 0])).resolves.toBe('engine');
+    expect(load).toHaveBeenCalledTimes(2);
+  });
+
+  it('gives up after the last delay and explains the failure', async () => {
+    const load = vi.fn().mockRejectedValue(offline);
+    await expect(withNetworkRetry(load, undefined, [0, 0])).rejects.toBe(offline);
+    expect(load).toHaveBeenCalledTimes(3);
+    expect(formatTilawaFailure(offline, 'en')).toContain('Download failed');
+  });
+
+  it('does not retry cancellations or integrity failures', async () => {
+    const abort = Object.assign(new Error('aborted'), { name: 'AbortError' });
+    const load = vi.fn().mockRejectedValue(abort);
+    await expect(withNetworkRetry(load, undefined, [0])).rejects.toBe(abort);
+    expect(load).toHaveBeenCalledTimes(1);
+    expect(isTilawaNetworkError(new Error('Checksum mismatch for reference/ref-v2.json'))).toBe(false);
   });
 });

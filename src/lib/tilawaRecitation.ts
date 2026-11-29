@@ -216,6 +216,13 @@ export function formatTilawaFailure(err: unknown, lang: AppLanguage): string {
       : 'فشل التحقق من سلامة النموذج. يرجى إعادة المحاولة.';
   }
 
+  if (isTilawaNetworkError(err)) {
+    // Keep the technical detail: it names the stage or file that failed.
+    if (lang === 'ar-EG') return `التحميل وقع. اتأكد من النت وجرّب تاني. (${message})`;
+    if (lang === 'ar') return `فشل التنزيل. تحقق من الاتصال ثم أعد المحاولة. (${message})`;
+    return `Download failed. Check your connection and try again. (${message})`;
+  }
+
   return message || (lang === 'en' ? 'Could not start live recitation.' : 'تعذر بدء التسميع المباشر.');
 }
 
@@ -251,6 +258,38 @@ export async function clearTilawaCache(): Promise<void> {
   }
 }
 
+/** Messages browsers and the model loader use when a download fails in transit. */
+const NETWORK_FAILURE_RE =
+  /failed to fetch|load failed|networkerror|network (error|request failed|connection was lost)|dynamically imported module|importing a module script failed|truncated|\b(408|429|5\d\d) fetching/i;
+
+export function isTilawaNetworkError(err: unknown): boolean {
+  if (err instanceof Error && err.name === 'AbortError') return false;
+  const message = err instanceof Error ? err.message : String(err ?? '');
+  return NETWORK_FAILURE_RE.test(message);
+}
+
+const RETRY_DELAYS_MS = [1_000, 3_000];
+
+/**
+ * Retry a model load that failed in transit. Files that already downloaded and passed their
+ * checksum stay in the cache, so a retry only fetches what is still missing.
+ */
+export async function withNetworkRetry<T>(
+  load: () => Promise<T>,
+  signal?: AbortSignal,
+  delays: readonly number[] = RETRY_DELAYS_MS,
+): Promise<T> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await load();
+    } catch (err) {
+      if (attempt >= delays.length || signal?.aborted || !isTilawaNetworkError(err)) throw err;
+      await new Promise((resolve) => setTimeout(resolve, delays[attempt]));
+      if (signal?.aborted) throw err;
+    }
+  }
+}
+
 // Singleton ONNX engine cached across takes so switching surahs / restarting is instant.
 let cachedEngine: Tilawa | null = null;
 let cachedTier: TilawaTierPreference | null = null;
@@ -259,7 +298,11 @@ let tilawaWebPromise: Promise<typeof import('@tilawa/core/web')> | null = null;
 /** Lazy-load `@tilawa/core/web` only when the Quran Live Recitation tab is opened. */
 export function loadTilawaWebModule(): Promise<typeof import('@tilawa/core/web')> {
   if (!tilawaWebPromise) {
-    tilawaWebPromise = import('@tilawa/core/web');
+    tilawaWebPromise = import('@tilawa/core/web').catch((err) => {
+      // Don't keep a rejected import around, or every later attempt fails until the app restarts.
+      tilawaWebPromise = null;
+      throw err;
+    });
   }
   return tilawaWebPromise;
 }
@@ -292,12 +335,18 @@ export async function getOrCreateTilawaEngine(options: {
     cachedEngine = null;
     cachedTier = null;
   }
-  const webMod = await loadTilawaWebModule();
-  const engine = await webMod.createTilawa({
-    tier: options.tier,
-    onProgress: options.onProgress,
-    signal: options.signal,
-  });
+  const engine = await withNetworkRetry(async () => {
+    const webMod = await loadTilawaWebModule();
+    // The ONNX runtime ships with the app, so only the model and reference come from the network.
+    const { default: wasm } = await import('onnxruntime-web/ort-wasm-simd-threaded.jsep.wasm?url');
+    return webMod.createTilawa({
+      tier: options.tier,
+      onProgress: options.onProgress,
+      signal: options.signal,
+      wasmPaths: { wasm: new URL(wasm, window.location.href).href },
+    // The library types this as a string; ONNX Runtime also takes a per-file map.
+    } as unknown as Parameters<typeof webMod.createTilawa>[0]);
+  }, options.signal);
   cachedEngine = engine;
   cachedTier = options.tier;
   return engine;

@@ -5764,6 +5764,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`parseBankSms`** (`bankSms.ts`) — Shared parser plus sender-based bank detection, OTP/promotion/declined/foreign-currency filtering and fallbacks for merchant, direction and account.
 - **`smsDedupKey`** / **`matchesExistingRow`** / **`createSeenStore`** (`dedup.ts`) — Message identity, matching against existing rows, and the local seen list.
 - **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, parses, dedups, inserts and acknowledges.
+- **`loadSmsModel`** (`../smsModel/`) — Lazy-loads the on-device neural classifier and field tagger that assist `parseBankSms`; training and evaluation are in `scripts/sms-model/` (see its README).
 - **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and `fetchSmsImportContext` live in `useFinance.ts`.
 - **`AndroidSmsBackfill`** (`components/integrations/`) — The one-time "Import last 60 days" button in `DeviceSyncHub`.
 
@@ -7708,15 +7709,12 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="supabase-functions-process-sms-index-ts"></a>
 ### supabase/functions/process-sms/index.ts
 
-**File Purpose:** Supabase Edge Function. Parses incoming bank SMS (passing `sender` to `TransactionParser`), inserts the transaction, automatically registers the detected bank in `user_banks` (and re-registers if the background AI audit refines `bank`), and runs asynchronous AI merchant/category/bank auditing.
+**File Purpose:** Supabase Edge Function. Parses incoming bank SMS (passing `sender` to `TransactionParser`), applies the user's categorization rules, inserts the transaction and registers the detected bank in `user_banks`. No AI service is called.
 
 **Functions & Classes:**
 - `getMessageFromBody` (Function)
 - `getUserIdFromBody` (Function)
 - `parseFormUrlEncoded` (Function)
-- `cleanAiResponse` (Function)
-- `parseAiAudit` (Function)
-- `baseUrlMatchesDomain` (Function)
 
 **Function Details:**
 - **`getMessageFromBody`** — Utility function for get message from body.
@@ -7725,7 +7723,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 Parsing and categorization rules come from `supabase/functions/_shared/smsParsing.ts`.
 
-**Lines:** 778
+**Lines:** 346
 
 ---
 

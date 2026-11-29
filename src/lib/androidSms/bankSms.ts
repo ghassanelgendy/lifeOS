@@ -5,6 +5,12 @@
  * stricter OTP and promotion filtering, and direction / merchant fallbacks for wording the shared
  * parser leaves as `Unknown` (CIB, Banque Misr, InstaPay, Vodafone Cash...).
  *
+ * An optional on-device neural model (../smsModel) assists the rules. It can:
+ *   - reject a message the rules would import, unless the wording confirms money moved;
+ *   - import a transaction whose wording the rules don't recognise;
+ *   - fill a direction, bank or counterparty the rules could not find.
+ * It never overrides a field the rules did find, and never imports an OTP, promotion or decline.
+ *
  * Pure: no I/O. The raw body never leaves this module except as the parsed fields.
  */
 import {
@@ -12,6 +18,10 @@ import {
   isPromotionQuickFilter,
   type ParsedTransaction,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
+import type { SmsModel, SmsPrediction } from '../smsModel/model.ts';
+
+/** Below this the model's opinion is not used. */
+const MODEL_CONFIDENCE = 0.9;
 
 export type BankSmsIgnoreReason = 'not_financial' | 'promotion' | 'otp' | 'not_transaction' | 'declined' | 'no_amount' | 'foreign_currency' | 'personal_sender';
 
@@ -123,13 +133,65 @@ export function isPhoneNumberSender(sender: string): boolean {
  * Classifies one SMS. Returns the parsed transaction, or why it was ignored (OTP, promotion,
  * declined, not a bank message...). Ignored messages must never create a transaction.
  */
-export function parseBankSms(sender: string, rawBody: string): BankSmsResult {
+export function parseBankSms(sender: string, rawBody: string, model?: SmsModel): BankSmsResult {
   const body = (rawBody || '').trim();
   // Banks and wallets send from alphanumeric IDs or short codes. A message from a phone number is
   // a person (or a spoofing attempt) and must never create a transaction.
   if (isPhoneNumberSender(sender)) return { kind: 'ignored', reason: 'personal_sender' };
   if (!body || !CURRENCY_TOKEN.test(body)) return { kind: 'ignored', reason: 'not_financial' };
 
+  const prediction = model?.predict(sender, body);
+  const result = parseWithRules(sender, body, prediction);
+  if (!prediction || prediction.kind.confidence < MODEL_CONFIDENCE) return result;
+
+  const kind = prediction.kind.value;
+  if (result.kind === 'transaction') {
+    if (kind === 'transaction' || CONFIRMED_MOVEMENT.test(body)) return result;
+    const reasons = { declined: 'declined', otp: 'otp', promotion: 'promotion', notice: 'not_transaction', other: 'not_financial' } as const;
+    return { kind: 'ignored', reason: reasons[kind] };
+  }
+  if (kind === 'transaction' && (result.reason === 'not_transaction' || result.reason === 'no_amount')) {
+    return fromModel(sender, body, prediction) ?? result;
+  }
+  return result;
+}
+
+function confident<T>(scored: { value: T; confidence: number } | null | undefined): T | null {
+  return scored && scored.confidence >= MODEL_CONFIDENCE ? scored.value : null;
+}
+
+/** A transaction built from the model alone, for wording the rules don't recognise. */
+function fromModel(sender: string, body: string, prediction: SmsPrediction): BankSmsResult | null {
+  const amount = confident(prediction.amount);
+  const direction = confident(prediction.direction);
+  if (amount == null || amount <= 0 || !direction || detectCurrency(body) !== 'EGP') return null;
+  if (OTP_WORDING.test(body) || PROMO_WORDING.test(body) || isPromotionQuickFilter(body)) return null;
+
+  const parsed = parser.parse(body);
+  const bank = detectInstitution(sender, body) ?? confident(prediction.bank);
+  // An unrecognised sender with no recognisable bank is not enough to record money.
+  if (!bank || bank === 'unknown') return null;
+  const type = fallbackType(body, direction);
+  return {
+    kind: 'transaction',
+    amount: Math.round(amount * 100) / 100,
+    currency: 'EGP',
+    reference: extractReference(body),
+    parsed: {
+      ...parsed,
+      bank,
+      direction,
+      type,
+      amount: String(amount),
+      entity: confident(prediction.party),
+      account: parsed.account ?? confident(prediction.account),
+      cashFlow: parser.determineCashFlow(direction, type),
+      skipInsert: false,
+    },
+  };
+}
+
+function parseWithRules(sender: string, body: string, prediction?: SmsPrediction): BankSmsResult {
   const confirmed = CONFIRMED_MOVEMENT.test(body);
   if (OTP_WORDING.test(body) && !confirmed) return { kind: 'ignored', reason: 'otp' };
   if (isPromotionQuickFilter(body)) return { kind: 'ignored', reason: 'promotion' };
@@ -146,13 +208,18 @@ export function parseBankSms(sender: string, rawBody: string): BankSmsResult {
 
   // Bank: the sender ID is the most reliable signal. The shared parser falls back to "QNB".
   const institution = detectInstitution(sender, body);
+  const modelBank = confident(prediction?.bank);
   if (institution) refined.bank = institution;
+  // The shared parser's "QNB" is a fallback guess; prefer the model when nothing names a bank.
+  else if (modelBank && modelBank !== 'unknown') refined.bank = modelBank;
 
   if (refined.type === 'Unknown') {
     const inAt = firstIndex(IN_WORDING, body);
     const outAt = firstIndex(OUT_WORDING, body);
+    const guess = confident(prediction?.direction);
     if (inAt < 0 && outAt < 0) return { kind: 'ignored', reason: 'not_transaction' };
-    const direction: 'In' | 'Out' = inAt >= 0 && (outAt < 0 || inAt < outAt) ? 'In' : 'Out';
+    const direction: 'In' | 'Out' =
+      inAt >= 0 && outAt >= 0 && guess ? guess : inAt >= 0 && (outAt < 0 || inAt < outAt) ? 'In' : 'Out';
     refined.direction = direction;
     refined.type = fallbackType(body, direction);
     refined.cashFlow = parser.determineCashFlow(direction, refined.type);
@@ -162,7 +229,7 @@ export function parseBankSms(sender: string, rawBody: string): BankSmsResult {
     // The shared HSBC rule can capture the whole "From HSBC: ... from NAME" prefix.
     refined.entity = refined.entity.replace(/^.*\bfrom\s+/i, '').trim() || null;
   }
-  if (!refined.entity) refined.entity = fallbackEntity(body, refined.direction);
+  if (!refined.entity) refined.entity = fallbackEntity(body, refined.direction) ?? confident(prediction?.party);
 
   if (!refined.account) {
     const ending = /(?:ending(?:\s+with|\s+in)?|المنتهي(?:ة)?\s*ب)\s*[*x]*\s*(\d{4})\b/i.exec(body);

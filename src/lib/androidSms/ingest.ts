@@ -11,6 +11,7 @@ import {
 import type { CreateInput, Transaction } from '../../types/schema';
 import { parseBankSms } from './bankSms';
 import { matchesExistingRow, smsDedupKey, type ExistingSmsRow, type SeenStore } from './dedup';
+import type { SmsModel } from '../smsModel/model.ts';
 
 export interface PendingSms {
   id: string;
@@ -39,6 +40,8 @@ export interface SmsIngestDeps {
   fetchContext(from: string, to: string): Promise<{ existing: ExistingSmsRow[]; rules: TransactionRule[] }>;
   insert(rows: SmsTransactionInsert[]): Promise<void>;
   seen: SeenStore;
+  /** On-device classifier. Without it (or if loading fails) the rules decide alone. */
+  loadModel?(): Promise<SmsModel>;
 }
 
 export interface SmsIngestResult {
@@ -73,6 +76,7 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
   const done: string[] = [];
   const keys = new Set<string>();
   const candidates = [];
+  const model = messages.length > 0 ? await deps.loadModel?.().catch(() => undefined) : undefined;
 
   for (const sms of messages) {
     // Captured for another account: drop it rather than file it under this one.
@@ -80,7 +84,7 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
       done.push(sms.id);
       continue;
     }
-    const parsed = parseBankSms(sms.sender, sms.body);
+    const parsed = parseBankSms(sms.sender, sms.body, model);
     if (parsed.kind === 'ignored') {
       result.ignored++;
       if (parsed.reason === 'foreign_currency') result.foreign++;

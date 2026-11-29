@@ -9,6 +9,7 @@ import { Capacitor } from '@capacitor/core';
 import { LifeOSAndroidBridge, shouldUseNativeAuthStorage } from '../lib/androidNativeSession';
 import { createSeenStore } from '../lib/androidSms/dedup';
 import { ingestPendingSms, type SmsIngestResult } from '../lib/androidSms/ingest';
+import { loadSmsModel } from '../lib/smsModel';
 import { DEMO_MODE } from '../lib/demo/demoMode';
 import { isOnline } from '../lib/offlineSync';
 import { useAuth } from './useAuth';
@@ -37,6 +38,7 @@ export function useRunSmsImport() {
         fetchContext: (from, to) => fetchSmsImportContext(userId, from, to),
         insert: (rows) => mutateAsync(rows),
         seen: createSeenStore(window.localStorage, userId),
+        loadModel: loadSmsModel,
       });
     });
     queue = run.catch(() => undefined);

@@ -32,6 +32,23 @@ if (hasIndexHtml) {
   registerRoute(navigationRoute);
 }
 
+// The Quran recitation runtime (~28 MB) is too large to precache; keep it after the first use so
+// recitation still starts offline. The file name is content-hashed, so a cached copy never goes stale.
+registerRoute(
+  ({ url }) => url.origin === self.location.origin && /\/ort-wasm[^/]*\.wasm$/.test(url.pathname),
+  async ({ request }) => {
+    const cache = await caches.open('ort-runtime');
+    const cached = await cache.match(request);
+    if (cached) return cached;
+    const response = await fetch(request);
+    // A missing asset is rewritten to index.html with status 200, so check the type before caching.
+    if (response.ok && !response.headers.get('content-type')?.includes('text/html')) {
+      await cache.put(request, response.clone()).catch(() => {});
+    }
+    return response;
+  },
+);
+
 // Background sync stub: when supported, we can register a sync from the app
 // and react here. For now, we just listen for a named sync event and nudge
 // clients to run their own processOfflineQueue (so logic stays in app bundle).
