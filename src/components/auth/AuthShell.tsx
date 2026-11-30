@@ -73,6 +73,10 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
           </motion.div>
           {children}
         </div>
+
+        <Link to="/privacy" className={cn(quietLink, 'self-center')}>
+          {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy policy'}
+        </Link>
       </div>
 
       <aside className="relative hidden flex-col justify-between overflow-hidden border-s border-border bg-card p-12 lg:flex" aria-label={a.panelLabel}>

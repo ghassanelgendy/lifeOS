@@ -15,13 +15,14 @@ import {
   type PermissionSnapshot,
   type SettingsScreen,
 } from '../lib/androidPermissions/permissions';
+import { ensureConsent } from '../lib/consent';
 
 const ROWS: Record<CapabilityId, { title: string; description: string; icon: LucideIcon }> = {
   notifications: { title: 'Notifications', description: 'Reminders for tasks, habits, events and prayers.', icon: Bell },
   sms: { title: 'Bank SMS', description: 'Turns bank messages into transactions, read on this phone.', icon: MessageSquareText },
   usageAccess: { title: 'Usage access', description: 'Screen time per app. Turn on lifeOS in the list.', icon: Smartphone },
   healthConnect: { title: 'Health Connect', description: 'Steps, sleep, weight and workouts.', icon: HeartPulse },
-  battery: { title: 'Unrestricted battery', description: 'Lets background sync run on time.', icon: BatteryCharging },
+  battery: { title: 'Unrestricted battery', description: 'Lets background sync run on time. In the list, pick lifeOS and turn off battery optimisation.', icon: BatteryCharging },
 };
 
 const HELP: Record<CapabilityHelp, { text: string; steps?: string[]; button: string; screen: SettingsScreen }> = {
@@ -98,6 +99,7 @@ export default function PermissionsOnboarding() {
     setPending(id);
     setErrors((e) => ({ ...e, [id]: undefined }));
     try {
+      if ((id === 'sms' || id === 'usageAccess' || id === 'healthConnect') && !(await ensureConsent(id))) return;
       const result = await LifeOSAndroidBridge.requestCapability({ capability: id });
       setHelp((h) => ({ ...h, [id]: helpAfterRequest(id, result, snapshot) ?? undefined }));
       await refresh();

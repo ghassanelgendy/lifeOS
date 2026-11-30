@@ -18,6 +18,7 @@ public class HealthRationaleActivity extends AppCompatActivity {
 
         TextView text = new TextView(this);
         text.setText(R.string.health_rationale);
+        android.text.util.Linkify.addLinks(text, android.text.util.Linkify.WEB_URLS);
         text.setTextSize(16);
         text.setPadding(padding, padding, padding, padding);
 

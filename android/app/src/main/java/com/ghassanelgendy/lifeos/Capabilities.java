@@ -115,10 +115,10 @@ final class Capabilities {
     }
 
     /** The system "let app always run in background?" dialog, else the optimisation list. */
-    @SuppressWarnings("BatteryLife")
-    static boolean requestBatteryExemption(Context context) {
-        return start(context, new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, packageUri(context)))
-                || start(context, new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS));
+    /** The system list, where the user picks lifeOS. Play does not allow asking for the exemption directly. */
+    static boolean openBatterySettings(Context context) {
+        return start(context, new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+                || start(context, new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, packageUri(context)));
     }
 
     static boolean openHealthSettings(Context context) {

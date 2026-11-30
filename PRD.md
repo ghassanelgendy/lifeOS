@@ -412,6 +412,11 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 
 ---
 
+### Privacy and consent
+- Public privacy policy (`/privacy`) and account-deletion page (`/delete-account`), linked from sign-in, sign-up and account settings.
+- On Android, a disclosure screen asks for consent before SMS, app usage and Health Connect access and before the first AI request. "Not now" leaves the feature off.
+- Account deletion also removes uploaded images.
+
 ## 6. User Journeys & Use Cases
 
 ### Journey 1: Morning Routine (2-minute check)

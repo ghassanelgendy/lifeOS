@@ -257,10 +257,8 @@ export function useImportSmsTransactions() {
   return useMutation({
     mutationFn: async (rows: SmsTransactionInsert[]) => {
       const { error } = await supabase.from('transactions').insert(rows);
+      // No analytics events here: nothing derived from SMS goes to a third party.
       if (error) throw error;
-      for (const row of rows) {
-        trackTransactionLogged({ type: row.type, category: row.category, amount: row.amount });
-      }
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: key });

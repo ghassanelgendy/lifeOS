@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { UserIdentity } from '@supabase/supabase-js';
+import { Link } from 'react-router-dom';
 import { Loader2, LogOut, ShieldCheck, Trash2 } from 'lucide-react';
 import { Button, Input, Modal } from './ui';
 import { toast } from './ui/Toast';
@@ -231,6 +232,11 @@ export function AccountSecuritySection() {
           </Button>
         </Block>
       )}
+
+      <p className="flex flex-wrap gap-x-5 border-t border-border pt-3 text-sm font-medium">
+        <Link to="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacy policy</Link>
+        <Link to="/delete-account" className="inline-flex min-h-11 items-center underline underline-offset-4">About account deletion</Link>
+      </p>
 
       <ChangePasswordModal isOpen={pwOpen} onClose={() => setPwOpen(false)} email={email} name={name} hasPassword={hasPassword} />
 

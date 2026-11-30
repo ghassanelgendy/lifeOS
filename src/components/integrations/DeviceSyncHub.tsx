@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { Button } from '../ui';
 import { useAuth } from '../../hooks/useAuth';
+import { ensureConsent } from '../../lib/consent';
 import { LifeOSAndroidBridge, syncAndroidNativeBridge } from '../../lib/nativeBridge';
 import { AndroidSmsBackfill } from './AndroidSmsBackfill';
 import { describeScreenTimeSync, type ScreenTimeSyncStatus } from '../../lib/screenTimeSyncStatus';
@@ -528,6 +529,7 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
                 size="sm"
                 variant={androidStatus.hasUsageStatsPermission ? 'outline' : 'default'}
                 onClick={async () => {
+                  if (!(await ensureConsent('usageAccess'))) return;
                   if (userId) await syncAndroidNativeBridge(userId);
                   await LifeOSAndroidBridge.requestUsageStatsPermission();
                   setTimeout(() => void refreshAndroidStatus(), 800);
@@ -542,7 +544,7 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
                 size="sm"
                 variant={androidStatus.hasSmsPermission ? 'outline' : 'secondary'}
                 onClick={async () => {
-                  if (LifeOSAndroidBridge.requestPermissions) {
+                  if (LifeOSAndroidBridge.requestPermissions && (await ensureConsent('sms'))) {
                     await LifeOSAndroidBridge.requestPermissions({ permissions: ['sms'] });
                     await refreshAndroidStatus();
                   }

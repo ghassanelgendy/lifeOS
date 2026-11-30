@@ -12,5 +12,5 @@
     <string name="shortcut_task_long">Add New Task</string>
     <string name="shortcut_quran_short">Quran</string>
     <string name="shortcut_quran_long">Open Quran</string>
-    <string name="health_rationale">lifeOS reads your steps, sleep, weight and workouts from Health Connect to show them on your own Health and Sleep screens. The data is stored in your lifeOS account only. It is not sold, shared or used for ads. You can remove access at any time in Health Connect.</string>
+    <string name="health_rationale">lifeOS reads your steps, sleep, weight and workouts from Health Connect to show them on your own Health and Sleep screens. The data is stored in your lifeOS account only. It is not sold, shared or used for ads. You can remove access at any time in Health Connect. Privacy policy: https://www.life-os.social/privacy</string>
 </resources>

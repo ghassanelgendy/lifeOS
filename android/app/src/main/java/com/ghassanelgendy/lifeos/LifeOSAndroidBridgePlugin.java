@@ -323,7 +323,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
                 resolveOpened(call, Capabilities.openUsageAccessSettings(context));
                 break;
             case "battery":
-                resolveOpened(call, Capabilities.requestBatteryExemption(context));
+                resolveOpened(call, Capabilities.openBatterySettings(context));
                 break;
             default:
                 call.reject("Unknown capability");

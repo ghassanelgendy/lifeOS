@@ -2,6 +2,8 @@
 // the service role then removes the auth user, and every user_id foreign key cascades to their data.
 // Requires the exact confirmation word in the body, so a stray call cannot delete anything.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { AwsClient } from 'npm:aws4fetch@1.0.20';
+import { deleteUserObjects } from './r2.ts';
 
 const url = Deno.env.get('SUPABASE_URL')!;
 const admin = createClient(url, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
@@ -39,6 +41,21 @@ Deno.serve(async (req: Request) => {
     }
   } catch (e) {
     console.error('storage cleanup failed', e);
+  }
+
+  // Image attachments live in R2. If they cannot be removed, keep the account so the user can retry.
+  const accountId = Deno.env.get('R2_ACCOUNT_ID');
+  const accessKeyId = Deno.env.get('R2_ACCESS_KEY_ID');
+  const secretAccessKey = Deno.env.get('R2_SECRET_ACCESS_KEY');
+  const bucket = Deno.env.get('R2_BUCKET_NAME');
+  if (accountId && accessKeyId && secretAccessKey && bucket) {
+    try {
+      const aws = new AwsClient({ accessKeyId, secretAccessKey, service: 's3', region: 'auto' });
+      await deleteUserObjects(aws, `https://${accountId}.r2.cloudflarestorage.com/${bucket}`, userId);
+    } catch (e) {
+      console.error('R2 cleanup failed', e);
+      return json({ error: 'Could not delete your uploaded images. Your account was kept, try again.' }, 500);
+    }
   }
 
   const { error } = await admin.auth.admin.deleteUser(userId);

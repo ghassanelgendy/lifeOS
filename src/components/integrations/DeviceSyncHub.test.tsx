@@ -25,6 +25,7 @@ const capacitorState = {
   native: false,
 };
 
+vi.mock('../../lib/consent', () => ({ ensureConsent: () => Promise.resolve(true) }));
 vi.mock('@capacitor/core', () => ({
   Capacitor: {
     getPlatform: () => capacitorState.platform,

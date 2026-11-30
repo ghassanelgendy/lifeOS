@@ -23,6 +23,17 @@ import { useTransactionsRealtime } from './hooks/useFinance';
 import { useAzkarRealtime } from './hooks/useAzkar';
 import { useAndroidKeyboardInset } from './hooks/useAndroidKeyboardInset';
 import { useAndroidSmsImport } from './hooks/useAndroidSmsImport';
+import { useAndroidDynamicColor } from './hooks/useAndroidDynamicColor';
+import { useAndroidHaptics } from './hooks/useHaptics';
+import { isAndroidNative, parseAuthCallbackUrl } from './lib/androidAuth';
+import { syncAndroidSystemBars } from './lib/androidSystemBars';
+import { AndroidAuthDeepLinks } from './components/AndroidAuthDeepLinks';
+import { AndroidBackNavigation } from './components/AndroidBackNavigation';
+import { AndroidNotifications } from './components/AndroidNotifications';
+import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
+import { ConsentHost } from './components/legal/ConsentHost';
+import Legal from './routes/Legal';
+import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { usePushNotifications } from './hooks/usePushNotifications';
@@ -77,16 +88,19 @@ const persister = createSyncStoragePersister({
 });
 const PERSIST_MAX_AGE = 1000 * 60 * 60 * 24 * 7; // 7 days
 
-// Wire up notification quick-action listeners as early as possible on app bundle load
-setupNotificationActionListeners(supabase, queryClient);
-// Register action types at module load so iOS shows action buttons even before full init
-void registerNotificationActionTypes();
+// The Android app also starts from this file. There <AndroidNotifications /> owns reminders and taps.
+if (!isAndroidNative()) {
+  // Wire up notification quick-action listeners as early as possible on app bundle load
+  setupNotificationActionListeners(supabase, queryClient);
+  // Register action types at module load so iOS shows action buttons even before full init
+  void registerNotificationActionTypes();
+}
 
 function ProtectedRoute() {
   const { user, loading } = useAuth();
   if (loading) return <LifeLoader />;
   if (!user) return <Navigate to="/login" replace />;
-  return <MfaGate><Outlet /></MfaGate>;
+  return <MfaGate><AndroidOnboardingGate><Outlet /></AndroidOnboardingGate></MfaGate>;
 }
 
 function RequireGuest({ children }: { children: React.ReactNode }) {
@@ -105,6 +119,8 @@ function UserAppSettingsBridge() {
 function ThemeSync() {
   const effectiveTheme = useEffectiveTheme();
   const accentTheme = useUIStore((s) => s.accentTheme);
+  useAndroidDynamicColor(); // Android APK only: Material You wallpaper colours
+  useAndroidHaptics(); // Android APK only: taps on toggles, completion and destructive controls
 
   useEffect(() => {
     document.documentElement.classList.remove('light', 'dark');
@@ -125,8 +141,9 @@ function ThemeSync() {
       document.head.appendChild(m);
     }
 
-    // Sync native iOS status bar and keyboard style
-    void syncStatusBar(effectiveTheme);
+    // Status bar icons follow the app theme (Android has its own system bars API).
+    if (isAndroidNative()) void syncAndroidSystemBars(effectiveTheme);
+    else void syncStatusBar(effectiveTheme);
   }, [effectiveTheme, accentTheme]);
 
   return null;
@@ -157,7 +174,7 @@ function AppInner() {
       if (error) throw error;
       return data;
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !isAndroidNative(),
   });
 
   const { data: todayHabitLogs = [] } = useTodayHabitLogs();
@@ -175,7 +192,7 @@ function AppInner() {
       if (error) throw error;
       return data;
     },
-    enabled: !!user?.id,
+    enabled: !!user?.id && !isAndroidNative(),
   });
 
   const [quranSyncTrigger, setQuranSyncTrigger] = useState(0);
@@ -199,7 +216,7 @@ function AppInner() {
   }, [user?.id]);
 
   useEffect(() => {
-    if (!tasks || !habits || !events) return;
+    if (isAndroidNative() || !tasks || !habits || !events) return;
     // Debounce notification sync by 350ms to prevent rapid consecutive cancel/re-schedule cycles
     const timer = setTimeout(() => {
       void syncAllLocalNotifications(
@@ -232,6 +249,9 @@ function AppInner() {
       console.log('Deep link received:', url);
       try {
         const parsedUrl = new URL(url);
+
+        // Android: <AndroidAuthDeepLinks /> turns sign-in callbacks into a session.
+        if (isAndroidNative() && parseAuthCallbackUrl(url)) return;
 
         // Supabase OAuth deep link callback (e.g. lifeos://auth/callback#access_token=... or lifeos://login-callback?access_token=...)
         if (
@@ -599,7 +619,16 @@ function AppInner() {
       <Analytics />
       <BrowserRouter>
         <FaviconSync />
+        {/* Android APK only; each renders nothing elsewhere. */}
+        <AndroidAuthDeepLinks />
+        <AndroidBackNavigation />
+        <AndroidNotifications />
+        <ConsentHost />
         <Routes>
+          {/* Android APK only (redirects home elsewhere). Outside AppShell: full screen, no account data. */}
+          <Route path="/permissions" element={<PermissionsOnboarding />} />
+          <Route path="/privacy" element={<Legal page="privacy" />} />
+          <Route path="/delete-account" element={<Legal page="delete-account" />} />
           <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />
           <Route path="/signup" element={<RequireGuest><Signup /></RequireGuest>} />
           <Route path="/forgot-password" element={<RequireGuest><ForgotPassword /></RequireGuest>} />

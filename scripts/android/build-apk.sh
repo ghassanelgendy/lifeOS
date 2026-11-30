@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 # Builds the lifeOS Android debug APK (or release with BUILD_TYPE=release).
+# AAB=1 (with BUILD_TYPE=release) builds the signed app bundle for Google Play → lifeos-release-latest.aab.
 # DEMO=1 (env or argument) builds the demo-mode debug APK → $APK_OUT/lifeos-demo-latest.apk.
 #   web bundle (vite --mode android) -> cap sync android -> gradle assemble
 # Output: android/app/build/outputs/apk/<type>/app-<type>.apk, copied to $APK_OUT/.
@@ -39,11 +40,33 @@ else
 fi
 export VITE_ANDROID_BUILD_TYPE="$BUILD_TYPE"
 
+AAB="${AAB:-0}"
+if [ "$AAB" = 1 ] && [ "$BUILD_TYPE" != release ]; then
+  echo "[build-apk] FAILED: AAB=1 needs BUILD_TYPE=release" >&2
+  exit 2
+fi
+
 [ -d node_modules ] || pnpm install --frozen-lockfile
 echo "[build-apk] vite build --mode android"
 pnpm exec vite build --mode android --logLevel warn
 echo "[build-apk] cap sync android"
 pnpm exec cap sync android >/dev/null
+
+if [ "$AAB" = 1 ]; then
+  BUNDLE="$ROOT/android/app/build/outputs/bundle/release/app-release.aab"
+  rm -f "$BUNDLE"
+  echo "[build-apk] gradle bundleRelease"
+  ( cd android && bash ./gradlew --no-daemon -q bundleRelease )
+  [ -f "$BUNDLE" ] || { echo "[build-apk] FAILED: no bundle at $BUNDLE" >&2; exit 1; }
+  # Gradle leaves the bundle unsigned when there is no keystore, and Play rejects that.
+  jarsigner -verify "$BUNDLE" | grep -q '^jar verified' || { echo "[build-apk] FAILED: bundle is not signed" >&2; exit 1; }
+  mkdir -p "$APK_OUT"
+  DEST="$APK_OUT/lifeos-release-$(git rev-parse --short HEAD)$(git diff --quiet HEAD -- . 2>/dev/null || echo "-dirty").aab"
+  cp "$BUNDLE" "$DEST"
+  ln -sfn "$DEST" "$APK_OUT/lifeos-release-latest.aab"
+  echo "[build-apk] OK $(du -h "$DEST" | cut -f1) $DEST"
+  exit 0
+fi
 
 TASK="assemble$(tr '[:lower:]' '[:upper:]' <<<"${BUILD_TYPE:0:1}")${BUILD_TYPE:1}"
 echo "[build-apk] gradle $TASK"

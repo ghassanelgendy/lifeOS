@@ -3,6 +3,7 @@ import { History } from 'lucide-react';
 import { useRunSmsImport } from '../../hooks/useAndroidSmsImport';
 import { useAuth } from '../../hooks/useAuth';
 import { LifeOSAndroidBridge } from '../../lib/androidNativeSession';
+import { ensureConsent } from '../../lib/consent';
 import { describeSmsImport } from '../../lib/androidSms/importStatus';
 import { Button } from '../ui';
 
@@ -18,6 +19,7 @@ export function AndroidSmsBackfill({ hasSmsPermission }: { hasSmsPermission: boo
   const [message, setMessage] = useState<string | null>(null);
 
   const backfill = async () => {
+    if (!(await ensureConsent('sms'))) return;
     setBusy(true);
     setMessage('Reading your inbox…');
     try {

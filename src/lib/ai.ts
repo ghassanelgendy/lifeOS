@@ -2,6 +2,7 @@ import { Capacitor, CapacitorHttp } from '@capacitor/core';
 import { useUIStore } from '../stores/useUIStore';
 import { addSystemLog } from './logger';
 import { getFallbackCandidates, recordModelSuccess, recordModelFailure, type FallbackCandidate, type AIProviderId, AI_PROVIDERS, ALL_MODELS } from './aiFallback';
+import { ensureConsent } from './consent';
 
 /**
  * True for iOS/Android (Capacitor.isNativePlatform()) AND for the Pake/Tauri
@@ -359,6 +360,10 @@ export async function askAI(
   if (!aiEnabled && !canUseProxyFallback) {
     addSystemLog('askAI aborted: AI Integration is disabled in Settings', 'warn');
     throw new Error('AI Integration is currently disabled. Enable it in Settings.');
+  }
+
+  if (!(await ensureConsent('ai'))) {
+    throw new Error('AI features stay off until you agree to send your data to the AI provider.');
   }
 
   if (options?.signal?.aborted) {

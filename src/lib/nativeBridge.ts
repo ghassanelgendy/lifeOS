@@ -109,19 +109,22 @@ export async function initializeNativeApp() {
       // Non-fatal: plugin may not be available on all configurations
     }
 
-    // 2. Request Badge permissions and clear badge count
-    const badgePermissions = await Badge.checkPermissions();
-    if (badgePermissions.display !== 'granted') {
-      await Badge.requestPermissions();
-    }
-    await Badge.clear();
+    // Android asks on its permissions screen (/permissions), never unprompted at startup.
+    if (Capacitor.getPlatform() !== 'android') {
+      // 2. Request Badge permissions and clear badge count
+      const badgePermissions = await Badge.checkPermissions();
+      if (badgePermissions.display !== 'granted') {
+        await Badge.requestPermissions();
+      }
+      await Badge.clear();
 
-    // 3. Request Local Notifications permission once at startup
-    const notifPermissions = await LocalNotifications.checkPermissions();
-    addSystemLog(`initializeNativeApp: checkPermissions display = ${notifPermissions.display}`, 'info');
-    if (notifPermissions.display !== 'granted') {
-      const req = await LocalNotifications.requestPermissions();
-      addSystemLog(`initializeNativeApp: requestPermissions display = ${req.display}`, 'info');
+      // 3. Request Local Notifications permission once at startup
+      const notifPermissions = await LocalNotifications.checkPermissions();
+      addSystemLog(`initializeNativeApp: checkPermissions display = ${notifPermissions.display}`, 'info');
+      if (notifPermissions.display !== 'granted') {
+        const req = await LocalNotifications.requestPermissions();
+        addSystemLog(`initializeNativeApp: requestPermissions display = ${req.display}`, 'info');
+      }
     }
 
     // 4. Register notification action types — also called standalone at module load

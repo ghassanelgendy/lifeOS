@@ -10,6 +10,7 @@ import clsx from 'clsx';
 import { useAuth } from '../../hooks/useAuth';
 import { describeHealthSync, type HealthStatus, type HealthSyncStatus } from '../../lib/androidHealth/status';
 import { isAndroidNative } from '../../lib/androidAuth';
+import { ensureConsent } from '../../lib/consent';
 import { LifeOSAndroidBridge } from '../../lib/androidNativeSession';
 import { syncAndroidNativeBridge } from '../../lib/nativeBridge';
 
@@ -92,6 +93,7 @@ export function HealthConnectCard() {
     run(
       'allow',
       async () => {
+        if (!(await ensureConsent('healthConnect'))) return;
         const result = await LifeOSAndroidBridge.requestCapability({ capability: 'healthConnect' });
         setBlocked(result.granted === false && result.canAskAgain === false);
         await refresh();

@@ -484,7 +484,13 @@ The `ota-android` job in `ota-deploy.yml` builds `--mode android` and uploads `u
 `lib/finance/ledger.ts` annotates transactions on read (`useTransactions` select): resolved `bank`, `account_key`, `is_self_transfer`, `transfer_partner_id`, `is_notice`. Nothing is written back. User choices live in `useUIStore.financeAccountLinks` / `financeTransferOverrides`. `cashFlowFilter` decides what counts as income or spending; `adjustDailyTotals` / `adjustCategoryTotals` correct the analytics views in `useReport`. Sender IDs, payment networks and bill reminders are defined in `supabase/functions/_shared/banks.ts` (shared by `process-sms` and the Android parser). UI: `components/finance/BankAccountList.tsx`, `TransferControls.tsx`.
 
 ### Android add button, sheets and keyboard
-`addAction()` in `lib/androidNav.ts` maps a screen to the window event its `+` sends; `NavigationBar` animates the button. The Android app starts from `App.ios.tsx` (platform fallback), which mounts `useAndroidKeyboardInset` and `useAndroidSmsImport`; the iOS keyboard-height listeners are iOS only. `DetailsSheet` keeps a 12px gap below the status bar.
+`addAction()` in `lib/androidNav.ts` maps a screen to the window event its `+` sends; `NavigationBar` animates the button. The Android app starts from `App.ios.tsx` (platform fallback), which mounts every Android integration: keyboard inset, SMS import, back navigation, reminders and tap routing (`AndroidNotifications`), haptics, wallpaper colours, system bar icons, the permissions screen (`AndroidOnboardingGate`, `/permissions`) and sign-in callbacks (`AndroidAuthDeepLinks`). The iOS keyboard, status bar, startup permission prompts and notification scheduling are skipped there. `App.android.test.tsx` guards this wiring. `DetailsSheet` keeps a 12px gap below the status bar.
+
+### Privacy, consent and account deletion
+`lib/consent.ts` holds the disclosure text and `ensureConsent(kind)` (`sms`, `usageAccess`, `healthConnect`, `ai`); `components/legal/ConsentHost.tsx`, mounted in `App.ios.tsx`, shows it. It applies to the Android app only and is stored per user on the device. Call it before any new permission request or AI data path. `lib/legal.ts` is the text of the public `/privacy` and `/delete-account` pages (`routes/Legal.tsx`); update it when data collection or a third-party service changes. The `delete-account` function removes the user's R2 uploads (`r2.ts`) before the account.
+
+### Google Play build
+`pnpm android:aab` builds the signed bundle (`lifeos-release-latest.aab`). The app does not request a battery-optimisation exemption (the permissions screen opens the system list) and has backup and device transfer turned off (`res/xml/data_extraction_rules.xml`).
 
 ### Android settings and bottom bar
 `Settings.web.tsx` (APK only) shows `AndroidSettingsList` until `?section=<id>` is set, then only that section. `AndroidBottomBarSettings` writes `useUIStore.androidNavItems`; `primaryItems()` in `lib/androidNav.ts` turns it into the four destinations used by `AppShell.android.tsx`.
@@ -5820,9 +5826,9 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 **Function Details:**
 - **`systemBarsStyleForTheme`** — Dark app theme → `DARK` (light icons); light → `LIGHT` (dark icons).
-- **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.android.tsx` / `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and pake (iOS keeps `@capacitor/status-bar`).
+- **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.ios.tsx` (the Android entry) / `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and pake (iOS keeps `@capacitor/status-bar`).
 - **Brand Icons, Recents Switcher, Boot Spinner & Android OTA Guard (`scripts/android/gen-brand-assets.mjs`, `MainActivity.java`, `index.html`, `src/components/LifeLoader.tsx`, `src/lib/otaUpdater.ts`)** — Generates 1:1 launcher & Recents raster PNG (`ic_recents_icon.png`) directly from the iOS `AppIcon-512@2x.png` (removing all legacy stretched `splash.png` files), binds the raster icon to Android's Recents App Switcher via `TaskDescription`, hands off from a solid theme-matched `Theme.SplashScreen` straight to the centered circular loading spinner in `index.html` / `LifeLoader.tsx`, and keeps Android on its own over-the-air feed, never the iOS one.
-- **Home-Screen Shortcuts (`src/lib/androidShortcuts.ts`, `MainActivity.onNewIntent`)** — Parses `lifeos://finance?quick=expense`, `lifeos://tasks?quick=add`, `lifeos://braindump`, and `lifeos://quran` from `shortcuts.xml` into concrete routes + modal events. `PublicHome` in `App.android.tsx` awaits the cold-start `getLaunchUrl()` before redirecting so shortcuts never race to `/dashboard`, and `AppShell.android.tsx` reacts to `?open=braindump` on both cold-start and warm navigation.
+- **Home-Screen Shortcuts (`src/lib/androidShortcuts.ts`, `MainActivity.onNewIntent`)** — Parses `lifeos://finance?quick=expense`, `lifeos://tasks?quick=add`, `lifeos://braindump`, and `lifeos://quran` from `shortcuts.xml` into concrete routes + modal events. The parser is not currently wired in: the deep link handler in `App.ios.tsx` opens these links itself.
 
 ---
 

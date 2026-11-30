@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, HashRouter, Routes, Route, Navigate, Outlet, useNavigate } from 'react-router-dom';
-import { App as CapacitorApp } from '@capacitor/app';
+import { BrowserRouter, HashRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { useUIStore } from './stores/useUIStore';
 import { useEffectiveTheme } from './lib/theme';
@@ -21,7 +20,8 @@ import { useAndroidKeyboardInset } from './hooks/useAndroidKeyboardInset';
 import { usePakeLocalNotifications } from './hooks/usePakeLocalNotifications';
 import { useNativeTraySync } from './hooks/useNativeTraySync';
 import { syncAndroidNativeBridge } from './lib/nativeBridge';
-import { isAndroidNative, handleAuthDeepLink } from './lib/androidAuth';
+import { isAndroidNative } from './lib/androidAuth';
+import { AndroidAuthDeepLinks } from './components/AndroidAuthDeepLinks';
 import { syncAndroidSystemBars } from './lib/androidSystemBars';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
@@ -47,6 +47,7 @@ import AnalyticsPage from './routes/Analytics';
 import SettingsPage from './routes/Settings';
 import Points from './routes/Points';
 import Wiki from './routes/Wiki';
+import Legal from './routes/Legal';
 import Login from './routes/Login';
 import Signup from './routes/Signup';
 import ForgotPassword from './routes/ForgotPassword';
@@ -103,38 +104,6 @@ function PublicHome() {
   
   const dest = defaultTab && defaultTab !== 'dashboard' ? `/${defaultTab}` : '/dashboard';
   return <Navigate to={dest} replace />;
-}
-
-/**
- * Android only: Google OAuth comes back as `lifeos://auth/callback…` (see src/lib/androidAuth.ts).
- * Listens for the deep link (and the cold-start launch URL) and turns it into a session.
- */
-function AndroidAuthDeepLinks() {
-  const navigate = useNavigate();
-  useEffect(() => {
-    if (!isAndroidNative()) return;
-    let cancelled = false;
-    const onUrl = (url: string) => {
-      void handleAuthDeepLink(supabase, url).then((result) => {
-        if (!result || cancelled) return;
-        if (result.ok) {
-          navigate('/dashboard', { replace: true });
-        } else {
-          console.error('Google sign-in callback failed:', result.message);
-          navigate('/login', { replace: true });
-        }
-      });
-    };
-    const listener = CapacitorApp.addListener('appUrlOpen', (event) => onUrl(event.url));
-    void CapacitorApp.getLaunchUrl()
-      .then((launch) => { if (launch?.url) onUrl(launch.url); })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-      void listener.then((l) => l.remove());
-    };
-  }, [navigate]);
-  return null;
 }
 
 function UserAppSettingsBridge() {
@@ -508,6 +477,8 @@ function AppInner() {
           <Route path="/signup" element={<RequireGuest><Signup /></RequireGuest>} />
           <Route path="/forgot-password" element={<RequireGuest><ForgotPassword /></RequireGuest>} />
           <Route path="/reset-password" element={<ResetPassword />} />
+          <Route path="/privacy" element={<Legal page="privacy" />} />
+          <Route path="/delete-account" element={<Legal page="delete-account" />} />
           <Route path="/wiki" element={<Wiki />} />
           <Route path="/wiki/:pageTitle" element={<Wiki />} />
           {/* Android APK only (redirects home elsewhere). Outside AppShell: full screen, no account data. */}

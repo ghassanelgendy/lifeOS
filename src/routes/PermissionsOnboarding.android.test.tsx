@@ -13,6 +13,7 @@ const mocks = vi.hoisted(() => ({
   resume: { current: () => {} },
 }));
 
+vi.mock('../lib/consent', () => ({ ensureConsent: () => Promise.resolve(true) }));
 vi.mock('../lib/androidNativeSession', () => ({ LifeOSAndroidBridge: mocks.bridge }));
 vi.mock('../lib/androidAuth', () => ({ isAndroidNative: () => true }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' }, loading: false }) }));
