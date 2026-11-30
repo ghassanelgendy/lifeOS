@@ -657,7 +657,7 @@ export function AppShell() {
       <main className="flex-1 flex flex-col h-full overflow-hidden">
         {/* Mobile Header — safe area top for iOS standalone (notch/status bar) */}
         <header
-          className="md:hidden flex items-center justify-center border-b border-border/40 px-4 bg-[#F9F9F9]/85 dark:bg-[#1C1C1E]/85 backdrop-blur-lg shrink-0 relative"
+          className="ios-app-header md:hidden flex items-center justify-center border-b border-border/40 px-4 bg-[#F9F9F9]/85 dark:bg-[#1C1C1E]/85 backdrop-blur-lg shrink-0 relative"
           style={{ 
             paddingTop: 'env(safe-area-inset-top)', 
             height: 'calc(3.5rem + env(safe-area-inset-top))' 

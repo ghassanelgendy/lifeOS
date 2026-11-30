@@ -96,7 +96,7 @@ All data is user-scoped via RLS. No analytics tracking without consent. Privacy 
 The app works without connectivity. Sync happens silently when online. Users never lose data due to network issues.
 
 ### P7: Platform Native Feel
-Web feels like a premium web app. iOS feels native with haptics, gestures, and safe areas. Desktop feels like a desktop app with PiP and keyboard shortcuts. The iOS app uses the bundled Cairo font and keeps clear of the notch even when the system reports no top safe area.
+Web feels like a premium web app. iOS feels native with haptics, gestures, and safe areas. Desktop feels like a desktop app with PiP and keyboard shortcuts. The iOS app uses the bundled Cairo font and its top bar colour fills the area around the notch.
 
 ### P8: Progressive Disclosure
 Simple by default, powerful by choice. Beginners see basic views. Power users unlock advanced features through settings and shortcuts.

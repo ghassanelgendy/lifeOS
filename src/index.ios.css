@@ -335,13 +335,17 @@ html.light[data-accent="amber"] {
   height: calc(100dvh - var(--keyboard-height, 0px));
 }
 
-/* Set by lib/iosSafeArea.ts only when iOS reports no top safe area. */
-html.ios-inset-fallback #root {
-  box-sizing: border-box;
-  padding-top: var(--ios-inset-fallback);
+/*
+ * iOS can fill the status bar area with the page background instead of showing the web content there.
+ * While the top bar is on screen, give the page the bar's colour so the two sides of the notch match.
+ */
+html:has(.ios-app-header),
+html:has(.ios-app-header) body {
+  background-color: color-mix(in srgb, #f9f9f9 85%, var(--color-background));
 }
-html.ios-inset-fallback .keyboard-viewport {
-  height: calc(100dvh - var(--keyboard-height, 0px) - var(--ios-inset-fallback));
+html.dark:has(.ios-app-header),
+html.dark:has(.ios-app-header) body {
+  background-color: color-mix(in srgb, #1c1c1e 85%, var(--color-background));
 }
 
 /* Charts: no text/element selection (iOS-friendly) */
