@@ -335,6 +335,11 @@ html.light[data-accent="amber"] {
   height: calc(100dvh - var(--keyboard-height, 0px));
 }
 
+/* The home indicator is under the keyboard: sheets need no bottom inset while typing. */
+html[data-keyboard-open="true"] {
+  --modal-safe-bottom: 0px;
+}
+
 /*
  * iOS can fill the status bar area with the page background instead of showing the web content there.
  * While the top bar is on screen, give the page the bar's colour so the two sides of the notch match.

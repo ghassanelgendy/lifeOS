@@ -24,28 +24,42 @@ vi.mock('@capgo/capacitor-updater', () => ({
 describe('otaUpdater', () => {
   beforeEach(() => {
     vi.clearAllMocks();
+    localStorage.clear();
     platformState.native = true;
     platformState.platform = 'android';
   });
 
-  it('never downloads the iOS OTA bundle on Android', async () => {
-    const fetchSpy = vi.spyOn(globalThis, 'fetch');
+  const publish = (manifest: object) =>
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(new Response(JSON.stringify(manifest)));
+  const run = async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://project.invalid');
+    vi.resetModules();
     const { checkAndApplyUpdates } = await import('./otaUpdater');
     await checkAndApplyUpdates();
+  };
+  const update = { version: '999.0.0', commit: 'abc', url: 'update.zip', checksum: 'sum' };
 
-    expect(updaterMock.notifyAppReady).toHaveBeenCalledTimes(1);
-    expect(updaterMock.download).not.toHaveBeenCalled();
-    expect(updaterMock.set).not.toHaveBeenCalled();
-    expect(fetchSpy).not.toHaveBeenCalled();
+  it.each([
+    ['android', 'version-android.json'],
+    ['ios', 'version.json'],
+  ] as const)('reads the %s manifest and applies its bundle', async (platform, file) => {
+    platformState.platform = platform;
+    updaterMock.download.mockResolvedValue({ id: 'new' });
+    const fetchSpy = publish(update);
+    await run();
+
+    expect(String(fetchSpy.mock.calls[0][0]).endsWith(`/app-updates/${file}`)).toBe(true);
+    expect(updaterMock.set).toHaveBeenCalledWith({ id: 'new' });
     fetchSpy.mockRestore();
   });
 
-  it('resets back to builtin if an Android install previously applied a non-builtin OTA bundle', async () => {
-    updaterMock.current.mockResolvedValueOnce({ bundle: { id: 'ios-bundle-123' } });
-    const { checkAndApplyUpdates } = await import('./otaUpdater');
-    await checkAndApplyUpdates();
+  it('skips a bundle that needs a newer app than the installed one', async () => {
+    updaterMock.current.mockResolvedValue({ bundle: { id: 'builtin' }, native: '3.2.6' });
+    const fetchSpy = publish({ ...update, minNativeVersion: '3.3.0' });
+    await run();
 
-    expect(updaterMock.reset).toHaveBeenCalledTimes(1);
+    expect(updaterMock.download).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 
   it('detects strictly older semver versions so a newer binary is never downgraded by OTA', async () => {

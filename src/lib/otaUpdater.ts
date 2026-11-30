@@ -6,7 +6,12 @@ import packageJson from '../../package.json';
 const CURRENT_VERSION_KEY = 'lifeos_local_ota_version';
 const CURRENT_COMMIT_KEY = 'lifeos_local_ota_commit';
 const SUPABASE_URL = import.meta.env.VITE_SUPABASE_URL;
-const VERSION_URL = `${SUPABASE_URL}/storage/v1/object/public/app-updates/version.json`;
+const BUCKET_URL = `${SUPABASE_URL}/storage/v1/object/public/app-updates`;
+
+/** Each platform has its own web bundle, so each reads its own manifest. */
+function manifestUrl(): string {
+  return `${BUCKET_URL}/${Capacitor.getPlatform() === 'android' ? 'version-android.json' : 'version.json'}`;
+}
 
 /** True when semver `a` (major.minor.patch) is strictly lower than `b`. Unparseable input is never "older". */
 export function isOlderVersion(a: string, b: string): boolean {
@@ -23,12 +28,12 @@ export function isOlderVersion(a: string, b: string): boolean {
   return false;
 }
 
-function resolveOtaBundleUrl(url: string): string | null {
+function resolveOtaBundleUrl(url: string, base: string): string | null {
   const raw = url.trim();
   if (!raw) return null;
 
   try {
-    return new URL(raw, VERSION_URL).toString();
+    return new URL(raw, base).toString();
   } catch {
     return null;
   }
@@ -41,23 +46,6 @@ export async function checkAndApplyUpdates() {
     // 1. Always notify CapacitorUpdater that the app booted cleanly.
     await CapacitorUpdater.notifyAppReady();
 
-    // Android ships its own native Android bundle (`vite --mode android`) inside the APK.
-    // `app-updates/version.json` currently publishes the iOS bundle — applying it on Android
-    // replaces the Android UI with the iOS web bundle and causes reload loops. If an older
-    // install already downloaded a non-builtin bundle on Android, reset cleanly back to builtin.
-    if (Capacitor.getPlatform() === 'android') {
-      try {
-        const cur = await CapacitorUpdater.current();
-        if (cur?.bundle?.id && cur.bundle.id !== 'builtin') {
-          addSystemLog(`OTA check (Android): resetting stale OTA bundle ${cur.bundle.id} back to builtin`, 'warn');
-          await CapacitorUpdater.reset();
-        }
-      } catch {
-        // Ignore if current()/reset() is unavailable
-      }
-      return;
-    }
-
     addSystemLog(`OTA check: VITE_SUPABASE_URL = "${SUPABASE_URL}"`, 'info');
 
     if (!SUPABASE_URL) {
@@ -65,9 +53,10 @@ export async function checkAndApplyUpdates() {
       return;
     }
 
-    // 2. Fetch the version.json from Supabase Storage (iOS)
-    addSystemLog(`OTA check: Fetching from ${VERSION_URL}`, 'info');
-    const response = await fetch(VERSION_URL, { cache: 'no-store' });
+    // 2. Fetch this platform's manifest from Supabase Storage
+    const versionUrl = manifestUrl();
+    addSystemLog(`OTA check: Fetching from ${versionUrl}`, 'info');
+    const response = await fetch(versionUrl, { cache: 'no-store' });
     if (!response.ok) {
       addSystemLog(`OTA check: version.json returned HTTP ${response.status}`, 'error');
       return;
@@ -94,8 +83,20 @@ export async function checkAndApplyUpdates() {
       return;
     }
 
+    // A bundle that relies on newer native code has to wait for the app itself to be updated.
+    if (latest?.minNativeVersion) {
+      const { native } = await CapacitorUpdater.current();
+      if (isOlderVersion(String(native), String(latest.minNativeVersion))) {
+        addSystemLog(
+          `OTA check: Bundle ${latest.version} needs app ${latest.minNativeVersion} or newer (installed ${native}). Skipping.`,
+          'warn'
+        );
+        return;
+      }
+    }
+
     if (latest && latest.url && (isDifferentVersion || isDifferentCommit)) {
-      const bundleUrl = resolveOtaBundleUrl(latest.url);
+      const bundleUrl = resolveOtaBundleUrl(latest.url, versionUrl);
       if (!bundleUrl) {
         addSystemLog(`OTA check: Invalid bundle URL in manifest: ${String(latest.url)}`, 'error');
         return;

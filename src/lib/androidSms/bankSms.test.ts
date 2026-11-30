@@ -17,8 +17,9 @@ const EXPECTED: Record<keyof typeof TRANSACTION_SAMPLES, Expected> = {
   qnbIpnSentEn: ['QNB', 'Out', 'IPN Out', 1000, null, '1473'],
   hsbcPurchaseEn: ['HSBC', 'Out', 'Purchase', 780, 'CARREFOUR CITY STARS', '****9876'],
   hsbcIpnInEn: ['HSBC', 'In', 'IPN In', 2500, 'AHMED ALI', '025-123456-001'],
-  instapaySentEn: ['InstaPay', 'Out', 'Transfer Out', 600, 'mohamed@instapay', '****2211'],
-  instapayReceivedAr: ['InstaPay', 'In', 'Transfer In', 300, 'sara@instapay', '****2211'],
+  // InstaPay is not a bank: the app places these by account number when it reads them.
+  instapaySentEn: ['Unknown', 'Out', 'Transfer Out', 600, 'mohamed@instapay', '****2211'],
+  instapayReceivedAr: ['Unknown', 'In', 'Transfer In', 300, 'sara@instapay', '****2211'],
   vodafoneCashReceivedAr: ['Vodafone Cash', 'In', 'Credit', 150, '01001234567', null],
   vodafoneCashSentAr: ['Vodafone Cash', 'Out', 'Transfer Out', 80, '01111234567', null],
   orangeCashReceivedEn: ['Orange Cash', 'In', 'Transfer In', 200, '01234567890', null],

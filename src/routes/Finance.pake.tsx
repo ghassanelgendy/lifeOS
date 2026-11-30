@@ -7,6 +7,10 @@ import { cn, formatCurrency, formatTime12h } from '../lib/utils';
 import { useTransactions, useCreateTransaction, useUpdateTransaction, useDeleteTransaction, getBreakdownFromTransactions } from '../hooks/useFinance';
 import { FinanceHeroCard } from '../components/FinanceHeroCard';
 import { useUserBanks, useSyncDetectedBanks } from '../hooks/useUserBanks';
+import { useBankAccounts } from '../hooks/useFinance';
+import { cashFlowFilter } from '../lib/finance/ledger';
+import { LedgerBadge, TransferToggle } from '../components/finance/TransferControls';
+import { BankAccountList, accountLabel } from '../components/finance/BankAccountList';
 import { detectActiveBanks } from '../lib/bankDetection';
 import { useInvestmentAccounts, useInvestmentTransactions, useEnsureDefaultInvestmentAccounts, useCreateInvestmentTransaction, useUpdateInvestmentTransaction, useDeleteInvestmentTransaction, useAddInvestmentAccount, useRenameInvestmentAccount, useRemoveInvestmentAccount, getInvestmentBreakdown, getInvestmentAccountBalance, INVESTMENT_TRANSACTION_TYPES } from '../hooks/useInvestments';
 import { useAuth } from '../hooks/useAuth';
@@ -109,7 +113,9 @@ export default function Finance() {
   }, [user?.id, invAccountsLoading, investmentAccounts.length, activeTab, ensureDefaultInvestmentAccounts]);
 
   const [selectedBank, setSelectedBank] = useState<string>(''); // '' = All (consolidated)
-  const [selectedQNBAccount, setSelectedQNBAccount] = useState<'all' | 'debit' | 'credit'>('all'); // Only when bank is QNB
+  const [selectedAccount, setSelectedAccount] = useState(''); // account key within the bank; '' = all
+  const bankAccounts = useBankAccounts();
+  const selectedBankAccounts = bankAccounts.filter((a) => a.bank === selectedBank);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedInvestmentAccount, setSelectedInvestmentAccount] = useState<string>(''); // '' = All
   const filteredInvestmentTransactions =
@@ -123,15 +129,18 @@ export default function Finance() {
       ? transactions
       : transactions.filter((t) => (t.bank || '').trim() === selectedBank);
 
-  const filteredTransactions = useMemo(() => {
-    if (selectedBank !== 'QNB' || selectedQNBAccount === 'all') return bankFilteredTransactions;
-    return bankFilteredTransactions.filter((t) => {
-      const acc = (t.account || '').replace(/\s/g, '');
-      if (selectedQNBAccount === 'debit') return QNB_DEBIT.test(acc);
-      if (selectedQNBAccount === 'credit') return QNB_CREDIT.test(acc);
-      return true;
-    });
-  }, [bankFilteredTransactions, selectedBank, selectedQNBAccount]);
+  const filteredTransactions = useMemo(
+    () =>
+      selectedBank === '' || selectedAccount === ''
+        ? bankFilteredTransactions
+        : bankFilteredTransactions.filter((t) => t.account_key === selectedAccount),
+    [bankFilteredTransactions, selectedBank, selectedAccount],
+  );
+  // Which rows are income or spending in this view (own-account transfers drop out).
+  const countsAsFlow = useMemo(
+    () => cashFlowFilter(filteredTransactions, selectedBank !== ''),
+    [filteredTransactions, selectedBank],
+  );
 
   // Month selector for hero card stats
   const [selectedMonth, setSelectedMonth] = useState<Date>(() => startOfMonth(new Date()));
@@ -142,8 +151,9 @@ export default function Finance() {
     const monthStr = format(selectedMonth, 'yyyy-MM');
     let income = 0;
     let expenses = 0;
+    let net = 0;
     filteredTransactions.forEach((t) => {
-      if (!(t.date || '').startsWith(monthStr)) return;
+      if (t.is_notice || !(t.date || '').startsWith(monthStr)) return;
       const amt = Number(t.amount) || 0;
       const dir =
         t.direction === 'In' || t.direction === 'Out'
@@ -151,15 +161,17 @@ export default function Finance() {
           : t.type === 'income'
             ? 'In'
             : 'Out';
+      net += dir === 'In' ? amt : -amt;
+      if (!countsAsFlow(t)) return;
       if (dir === 'In') income += amt;
       else expenses += amt;
     });
     return {
       selectedMonthIncome: income,
       selectedMonthExpenses: expenses,
-      selectedMonthBalance: income - expenses,
+      selectedMonthBalance: net,
     };
-  }, [filteredTransactions, selectedMonth]);
+  }, [filteredTransactions, selectedMonth, countsAsFlow]);
 
   // --- Correction Transaction (reconciliation) ---
   // "Detected balance" is computed from ALL transactions for the selected bank/card identity,
@@ -185,7 +197,7 @@ export default function Finance() {
     const round2 = (n: number) => Math.round(n * 100) / 100;
     let total = 0;
     for (const t of transactions) {
-      if (!matchesIdentity(t)) continue;
+      if (t.is_notice || !matchesIdentity(t)) continue;
       const amt = Number(t.amount) || 0;
       const dir =
         t.direction === 'In' || t.direction === 'Out'
@@ -219,7 +231,7 @@ export default function Finance() {
     const defaultBank = selectedBank !== '' ? selectedBank : bankOptions[0] || '';
     const nextCard: 'debit' | 'credit' =
       defaultBank === 'QNB'
-        ? selectedQNBAccount === 'credit'
+        ? selectedAccount.endsWith('|1473')
           ? 'credit'
           : 'debit'
         : 'debit';
@@ -303,7 +315,7 @@ export default function Finance() {
     ? searchFilteredTransactions
     : searchFilteredTransactions.slice(0, 20);
   const { expensesByCategory, totalExpenses } =
-    getBreakdownFromTransactions(filteredTransactions);
+    getBreakdownFromTransactions(filteredTransactions, selectedBank !== '');
 
   const bankOptions = useMemo(
     () => detectActiveBanks(banks, transactions),
@@ -324,7 +336,14 @@ export default function Finance() {
       return d.getMonth() === currentMonth && d.getFullYear() === currentYear;
     });
     const byBank: Record<string, { cashIn: number; cashOut: number; cashflow: number }> = {};
+    const counted = new Set(
+      [...new Set(monthlyTx.map((t) => (t.bank || '').trim()))].flatMap((name) => {
+        const rows = monthlyTx.filter((t) => (t.bank || '').trim() === name);
+        return rows.filter(cashFlowFilter(rows, true));
+      }),
+    );
     monthlyTx.forEach((t) => {
+      if (!counted.has(t)) return;
       const bank = (t.bank || '').trim() || '—';
       if (!byBank[bank]) byBank[bank] = { cashIn: 0, cashOut: 0, cashflow: 0 };
       const amt = Number(t.amount) || 0;
@@ -441,7 +460,7 @@ export default function Finance() {
         const inRange = filteredTransactions.filter((t) => (t.date || '').split('T')[0] === dayStr);
         let income = 0;
         let expense = 0;
-        inRange.forEach((t) => {
+        inRange.filter(countsAsFlow).forEach((t) => {
           const amt = Number(t.amount) || 0;
           const dir =
             t.direction === 'In' || t.direction === 'Out'
@@ -484,7 +503,7 @@ export default function Finance() {
       );
       let income = 0;
       let expense = 0;
-      inRange.forEach((t) => {
+      inRange.filter(countsAsFlow).forEach((t) => {
         const amt = Number(t.amount) || 0;
         const dir =
           t.direction === 'In' || t.direction === 'Out'
@@ -503,12 +522,12 @@ export default function Finance() {
         balance: Math.round((income - expense) * 100) / 100,
       };
     });
-  }, [filteredTransactions]);
+  }, [filteredTransactions, countsAsFlow]);
 
   // By account: per-bank totals (only meaningful when viewing All)
   const accountsData = useMemo(() => {
     const byBank: Record<string, { income: number; expense: number }> = {};
-    filteredTransactions.forEach((t) => {
+    filteredTransactions.filter(countsAsFlow).forEach((t) => {
       const bank = (t.bank || '').trim() || '—';
       if (!byBank[bank]) byBank[bank] = { income: 0, expense: 0 };
       const amt = Number(t.amount) || 0;
@@ -529,7 +548,7 @@ export default function Finance() {
         balance: Math.round((income - expense) * 100) / 100,
       }))
       .sort((a, b) => b.balance - a.balance);
-  }, [filteredTransactions]);
+  }, [filteredTransactions, countsAsFlow]);
 
   // Modal handlers
   const handleOpenModal = (transaction?: Transaction) => {
@@ -868,7 +887,7 @@ export default function Finance() {
             value={selectedBank}
             onChange={(e) => {
               setSelectedBank(e.target.value);
-              if (e.target.value !== 'QNB') setSelectedQNBAccount('all');
+              setSelectedAccount('');
             }}
             options={[
               { value: '', label: 'Consolidated' },
@@ -877,17 +896,15 @@ export default function Finance() {
             title="All banks combined"
             className="h-8 min-h-8 py-0 text-xs leading-tight px-2 w-auto min-w-[6.5rem] max-w-[min(11rem,calc(100vw-5rem))]"
           />
-          {selectedBank === 'QNB' && (
+          {selectedBankAccounts.length > 1 && (
             <Select
-              aria-label="QNB card"
-              value={selectedQNBAccount}
-              onChange={(e) => setSelectedQNBAccount(e.target.value as 'all' | 'debit' | 'credit')}
+              aria-label="Account"
+              value={selectedAccount}
+              onChange={(e) => setSelectedAccount(e.target.value)}
               options={[
-                { value: 'all', label: 'All cards' },
-                { value: 'debit', label: 'Debit' },
-                { value: 'credit', label: 'Credit' },
+                { value: '', label: 'All accounts' },
+                ...selectedBankAccounts.map((a) => ({ value: a.key, label: accountLabel(a) })),
               ]}
-              title="Debit: 0050/**7893 · Credit: ****1473"
               className="h-8 min-h-8 py-0 text-xs leading-tight px-2 w-auto min-w-[5.5rem] max-w-[min(9rem,calc(100vw-6rem))]"
             />
           )}
@@ -1251,6 +1268,7 @@ export default function Finance() {
                     <td className="px-4 py-3 text-muted-foreground font-mono text-xs">{transaction.account || '-'}</td>
                     <td className="px-4 py-3 font-medium max-w-[140px] truncate" title={transaction.description ?? undefined}>
                       {transaction.description || '-'}
+                      <LedgerBadge transaction={transaction} />
                       {transaction.is_recurring && (
                         <span className="ml-2 text-xs bg-secondary px-1.5 py-0.5 rounded">Recurring</span>
                       )}
@@ -1326,6 +1344,7 @@ export default function Finance() {
                     {categoryLabel}
                     {transaction.is_recurring && ' · Recurring'}
                   </p>
+                  <LedgerBadge transaction={transaction} />
                 </div>
 
                 {/* Amount + date */}
@@ -1562,6 +1581,8 @@ export default function Finance() {
             placeholder="What was this for?"
           />
 
+          <TransferToggle transaction={transactions.find((t) => t.id === editingTransaction?.id)} />
+
           <div className="flex items-center gap-2">
             <input
               type="checkbox"
@@ -1617,6 +1638,7 @@ export default function Finance() {
                       </p>
                     </div>
                   </div>
+                  <BankAccountList bank={bankName} />
                 </div>
               );
             })}

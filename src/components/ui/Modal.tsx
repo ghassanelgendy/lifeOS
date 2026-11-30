@@ -167,7 +167,7 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
       style={{
         height: '100%',
         overscrollBehavior: 'contain',
-        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 8px)',
+        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 12px)',
         paddingBottom: 'var(--keyboard-height, 0px)',
       }}
       onMouseDown={(e) => {

@@ -1,3 +1,5 @@
+import { isPaymentNetwork } from '../../supabase/functions/_shared/banks.ts';
+
 const PLACEHOLDER_BANKS = new Set([
   '-',
   '—',
@@ -19,6 +21,7 @@ export function normalizeBankName(raw: string | null | undefined): string | null
   const cleaned = raw.trim().replace(/\s+/g, ' ');
   if (!cleaned) return null;
   if (PLACEHOLDER_BANKS.has(cleaned.toLowerCase())) return null;
+  if (isPaymentNetwork(cleaned)) return null;
   return cleaned;
 }
 

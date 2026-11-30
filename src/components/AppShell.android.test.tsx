@@ -126,7 +126,7 @@ describe('AppShell (android)', () => {
     expect(screen.getByTestId('brain-dump').textContent).toBe('hello');
   });
 
-  it('places a circular + button beside the pill nav on Finance and Habits only', () => {
+  it('places a circular + button beside the pill nav on Dashboard, Tasks, Habits and Finance', () => {
     const onFinanceAdd = vi.fn();
     const onHabitsAdd = vi.fn();
     window.addEventListener('lifeos:finance:add', onFinanceAdd);
@@ -146,7 +146,13 @@ describe('AppShell (android)', () => {
       expect(onHabitsAdd).toHaveBeenCalledTimes(1);
       unmountHabits();
 
-      renderAt('/dashboard');
+      for (const [path, name] of [['/dashboard', 'Quick Add'], ['/tasks', 'New task']] as const) {
+        const screenAt = renderAt(path);
+        expect(screen.getByRole('button', { name }).hasAttribute('data-nav-add-fab')).toBe(true);
+        screenAt.unmount();
+      }
+
+      renderAt('/calendar');
       expect(document.querySelector('[data-nav-add-fab]')).toBeNull();
     } finally {
       window.removeEventListener('lifeos:finance:add', onFinanceAdd);

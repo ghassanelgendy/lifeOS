@@ -119,7 +119,7 @@ export function ConfirmSheet({
       style={{
         height: '100%',
         overscrollBehavior: 'contain',
-        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 8px)',
+        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 12px)',
       }}
       onMouseDown={(e) => {
         pointerDownOnBackdropRef.current = e.target === overlayRef.current;

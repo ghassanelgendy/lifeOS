@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react';
+import { fireEvent, render, screen, within } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
@@ -34,10 +34,10 @@ beforeAll(() => {
   );
 });
 
-const renderSettings = (androidSection?: React.ReactNode) =>
+const renderSettings = (androidSection?: React.ReactNode, url = '/settings') =>
   render(
     <QueryClientProvider client={new QueryClient()}>
-      <MemoryRouter>
+      <MemoryRouter initialEntries={[url]}>
         <SettingsWeb androidSection={androidSection} />
       </MemoryRouter>
     </QueryClientProvider>,
@@ -55,6 +55,24 @@ describe('Settings with the Android section', () => {
     expect(screen.queryByLabelText('Platform UI theme')).toBeNull();
     expect(screen.queryByRole('heading', { level: 1 })).toBeNull();
     expect(container.querySelector('[data-android-settings]')).toBeTruthy();
+  });
+
+  it('lists the sections and opens one at a time', () => {
+    const { container } = renderSettings(<p>android section</p>);
+    const pane = () => container.querySelector('[data-settings-pane]')!;
+    expect(pane().className).toContain('hidden');
+    expect(screen.queryByRole('button', { name: 'All Settings' })).toBeNull();
+    fireEvent.click(within(sectionNav()).getByRole('button', { name: 'Bottom bar' }));
+    expect(screen.queryByRole('navigation', { name: 'Settings sections' })).toBeNull();
+    expect(pane().className).not.toContain('hidden');
+    expect(container.querySelector('style')!.textContent).toContain(':not(#settings-bottombar)');
+  });
+
+  it('reorders the bottom bar', () => {
+    renderSettings(<p>android section</p>, '/settings?section=bottombar');
+    fireEvent.change(screen.getByLabelText('Position 1'), { target: { value: '/finance' } });
+    expect((screen.getByLabelText('Position 1') as HTMLSelectElement).value).toBe('/finance');
+    expect((screen.getByLabelText('Position 4') as HTMLSelectElement).value).toBe('/dashboard');
   });
 
   it('replaces the web push section and prayer reminder row with the Android one', () => {

@@ -778,13 +778,24 @@ export default function Dashboard() {
     if (!isMenuOpen) return;
     const handleOutsideClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement;
-      if (!target.closest('[data-fab-container]')) {
+      // The navigation bar's + toggles the menu itself.
+      if (!target.closest('[data-fab-container], [data-nav-add-fab]')) {
         setIsMenuOpen(false);
       }
     };
     document.addEventListener('click', handleOutsideClick);
     return () => document.removeEventListener('click', handleOutsideClick);
   }, [isMenuOpen]);
+
+  // Android: the navigation bar's + opens the same menu.
+  useEffect(() => {
+    const onNavAdd = () => {
+      setShowFab(true);
+      setIsMenuOpen((open) => !open);
+    };
+    window.addEventListener('lifeos:dashboard:add', onNavAdd);
+    return () => window.removeEventListener('lifeos:dashboard:add', onNavAdd);
+  }, []);
 
   // 3. Touch Gestures (3D Touch option menu)
   const handleTouchStart = () => {
@@ -1090,11 +1101,12 @@ export default function Dashboard() {
           data-fab-container 
           className="fixed z-[99] transition-[transform,opacity] duration-200 ease-out transform-gpu"
           style={{
+            // On Android the trigger lives in the navigation bar, so this only anchors the menu.
             bottom: isAndroid ? 'calc(92px + var(--safe-area-inset-bottom))' : 'calc(78px + env(safe-area-inset-bottom))',
             right: '20px',
-            transform: showFab ? 'scale(1)' : 'scale(0.95)',
-            opacity: showFab ? 1 : 0,
-            pointerEvents: showFab ? 'auto' : 'none',
+            transform: showFab || isAndroid ? 'scale(1)' : 'scale(0.95)',
+            opacity: showFab || isAndroid ? 1 : 0,
+            pointerEvents: showFab && !isAndroid ? 'auto' : isMenuOpen ? 'auto' : 'none',
           }}
         >
           <div className="relative">
@@ -1145,8 +1157,8 @@ export default function Dashboard() {
               )}
             </AnimatePresence>
 
-            {/* Trigger FAB Button (Material 3 16dp rounded-square on Android, circle elsewhere) */}
-            <button
+            {/* Trigger FAB Button (iOS and web; Android uses the navigation bar's +) */}
+            {!isAndroid && <button
               ref={buttonRef}
               type="button"
               data-haptic="selection"
@@ -1174,7 +1186,7 @@ export default function Dashboard() {
               aria-expanded={isMenuOpen}
             >
               <Plus size={26} strokeWidth={2.3} className="transition-transform duration-300" />
-            </button>
+            </button>}
           </div>
         </div>,
         document.body

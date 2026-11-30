@@ -208,7 +208,7 @@ export function DetailsSheet({
       style={{
         height: '100%',
         overscrollBehavior: 'contain',
-        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 8px)',
+        paddingTop: 'calc(var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) + 12px)',
       }}
       onMouseDown={(e) => {
         pointerDownOnBackdropRef.current = e.target === overlayRef.current;
@@ -236,7 +236,9 @@ export function DetailsSheet({
         style={{
           // On mobile, pin to bottom and respect keyboard / safe-area; on desktop, relative modal
           bottom: 'var(--keyboard-height, 0px)',
-          maxHeight: 'calc(100% - var(--keyboard-height, 0px))',
+          // The panel is fixed on phones, so it has to leave the status bar and a small gap itself.
+          maxHeight:
+            'calc(100% - var(--keyboard-height, 0px) - var(--safe-area-inset-top, env(safe-area-inset-top, 0px)) - 12px)',
           paddingBottom: isIOS ? 0 : 'var(--modal-safe-bottom, env(safe-area-inset-bottom, 0px))',
           willChange: 'transform, opacity',
           transform: (typeof window !== 'undefined' && window.innerWidth >= 640)

@@ -399,8 +399,18 @@ export interface Transaction {
   source?: string;
   processing_notes?: string;
   statement_verified?: boolean;
+  sender?: string;
   created_at: string;
   updated_at: string;
+  // Derived on read by lib/finance/ledger.ts; never stored.
+  /** Money moving between the user's own accounts: not income and not spending. */
+  is_self_transfer?: boolean;
+  /** The other side of that transfer, when its message was captured too. */
+  transfer_partner_id?: string;
+  /** A card bill reminder that was recorded as a transaction by an older parser. */
+  is_notice?: boolean;
+  /** `bank|digits` of the account this belongs to, after linked cards are folded in. */
+  account_key?: string;
 }
 
 export interface UserBank {

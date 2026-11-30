@@ -10,6 +10,8 @@ import { generateSuggestions, type Suggestion } from '../lib/reportSuggestions';
 import { formatCurrency } from '../lib/utils';
 import { useUIStore } from '../stores/useUIStore';
 import { checkWrapStatus } from '../lib/wrapHelpers';
+import { useTransactions } from './useFinance';
+import { adjustCategoryTotals, adjustDailyTotals } from '../lib/finance/ledger';
 
 // ── Types ────────────────────────────────────────────────────────────
 
@@ -353,6 +355,7 @@ function dateRange(start: string, end: string): string[] {
 
 export function useWeeklyReport(weekOffset = 0): ReportData {
   const { user } = useAuth();
+  const { data: transactions } = useTransactions();
   const {
     reportSleepTarget,
     reportScreenTarget,
@@ -435,8 +438,8 @@ export function useWeeklyReport(weekOffset = 0): ReportData {
       return emptyReport('weekly', bounds.weekStart, bounds.weekEnd, true);
     }
 
-    const days = buildDayMetrics(dates, curr.sleep.data ?? [], curr.tasks.data ?? [], curr.habits.data ?? [], curr.finance.data ?? [], curr.screentime.data ?? []);
-    const prevDays = buildDayMetrics(prevDates, prev.sleep.data ?? [], prev.tasks.data ?? [], prev.habits.data ?? [], prev.finance.data ?? [], prev.screentime.data ?? []);
+    const days = buildDayMetrics(dates, curr.sleep.data ?? [], curr.tasks.data ?? [], curr.habits.data ?? [], adjustDailyTotals(curr.finance.data ?? [], transactions ?? []), curr.screentime.data ?? []);
+    const prevDays = buildDayMetrics(prevDates, prev.sleep.data ?? [], prev.tasks.data ?? [], prev.habits.data ?? [], adjustDailyTotals(prev.finance.data ?? [], transactions ?? []), prev.screentime.data ?? []);
 
     const avgSleepMinutes = avg(days.map((d) => d.sleepMinutes));
     const avgScreenSeconds = avg(days.map((d) => d.screenSeconds));
@@ -479,7 +482,7 @@ export function useWeeklyReport(weekOffset = 0): ReportData {
 
     // 30-day data for suggestions
     const thirtyDates = dateRange(thirtyStart, bounds.weekEnd);
-    const thirtyDays = buildDayMetrics(thirtyDates, thirty.sleep.data ?? [], thirty.tasks.data ?? [], thirty.habits.data ?? [], thirty.finance.data ?? [], thirty.screentime.data ?? []);
+    const thirtyDays = buildDayMetrics(thirtyDates, thirty.sleep.data ?? [], thirty.tasks.data ?? [], thirty.habits.data ?? [], adjustDailyTotals(thirty.finance.data ?? [], transactions ?? []), thirty.screentime.data ?? []);
 
     return {
       type: 'weekly' as const,
@@ -509,16 +512,17 @@ export function useWeeklyReport(weekOffset = 0): ReportData {
       outliers: computeOutliers(days),
       habitsByDow: computeHabitsByDow(thirtyDays),
       topApps: topAppsQ.data ?? [],
-      topCategories: topCatsQ.data ?? [],
+      topCategories: adjustCategoryTotals(topCatsQ.data ?? [], transactions ?? [], bounds.weekStart, bounds.weekEnd),
       suggestions: generateSuggestions(thirtyDays),
       weekScore: scores.current,
       prevWeekScore: scores.prev,
     };
-  }, [isLoading, curr, prev, thirty, dates, prevDates, bounds, thirtyStart, topAppsQ.data, topCatsQ.data, pointsQ.data, sleepTarget, screenTarget, reportTasksTarget, habitsTarget]);
+  }, [isLoading, curr, prev, thirty, dates, prevDates, bounds, thirtyStart, topAppsQ.data, topCatsQ.data, pointsQ.data, transactions, sleepTarget, screenTarget, reportTasksTarget, habitsTarget]);
 }
 
 export function useMonthlyReport(monthOffset = 0): ReportData {
   const { user } = useAuth();
+  const { data: transactions } = useTransactions();
   const {
     reportSleepTarget,
     reportScreenTarget,
@@ -574,8 +578,8 @@ export function useMonthlyReport(monthOffset = 0): ReportData {
   return useMemo(() => {
     if (isLoading) return emptyReport('monthly', bounds.start, bounds.end, true);
 
-    const days = buildDayMetrics(dates, curr.sleep.data ?? [], curr.tasks.data ?? [], curr.habits.data ?? [], curr.finance.data ?? [], curr.screentime.data ?? []);
-    const prevDaysArr = buildDayMetrics(prevDates, prev.sleep.data ?? [], prev.tasks.data ?? [], prev.habits.data ?? [], prev.finance.data ?? [], prev.screentime.data ?? []);
+    const days = buildDayMetrics(dates, curr.sleep.data ?? [], curr.tasks.data ?? [], curr.habits.data ?? [], adjustDailyTotals(curr.finance.data ?? [], transactions ?? []), curr.screentime.data ?? []);
+    const prevDaysArr = buildDayMetrics(prevDates, prev.sleep.data ?? [], prev.tasks.data ?? [], prev.habits.data ?? [], adjustDailyTotals(prev.finance.data ?? [], transactions ?? []), prev.screentime.data ?? []);
 
     const avgSleepMinutes = avg(days.map((d) => d.sleepMinutes));
     const avgScreenSeconds = avg(days.map((d) => d.screenSeconds));
@@ -644,12 +648,12 @@ export function useMonthlyReport(monthOffset = 0): ReportData {
       outliers: computeOutliers(days),
       habitsByDow: computeHabitsByDow(days),
       topApps: topAppsQ.data ?? [],
-      topCategories: topCatsQ.data ?? [],
+      topCategories: adjustCategoryTotals(topCatsQ.data ?? [], transactions ?? [], bounds.start, bounds.end),
       suggestions: generateSuggestions(days),
       weekScore: scores.current,
       prevWeekScore: scores.prev,
     };
-  }, [isLoading, curr, prev, dates, prevDates, bounds, topAppsQ.data, topCatsQ.data, pointsQ.data, sleepTarget, screenTarget, reportTasksTarget, habitsTarget]);
+  }, [isLoading, curr, prev, dates, prevDates, bounds, topAppsQ.data, topCatsQ.data, pointsQ.data, transactions, sleepTarget, screenTarget, reportTasksTarget, habitsTarget]);
 }
 
 function emptyReport(type: 'weekly' | 'monthly', start: string, end: string, loading: boolean): ReportData {

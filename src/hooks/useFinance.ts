@@ -1,9 +1,8 @@
-import { useEffect } from 'react';
+import { useCallback, useEffect } from 'react';
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { addToOfflineQueue, isOnline } from '../lib/offlineSync';
 import type { Transaction, CreateInput, UpdateInput } from '../types/schema';
-import { round1 } from '../lib/utils';
 import { useAuth } from './useAuth';
 import { idbSaveTransactions, idbGetTransactions } from '../db/indexedDb';
 import { trackTransactionLogged } from '../lib/gtag';
@@ -12,22 +11,17 @@ import type { ExistingSmsRow } from '../lib/androidSms/dedup';
 import { recordSmsCorrection } from '../lib/smsModel/learning';
 import type { SmsTransactionInsert } from '../lib/androidSms/ingest';
 import type { TransactionRule } from '../../supabase/functions/_shared/smsParsing.ts';
+import { analyzeLedger, cashDirection, cashFlowFilter } from '../lib/finance/ledger';
+import { useUIStore } from '../stores/useUIStore';
 
 const TRANSACTIONS_KEY = ['transactions'];
 
-function inferCashDirection(t: Pick<Transaction, 'direction' | 'type'>): 'In' | 'Out' | null {
-  if (t.direction === 'In' || t.direction === 'Out') return t.direction;
-  if (t.type === 'income') return 'In';
-  if (t.type === 'expense') return 'Out';
-  return null;
-}
-
 function isCashIn(t: Pick<Transaction, 'direction' | 'type'>): boolean {
-  return inferCashDirection(t) === 'In';
+  return cashDirection(t) === 'In';
 }
 
 function isCashOut(t: Pick<Transaction, 'direction' | 'type'>): boolean {
-  return inferCashDirection(t) === 'Out';
+  return cashDirection(t) === 'Out';
 }
 
 function transactionsKey(userId: string | undefined) {
@@ -78,13 +72,43 @@ function filterToCurrentUser<T extends { user_id?: string | null }>(
   return own;
 }
 
+/** Banks, accounts and own-account transfers, worked out from the stored rows. */
+function useLedgerSelect() {
+  const { user } = useAuth();
+  const links = useUIStore((s) => s.financeAccountLinks);
+  const overrides = useUIStore((s) => s.financeTransferOverrides);
+  const metadata = user?.user_metadata as { full_name?: string; name?: string } | undefined;
+  const ownerName = metadata?.full_name || metadata?.name || '';
+  return useCallback(
+    (rows: Transaction[]) =>
+      analyzeLedger(rows, { links, overrides, ownerNames: ownerName ? [ownerName] : [] }),
+    [links, overrides, ownerName],
+  );
+}
+
+const ledgerRows = (ledger: ReturnType<typeof analyzeLedger>) => ledger.transactions;
+
+/** The accounts the user has at each bank (the same data as useTransactions). */
+export function useBankAccounts() {
+  const select = useLedgerSelect();
+  const { data } = useTransactionsQuery((rows) => select(rows).accounts);
+  return data ?? [];
+}
+
 // Transactions
 export function useTransactions() {
+  const select = useLedgerSelect();
+  const ledger = useCallback((rows: Transaction[]) => ledgerRows(select(rows)), [select]);
+  return useTransactionsQuery(ledger);
+}
+
+function useTransactionsQuery<T>(select: (rows: Transaction[]) => T) {
   const { user } = useAuth();
   const key = transactionsKey(user?.id);
   const userId = user?.id;
   return useQuery({
     queryKey: key,
+    select,
     queryFn: async () => {
       try {
         const q = supabase
@@ -345,62 +369,8 @@ export function useDeleteTransaction() {
 
 
 
-// Financial Summary
-export function useFinancialSummary(year?: number, month?: number) {
-  const now = new Date();
-  const targetYear = year ?? now.getFullYear();
-  const targetMonth = month ?? now.getMonth() + 1;
-
-  // Construct date range for the month
-  const startDate = new Date(targetYear, targetMonth - 1, 1).toISOString().split('T')[0];
-  const endDate = new Date(targetYear, targetMonth, 0).toISOString().split('T')[0];
-
-  const { user } = useAuth();
-  const key = transactionsKey(user?.id);
-  const userId = user?.id;
-
-  return useQuery({
-    queryKey: [...key, 'summary', targetYear, targetMonth],
-    queryFn: async () => {
-      const q = supabase
-        .from('transactions')
-        .select('*')
-        .gte('date', startDate)
-        .lte('date', endDate);
-      if (userId) q.eq('user_id', userId);
-      const { data: raw, error } = await q;
-
-      if (error) throw error;
-      const transactions = userId
-        ? filterToCurrentUser(
-            (raw ?? []) as (Transaction & { user_id?: string | null })[],
-            userId,
-            'transactions (summary)'
-          )
-        : (raw ?? []);
-
-      let totalIncome = 0;
-      let totalExpenses = 0;
-
-      transactions.forEach((t) => {
-        const amt = Number(t.amount) || 0;
-        if (isCashIn(t)) totalIncome += amt;
-        if (isCashOut(t)) totalExpenses += amt;
-      });
-
-      return {
-        income: round1(totalIncome),
-        expenses: round1(totalExpenses),
-        savings: round1(totalIncome - totalExpenses),
-        savingsRate: totalIncome > 0 ? round1(((totalIncome - totalExpenses) / totalIncome) * 100) : 0
-      };
-    },
-    enabled: !!user?.id,
-  });
-}
-
 // Category breakdown for current month (optionally from a pre-filtered list)
-function computeBreakdownFromTransactions(transactions: Transaction[]) {
+function computeBreakdownFromTransactions(transactions: Transaction[], scoped = false) {
   const now = new Date();
   const currentMonth = now.getMonth();
   const currentYear = now.getFullYear();
@@ -411,11 +381,12 @@ function computeBreakdownFromTransactions(transactions: Transaction[]) {
     const date = new Date(t.date);
     return date.getMonth() === currentMonth && date.getFullYear() === currentYear;
   });
+  const counts = cashFlowFilter(transactions, scoped);
 
   const expensesByCategory: Record<string, number> = {};
   const incomeByCategory: Record<string, number> = {};
 
-  monthlyTransactions.forEach((t) => {
+  monthlyTransactions.filter(counts).forEach((t) => {
     const amt = Number(t.amount) || 0;
     if (isCashOut(t)) {
       expensesByCategory[t.category] = (expensesByCategory[t.category] || 0) + amt;
@@ -445,8 +416,8 @@ function computeBreakdownFromTransactions(transactions: Transaction[]) {
 }
 
 /** Breakdown from a given list (e.g. filtered by bank). Use for bank-scoped stats. */
-export function getBreakdownFromTransactions(transactions: Transaction[]) {
-  return computeBreakdownFromTransactions(transactions);
+export function getBreakdownFromTransactions(transactions: Transaction[], scoped = false) {
+  return computeBreakdownFromTransactions(transactions, scoped);
 }
 
 // Category breakdown for current month (all transactions)

@@ -6,9 +6,10 @@ import { useUIStore } from '../stores/useUIStore';
 import { useAuth } from '../hooks/useAuth';
 import { checkWrapStatus } from '../lib/wrapHelpers';
 import {
-  ANDROID_PRIMARY_ITEMS,
+  addAction,
   isPrimaryDestination,
   moreItems,
+  primaryItems,
   routeTransition,
   screenTitle,
   scrolledUnderAppBar,
@@ -31,14 +32,15 @@ import { useI18n } from '../lib/i18n';
 const scrollRoot = () => document.querySelector<HTMLElement>('[data-lifeos-scroll-root]');
 
 /**
- * Android (APK) app shell, Material 3: small top app bar, routed content, navigation bar with
- * Dashboard / Tasks / Habits / Finance and a "More" bottom sheet for everything else.
+ * Android (APK) app shell, Material 3: small top app bar, routed content, navigation bar with four
+ * destinations the user picks and a "More" bottom sheet for everything else.
  */
 export function AppShell() {
   const {
     desktopNavOrder,
     desktopNavVisible,
     aiEnabled,
+    androidNavItems,
     lastViewedWeeklyWrap,
     lastViewedMonthlyWrap,
   } = useUIStore();
@@ -48,13 +50,16 @@ export function AppShell() {
   const navigate = useNavigate();
   const navigationType = useNavigationType();
 
+  const barItems = primaryItems(androidNavItems, aiEnabled);
+  const barHrefs = barItems.map((item) => item.href);
+
   // Decided once per screen (state adjusted during render), so re-renders can't restart the animation.
   const [screen, setScreen] = useState(() => ({
     pathname,
-    transition: routeTransition(null, pathname, navigationType),
+    transition: routeTransition(null, pathname, navigationType, barHrefs),
   }));
   if (screen.pathname !== pathname) {
-    setScreen({ pathname, transition: routeTransition(screen.pathname, pathname, navigationType) });
+    setScreen({ pathname, transition: routeTransition(screen.pathname, pathname, navigationType, barHrefs) });
   }
 
   // Both are remembered per path, so navigating closes the sheet and resets the app bar colour.
@@ -105,11 +110,18 @@ export function AppShell() {
     (isMonthlyWrapDay && lastViewedMonthlyWrap !== monthlyWrapKey);
   const wrapLabel = isMonthlyWrapDay && !isWeeklyWrapDay ? t('nav.monthlyWrapReady') : t('nav.weeklyWrapReady');
 
-  const sheetItems = moreItems({ aiEnabled, order: desktopNavOrder, visible: desktopNavVisible, wrapReady });
-  const isPrimary = isPrimaryDestination(pathname);
+  const sheetItems = moreItems({
+    aiEnabled,
+    order: desktopNavOrder,
+    visible: desktopNavVisible,
+    wrapReady,
+    primary: barHrefs,
+  });
+  const isPrimary = isPrimaryDestination(pathname, barHrefs);
   const hasNavBar = showsNavigationBar(pathname);
   const isFixedLayout = pathname === '/tasks' || pathname === '/notes';
   const activePath = pathname === '/' ? '/dashboard' : pathname;
+  const add = addAction(pathname);
 
   const handleScroll = (e: UIEvent<HTMLDivElement>) => {
     const scrolled = scrolledUnderAppBar(e.target as HTMLElement, contentRef.current?.clientHeight ?? 0);
@@ -174,17 +186,13 @@ export function AppShell() {
       {hasNavBar && (
         <NavigationBar
           action={
-            activePath === '/finance' || activePath === '/habits' ? (
+            add ? (
               <button
                 type="button"
                 data-haptic="selection"
                 data-nav-add-fab
-                aria-label={activePath === '/finance' ? t('finance.addTransaction') : t('habits.newHabit')}
-                onClick={() =>
-                  window.dispatchEvent(
-                    new CustomEvent(activePath === '/finance' ? 'lifeos:finance:add' : 'lifeos:habits:add'),
-                  )
-                }
+                aria-label={t(add.labelKey)}
+                onClick={() => window.dispatchEvent(new CustomEvent(add.event))}
                 className="flex size-16 shrink-0 items-center justify-center rounded-full bg-[#D8E2FF] text-[#112F60] shadow-md transition-transform duration-150 active:scale-95 dark:bg-[#ADC6FF] dark:text-[#112F60]"
               >
                 <Plus size={26} strokeWidth={2.4} aria-hidden />
@@ -192,7 +200,7 @@ export function AppShell() {
             ) : undefined
           }
         >
-          {ANDROID_PRIMARY_ITEMS.map((item) => {
+          {barItems.map((item) => {
             const active = activePath === item.href || activePath.startsWith(`${item.href}/`);
             return (
               <NavigationBarItem

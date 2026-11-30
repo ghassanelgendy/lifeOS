@@ -21,6 +21,8 @@ import { useHabits, useTodayHabitLogs, useHabitAverages } from './hooks/useHabit
 import { useCalendarEvents } from './hooks/useCalendar';
 import { useTransactionsRealtime } from './hooks/useFinance';
 import { useAzkarRealtime } from './hooks/useAzkar';
+import { useAndroidKeyboardInset } from './hooks/useAndroidKeyboardInset';
+import { useAndroidSmsImport } from './hooks/useAndroidSmsImport';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
 import { usePushNotifications } from './hooks/usePushNotifications';
@@ -132,6 +134,8 @@ function ThemeSync() {
 
 function AppInner() {
   const { user } = useAuth();
+  useAndroidKeyboardInset(); // Android APK only
+  useAndroidSmsImport(); // Android APK only: parse queued bank SMS on start and resume
   const { data: tasks } = useTasks();
   const { data: habits } = useHabits();
   const { data: events } = useCalendarEvents();
@@ -350,9 +354,12 @@ function AppInner() {
     let hideListener: Promise<{ remove: () => unknown }> | undefined;
     let shownListener: Promise<{ remove: () => unknown }> | undefined;
 
-    if (Capacitor.isNativePlatform()) {
+    // iOS only: the keyboard covers the web view there. Android shrinks the web view itself, so
+    // applying the keyboard height as well would push sheets up twice (useAndroidKeyboardInset).
+    if (Capacitor.getPlatform() === 'ios') {
       try {
         showListener = Keyboard.addListener('keyboardWillShow', (info) => {
+          document.documentElement.setAttribute('data-keyboard-open', 'true');
           document.documentElement.style.setProperty('--keyboard-height', `${info.keyboardHeight}px`);
         });
 
@@ -363,6 +370,7 @@ function AppInner() {
         });
 
         hideListener = Keyboard.addListener('keyboardWillHide', () => {
+          document.documentElement.removeAttribute('data-keyboard-open');
           document.documentElement.style.setProperty('--keyboard-height', '0px');
           // Reset viewport scroll to fix iOS shifted webview bug
           window.scrollTo({ top: 0, left: 0, behavior: 'instant' });

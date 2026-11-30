@@ -28,7 +28,7 @@ describe('bankDetection', () => {
           { bank: null },
         ]
       )
-    ).toEqual(['Banque Misr', 'CIB', 'InstaPay']);
+    ).toEqual(['Banque Misr', 'CIB']); // InstaPay moves money; it is not a bank
   });
 
   it('finds transaction banks missing from user_banks for silent auto-registration', () => {

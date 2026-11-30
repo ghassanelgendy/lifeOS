@@ -13,7 +13,9 @@ describe('on-device SMS model', () => {
     const p = model.predict(sample.sender, sample.body);
     expect(rules.kind).toBe('transaction');
     if (rules.kind !== 'transaction') return;
-    expect([p.kind.value, p.direction.value, p.bank.value, p.amount?.value]).toEqual([
+    // The model may name InstaPay; the parser never files money under it.
+    const bank = p.bank.value === 'InstaPay' ? 'Unknown' : p.bank.value;
+    expect([p.kind.value, p.direction.value, bank, p.amount?.value]).toEqual([
       'transaction', rules.parsed.direction, rules.parsed.bank, rules.amount,
     ]);
     expect(parseBankSms(sample.sender, sample.body, model)).toEqual(rules);

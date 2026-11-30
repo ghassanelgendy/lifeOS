@@ -1,4 +1,6 @@
 import { isAppLanguage } from './i18n/types';
+import { ANDROID_PRIMARY_HREFS, primaryItems } from './androidNav';
+import type { TransferOverride } from './finance/ledger';
 import {
   ACCENT_THEMES,
   DASHBOARD_WIDGET_IDS,
@@ -152,6 +154,21 @@ export function parsePersistedUiFromRemote(remote: unknown): Partial<PersistedUi
     const nav = asStrArray(remote.mobileNavItems, DEFAULT_MOBILE_NAV);
     patch.mobileNavItems = nav.length > 0 ? normalizeMobileNavItems(nav) : [...DEFAULT_MOBILE_NAV];
   }
+  if (isRecord(remote.financeAccountLinks)) {
+    patch.financeAccountLinks = Object.fromEntries(
+      Object.entries(remote.financeAccountLinks).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    );
+  }
+  if (isRecord(remote.financeTransferOverrides)) {
+    patch.financeTransferOverrides = Object.fromEntries(
+      Object.entries(remote.financeTransferOverrides).filter(
+        (e): e is [string, TransferOverride] => e[1] === 'transfer' || e[1] === 'normal',
+      ),
+    );
+  }
+  patch.androidNavItems = primaryItems(asStrArray(remote.androidNavItems, [...ANDROID_PRIMARY_HREFS])).map(
+    (item) => item.href,
+  );
   {
     const nav = asStrArray(remote.pinnedNavItems, DEFAULT_PINNED_NAV);
     patch.pinnedNavItems = nav.length > 0 ? normalizeMobileNavItems(nav) : [...DEFAULT_PINNED_NAV];

@@ -2,6 +2,16 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type { AppLanguage } from '../lib/i18n/types';
 
+import { ANDROID_PRIMARY_HREFS } from '../lib/androidNav';
+import type { TransferOverride } from '../lib/finance/ledger';
+
+function withEntry<T>(record: Record<string, T>, key: string, value: T | null): Record<string, T> {
+  const next = { ...record };
+  if (value === null) delete next[key];
+  else next[key] = value;
+  return next;
+}
+
 // Default mobile nav items (5 max)
 export const DEFAULT_MOBILE_NAV = ['/dashboard', '/tasks', '/focus', '/habits', '/calendar'];
 // Default pinned items for the iOS drawer's horizontal icon-only row (4 max)
@@ -136,6 +146,15 @@ interface UIState {
   // Mobile Navigation Customization
   mobileNavItems: string[];
   setMobileNavItems: (items: string[]) => void;
+  /** Android app: the four navigation bar destinations, in order. */
+  androidNavItems: string[];
+  setAndroidNavItems: (items: string[]) => void;
+  /** `bank|digits` → the digits of the account it belongs to (its own digits: keep it separate). */
+  financeAccountLinks: Record<string, string>;
+  setFinanceAccountLink: (key: string, target: string | null) => void;
+  /** Transaction id → the user's say on whether it is a transfer between their own accounts. */
+  financeTransferOverrides: Record<string, TransferOverride>;
+  setFinanceTransferOverride: (id: string, value: TransferOverride | null) => void;
   /** Items pinned to the horizontal icon-only row at the top of the iOS drawer (4 max). */
   pinnedNavItems: string[];
   setPinnedNavItems: (items: string[]) => void;
@@ -295,6 +314,9 @@ export type PersistedUiSlice = {
   showAppFooter: boolean;
   showTaskCreatedTime: boolean;
   mobileNavItems: string[];
+  androidNavItems: string[];
+  financeAccountLinks: Record<string, string>;
+  financeTransferOverrides: Record<string, TransferOverride>;
   pinnedNavItems: string[];
   desktopNavOrder: string[];
   desktopNavVisible: Record<string, boolean>;
@@ -439,6 +461,14 @@ export const useUIStore = create<UIState>()(
       // Mobile Navigation
       mobileNavItems: DEFAULT_MOBILE_NAV,
       setMobileNavItems: (items) => set({ mobileNavItems: items }),
+      androidNavItems: [...ANDROID_PRIMARY_HREFS],
+      setAndroidNavItems: (items) => set({ androidNavItems: items }),
+      financeAccountLinks: {},
+      setFinanceAccountLink: (key, target) =>
+        set((state) => ({ financeAccountLinks: withEntry(state.financeAccountLinks, key, target) })),
+      financeTransferOverrides: {},
+      setFinanceTransferOverride: (id, value) =>
+        set((state) => ({ financeTransferOverrides: withEntry(state.financeTransferOverrides, id, value) })),
       pinnedNavItems: [...DEFAULT_PINNED_NAV],
       setPinnedNavItems: (items) => set({ pinnedNavItems: items }),
       desktopNavOrder: [...DEFAULT_DESKTOP_NAV],
@@ -700,6 +730,9 @@ export function getPersistedUiSlice(state: UIState): PersistedUiSlice {
     showAppFooter: state.showAppFooter,
     showTaskCreatedTime: state.showTaskCreatedTime,
     mobileNavItems: state.mobileNavItems,
+    androidNavItems: state.androidNavItems,
+    financeAccountLinks: state.financeAccountLinks,
+    financeTransferOverrides: state.financeTransferOverrides,
     pinnedNavItems: state.pinnedNavItems,
     desktopNavOrder: state.desktopNavOrder,
     desktopNavVisible: state.desktopNavVisible,

@@ -2,12 +2,39 @@ import { NAV_ITEMS, type NavItem } from '../components/navItems';
 
 /** Logic for the Android app shell (AppShell.android.tsx): navigation bar, "More" sheet, top app bar. */
 
-/** The four routed navigation-bar destinations. The fifth, "More", opens a sheet. */
-export const ANDROID_PRIMARY_HREFS = ['/dashboard', '/tasks', '/habits', '/finance'] as const;
+/** The default navigation-bar destinations. The user can change them; the fifth, "More", opens a sheet. */
+export const ANDROID_PRIMARY_HREFS: readonly string[] = ['/dashboard', '/tasks', '/habits', '/finance'];
 
-export const ANDROID_PRIMARY_ITEMS: NavItem[] = ANDROID_PRIMARY_HREFS.map(
-  (href) => NAV_ITEMS.find((item) => item.href === href)!,
-);
+/**
+ * Exactly four navigation-bar destinations from the user's choice: unknown, repeated and unavailable
+ * entries are dropped and the gaps filled from the defaults. Settings is always reached through "More".
+ */
+export function primaryItems(chosen: readonly string[] = ANDROID_PRIMARY_HREFS, aiEnabled = true): NavItem[] {
+  const hrefs = [...new Set([...chosen, ...ANDROID_PRIMARY_HREFS])];
+  return hrefs
+    .flatMap((href) => NAV_ITEMS.filter((item) => item.href === href))
+    .filter((item) => item.href !== '/settings' && (aiEnabled || item.href !== '/chat'))
+    .slice(0, ANDROID_PRIMARY_HREFS.length);
+}
+
+export interface AddAction {
+  /** Window event the screen listens for. */
+  event: string;
+  /** Translation key for the button's accessible name. */
+  labelKey: 'dashboard.quickAdd' | 'tasks.newTask' | 'habits.newHabit' | 'finance.addTransaction';
+}
+
+const ADD_ACTIONS: Record<string, AddAction> = {
+  '/dashboard': { event: 'lifeos:dashboard:add', labelKey: 'dashboard.quickAdd' },
+  '/tasks': { event: 'lifeos:openNewTask', labelKey: 'tasks.newTask' },
+  '/habits': { event: 'lifeos:habits:add', labelKey: 'habits.newHabit' },
+  '/finance': { event: 'lifeos:finance:add', labelKey: 'finance.addTransaction' },
+};
+
+/** What the navigation bar's `+` button does on this screen, if it has one. */
+export function addAction(pathname: string): AddAction | undefined {
+  return ADD_ACTIONS[pathname === '/' ? '/dashboard' : pathname];
+}
 
 /** Screens with their own bottom input/controls; the navigation bar is hidden there (as on web). */
 const FULL_SCREEN_HREFS = ['/chat', '/quran'];
@@ -20,8 +47,8 @@ const TITLES: Record<string, string> = {
 
 const isUnder = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
 
-export function isPrimaryDestination(pathname: string): boolean {
-  return pathname === '/' || ANDROID_PRIMARY_HREFS.some((href) => isUnder(pathname, href));
+export function isPrimaryDestination(pathname: string, primary = ANDROID_PRIMARY_HREFS): boolean {
+  return pathname === '/' || primary.some((href) => isUnder(pathname, href));
 }
 
 export function showsNavigationBar(pathname: string): boolean {
@@ -42,14 +69,22 @@ export interface MoreItemsOptions {
   visible: Record<string, boolean>;
   /** A weekly/monthly wrap is waiting: Analytics is listed even if the user hid it. */
   wrapReady: boolean;
+  /** What is on the navigation bar. */
+  primary?: readonly string[];
 }
 
 /** Every route that isn't on the navigation bar, in the user's order, with Settings last. */
-export function moreItems({ aiEnabled, order, visible, wrapReady }: MoreItemsOptions): NavItem[] {
+export function moreItems({
+  aiEnabled,
+  order,
+  visible,
+  wrapReady,
+  primary = ANDROID_PRIMARY_HREFS,
+}: MoreItemsOptions): NavItem[] {
   const candidates = NAV_ITEMS.filter(
     (item) =>
       item.href !== '/settings' &&
-      !(ANDROID_PRIMARY_HREFS as readonly string[]).includes(item.href) &&
+      !primary.includes(item.href) &&
       (aiEnabled || item.href !== '/chat'),
   );
   const rank = (item: NavItem) => {
@@ -73,10 +108,11 @@ export function routeTransition(
   from: string | null,
   to: string,
   navigation: 'POP' | 'PUSH' | 'REPLACE',
+  primary = ANDROID_PRIMARY_HREFS,
 ): RouteTransition {
   if (from === null || navigation === 'REPLACE') return 'fade-through';
-  if (navigation === 'POP') return isPrimaryDestination(from) ? 'fade-through' : 'shared-axis-back';
-  return isPrimaryDestination(to) ? 'fade-through' : 'shared-axis-forward';
+  if (navigation === 'POP') return isPrimaryDestination(from, primary) ? 'fade-through' : 'shared-axis-back';
+  return isPrimaryDestination(to, primary) ? 'fade-through' : 'shared-axis-forward';
 }
 
 export interface ScrollMetrics {

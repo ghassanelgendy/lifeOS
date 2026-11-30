@@ -1,30 +1,44 @@
-import type { ElementType, ReactNode } from 'react';
+import { useState, type ElementType, type ReactNode } from 'react';
 import { clsx } from 'clsx';
 import { Link } from 'react-router-dom';
 
 /**
  * M3 floating pill navigation bar (64dp height) centered above the gesture/navigation-bar inset.
- * When `action` is supplied (e.g. the circular `+` button on Finance & Habits), the pill narrows
- * slightly and sits beside `action` on the same centered horizontal row with a 10px gap.
+ * When `action` is supplied (the circular `+` button), the pill narrows and the button grows in
+ * beside it on the same centered row; both animate back when the screen has nothing to add.
  */
 export function NavigationBar({ children, action }: { children: ReactNode; action?: ReactNode }) {
+  // Kept after `action` goes away, so the button can animate out.
+  const [shown, setShown] = useState(action);
+  if (action && action !== shown) setShown(action);
+
   return (
     <div
       className="shrink-0 w-full bg-m3-surface px-3 pt-1.5"
       style={{ paddingBottom: 'calc(var(--safe-area-inset-bottom) + 10px)' }}
     >
-      <div className="mx-auto flex w-full max-w-[420px] items-center justify-center gap-2.5">
+      <div className="mx-auto flex w-full max-w-[420px] items-center justify-center">
         <nav
           aria-label="Main"
           data-tour="mobile-nav"
           className={clsx(
-            'h-16 rounded-full border border-m3-outline-variant/60 bg-m3-surface-container-high px-1.5 shadow-md',
-            action ? 'min-w-0 flex-1 max-w-[330px]' : 'w-full max-w-[396px]',
+            'h-16 min-w-0 flex-1 rounded-full border border-m3-outline-variant/60 bg-m3-surface-container-high px-1.5 shadow-md',
+            'transition-[max-width] duration-300 ease-m3-standard motion-reduce:transition-none',
+            action ? 'max-w-[330px]' : 'max-w-[396px]',
           )}
         >
           <ul className="flex h-full items-stretch gap-0.5">{children}</ul>
         </nav>
-        {action}
+        <div
+          data-nav-action={action ? 'open' : 'closed'}
+          inert={!action}
+          className={clsx(
+            'flex shrink-0 justify-end transition-[width,opacity,scale,rotate] duration-300 ease-m3-standard motion-reduce:transition-none',
+            action ? 'w-[74px] scale-100 rotate-0 opacity-100' : 'pointer-events-none w-0 scale-50 -rotate-90 opacity-0',
+          )}
+        >
+          {shown}
+        </div>
       </div>
     </div>
   );

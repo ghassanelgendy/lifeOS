@@ -477,6 +477,18 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/wikiStorage.ts](#src-lib-wikistorage-ts)
 - [src/lib/wrapHelpers.ts](#src-lib-wraphelpers-ts)
 
+### Android over-the-air updates
+The `ota-android` job in `ota-deploy.yml` builds `--mode android` and uploads `update-android-<version>.zip` and `version-android.json`. `scripts/android/ota-min-native.sh` sets `minNativeVersion` from git history. `lib/otaUpdater.ts` picks the manifest by platform.
+
+### Finance ledger (accounts and own-account transfers)
+`lib/finance/ledger.ts` annotates transactions on read (`useTransactions` select): resolved `bank`, `account_key`, `is_self_transfer`, `transfer_partner_id`, `is_notice`. Nothing is written back. User choices live in `useUIStore.financeAccountLinks` / `financeTransferOverrides`. `cashFlowFilter` decides what counts as income or spending; `adjustDailyTotals` / `adjustCategoryTotals` correct the analytics views in `useReport`. Sender IDs, payment networks and bill reminders are defined in `supabase/functions/_shared/banks.ts` (shared by `process-sms` and the Android parser). UI: `components/finance/BankAccountList.tsx`, `TransferControls.tsx`.
+
+### Android add button, sheets and keyboard
+`addAction()` in `lib/androidNav.ts` maps a screen to the window event its `+` sends; `NavigationBar` animates the button. The Android app starts from `App.ios.tsx` (platform fallback), which mounts `useAndroidKeyboardInset` and `useAndroidSmsImport`; the iOS keyboard-height listeners are iOS only. `DetailsSheet` keeps a 12px gap below the status bar.
+
+### Android settings and bottom bar
+`Settings.web.tsx` (APK only) shows `AndroidSettingsList` until `?section=<id>` is set, then only that section. `AndroidBottomBarSettings` writes `useUIStore.androidNavItems`; `primaryItems()` in `lib/androidNav.ts` turns it into the four destinations used by `AppShell.android.tsx`.
+
 ### ios/App/App/SceneDelegate.swift (MainViewController)
 Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also gives the page the top bar colour while `.ios-app-header` is shown.
 
@@ -5809,7 +5821,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 **Function Details:**
 - **`systemBarsStyleForTheme`** — Dark app theme → `DARK` (light icons); light → `LIGHT` (dark icons).
 - **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.android.tsx` / `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and pake (iOS keeps `@capacitor/status-bar`).
-- **Brand Icons, Recents Switcher, Boot Spinner & Android OTA Guard (`scripts/android/gen-brand-assets.mjs`, `MainActivity.java`, `index.html`, `src/components/LifeLoader.tsx`, `src/lib/otaUpdater.ts`)** — Generates 1:1 launcher & Recents raster PNG (`ic_recents_icon.png`) directly from the iOS `AppIcon-512@2x.png` (removing all legacy stretched `splash.png` files), binds the raster icon to Android's Recents App Switcher via `TaskDescription`, hands off from a solid theme-matched `Theme.SplashScreen` straight to the centered circular loading spinner in `index.html` / `LifeLoader.tsx`, and prevents Android from downloading the iOS OTA bundle (auto-resetting any stale non-builtin bundle).
+- **Brand Icons, Recents Switcher, Boot Spinner & Android OTA Guard (`scripts/android/gen-brand-assets.mjs`, `MainActivity.java`, `index.html`, `src/components/LifeLoader.tsx`, `src/lib/otaUpdater.ts`)** — Generates 1:1 launcher & Recents raster PNG (`ic_recents_icon.png`) directly from the iOS `AppIcon-512@2x.png` (removing all legacy stretched `splash.png` files), binds the raster icon to Android's Recents App Switcher via `TaskDescription`, hands off from a solid theme-matched `Theme.SplashScreen` straight to the centered circular loading spinner in `index.html` / `LifeLoader.tsx`, and keeps Android on its own over-the-air feed, never the iOS one.
 - **Home-Screen Shortcuts (`src/lib/androidShortcuts.ts`, `MainActivity.onNewIntent`)** — Parses `lifeos://finance?quick=expense`, `lifeos://tasks?quick=add`, `lifeos://braindump`, and `lifeos://quran` from `shortcuts.xml` into concrete routes + modal events. `PublicHome` in `App.android.tsx` awaits the cold-start `getLaunchUrl()` before redirecting so shortcuts never race to `/dashboard`, and `AppShell.android.tsx` reacts to `?open=braindump` on both cold-start and warm navigation.
 
 ---

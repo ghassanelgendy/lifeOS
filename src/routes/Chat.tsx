@@ -13,6 +13,7 @@ import { useBackLayer } from '../lib/backStack';
 import { useTasks, useCreateTask } from '../hooks/useTasks';
 import { useHabits } from '../hooks/useHabits';
 import { useNotes, useCreateNote } from '../hooks/useNotes';
+import { cashFlowFilter } from '../lib/finance/ledger';
 import { useTransactions, useCreateTransaction } from '../hooks/useFinance';
 import { useCalendarEvents, useCreateCalendarEvent } from '../hooks/useCalendar';
 import { useSleepMetrics, useSleepStages } from '../hooks/useSleep';
@@ -362,8 +363,8 @@ export default function Chat({ isModal: _isModal = false, initialPrompt = '', on
     if (activeSources.finance) {
       const txLimit = isDeepHeuristicRequest ? 100 : 10;
       const recentTx = transactions.slice(0, txLimit);
-      const totalExpense = transactions.filter((t) => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount), 0);
-      const totalIncome = transactions.filter((t) => t.type === 'income').reduce((sum, t) => sum + Number(t.amount), 0);
+      const totalExpense = transactions.filter(cashFlowFilter(transactions)).filter((t) => t.type === 'expense').reduce((sum, t) => sum + Number(t.amount), 0);
+      const totalIncome = transactions.filter(cashFlowFilter(transactions)).filter((t) => t.type === 'income').reduce((sum, t) => sum + Number(t.amount), 0);
 
       context += `### FINANCIAL LEDGER SUMMARY (${isDeepHeuristicRequest ? '90-DAY EXTENDED HISTORY' : 'RECENT'})\n`;
       context += `- Total logged income: $${totalIncome.toFixed(2)}\n`;

@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useLayoutEffect } from 'react';
 import {
   Shield,
   Download,
@@ -34,6 +34,7 @@ import {
   CheckCircle2,
   Target,
   Lock,
+  PanelBottom,
 } from 'lucide-react';
 import packageJson from '../../package.json';
 import { cn } from '../components/ui/cn';
@@ -68,6 +69,8 @@ import { QuranOfflineDownloader } from '../components/QuranOfflineDownloader';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 import { PageWidgetsSection } from '../components/settings/PageWidgetsSection';
 import { isAndroidNative } from '../lib/androidAuth';
+import { AndroidSettingsList } from '../components/settings/AndroidSettingsList';
+import { AndroidBottomBarSettings } from '../components/settings/AndroidBottomBarSettings';
 
 export interface SettingsNavItem {
   id: string;
@@ -103,6 +106,11 @@ const SETTINGS_NAV: SettingsNavItem[] = [
 const ANDROID_NAV_ITEM: SettingsNavItem = {
   id: 'android', label: 'Android', category: 'General', icon: Smartphone,
   keywords: 'permissions wallpaper colours dynamic material you background sync screen time health sms app version',
+};
+
+const ANDROID_BAR_NAV_ITEM: SettingsNavItem = {
+  id: 'bottombar', label: 'Bottom bar', category: 'Personalization', icon: PanelBottom,
+  keywords: 'navigation tabs pinned reorder menu',
 };
 
 const ESSENTIAL_SETTINGS_IDS = new Set([
@@ -191,10 +199,15 @@ export default function SettingsPage({
   androidNotifications?: React.ReactNode;
 } = {}) {
   const { user } = useAuth();
-  // The APK drops desktop and browser-extension options, and its top app bar already has the title.
+  // The APK drops desktop and browser-extension options, and shows a list that opens one section at a time.
   const isApk = androidSection != null;
   const settingsNav = isApk
-    ? [SETTINGS_NAV[0], ANDROID_NAV_ITEM, ...SETTINGS_NAV.slice(1).filter((item) => item.id !== 'extension')]
+    ? [
+        SETTINGS_NAV[0],
+        ANDROID_NAV_ITEM,
+        ANDROID_BAR_NAV_ITEM,
+        ...SETTINGS_NAV.slice(1).filter((item) => item.id !== 'extension'),
+      ]
     : SETTINGS_NAV;
   const {
     privacyMode,
@@ -265,12 +278,21 @@ export default function SettingsPage({
   const [searchParams] = useSearchParams();
   const location = useLocation();
 
+  const requestedSection =
+    searchParams.get('section')?.trim() || location.hash.replace(/^#(?:settings-)?/, '').trim();
+  /** The APK's open section; null shows the list. */
+  const apkSection = isApk && settingsNav.some((item) => item.id === requestedSection) ? requestedSection : null;
+
+  useLayoutEffect(() => {
+    if (isApk) document.querySelector<HTMLElement>('[data-lifeos-scroll-root]')?.scrollTo?.({ top: 0 });
+  }, [isApk, apkSection]);
+
   // Deep-link directly to a Settings section via ?section=<id> or #settings-<id>
   useEffect(() => {
     const paramSection = searchParams.get('section')?.trim();
     const hashSection = location.hash ? location.hash.replace(/^#(?:settings-)?/, '').trim() : '';
     const targetId = paramSection || hashSection;
-    if (!targetId) return;
+    if (!targetId || isApk) return;
     if (targetId !== ANDROID_NAV_ITEM.id && !SETTINGS_NAV.some((item) => item.id === targetId)) return;
 
     if (!ESSENTIAL_SETTINGS_IDS.has(targetId) && useUIStore.getState().settingsComplexityMode === 'simple') {
@@ -282,7 +304,7 @@ export default function SettingsPage({
       document.getElementById(`settings-${targetId}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }, 80);
     return () => window.clearTimeout(timer);
-  }, [searchParams, location.hash, setSettingsComplexityMode]);
+  }, [searchParams, location.hash, setSettingsComplexityMode, isApk]);
 
   // Track active section as user scrolls
   useEffect(() => {
@@ -509,7 +531,7 @@ export default function SettingsPage({
     .map((href) => desktopNavCandidates.find((item) => item.href === href))
     .filter((item, index, items): item is (typeof NAV_ITEMS)[number] => !!item && items.findIndex((candidate) => candidate?.href === item.href) === index);
 
-  const isSimpleMode = settingsComplexityMode === 'simple' && !searchQuery.trim();
+  const isSimpleMode = !isApk && settingsComplexityMode === 'simple' && !searchQuery.trim();
 
   const filteredNavItems = settingsNav.filter((item) => {
     if (isSimpleMode && !ESSENTIAL_SETTINGS_IDS.has(item.id)) return false;
@@ -528,9 +550,24 @@ export default function SettingsPage({
       {isSimpleMode && (
         <style>{`${ADVANCED_ONLY_SETTINGS_IDS.map((id) => `[data-settings-pane] > #settings-${id}`).join(', ')} { display: none !important; }`}</style>
       )}
+      {isApk && !apkSection && (
+        <AndroidSettingsList
+          items={filteredNavItems}
+          query={searchQuery}
+          onQueryChange={setSearchQuery}
+          email={user?.email}
+          onOpen={(id) => navigate({ search: `?section=${id}` })}
+          onTour={() => {
+            useUIStore.getState().restartTour();
+            navigate('/dashboard');
+          }}
+        />
+      )}
+      {apkSection && <style>{`[data-settings-pane] > :not(#settings-${apkSection}) { display: none !important; }`}</style>}
+      {!isApk && (
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          {!isApk && <h1 className="text-3xl font-bold tracking-tight">Settings</h1>}
+          <h1 className="text-3xl font-bold tracking-tight">Settings</h1>
           <p className="text-muted-foreground mt-0.5">
             {isSimpleMode
               ? 'Essential preferences & 1-click device sync'
@@ -587,10 +624,11 @@ export default function SettingsPage({
           </Button>
         </div>
       </div>
+      )}
 
       <div className="flex flex-col lg:flex-row gap-6 lg:gap-8 lg:items-start">
         {/* Sticky Desktop & Mobile Settings Navigation */}
-        <aside className="lg:w-64 shrink-0 lg:sticky lg:top-4 z-20 space-y-3">
+        {!isApk && <aside className="lg:w-64 shrink-0 lg:sticky lg:top-4 z-20 space-y-3">
           {/* Quick Search Field */}
           <div className="relative">
             <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
@@ -683,9 +721,9 @@ export default function SettingsPage({
               })
             )}
           </nav>
-        </aside>
+        </aside>}
 
-        <div data-settings-pane className="flex-1 min-w-0 space-y-10">
+        <div data-settings-pane className={cn('flex-1 min-w-0 space-y-10', isApk && !apkSection && 'hidden')}>
       {/* Account */}
       <section id="settings-account" className="rounded-xl border border-border bg-card overflow-hidden scroll-mt-20">
         <div className="p-4 border-b border-border">
@@ -697,6 +735,7 @@ export default function SettingsPage({
       </section>
 
       {androidSection}
+      {isApk && <AndroidBottomBarSettings />}
 
       {/* Connect Devices & Sync */}
       <section id="settings-shortcuts" className="rounded-xl border border-border bg-card overflow-hidden scroll-mt-20">

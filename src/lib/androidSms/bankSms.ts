@@ -18,6 +18,7 @@ import {
   isPromotionQuickFilter,
   type ParsedTransaction,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
+import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
 import type { SmsModel, SmsPrediction } from '../smsModel/model.ts';
 
 /** Below this the model's opinion is not used. */
@@ -38,18 +39,17 @@ export type BankSmsResult =
 
 const parser = new TransactionParser();
 
-/** Sender ID or wording → institution name. First match wins; sender is checked before the body. */
-const INSTITUTIONS: Array<{ name: string; sender: RegExp; body: RegExp }> = [
-  { name: 'InstaPay', sender: /insta\s*pay|ipn/i, body: /insta\s*pay|انستا\s*باي|إنستاباي/i },
-  { name: 'Vodafone Cash', sender: /vf[-\s]?cash|vodafone\s*cash/i, body: /vodafone\s*cash|فودافون\s*كاش/i },
-  { name: 'Orange Cash', sender: /orange\s*(?:cash|money)/i, body: /orange\s*(?:cash|money)|اورنج\s*كاش|اورنچ\s*كاش/i },
-  { name: 'Etisalat Cash', sender: /etisalat\s*cash|e&\s*cash/i, body: /etisalat\s*cash|اتصالات\s*كاش/i },
-  { name: 'WE Pay', sender: /^we\s*pay$/i, body: /we\s*pay|وي\s*باي/i },
-  { name: 'CIB', sender: /^cib/i, body: /\bCIB\b/ },
-  { name: 'Banque Misr', sender: /banque\s*misr|^bm$|bank\s*misr/i, body: /banque\s*misr|bank\s*misr|بنك\s*مصر/i },
-  { name: 'NBE', sender: /^nbe|^al\s*ahly$|ahly\s*bank/i, body: /\bNBE\b|البنك الأهلي|الاهلى/i },
-  { name: 'QNB', sender: /qnb/i, body: /\bQNB\b/i },
-  { name: 'HSBC', sender: /hsbc/i, body: /\bHSBC\b/i },
+/** Wording → institution name, for senders that don't say who they are. First match wins. */
+const BODY_INSTITUTIONS: Array<[string, RegExp]> = [
+  ['Vodafone Cash', /vodafone\s*cash|فودافون\s*كاش/i],
+  ['Orange Cash', /orange\s*(?:cash|money)|اورنج\s*كاش|اورنچ\s*كاش/i],
+  ['Etisalat Cash', /etisalat\s*cash|اتصالات\s*كاش/i],
+  ['WE Pay', /we\s*pay|وي\s*باي/i],
+  ['CIB', /\bCIB\b/],
+  ['Banque Misr', /banque\s*misr|bank\s*misr|بنك\s*مصر/i],
+  ['NBE', /\bNBE\b|البنك الأهلي|الاهلى/i],
+  ['QNB', /\bQNB\b/i],
+  ['HSBC', /\bHSBC\b/i],
 ];
 
 const CURRENCY_TOKEN = /EGP|\bL\.?E\b|جنيه|جنية|جم(?=[\s.,،]|$)|USD|US\$|\$|EUR|€|SAR|AED/i;
@@ -75,10 +75,7 @@ function firstIndex(re: RegExp, text: string): number {
 }
 
 export function detectInstitution(sender: string, body: string): string | null {
-  const s = (sender || '').trim();
-  for (const inst of INSTITUTIONS) if (s && inst.sender.test(s)) return inst.name;
-  for (const inst of INSTITUTIONS) if (inst.body.test(body)) return inst.name;
-  return null;
+  return bankFromSender(sender) ?? BODY_INSTITUTIONS.find(([, re]) => re.test(body))?.[0] ?? null;
 }
 
 export function detectCurrency(body: string): string {
@@ -139,6 +136,7 @@ export function parseBankSms(sender: string, rawBody: string, model?: SmsModel):
   // a person (or a spoofing attempt) and must never create a transaction.
   if (isPhoneNumberSender(sender)) return { kind: 'ignored', reason: 'personal_sender' };
   if (!body || !CURRENCY_TOKEN.test(body)) return { kind: 'ignored', reason: 'not_financial' };
+  if (isPaymentDueNotice(body)) return { kind: 'ignored', reason: 'not_transaction' };
 
   const prediction = model?.predict(sender, body);
   const result = parseWithRules(sender, body, prediction);
@@ -171,6 +169,7 @@ function fromModel(sender: string, body: string, prediction: SmsPrediction): Ban
   const bank = detectInstitution(sender, body) ?? confident(prediction.bank);
   // An unrecognised sender with no recognisable bank is not enough to record money.
   if (!bank || bank === 'unknown') return null;
+  const heldAt = isPaymentNetwork(bank) ? 'Unknown' : bank;
   const type = fallbackType(body, direction);
   return {
     kind: 'transaction',
@@ -179,7 +178,7 @@ function fromModel(sender: string, body: string, prediction: SmsPrediction): Ban
     reference: extractReference(body),
     parsed: {
       ...parsed,
-      bank,
+      bank: heldAt,
       direction,
       type,
       amount: String(amount),
@@ -213,6 +212,8 @@ function parseWithRules(sender: string, body: string, prediction?: SmsPrediction
   if (institution) refined.bank = institution;
   // The shared parser's "QNB" is a fallback guess; prefer the model when nothing names a bank.
   else if (modelBank && modelBank !== 'unknown') refined.bank = modelBank;
+  // InstaPay carries the money; the account it names belongs to a bank the app works out later.
+  if (isPaymentNetwork(refined.bank)) refined.bank = 'Unknown';
 
   if (refined.type === 'Unknown') {
     const inAt = firstIndex(IN_WORDING, body);

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
-  ANDROID_PRIMARY_ITEMS,
   isPrimaryDestination,
   moreItems,
+  primaryItems,
   routeTransition,
   screenTitle,
   scrolledUnderAppBar,
@@ -32,11 +32,11 @@ const hrefs = (over: Partial<Parameters<typeof moreItems>[0]> = {}) =>
 
 describe('android navigation', () => {
   it('has the four routed navigation-bar destinations', () => {
-    expect(ANDROID_PRIMARY_ITEMS.map((i) => i.label)).toEqual(['Dashboard', 'Tasks', 'Habits', 'Finance']);
+    expect(primaryItems().map((i) => i.label)).toEqual(['Dashboard', 'Tasks', 'Habits', 'Finance']);
   });
 
   it('reaches every route from the bar or the More sheet exactly once', () => {
-    const all = [...ANDROID_PRIMARY_ITEMS.map((i) => i.href), ...hrefs()];
+    const all = [...primaryItems().map((i) => i.href), ...hrefs()];
     expect([...all].sort()).toEqual(NAV_ITEMS.map((i) => i.href).sort());
   });
 
@@ -81,5 +81,24 @@ describe('android navigation', () => {
     expect(scrolledUnderAppBar({ scrollTop: 0, scrollHeight: 80, clientHeight: 80 }, 600)).toBeNull();
     // small inner list
     expect(scrolledUnderAppBar({ scrollTop: 10, scrollHeight: 500, clientHeight: 200 }, 600)).toBeNull();
+  });
+});
+
+describe('a customised navigation bar', () => {
+  const bar = (chosen: string[], ai = true) => primaryItems(chosen, ai).map((i) => i.href);
+
+  it('keeps the chosen order', () => {
+    expect(bar(['/quran', '/focus', '/tasks', '/notes'])).toEqual(['/quran', '/focus', '/tasks', '/notes']);
+  });
+
+  it('drops unusable entries and fills the gaps from the defaults', () => {
+    expect(bar(['/settings', '/chat', '/nope', '/notes', '/notes'], false)).toEqual(['/notes', '/dashboard', '/tasks', '/habits']);
+  });
+
+  it('moves whatever left the bar into More', () => {
+    const more = hrefs({ primary: ['/quran', '/focus', '/tasks', '/notes'] });
+    expect(more).toContain('/finance');
+    expect(more).not.toContain('/quran');
+    expect(isPrimaryDestination('/quran', ['/quran'])).toBe(true);
   });
 });

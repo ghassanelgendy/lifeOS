@@ -2,7 +2,7 @@ name: OTA Deploy
 
 # Triggers only on tag push (e.g. v1.0.1) or manual workflow dispatch.
 # Uploads a new web bundle to Supabase Storage.
-# The native iOS app fetches this on startup and hot-reloads without a sideload.
+# The iOS and Android apps fetch their own bundle on startup and reload without a new install.
 on:
   push:
     tags:
@@ -105,6 +105,70 @@ jobs:
             --data-binary "@version.json" \
             "${{ secrets.VITE_SUPABASE_URL }}/storage/v1/object/app-updates/version.json"
           echo "✅ version.json updated"
+
+  ota-android:
+    name: Build & Upload Android OTA Bundle
+    runs-on: ubuntu-latest
+    needs: ota
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      VITE_VAPID_PUBLIC_KEY: ${{ secrets.VITE_VAPID_PUBLIC_KEY }}
+      VERSION: ${{ needs.ota.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: pnpm/action-setup@v6
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --no-frozen-lockfile
+
+      - name: Build Android web bundle
+        run: pnpm build:android
+
+      - name: Zip and describe the bundle
+        env:
+          COMMIT_MESSAGE: ${{ github.event.head_commit.message }}
+        run: |
+          (cd dist && zip -r ../update.zip .)
+          MIN_NATIVE=$(bash scripts/android/ota-min-native.sh)
+          BUNDLE_URL="${VITE_SUPABASE_URL}/storage/v1/object/public/app-updates/update-android-${VERSION}.zip"
+          CHECKSUM=$(sha256sum update.zip | awk '{print $1}')
+          node -e '
+            const [url, checksum, minNativeVersion] = process.argv.slice(1);
+            require("fs").writeFileSync("version-android.json", JSON.stringify({
+              version: process.env.VERSION,
+              url,
+              checksum,
+              minNativeVersion,
+              commit: process.env.GITHUB_SHA,
+              message: process.env.COMMIT_MESSAGE || ""
+            }, null, 2));
+          ' "$BUNDLE_URL" "$CHECKSUM" "$MIN_NATIVE"
+          cat version-android.json
+
+      # The manifest goes last, so it never points at a bundle that is not there yet.
+      - name: Upload bundle and manifest to Supabase Storage
+        env:
+          SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+        run: |
+          upload() {
+            curl -fsSL -X POST \
+              -H "Authorization: Bearer ${SERVICE_KEY}" \
+              -H "x-upsert: true" \
+              -H "Content-Type: $2" \
+              --data-binary "@$1" \
+              "${VITE_SUPABASE_URL}/storage/v1/object/app-updates/$3"
+          }
+          upload update.zip application/zip "update-android-${VERSION}.zip"
+          upload version-android.json application/json version-android.json
 
   # Native build ONLY when iOS/Capacitor files change — not on every push
   native-build-check:

@@ -1,8 +1,10 @@
 // smsParsing.ts - Multi-bank SMS transaction parser (QNB, NBE, HSBC, Orange Cash, etc.)
 //
-// Shared, pure module (no imports, no I/O): used by the `process-sms` edge function (Deno) and by
+// Shared, pure module (imports only ./banks.ts, no I/O): used by the `process-sms` edge function (Deno) and by
 // the Android app's on-device SMS ingestion (src/lib/androidSms/). Keep it dependency-free so both
 // runtimes can import it. Changing a rule here changes the edge function's behaviour too.
+
+import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from './banks.ts';
 
 export interface ParsedTransaction {
   bank: string;
@@ -198,6 +200,9 @@ export class TransactionParser {
     const senderLower = senderClean.toLowerCase();
     const combined = `${senderLower} ${lower}`;
 
+    const fromSender = bankFromSender(sender);
+    if (fromSender) return fromSender;
+
     if (/from hsbc:|your hsbc|\bhsbc\b/i.test(combined)) return 'HSBC';
     if (/orange cash|orange money|اورنچ كاش|اورانج كاش|receiver dial|recharged to|your new balance.*transaction id/i.test(combined)) return 'Orange Cash';
     if (/vodafone\s*cash|فودافون\s*كاش|vf[-\s]?cash/i.test(combined)) return 'Vodafone Cash';
@@ -231,10 +236,9 @@ export class TransactionParser {
     if (/\bqnb\b|كشف حساب كارتك|المنتهي ب\s*\d.*1473/i.test(combined)) return 'QNB';
     if (/ipn transfer (sent|received)|ref#\s*\w+/i.test(lower) && !/hsbc|orange|nbe|cib|misr|adib|alex|aaib|fab|saib/i.test(combined)) return 'QNB';
     if (/your (debit|credit) card\s*\*+/i.test(lower) && /qnb/i.test(combined)) return 'QNB';
-    if (/instapay|إنستاباي|انستاباي/i.test(combined)) return 'InstaPay';
 
     // Fall back to a clean alphabetic SMS sender ID (e.g. "CIB", "ADIB", "B.MISR") instead of mislabeling as QNB
-    if (senderClean && /[A-Za-z\u0600-\u06FF]{2,}/.test(senderClean) && !/^\+?\d[\d\s\-]+$/.test(senderClean) && senderClean.length <= 28) {
+    if (senderClean && !isPaymentNetwork(senderClean) && /[A-Za-z\u0600-\u06FF]{2,}/.test(senderClean) && !/^\+?\d[\d\s\-]+$/.test(senderClean) && senderClean.length <= 28) {
       return senderClean.replace(/\s+/g, ' ');
     }
     return 'Unknown';
@@ -242,6 +246,7 @@ export class TransactionParser {
 
   /** Returns true if message should not create a transaction (OTP, PIN update, request id only) */
   shouldSkipInsert(text: string, parsed: Partial<ParsedTransaction>): boolean {
+    if (isPaymentDueNotice(text)) return true;
     if (/your otp\s+\d+\s+available for|otp:\s*\d+.*الرقم السرى|هذا الكود سرى|nbe otp:\s*\d+/i.test(text)) return true;
     if (/pin has been updated|تم تقديم طلبكم رقم/i.test(text) && !parsed.amount) return true;
     if (/كشف حساب كارتك|الحد الادني للسداد/i.test(text)) return true;

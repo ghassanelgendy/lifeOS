@@ -133,6 +133,12 @@ The system shall preserve active authenticated user sessions indefinitely while 
 #### FR-IOS-KBD-001: Scrolling While the Keyboard Is Open
 In the iOS app, while the on-screen keyboard is open, the app and sign-in layouts shall end at the top of the keyboard so that all page content can be scrolled into view, and the focused field shall be kept visible.
 
+#### FR-ANDROID-SET-001: Android Settings and Bottom Bar
+The Android app's Settings shall show a searchable list of sections grouped by category and open one section at a time, with Back returning to the list. The user shall be able to choose and order four bottom bar destinations; "More" stays last and holds all other pages. The choice shall persist and sync with the account.
+
+#### FR-ANDROID-OTA-001: Over-the-Air Updates on Android
+The Android app shall check `app-updates/version-android.json` at startup and apply a newer Android web bundle after verifying its checksum. It shall not apply a bundle whose `minNativeVersion` is newer than the installed app, nor one older than the installed app.
+
 #### FR-IOS-SAFE-001: Notch Clearance and Bundled Fonts
 In the iOS app, the area on both sides of the notch shall have the colour of the top bar. The Cairo font, used as the primary app font, and the Arabic Quran fonts shall ship inside the app bundle.
 
@@ -154,6 +160,9 @@ On desktop widths the Quick View shall lay out Day progress, Today's targets and
 
 #### FR-DASH-002B: Quick View Motion (PC Web)
 The web Quick View shall animate card entrance (once per load, staggered), numeric values (count to value, roll on change), progress fills, the day bar and the weekly bars, and shall provide pointer-follow hover feedback on cards. Animations shall use transform, opacity or clip-path only (no layout properties), shall not delay interaction, and shall be fully disabled under `prefers-reduced-motion`, leaving every element in its final state. Effect classes live in `src/styles/effects.web.css` and helpers in `src/components/dashboard/dashboardMotion.tsx`.
+
+#### FR-DASH-AND-001: Android Add Button
+The Android navigation bar shall animate a `+` button in on Dashboard, Tasks, Habits and Finance, replacing floating add buttons; on Dashboard it opens the quick-create menu.
 
 #### FR-DS-001: Web Design Tokens Follow the App Theme
 The web design tokens shall resolve their surface, text and accent colors from the app theme variables (`--color-background`, `--color-card`, `--color-secondary`, `--color-border`, `--color-foreground`, `--color-muted-foreground`, `--color-primary`), so token-based components follow dark/light mode and the selected accent theme. Dashboard cards shall not use pointer-follow highlights; only a card that is itself a link shall move on hover.
@@ -542,6 +551,15 @@ Each investment transaction shall be tagged with a type — Deposit, Withdrawal,
 
 #### FR-FIN-023: Investment Correction Transactions
 Users shall be able to reconcile a platform's recorded balance to its real balance via a "Correction" action on the Investments tab: entering the real balance computes the adjustment needed and inserts an investment transaction tagged `Correction`, mirroring the existing bank Correction Transaction flow (FR-FIN, Transactions tab).
+
+#### FR-FIN-024: Accounts Within a Bank
+The system shall derive each bank's accounts from transaction account numbers, never treat InstaPay/IPN as a bank, resolve such rows from the SMS sender or a known account number, and let the user join or separate account and card numbers (synced with the account settings).
+
+#### FR-FIN-025: Transfers Between Own Accounts
+The system shall detect transfers between the user's own accounts (equal amounts out and in across accounts within 5 minutes, or 30 minutes when the owner's name or receiving bank is named; and transfers to the owner's name) and exclude them from income and spending in totals, category breakdowns and reports, while keeping account balances. The user shall be able to override the result per transaction.
+
+#### FR-FIN-026: Card Bill Reminders
+Messages stating an amount to be paid by a date shall not create transactions, and rows previously created from them shall be excluded from totals.
 
 ---
 
@@ -1283,7 +1301,7 @@ The Android build shall load Material 3 design tokens that `scripts/android/gen-
 On Android 12 (API 31) and newer, `LifeOSAndroidBridge.getSystemPalettes` shall return the system tonal palettes (`system_accent1/2/3_*`, `system_neutral1/2_*`); below API 31 it shall return `palettes: null`. The app shall derive every M3 color role except the four error roles from them, for light and dark, and override `--md-sys-color-*` at startup and on app resume. It shall keep the seed palette when palettes are unavailable or invalid, the native call fails, or the user turns **Wallpaper colours** off in Settings → Android. The setting shall default to on, be stored on the device only, and be shown only in the Android app. Web, iOS and pake shall not change.
 
 #### FR-AND-011: Android App Shell (M3 Navigation)
-The Android build shall use `AppShell.android.tsx`. It shall show a Material 3 navigation bar (80dp plus the bottom inset, active indicator pill, labels) with Dashboard, Tasks, Habits, Finance and More. **More** shall open a modal bottom sheet listing every other route, following the user's module order and visibility (Settings → Layout), with Settings always last and the AI assistant hidden when AI is off. A pending weekly or monthly wrap shall badge More and mark Analytics in the sheet. The navigation bar shall be hidden on `/chat` and `/quran`. A Material 3 small top app bar shall show the screen title, Brain dump and Settings actions, and a back arrow on non-primary routes (to the dashboard when there is no history). Its container shall change from `surface` to `surface-container` while page content is scrolled under it. The web "Mobile Navigation" setting shall be hidden in the Android app. Web, iOS and pake shall not change.
+The Android build shall use `AppShell.android.tsx`. It shall show a Material 3 navigation bar (80dp plus the bottom inset, active indicator pill, labels) with four destinations (by default Dashboard, Tasks, Habits, Finance; see FR-ANDROID-SET-001) and More. **More** shall open a modal bottom sheet listing every other route, following the user's module order and visibility (Settings → Layout), with Settings always last and the AI assistant hidden when AI is off. A pending weekly or monthly wrap shall badge More and mark Analytics in the sheet. The navigation bar shall be hidden on `/chat` and `/quran`. A Material 3 small top app bar shall show the screen title, Brain dump and Settings actions, and a back arrow on non-primary routes (to the dashboard when there is no history). Its container shall change from `surface` to `surface-container` while page content is scrolled under it. The web "Mobile Navigation" setting shall be hidden in the Android app. Web, iOS and pake shall not change.
 
 #### FR-AND-012: Android Back Navigation
 The Android app shall set `android:enableOnBackInvokedCallback="true"` and handle system back (gesture and button) in this order: (1) close the topmost open layer (sheet, dialog, drawer, popover menu, selection mode, product tour; the setup wizard steps back one screen, and on its first screen back backgrounds the app); (2) on the start destination (`/`, the user's default tab, or `/login` when signed out), or while auth is loading, background the app with `minimizeApp`, never finishing the activity; (3) otherwise pop the in-app history; (4) with no history, replace the screen with the start destination. Components shall register layers with `useBackLayer`. Web, iOS and pake behaviour shall not change.
@@ -1313,7 +1331,7 @@ The release build shall read its signing configuration (`storeFile`, `storePassw
 A debug Android build made with `DEMO=1` (`VITE_DEMO_MODE=1`) shall start with a fake signed-in session and in-memory fixture data for tasks, habits, finance, calendar, health, sleep, notes and settings (`src/lib/demo/`). In this mode the app shall make no network calls to Supabase. The build shall get no real backend config, and native workers shall not be configured. Demo mode shall turn on only when the Vite mode is `android` and the build type is `debug`. Release, web, iOS, pake and normal Android builds shall behave the same as without it.
 
 #### FR-AND-008: Android Brand Identity, Adaptive Icons, Recents Switcher & Splash Screen
-The Android application shall generate all launcher and recents icons 1:1 from the exact iOS `AppIcon-512@2x.png` (`scripts/android/gen-brand-assets.mjs`): adaptive icons (`ic_launcher_foreground` at 72% safe-zone scale, `#232325` background, Android 13+ monochrome `ic_launcher_monochrome`), legacy & round mipmaps (`mdpi`–`xxxhdpi`), explicit `<activity>` icons + `MainActivity.applyRecentsTaskDescription()` using the raster `drawable-nodpi/ic_recents_icon.png` for the Android Recents App Switcher, clean solid `Theme.SplashScreen` (`@color/lifeos_window_background` + `@drawable/ic_splash_empty`, handing off at `launchShowDuration: 0` to the circular loading spinner in `index.html` and `LifeLoader.tsx`), solid `<layer-list>` fallback (`drawable/splash.xml`), and monochrome status-bar notification icon (`ic_stat_lifeos`). `otaUpdater.ts` shall skip the iOS OTA manifest on Android and reset any stale non-builtin bundle back to `builtin`. `versionName` and `versionCode` in `android/app/build.gradle` shall derive from `package.json`.
+The Android application shall generate all launcher and recents icons 1:1 from the exact iOS `AppIcon-512@2x.png` (`scripts/android/gen-brand-assets.mjs`): adaptive icons (`ic_launcher_foreground` at 72% safe-zone scale, `#232325` background, Android 13+ monochrome `ic_launcher_monochrome`), legacy & round mipmaps (`mdpi`–`xxxhdpi`), explicit `<activity>` icons + `MainActivity.applyRecentsTaskDescription()` using the raster `drawable-nodpi/ic_recents_icon.png` for the Android Recents App Switcher, clean solid `Theme.SplashScreen` (`@color/lifeos_window_background` + `@drawable/ic_splash_empty`, handing off at `launchShowDuration: 0` to the circular loading spinner in `index.html` and `LifeLoader.tsx`), solid `<layer-list>` fallback (`drawable/splash.xml`), and monochrome status-bar notification icon (`ic_stat_lifeos`). `otaUpdater.ts` shall read only the Android manifest on Android, never the iOS one (see FR-ANDROID-OTA-001). `versionName` and `versionCode` in `android/app/build.gradle` shall derive from `package.json`.
 
 #### FR-AND-009: Android Material 3 Shell, Native Gestures, Dashboard Parity, Haptics & Local Notifications
 The Android build (`mode=android`, falling back `.android` → `.ios` → `.web`) shall use a dedicated `App.android.tsx`, `AppShell.android.tsx` (Material 3 64dp Top App Bar, 80dp Navigation Bar with 64×32dp animated active indicator pill, Modal Navigation Drawer, Quick Create Bottom Sheet), `PullToRefresh.android.tsx`, `SwipeableRow.android.tsx`, `Button.android.tsx`, `m3Ripple.ts` (bounded coordinate-origin Material 3 touch ripples on `.m3-ripple` targets), `MainActivity` WebView `OVER_SCROLL_NEVER`, and `DashboardQuickView.android.tsx` matching the compact mobile iOS Dashboard layout (omitting the desktop/web Hadith and Azkar top banners). It shall declare `POST_NOTIFICATIONS`, `VIBRATE`, `SCHEDULE_EXACT_ALARM`, `RECEIVE_BOOT_COMPLETED`, and `android:enableOnBackInvokedCallback="true"`, create Android notification channels (`lifeos-tasks`, `lifeos-habits`, `lifeos-prayers`, `lifeos-events`, `lifeos-general`), resolve `usePushNotifications.android.ts` onto Capacitor `LocalNotifications`, and trigger native haptics (`triggerHaptics` with Android vibrate fallback) on navigation, optimistic mutations, swipes, and pull-to-refresh.
@@ -1451,8 +1469,8 @@ The PWA shall check for service worker updates on load and app visibility change
 #### NFR-REL-003: Update Reload Guard
 Service worker updates shall trigger page reload, guarded against infinite reload loops via sessionStorage debounce.
 
-#### NFR-REL-004: OTA Updates (iOS)
-The iOS app shall check for and apply Capacitor OTA updates on app startup.
+#### NFR-REL-004: OTA Updates (iOS and Android)
+The iOS and Android apps shall check for and apply Capacitor OTA updates on app startup.
 
 #### NFR-REL-005: API Retry Logic
 Failed network requests shall retry up to 2 times (excluded when offline).

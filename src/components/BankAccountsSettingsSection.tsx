@@ -9,9 +9,13 @@ import {
   useRemoveBank,
 } from '../hooks/useUserBanks';
 import { useTransactions } from '../hooks/useFinance';
+import { normalizeBankName } from '../lib/bankDetection';
+import { BankAccountList } from './finance/BankAccountList';
 
 export function BankAccountsSettingsSection() {
-  const { data: banks = [], isLoading } = useUserBanks();
+  const { data: savedBanks = [], isLoading } = useUserBanks();
+  // Older versions saved InstaPay as a bank; it is not one.
+  const banks = savedBanks.filter((b) => normalizeBankName(b.name));
   const { data: transactions = [] } = useTransactions();
   useSyncDetectedBanks(transactions);
   const addBank = useAddBank();
@@ -110,9 +114,12 @@ export function BankAccountsSettingsSection() {
                   </>
                 ) : (
                   <>
-                    <div className="flex items-center gap-2 min-w-0">
-                      <Landmark size={16} className="text-muted-foreground shrink-0" />
-                      <p className="font-medium truncate">{bank.name}</p>
+                    <div className="min-w-0 flex-1 space-y-2">
+                      <div className="flex items-center gap-2 min-w-0">
+                        <Landmark size={16} className="text-muted-foreground shrink-0" />
+                        <p className="font-medium truncate">{bank.name}</p>
+                      </div>
+                      <BankAccountList bank={bank.name} />
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <Button size="sm" variant="ghost" onClick={() => startEditing(bank.id, bank.name)}>
