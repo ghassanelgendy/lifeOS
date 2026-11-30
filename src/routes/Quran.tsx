@@ -106,7 +106,7 @@ export function QuranRoute() {
 
     const noteContent = `
 # ملاحظات حلقة التسميع — ${note.surahName} (${note.ayahRange})
-- **التاريخ**: ${new Date(note.date).toLocaleDateString('ar-EG')}
+- **التاريخ**: ${new Date(note.date).toLocaleDateString('ar-EG-u-nu-latn')}
 - **تقييم الجلسة**: ${ratingLabel}
 - **السورة والآيات**: ${note.surahName} (${note.ayahRange})
 
@@ -138,7 +138,7 @@ ${note.mistakesNote}
       }
     }
 
-    const bookmarkSnippet = `### سورة ${surahName} (الآية ${ayahNumber})\n> «${ayahText}»\n*تم الحفظ في: ${new Date().toLocaleDateString('ar-EG')} - ${new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}*`;
+    const bookmarkSnippet = `### سورة ${surahName} (الآية ${ayahNumber})\n> «${ayahText}»\n*تم الحفظ في: ${new Date().toLocaleDateString('ar-EG-u-nu-latn')} - ${new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}*`;
 
     if (!isOnline()) {
       addToOfflineQueue({

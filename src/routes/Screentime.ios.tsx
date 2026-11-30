@@ -934,11 +934,11 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                     try {
                       if (period === 'today') {
                         const switches = todayData?.totalSwitches ?? 0;
-                        return switches.toLocaleString();
+                        return switches.toLocaleString('en-US');
                       }
                       // For other periods, sum switches from summaries for the selected date range
                       const total = summariesForDisplay.reduce((sum, s) => sum + (s.total_switches || 0), 0);
-                      return total.toLocaleString();
+                      return total.toLocaleString('en-US');
                     } catch {
                       return '0';
                     }
@@ -1039,13 +1039,13 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
             </div>
             <div className="flex items-baseline gap-2">
               <span className={cn("text-4xl font-bold tabular-nums", privacyMode && "blur-sm")}>
-                {avgSwitches7Days.toLocaleString()}
+                {avgSwitches7Days.toLocaleString('en-US')}
               </span>
               <span className="text-muted-foreground">per day</span>
             </div>
             {period === 'today' && (todayData?.totalSwitches || 0) > 0 && (
               <p className="text-sm text-muted-foreground mt-2">
-                Today: {(todayData?.totalSwitches || 0).toLocaleString()} switches
+                Today: {(todayData?.totalSwitches || 0).toLocaleString('en-US')} switches
               </p>
             )}
           </div>
@@ -1562,7 +1562,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               )}
               {summariesForDisplay.reduce((s, x) => s + (x.total_switches || 0), 0) > 0 && (
                 <li>
-                  <span className="font-medium text-foreground">App switches</span> in this period: {summariesForDisplay.reduce((s, x) => s + (x.total_switches || 0), 0).toLocaleString()}.
+                  <span className="font-medium text-foreground">App switches</span> in this period: {summariesForDisplay.reduce((s, x) => s + (x.total_switches || 0), 0).toLocaleString('en-US')}.
                 </li>
               )}
             </ul>

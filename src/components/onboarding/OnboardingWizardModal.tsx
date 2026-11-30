@@ -1283,7 +1283,7 @@ export function OnboardingWizardModal() {
                 >
                   <span className="block text-xs font-medium text-ink-3">{translateText(pt.name)}</span>
                   <span className="mt-0.5 block text-base font-semibold tabular-nums text-ink">
-                    {pt.time.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    {pt.time.toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' })}
                   </span>
                 </motion.div>
               ))}

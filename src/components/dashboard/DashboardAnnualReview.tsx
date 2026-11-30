@@ -177,7 +177,7 @@ export function DashboardAnnualReview() {
               <BarChart data={monthlyHabits} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                 <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                 <XAxis dataKey="label" tick={{ fontSize: 11 }} />
-                <YAxis domain={[0, 100]} width={36} tick={{ fontSize: 10 }} />
+                <YAxis domain={[0, 100]} width="auto" tick={{ fontSize: 10 }} />
                 <Tooltip
                   contentStyle={{
                     backgroundColor: 'var(--color-card)',

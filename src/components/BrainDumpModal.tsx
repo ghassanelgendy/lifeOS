@@ -333,7 +333,7 @@ export function BrainDumpModal({ isOpen, onClose, initialText = '', onSavedNote,
     if (!text) return;
 
     const currentToday = getLocalDateString();
-    const timeString = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    const timeString = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
 
     // Always find latest note matching local date at this exact moment
     const targetTodayNote = brainDumpNotes.find((n) => n.note_date?.slice(0, 10) === currentToday);

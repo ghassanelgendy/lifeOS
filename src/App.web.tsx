@@ -15,6 +15,7 @@ import { useTransactionsRealtime } from './hooks/useFinance';
 import { useAzkarRealtime } from './hooks/useAzkar';
 import { useAndroidSmsImport } from './hooks/useAndroidSmsImport';
 import { useAndroidDynamicColor } from './hooks/useAndroidDynamicColor';
+import { useAndroidFont } from './hooks/useAndroidFont';
 import { useAndroidHaptics } from './hooks/useHaptics';
 import { useAndroidKeyboardInset } from './hooks/useAndroidKeyboardInset';
 import { usePakeLocalNotifications } from './hooks/usePakeLocalNotifications';
@@ -117,6 +118,7 @@ function ThemeSync() {
   const accentTheme = useUIStore((s) => s.accentTheme);
   const platformUIOverride = useUIStore((s) => s.platformUIOverride) || 'auto';
   useAndroidDynamicColor(); // Android APK only: Material You wallpaper colours
+  useAndroidFont(); // Android APK only: text size and typeface from Settings
   useAndroidHaptics(); // Android APK only: taps on toggles, completion and destructive controls
   useAndroidKeyboardInset(); // Android APK only: flush modal lift above soft keyboard without double-offset
   useEffect(() => {

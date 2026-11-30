@@ -36,8 +36,8 @@ export function addAction(pathname: string): AddAction | undefined {
   return ADD_ACTIONS[pathname === '/' ? '/dashboard' : pathname];
 }
 
-/** Screens with their own bottom input/controls; the navigation bar is hidden there (as on web). */
-const FULL_SCREEN_HREFS = ['/chat', '/quran'];
+/** Screens with their own bottom input; the navigation bar is hidden there. */
+const FULL_SCREEN_HREFS = ['/chat'];
 
 const TITLES: Record<string, string> = {
   '/points': 'Points & Rewards',

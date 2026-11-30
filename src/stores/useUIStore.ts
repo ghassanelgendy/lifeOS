@@ -4,6 +4,7 @@ import type { AppLanguage } from '../lib/i18n/types';
 
 import { ANDROID_PRIMARY_HREFS } from '../lib/androidNav';
 import type { TransferOverride } from '../lib/finance/ledger';
+import type { AppFontFamily } from '../lib/appFont';
 
 function withEntry<T>(record: Record<string, T>, key: string, value: T | null): Record<string, T> {
   const next = { ...record };
@@ -132,6 +133,11 @@ interface UIState {
   setLanguage: (language: AppLanguage) => void;
   accentTheme: AccentTheme;
   setAccentTheme: (accent: AccentTheme) => void;
+  /** Android app: text size in percent and typeface, applied to the whole app. */
+  appFontScale: number;
+  setAppFontScale: (percent: number) => void;
+  appFontFamily: AppFontFamily;
+  setAppFontFamily: (family: AppFontFamily) => void;
   platformUIOverride: 'auto' | 'web' | 'pake' | 'linux';
   setPlatformUIOverride: (override: 'auto' | 'web' | 'pake' | 'linux') => void;
   showSystemTray: boolean;
@@ -309,6 +315,8 @@ export type PersistedUiSlice = {
   theme: 'system' | 'dark' | 'light';
   language: AppLanguage;
   accentTheme: AccentTheme;
+  appFontScale: number;
+  appFontFamily: AppFontFamily;
   platformUIOverride: 'auto' | 'web' | 'pake' | 'linux';
   showSystemTray: boolean;
   showAppFooter: boolean;
@@ -449,6 +457,10 @@ export const useUIStore = create<UIState>()(
       setLanguage: (language) => set({ language }),
       accentTheme: 'zinc',
       setAccentTheme: (accentTheme) => set({ accentTheme }),
+      appFontScale: 100,
+      setAppFontScale: (appFontScale) => set({ appFontScale }),
+      appFontFamily: 'default',
+      setAppFontFamily: (appFontFamily) => set({ appFontFamily }),
       platformUIOverride: 'auto',
       setPlatformUIOverride: (platformUIOverride) => set({ platformUIOverride }),
       showSystemTray: true,
@@ -725,6 +737,8 @@ export function getPersistedUiSlice(state: UIState): PersistedUiSlice {
     theme: state.theme,
     language: state.language,
     accentTheme: state.accentTheme,
+    appFontScale: state.appFontScale,
+    appFontFamily: state.appFontFamily,
     platformUIOverride: state.platformUIOverride,
     showSystemTray: state.showSystemTray,
     showAppFooter: state.showAppFooter,

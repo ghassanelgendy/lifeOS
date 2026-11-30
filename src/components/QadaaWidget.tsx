@@ -89,11 +89,11 @@ export const QadaaWidget: React.FC = () => {
           <div className="flex items-end justify-between">
             <div>
               <div className="text-[13px] text-muted-foreground">المتبقي</div>
-              <div className="text-[34px] font-bold tabular-nums leading-tight">{remaining.total.toLocaleString()}</div>
+              <div className="text-[34px] font-bold tabular-nums leading-tight">{remaining.total.toLocaleString('en-US')}</div>
             </div>
             <div className="text-end">
               <div className="text-[13px] text-muted-foreground">المقضي</div>
-              <div className="text-[22px] font-semibold tabular-nums">{totals.total.toLocaleString()}</div>
+              <div className="text-[22px] font-semibold tabular-nums">{totals.total.toLocaleString('en-US')}</div>
             </div>
           </div>
           <div className="w-full bg-secondary h-1.5 rounded-full overflow-hidden">
@@ -170,7 +170,7 @@ export const QadaaWidget: React.FC = () => {
                   <div className="flex-1 min-w-0">
                     <div className="text-[17px] font-semibold">{prayer.nameAr}</div>
                     <div className="text-[13px] text-muted-foreground tabular-nums">
-                      المتبقي {rem.toLocaleString()} · اليوم +{doneToday}
+                      المتبقي {rem.toLocaleString('en-US')} · اليوم +{doneToday}
                     </div>
                   </div>
                   <button
@@ -326,11 +326,11 @@ export const QadaaWidget: React.FC = () => {
           <div className="flex items-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-500 shrink-0" />
             <span className="font-semibold text-foreground">
-              المقضي: {totals.total.toLocaleString()} صلاة
+              المقضي: {totals.total.toLocaleString('en-US')} صلاة
             </span>
           </div>
           <div className="text-muted-foreground text-xs">
-            المتبقي: <span className="text-foreground font-bold tabular-nums">{remaining.total.toLocaleString()}</span> صلاة (<bdi dir="ltr">{remaining.completionPct}%</bdi>)
+            المتبقي: <span className="text-foreground font-bold tabular-nums">{remaining.total.toLocaleString('en-US')}</span> صلاة (<bdi dir="ltr">{remaining.completionPct}%</bdi>)
           </div>
         </div>
         <div className="w-full bg-muted rounded-full h-2 overflow-hidden">
@@ -446,7 +446,7 @@ export const QadaaWidget: React.FC = () => {
                 <div className="mt-2.5">
                   <span className="text-[11px] text-muted-foreground block">المتبقي</span>
                   <span className="text-xl md:text-2xl font-bold text-foreground tracking-tight tabular-nums block">
-                    {rem.toLocaleString()}
+                    {rem.toLocaleString('en-US')}
                   </span>
                 </div>
                 <div className="mt-1.5">

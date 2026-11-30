@@ -47,8 +47,8 @@ export function AnalyticsDigital({
           </div>
           <div className="rounded-xl border border-border bg-card p-5">
             <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Avg Switches / Day</p>
-            <p className="mt-2 text-3xl font-bold tabular-nums">{Math.round(screentimeAgg.avgSwitches).toLocaleString()}</p>
-            <p className="text-sm text-muted-foreground mt-1">Total {screentimeAgg.totalSwitches.toLocaleString()}</p>
+            <p className="mt-2 text-3xl font-bold tabular-nums">{Math.round(screentimeAgg.avgSwitches).toLocaleString('en-US')}</p>
+            <p className="text-sm text-muted-foreground mt-1">Total {screentimeAgg.totalSwitches.toLocaleString('en-US')}</p>
           </div>
         </div>
 

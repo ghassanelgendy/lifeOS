@@ -325,7 +325,7 @@ export default function Chat({ isModal: _isModal = false, initialPrompt = '', on
         context += `No upcoming events scheduled.\n`;
       } else {
         filteredEvents.slice(0, isDeepHeuristicRequest ? 50 : 15).forEach((e) => {
-          context += `- ${e.title} (${new Date(e.start_time).toLocaleString()} to ${new Date(e.end_time).toLocaleString()})\n`;
+          context += `- ${e.title} (${new Date(e.start_time).toLocaleString('en-US')} to ${new Date(e.end_time).toLocaleString('en-US')})\n`;
         });
       }
       context += `\n`;

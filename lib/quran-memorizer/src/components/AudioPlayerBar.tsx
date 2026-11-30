@@ -11,13 +11,12 @@ import {
   Volume2,
   Sparkles,
   SlidersHorizontal,
-  X,
-  Gauge,
 } from 'lucide-react';
 import type { Reciter, RepeatSettings } from '../types/quran';
 import { RECITERS } from '../services/quranData';
 import { useUIStore } from '../../../../src/stores/useUIStore';
 import { useBackLayer } from '../../../../src/lib/backStack';
+import { QuranPlayerSheet } from './QuranPlayerSheet';
 
 interface AudioPlayerBarProps {
   reciter: Reciter;
@@ -37,6 +36,15 @@ interface AudioPlayerBarProps {
   onChangeSpeed: (speed: number) => void;
   // Force the bar into its small/compact state (e.g. while full-screen reading)
   forceSmall?: boolean;
+  /** Android and iOS: the play button sits beside the bottom bar, so only the player sheet renders. */
+  docked?: boolean;
+  sheetOpen: boolean;
+  onSheetOpenChange: (open: boolean) => void;
+  surahName: string;
+  versesCount: number;
+  startAyah: number;
+  endAyah: number;
+  onChangeRange: (startAyah: number, endAyah: number) => void;
 }
 
 function getSheikhLastName(reciter: Reciter): string {
@@ -74,7 +82,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   isDelaying,
   currentAyahIndex,
   currentVerseRepeat,
-  currentRangeLoop: _currentRangeLoop,
+  currentRangeLoop,
   playbackRate,
   repeatSettings,
   onChangeRepeatSettings,
@@ -84,8 +92,15 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   onPrev,
   onChangeSpeed,
   forceSmall = false,
+  docked = false,
+  sheetOpen: showSettingsDrawer,
+  onSheetOpenChange: setShowSettingsDrawer,
+  surahName,
+  versesCount,
+  startAyah,
+  endAyah,
+  onChangeRange,
 }) => {
-  const [showSettingsDrawer, setShowSettingsDrawer] = useState(false);
   useBackLayer(showSettingsDrawer, () => setShowSettingsDrawer(false)); // Android system back
   // Hide the floating bar on scroll-down (compact mobile UX), matching the main dashboard bottom bar
   const [isBarHidden, setIsBarHidden] = useState(false);
@@ -126,9 +141,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
   const content = (
     <>
-      <div
+      {!docked && <div
         dir="rtl"
-        className={`fixed z-[10000] font-arabic-title text-right
+        className={`fixed z-40 font-arabic-title text-right
           /* Smooth recede on scroll-down matching the dashboard bottom tab bar (shrink, don't fly away) */
           transition-all duration-500 ease-[cubic-bezier(0.25,1,0.3,1)] will-change-transform
           /* iOS Mobile: same floating glass pill as the bottom tab bar */
@@ -315,223 +330,35 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           </div>
 
         </div>
-      </div>
+      </div>}
 
-
-      {/* iOS Native Bottom Sheet Drawer for Audio & Repeat Settings */}
       {showSettingsDrawer && (
-        <div
-          className="fixed inset-0 z-[10002] flex items-end justify-center bg-black/60 backdrop-blur-md transition-opacity duration-300 animate-in fade-in"
-          onClick={() => setShowSettingsDrawer(false)}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            dir="rtl"
-            className="w-full max-w-md rounded-t-[2.5rem] border-t border-border/60 bg-card/95 backdrop-blur-2xl p-6 space-y-4 shadow-2xl text-right pb-safe animate-in slide-in-from-bottom duration-300 ease-out fill-mode-both transition-all"
-            style={{
-              bottom: 'var(--keyboard-height, 0px)',
-              maxHeight: 'calc(90dvh - var(--keyboard-height, 0px))',
-            }}
-          >
-            {/* iOS Sheet Drag Handle Pill */}
-            <div className="w-12 h-1.5 bg-muted-foreground/30 rounded-full mx-auto -mt-2 mb-1" />
-
-            <div className="flex items-center justify-between border-b border-border/40 pb-3">
-              <h3 className="text-sm font-bold text-foreground flex items-center gap-2 font-arabic-title">
-                <SlidersHorizontal className="size-4 text-emerald-600 dark:text-emerald-400" />
-                <span>خيارات الصوت والتكرار</span>
-              </h3>
-              <button
-                onClick={() => setShowSettingsDrawer(false)}
-                className="p-1.5 rounded-full hover:bg-secondary text-muted-foreground cursor-pointer"
-              >
-                <X className="size-4" />
-              </button>
-            </div>
-
-            {/* 1. Reciter Selection */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-                <Volume2 className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                <span>القارئ الصوتي:</span>
-              </label>
-              <select
-                value={reciter.id}
-                onChange={(e) => {
-                  const found = RECITERS.find((r) => r.id === e.target.value);
-                  if (found) onSelectReciter(found);
-                }}
-                className="w-full bg-secondary/80 text-foreground text-xs font-bold rounded-xl px-3 py-2.5 border border-border focus:outline-none focus:ring-1 focus:ring-emerald-500"
-              >
-                {RECITERS.map((r) => (
-                  <option key={r.id} value={r.id} className="bg-card text-foreground">
-                    {r.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            {/* 2. Repeats Grid */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-                  <Repeat className="size-3.5 text-emerald-600 dark:text-emerald-400" />
-                  <span>تكرار كل آية:</span>
-                </label>
-                <select
-                  value={repeatSettings.verseRepeats}
-                  onChange={(e) =>
-                    onChangeRepeatSettings({ ...repeatSettings, verseRepeats: Number(e.target.value) })
-                  }
-                  className="w-full bg-secondary/80 text-foreground text-xs font-bold rounded-xl px-3 py-2 border border-border focus:outline-none"
-                >
-                  {[1, 2, 3, 5, 7, 10, 20].map((num) => (
-                    <option key={num} value={num} className="bg-card text-foreground">
-                      {num} مرات
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-                  <Sparkles className="size-3.5 text-indigo-600 dark:text-indigo-400" />
-                  <span>تكرار المقطع كلياً:</span>
-                </label>
-                <select
-                  value={repeatSettings.rangeRepeats}
-                  onChange={(e) =>
-                    onChangeRepeatSettings({ ...repeatSettings, rangeRepeats: Number(e.target.value) })
-                  }
-                  className="w-full bg-secondary/80 text-foreground text-xs font-bold rounded-xl px-3 py-2 border border-border focus:outline-none"
-                >
-                  {[1, 2, 3, 5, 10].map((num) => (
-                    <option key={num} value={num} className="bg-card text-foreground">
-                      {num} مرات
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* 3. Pause Delay & Speed */}
-            <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-                  <Clock className="size-3.5 text-amber-600 dark:text-amber-400" />
-                  <span>السكوت للتسميع:</span>
-                </label>
-                <select
-                  value={repeatSettings.delaySeconds}
-                  onChange={(e) =>
-                    onChangeRepeatSettings({ ...repeatSettings, delaySeconds: Number(e.target.value) })
-                  }
-                  className="w-full bg-secondary/80 text-foreground text-xs font-bold rounded-xl px-3 py-2 border border-border focus:outline-none"
-                >
-                  {[0, 1, 2, 3, 5, 8].map((sec) => (
-                    <option key={sec} value={sec} className="bg-card text-foreground">
-                      {sec === 0 ? 'بدون سكوت' : `${sec} ثواني`}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-xs font-bold text-muted-foreground flex items-center gap-1.5">
-                  <Gauge className="size-3.5 text-blue-600 dark:text-blue-400" />
-                  <span>سرعة التلاوة:</span>
-                </label>
-                <select
-                  value={playbackRate}
-                  onChange={(e) => onChangeSpeed(Number(e.target.value))}
-                  className="w-full bg-secondary/80 text-foreground text-xs font-bold rounded-xl px-3 py-2 border border-border focus:outline-none"
-                >
-                  {[0.75, 1.0, 1.25, 1.5].map((speed) => (
-                    <option key={speed} value={speed} className="bg-card text-foreground">
-                      {speed}x
-                    </option>
-                  ))}
-                </select>
-              </div>
-            </div>
-
-            {/* Quick Presets */}
-            <div className="space-y-1.5 pt-1">
-              <label className="text-xs font-bold text-muted-foreground">طرق وأنماط الحفظ:</label>
-              
-              {/* Method 1: Cumulative Memorization Mode */}
-              <button
-                type="button"
-                onClick={() => {
-                  onChangeRepeatSettings({
-                    ...repeatSettings,
-                    verseRepeats: 3,
-                    delaySeconds: 4,
-                    cumulativeMemorizationMode: true,
-                    blindMode: true,
-                  });
-                }}
-                className={`w-full p-2.5 rounded-xl border text-xs font-bold text-right transition-all flex items-center justify-between cursor-pointer ${
-                  repeatSettings.cumulativeMemorizationMode
-                    ? 'bg-emerald-600 text-white border-emerald-500 shadow-md'
-                    : 'bg-emerald-500/10 hover:bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 border-emerald-500/30'
-                }`}
-              >
-                <div className="flex items-center gap-2">
-                  <Sparkles className="size-4 shrink-0" />
-                  <div>
-                    <div className="font-extrabold text-[12px]">طريقة الحفظ التراكمي الذهبية</div>
-                    <div className="text-[10px] opacity-80 font-normal">تكرار الآية ٣ مرات ➔ سكوت للتسميع مغمضاً ➔ ربط من أول السورة ➔ الآية التالية</div>
-                  </div>
-                </div>
-                {repeatSettings.cumulativeMemorizationMode && <span className="text-[10px] font-black bg-white/20 px-2 py-0.5 rounded-full">مُفعّل</span>}
-              </button>
-
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChangeRepeatSettings({
-                      ...repeatSettings,
-                      verseRepeats: 1,
-                      rangeRepeats: 1,
-                      delaySeconds: 2,
-                      cumulativeMemorizationMode: false,
-                    });
-                  }}
-                  className="px-2.5 py-2 rounded-xl bg-secondary/80 hover:bg-secondary text-foreground border border-border/60 text-xs font-bold text-center transition-colors cursor-pointer"
-                >
-                  سورة كاملة مع سكتة (2ث)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    onChangeRepeatSettings({
-                      ...repeatSettings,
-                      verseRepeats: 1,
-                      rangeRepeats: 1,
-                      delaySeconds: 0,
-                      cumulativeMemorizationMode: false,
-                    });
-                  }}
-                  className="px-2.5 py-2 rounded-xl bg-secondary/80 hover:bg-secondary text-foreground border border-border/60 text-xs font-bold text-center transition-colors cursor-pointer"
-                >
-                  استماع مستمر (بدون توقف)
-                </button>
-              </div>
-            </div>
-
-            <button
-              onClick={() => setShowSettingsDrawer(false)}
-              className="w-full py-2.5 rounded-2xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs shadow-md active:scale-95 transition-all cursor-pointer mt-2"
-            >
-              تم
-            </button>
-          </div>
-        </div>
+        <QuranPlayerSheet
+          surahName={surahName}
+          versesCount={versesCount}
+          startAyah={startAyah}
+          endAyah={endAyah}
+          onChangeRange={onChangeRange}
+          reciter={reciter}
+          onSelectReciter={onSelectReciter}
+          isPlaying={isPlaying}
+          currentAyahIndex={currentAyahIndex}
+          currentVerseRepeat={currentVerseRepeat}
+          currentRangeLoop={currentRangeLoop}
+          playbackRate={playbackRate}
+          repeatSettings={repeatSettings}
+          onChangeRepeatSettings={onChangeRepeatSettings}
+          onTogglePlayPause={onTogglePlayPause}
+          onStop={onStop}
+          onNext={onNext}
+          onPrev={onPrev}
+          onChangeSpeed={onChangeSpeed}
+          onClose={() => setShowSettingsDrawer(false)}
+        />
       )}
     </>
   );
 
+  // Portaled to <body>: keep the bar's z-index below the app's drawers, sheets and dialogs (50+).
   return createPortal(content, document.body);
 };

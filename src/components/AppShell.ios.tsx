@@ -16,6 +16,8 @@ import { DEFAULT_DESKTOP_NAV } from '../stores/useUIStore';
 import { checkWrapStatus } from '../lib/wrapHelpers';
 import { triggerHaptics } from '../lib/nativeBridge';
 import LiquidTabBar from './LiquidTabBar';
+import { QuranDockButton } from './QuranDockButton';
+import { useQuranDockStore } from '../stores/useQuranDockStore';
 import { AppJoyrideTour } from './AppJoyrideTour';
 import { OnboardingWizardModal } from './onboarding/OnboardingWizardModal';
 import { useAuth } from '../hooks/useAuth';
@@ -45,6 +47,7 @@ export function AppShell() {
   const navigate = useNavigate();
   const touchStart = useRef<{ x: number; y: number } | null>(null);
   const [showTabBar, setShowTabBar] = useState(true);
+  const quranDock = useQuranDockStore((s) => s.dock);
   const lastScrollTop = useRef(0);
   const [isBrainDumpOpen, setIsBrainDumpOpen] = useState(false);
   const [brainDumpInitialText, setBrainDumpInitialText] = useState('');
@@ -902,8 +905,9 @@ export function AppShell() {
       </div>
  
         {/* Mobile Bottom Tab Bar */}
-        {location.pathname !== '/chat' && location.pathname !== '/quran' && (
+        {location.pathname !== '/chat' && (
           <LiquidTabBar
+            action={quranDock ? <QuranDockButton dock={quranDock} className="size-[68px]" /> : undefined}
             tabs={mobileNavigationMapped}
             activeTabHref={location.pathname}
             onTabClick={(href) => {

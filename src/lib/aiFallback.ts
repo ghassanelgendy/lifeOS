@@ -533,7 +533,7 @@ export function calculateModelScore(
     score,
     inCooldown,
     reason: inCooldown
-      ? `In cooldown until ${new Date(stat.cooldownUntil!).toLocaleTimeString()}`
+      ? `In cooldown until ${new Date(stat.cooldownUntil!).toLocaleTimeString('en-US')}`
       : `Score ${score} (Successes: ${stat.successCount}, Failures: ${stat.failureCount})`,
   };
 }

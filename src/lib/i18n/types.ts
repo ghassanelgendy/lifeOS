@@ -24,7 +24,7 @@ export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
     englishLabel: 'Arabic (Standard)',
     shortLabel: 'فصحى',
     dir: 'rtl',
-    intlLocale: 'ar-SA',
+    intlLocale: 'ar-SA-u-nu-latn',
   },
   {
     code: 'ar-EG',
@@ -32,7 +32,7 @@ export const LANGUAGE_OPTIONS: readonly LanguageOption[] = [
     englishLabel: 'Egyptian Arabic',
     shortLabel: 'مصري',
     dir: 'rtl',
-    intlLocale: 'ar-EG',
+    intlLocale: 'ar-EG-u-nu-latn',
   },
 ] as const;
 

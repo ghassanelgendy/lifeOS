@@ -28,6 +28,7 @@ import {
   Palette,
   ZoomIn,
   ZoomOut,
+  Square,
 } from 'lucide-react';
 import type { Ayah, RepeatSettings, RatingGrade, MemorizationStatus } from '../types/quran';
 import { fetchSurahVerses, fetchPageVerses } from '../services/quranApi';
@@ -550,7 +551,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     longPressRef.current?.ayahNumber === ayahNumber && longPressRef.current?.triggered;
 
   const handleAyahAction = (
-    action: 'hide' | 'mem_checkpoint' | 'read_checkpoint' | 'bookmark' | 'tafseer'
+    action: 'range_start' | 'range_end' | 'hide' | 'mem_checkpoint' | 'read_checkpoint' | 'bookmark' | 'tafseer'
   ) => {
     if (!ayahContextMenu) return;
     const { ayah, surah } = ayahContextMenu;
@@ -559,6 +560,27 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     hoveredMenuActionRef.current = null;
 
     switch (action) {
+      case 'range_start':
+      case 'range_end': {
+        // A page can hold two surahs: switch first, which resets the range to the whole surah.
+        const otherSurah = surah.id !== surahNumber;
+        const lastAyah = SURAHS.find((s) => s.id === surah.id)?.versesCount ?? ayah.numberInSurah;
+        let start = otherSurah ? 1 : startAyah;
+        let end = otherSurah ? lastAyah : endAyah;
+        if (action === 'range_start') {
+          start = ayah.numberInSurah;
+          if (end < start) end = lastAyah;
+        } else {
+          end = ayah.numberInSurah;
+          if (start > end) start = 1;
+        }
+        if (otherSurah) onSelectSurah(surah.id);
+        onStartAyahChange(start);
+        onEndAyahChange(end);
+        if (otherSurah) onSelectAyah(start);
+        showBookmarkToast(surah.name, ayah.numberInSurah, `نطاق التلاوة ${start}–${end}`);
+        break;
+      }
       case 'hide':
         setHiddenAyahs((prev) => new Set([...prev, ayah.number]));
         break;
@@ -725,6 +747,11 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
   // Dynamic Effective Surah resolving the actual Surah active on activePage
   const effectiveSurah = useMemo(() => {
+    // The recitation owns the surah while it plays; page turns that follow it must not switch it.
+    if (isAudioPlaying) {
+      const playing = SURAHS.find((s) => s.id === surahNumber);
+      if (playing) return playing;
+    }
     if (pageVerses && pageVerses.length > 0) {
       if (currentAyahIndex) {
         const activeAyah = pageVerses.find((a) => a.numberInSurah === currentAyahIndex);
@@ -746,7 +773,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     if (startingSurah) return startingSurah;
 
     return getSurahForPage(activePage);
-  }, [activePage, pageVerses, currentAyahIndex]);
+  }, [activePage, pageVerses, currentAyahIndex, isAudioPlaying, surahNumber]);
 
   // Keep parent surahNumber synchronized with effectiveSurah whenever page/surah changes
   useEffect(() => {
@@ -918,6 +945,23 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
       isMounted = false;
     };
   }, [surahNumber]);
+
+  // Follow along: turn to the page of the ayah being recited. Keyed on the ayah, so browsing
+  // other pages isn't undone until the recitation moves on.
+  const followedAyahRef = useRef('');
+  useEffect(() => {
+    if (!isAudioPlaying) {
+      followedAyahRef.current = '';
+      return;
+    }
+    const key = `${surahNumber}:${currentAyahIndex}`;
+    if (followedAyahRef.current === key) return;
+    const ayah = verses.find((v) => v.surahNumber === surahNumber && v.numberInSurah === currentAyahIndex);
+    if (!ayah) return; // this surah's verses are still loading
+    followedAyahRef.current = key;
+    justTurnedPageRef.current = false; // scroll to the ayah, not to the top of the page
+    setActivePage(ayah.page);
+  }, [isAudioPlaying, surahNumber, currentAyahIndex, verses]);
 
   // Group verses by page for Pages View in 'all' pages layout
   const versesByPage = useMemo(() => {
@@ -2487,6 +2531,8 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
               {/* Action List */}
               <div className="w-full bg-card/95 border border-border/80 backdrop-blur-xl rounded-2xl divide-y divide-border/50 overflow-hidden shadow-xl text-right">
                 {([
+                  { id: 'range_start', label: 'ابدأ التلاوة من هذه الآية', icon: <Play className="size-4 text-emerald-500" /> },
+                  { id: 'range_end', label: 'أنهِ التلاوة عند هذه الآية', icon: <Square className="size-4 text-rose-500" /> },
                   { id: 'mem_checkpoint', label: 'تحديد كعلامة حفظ', icon: <Target className="size-4 text-amber-500" /> },
                   { id: 'read_checkpoint', label: 'تحديد كعلامة قراءة وتلاوة', icon: <BookOpen className="size-4 text-indigo-500" /> },
                   { id: 'bookmark', label: 'حفظ الآية في الملاحظات', icon: <BookmarkPlus className="size-4 text-emerald-500" /> },
@@ -2500,7 +2546,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                       type="button"
                       data-menu-action={item.id}
                       onClick={() => handleAyahAction(item.id)}
-                      className={`w-full flex items-center justify-between px-4 py-3.5 text-xs sm:text-sm font-medium transition-all duration-100 cursor-pointer select-none ${
+                      className={`w-full flex items-center justify-between px-4 py-3 text-xs sm:text-sm font-medium transition-all duration-100 cursor-pointer select-none ${
                         isHovered
                           ? 'bg-primary/20 text-primary font-bold scale-[1.01] shadow-inner'
                           : 'text-foreground hover:bg-secondary/70 active:bg-secondary'

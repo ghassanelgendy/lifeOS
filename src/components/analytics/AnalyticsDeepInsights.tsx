@@ -119,7 +119,7 @@ export function AnalyticsDeepInsights({
                 {selectedRelationship && crossView === 'scatter' && (
                   <div style={{ height: 350, minHeight: 350 }}>
                     <ResponsiveContainer width="100%" height="100%">
-                      <ComposedChart margin={{ top: 12, right: 12, left: -10, bottom: 8 }}>
+                      <ComposedChart margin={{ top: 12, right: 8, left: 0, bottom: 8 }}>
                         <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.4} />
                         <XAxis
                           type="number"

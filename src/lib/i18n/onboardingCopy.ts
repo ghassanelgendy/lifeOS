@@ -226,7 +226,7 @@ const EN_COPY: OnboardingCopy = {
     dailyQadaaHint: 'How many make-up prayers can you realistically pray each day alongside your 5 obligatory prayers?',
     perDayUnit: '/day',
     estimateSummary: (total, days, daily, witr) =>
-      `~${total.toLocaleString()} prayers${witr ? ' (incl. Witr)' : ''} · Finish in ~${formatEstimate(days, 'en')} at +${daily}/day alongside the 5 daily prayers.`,
+      `~${total.toLocaleString('en-US')} prayers${witr ? ' (incl. Witr)' : ''} · Finish in ~${formatEstimate(days, 'en')} at +${daily}/day alongside the 5 daily prayers.`,
     madhabs: {
       shafii: {
         id: 'shafii',
@@ -410,7 +410,7 @@ const AR_COPY: OnboardingCopy = {
     dailyQadaaHint: 'اختر العدد الواقعي الذي تلتزم به يوميًا بجانب الصلوات الخمس المفروضة.',
     perDayUnit: '/يوم',
     estimateSummary: (total, days, daily, witr) =>
-      `نحو ${total.toLocaleString()} صلاة${witr ? ' (شاملة الوتر)' : ''} · تنتهي خلال ${formatEstimate(days, 'ar')} بمعدل +${daily} صلوات قضاء يوميًا مع الفروض الخمسة.`,
+      `نحو ${total.toLocaleString('en-US')} صلاة${witr ? ' (شاملة الوتر)' : ''} · تنتهي خلال ${formatEstimate(days, 'ar')} بمعدل +${daily} صلوات قضاء يوميًا مع الفروض الخمسة.`,
     madhabs: {
       shafii: {
         id: 'shafii',
@@ -594,7 +594,7 @@ const AR_EG_COPY: OnboardingCopy = {
     dailyQadaaHint: 'اختار عدد واقعي تقدر تواظب عليه كل يوم جنب الصلوات الخمس الأساسية.',
     perDayUnit: '/يوم',
     estimateSummary: (total, days, daily, witr) =>
-      `حوالي ${total.toLocaleString()} صلاة${witr ? ' (بالوتر)' : ''} · هتخلصهم في ${formatEstimate(days, 'ar-EG')} لو صليت +${daily} قضاء كل يوم مع الـ 5 فروض.`,
+      `حوالي ${total.toLocaleString('en-US')} صلاة${witr ? ' (بالوتر)' : ''} · هتخلصهم في ${formatEstimate(days, 'ar-EG')} لو صليت +${daily} قضاء كل يوم مع الـ 5 فروض.`,
     madhabs: {
       shafii: {
         id: 'shafii',

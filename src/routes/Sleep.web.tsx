@@ -572,7 +572,7 @@ export default function Sleep() {
                 return (
                   <div className="h-56 [&_path.recharts-bar-rectangle]:hover:!fill-primary [&_path.recharts-bar-rectangle]:hover:!opacity-100">
                     <ResponsiveContainer width="100%" height="100%">
-                      <BarChart data={bars} margin={{ top: 10, right: 0, left: -25, bottom: 0 }}>
+                      <BarChart data={bars} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" opacity={0.6} />
                         <XAxis
                           dataKey="day"
@@ -583,6 +583,7 @@ export default function Sleep() {
                           dy={6}
                         />
                         <YAxis
+                          width="auto"
                           tick={{ fontSize: 10, fill: 'var(--color-muted-foreground)' }}
                           stroke="var(--color-border)"
                           tickLine={false}

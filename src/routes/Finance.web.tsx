@@ -1005,7 +1005,7 @@ Return ONLY raw JSON object.`;
       {activeTab === 'transactions' && (
         <>
       {/* Month + account scope: one compact row */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+      <div data-finance-scope className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
         <div className="flex items-center justify-center sm:justify-start gap-2 shrink-0">
           <button
             type="button"
@@ -1034,7 +1034,7 @@ Return ONLY raw JSON object.`;
           </button>
         </div>
         {bankOptions.length > 0 && (
-          <div className="flex items-center justify-center sm:justify-end gap-1.5 min-w-0">
+          <div data-finance-bank className="flex items-center justify-center sm:justify-end gap-1.5 min-w-0">
             <Wallet className="size-3.5 text-muted-foreground shrink-0 opacity-80" aria-hidden />
             <Select
               aria-label="Bank or consolidated view"
@@ -1121,7 +1121,7 @@ Return ONLY raw JSON object.`;
                 <ResponsiveContainer width="100%" height={260} minWidth={0}>
                   <AreaChart
                     data={overtimeData}
-                    margin={{ top: 12, right: 12, left: 4, bottom: 8 }}
+                    margin={{ top: 12, right: 8, left: 0, bottom: 8 }}
                   >
                     <defs>
                       <linearGradient id="incomeGrad" x1="0" y1="0" x2="0" y2="1">
@@ -1141,6 +1141,7 @@ Return ONLY raw JSON object.`;
                       tickLine={false}
                     />
                     <YAxis
+                      width="auto"
                       tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }}
                       axisLine={false}
                       tickLine={false}
@@ -1179,13 +1180,13 @@ Return ONLY raw JSON object.`;
                   <BarChart
                     data={accountsData}
                     layout="vertical"
-                    margin={{ top: 8, right: 12, left: 4, bottom: 8 }}
+                    margin={{ top: 8, right: 8, left: 0, bottom: 8 }}
                   >
                     <XAxis type="number" hide />
                     <YAxis
                       type="category"
                       dataKey="name"
-                      width={88}
+                      width="auto"
                       tick={{ fontSize: 13, fill: 'var(--color-muted-foreground)' }}
                       axisLine={false}
                       tickLine={false}

@@ -15,7 +15,7 @@ export function round1(num: number): number {
 export const CURRENCY_SYMBOL = 'E£';
 
 export function formatCurrency(amount: number): string {
-  return `${CURRENCY_SYMBOL}${amount.toLocaleString()}`;
+  return `${CURRENCY_SYMBOL}${amount.toLocaleString('en-US')}`;
 }
 
 /**

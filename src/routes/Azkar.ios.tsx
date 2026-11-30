@@ -10,6 +10,10 @@ import {
   useContextualAzkarCategory,
 } from '../hooks/useAzkar';
 import { useAzkarStore } from '../stores/useAzkarStore';
+import { useFitText } from '../hooks/useFitText';
+
+// The Android shell keeps its navigation bar outside the screen; the iOS tab bar floats over it.
+const IS_ANDROID = import.meta.env.MODE === 'android';
 
 export default function AzkarRoute() {
   const allAzkar = useAllAzkar();
@@ -74,6 +78,9 @@ export default function AzkarRoute() {
     () => categoryItems.length > 0 && categoryItems.every((ci) => (progress.counts[ci.id] || 0) >= ci.count),
     [categoryItems, progress.counts]
   );
+
+  // Android: every zekr opens at its first line, shrunk if needed so all of it is on screen.
+  const textBoxRef = useFitText<HTMLDivElement>(`${item?.id}:${fontSize}`, IS_ANDROID);
 
   const handleIncrement = useCallback(
     (id: string, count: number) => {
@@ -325,7 +332,16 @@ export default function AzkarRoute() {
             </div>
 
             {/* Zekr text container - vertically centered, smooth enter-only transition */}
-            <div className="flex flex-1 flex-col items-center overflow-y-auto touch-pan-y px-6 py-4">
+            {/* Keyed so a new zekr never inherits the previous one's scroll position. */}
+            <div
+              key={item.id}
+              ref={textBoxRef}
+              data-zekr-scroll
+              className={cn(
+                'flex min-h-0 flex-1 flex-col items-center overflow-y-auto touch-pan-y',
+                IS_ANDROID ? 'px-4 py-2' : 'px-6 py-4'
+              )}
+            >
               <motion.div
                 key={item.id}
                 initial={{ opacity: 0.35, x: direction > 0 ? 24 : -24 }}
@@ -337,6 +353,7 @@ export default function AzkarRoute() {
                   className={cn(
                     'font-arabic-quran text-center font-bold tracking-normal transition-colors duration-200',
                     fontSizeClass,
+                    IS_ANDROID && 'leading-[1.8]!',
                     isFinished ? 'text-emerald-500' : 'text-foreground'
                   )}
                   dir="rtl"
@@ -354,7 +371,13 @@ export default function AzkarRoute() {
             </div>
 
             {/* Bottom interactive counter & controls (padded to clear the floating tab bar) */}
-            <div className="flex flex-col items-center justify-center pb-[calc(96px+env(safe-area-inset-bottom))] pt-2 shrink-0">
+            <div
+              className={cn(
+                'flex shrink-0 flex-col items-center justify-center',
+                // The navigation bar adds 6px above its pill, so no extra padding on Android.
+                IS_ANDROID ? 'pt-1 pb-0' : 'pt-2 pb-[calc(96px+env(safe-area-inset-bottom))]'
+              )}
+            >
               {/* Visual tap button / counter indicator (click bubbles cleanly once to parent card) */}
               <button
                 type="button"
@@ -412,9 +435,11 @@ export default function AzkarRoute() {
               </button>
 
               {/* Gesture hint */}
-              <div className="mt-4 text-center text-[11px] text-muted-foreground select-none">
-                اضغط للعد • اسحب لليمين للتالي • اسحب لليسار للسابق
-              </div>
+              {!IS_ANDROID && (
+                <div className="mt-4 text-center text-[11px] text-muted-foreground select-none">
+                  اضغط للعد • اسحب لليمين للتالي • اسحب لليسار للسابق
+                </div>
+              )}
             </div>
           </motion.div>
         )}

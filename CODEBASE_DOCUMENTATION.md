@@ -492,6 +492,12 @@ The `ota-android` job in `ota-deploy.yml` builds `--mode android` and uploads `u
 ### Google Play build
 `pnpm android:aab` builds the signed bundle (`lifeos-release-latest.aab`). The app does not request a battery-optimisation exemption (the permissions screen opens the system list) and has backup and device transfer turned off (`res/xml/data_extraction_rules.xml`).
 
+### Quran player dock, follow along and media controls
+`QuranMemorizerMain` publishes play state to `useQuranDockStore` in the `android` and `ios` modes; both shells render `QuranDockButton` beside their bottom bar, and `AudioPlayerBar` then renders only `QuranPlayerSheet` (web and pake keep the docked bar, at `z-40` so app overlays cover it). `useQuranAudio` reuses one `Audio` element and reads the current selection from a ref, so changes apply mid-playback. `useQuranMediaSession` uses the Media Session API (iOS also needs `UIBackgroundModes: audio` and the playback audio session in `AppDelegate`); Android uses `MediaPlaybackService`, a `mediaPlayback` foreground service that sends button presses back as `mediaAction` events. Google Play requires that foreground service type to be declared in Play Console.
+
+### Android text size, font and Azkar fitting
+`useAndroidFont` (mounted in `ThemeSync`) sends `useUIStore.appFontScale` to the native `setTextZoom` and sets `--app-font` / `data-app-font` from `lib/appFont.ts`; the controls are `settings/AndroidFontSettings.tsx`. Text size needs an APK that has `setTextZoom`. `useFitText` shrinks the zekr in `Azkar.ios.tsx` (the file Android resolves) to fit its box, and `AppShell.android.tsx` gives `/azkar` a fixed-height layout. Format numbers with `'en-US'` or a `-u-nu-latn` locale.
+
 ### Android settings and bottom bar
 `Settings.web.tsx` (APK only) shows `AndroidSettingsList` until `?section=<id>` is set, then only that section. `AndroidBottomBarSettings` writes `useUIStore.androidNavItems`; `primaryItems()` in `lib/androidNav.ts` turns it into the four destinations used by `AppShell.android.tsx`.
 
@@ -8144,7 +8150,7 @@ The iOS build (`pnpm build:ios`) is styled to feel native and is driven mostly f
 - **Shape:** one radius scale (8 chips, 12 controls, 20 cards, 28 sheets). `.liquid-glass-card` is a solid grouped surface; glass is reserved for the tab bar, headers and sheets. Bordered boxes nested in cards render as plain inset fills.
 - **Touch:** controls under 44pt get an invisible tap-area extension on coarse pointers (not between tightly packed controls); every button has a pressed state; hover-only controls stay visible; inputs are 16px; checkboxes render as iOS switches.
 - **Text:** `font-black/extrabold` render as 700, sub-11px text renders as 11px, uppercase and wide tracking render as normal case, light-mode pastel text colors are darkened.
-- **System UI:** `window.alert` is replaced by a bottom toast (`src/lib/iosToast.ts`); `LiquidTabBar` shows labels; the Quran player pill matches the tab bar.
+- **System UI:** `window.alert` is replaced by a bottom toast (`src/lib/iosToast.ts`); `LiquidTabBar` shows labels; on `/quran` the tab bar stays and `QuranDockButton` sits beside it.
 - **Accessibility:** reduced motion and reduced transparency are honored globally.
 
 ### Web design system (`src/styles/tokens.web.css`, `src/components/ui/`)

@@ -66,7 +66,7 @@ export function AnalyticsHealthWealth({
       let label = d;
       try {
         const [y, m, day] = d.split('-').map(Number);
-        label = new Date(y, m - 1, day).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+        label = new Date(y, m - 1, day).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
       } catch {}
 
       if (sleepMinutes > 0 && expense >= 0) {
@@ -249,10 +249,11 @@ export function AnalyticsHealthWealth({
             </div>
             <div className="h-64 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <ComposedChart data={correlationData.points} margin={{ top: 10, right: 10, left: -10, bottom: 0 }}>
+                <ComposedChart data={correlationData.points} margin={{ top: 10, right: 0, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} opacity={0.15} />
                   <XAxis dataKey="label" tick={{ fontSize: 11 }} tickLine={false} />
                   <YAxis
+                    width="auto"
                     yAxisId="left"
                     orientation="left"
                     tick={{ fontSize: 11 }}
@@ -261,6 +262,7 @@ export function AnalyticsHealthWealth({
                     tickFormatter={(v) => `$${v}`}
                   />
                   <YAxis
+                    width="auto"
                     yAxisId="right"
                     orientation="right"
                     domain={[0, 12]}

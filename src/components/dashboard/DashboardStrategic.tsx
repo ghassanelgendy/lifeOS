@@ -85,7 +85,7 @@ export function DashboardStrategic() {
                 <LineChart data={habitChartData} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
                   <XAxis dataKey="date" tick={{ fontSize: 10 }} className="text-muted-foreground" />
-                  <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} width={32} className="text-muted-foreground" />
+                  <YAxis domain={[0, 100]} tick={{ fontSize: 10 }} width="auto" className="text-muted-foreground" />
                   <Tooltip
                     contentStyle={{
                       backgroundColor: 'var(--color-card)',

@@ -28,6 +28,8 @@ import { APP_BAR_BUTTON, TopAppBar } from './m3/TopAppBar';
 import { NavigationBar, NavigationBarItem } from './m3/NavigationBar';
 import { BottomSheet } from './m3/BottomSheet';
 import { useI18n } from '../lib/i18n';
+import { useQuranDockStore } from '../stores/useQuranDockStore';
+import { QuranDockButton } from './QuranDockButton';
 
 const scrollRoot = () => document.querySelector<HTMLElement>('[data-lifeos-scroll-root]');
 
@@ -122,6 +124,7 @@ export function AppShell() {
   const isFixedLayout = pathname === '/tasks' || pathname === '/notes';
   const activePath = pathname === '/' ? '/dashboard' : pathname;
   const add = addAction(pathname);
+  const quranDock = useQuranDockStore((s) => s.dock);
 
   const handleScroll = (e: UIEvent<HTMLDivElement>) => {
     const scrolled = scrolledUnderAppBar(e.target as HTMLElement, contentRef.current?.clientHeight ?? 0);
@@ -170,7 +173,7 @@ export function AppShell() {
             className={clsx(
               'flex flex-col',
               `m3-${screen.transition}`,
-              pathname === '/chat'
+              pathname === '/chat' || pathname === '/azkar'
                 ? 'h-full min-h-0 overflow-hidden p-0'
                 : isFixedLayout
                   ? 'h-full min-h-0 overflow-hidden p-3.5 sm:p-4 md:p-6'
@@ -186,7 +189,9 @@ export function AppShell() {
       {hasNavBar && (
         <NavigationBar
           action={
-            add ? (
+            quranDock ? (
+              <QuranDockButton dock={quranDock} />
+            ) : add ? (
               <button
                 type="button"
                 data-haptic="selection"

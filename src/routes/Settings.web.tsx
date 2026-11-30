@@ -62,6 +62,7 @@ import { usePrayerNotificationSettings } from '../hooks/usePrayerHabits';
 import { Link, useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { searchCities, reverseGeocodeLabel } from '../lib/prayerGeocoding';
 import type { GeocodeHit } from '../lib/prayerGeocoding';
+import { AndroidFontSettings } from '../components/settings/AndroidFontSettings';
 import { AISettingsSection } from '../components/AISettingsSection';
 import { AccountSecuritySection } from '../components/AccountSecuritySection';
 import { BankAccountsSettingsSection } from '../components/BankAccountsSettingsSection';
@@ -82,7 +83,7 @@ export interface SettingsNavItem {
 
 const SETTINGS_NAV: SettingsNavItem[] = [
   { id: 'account', label: 'Account', category: 'General', icon: User, keywords: 'user email profile avatar login signout' },
-  { id: 'appearance', label: 'Appearance', category: 'General', icon: Palette, keywords: 'theme dark mode light accent color glass background wallpaper material you dynamic language arabic egyptian لغة عربي مصري' },
+  { id: 'appearance', label: 'Appearance', category: 'General', icon: Palette, keywords: 'font text size typeface theme dark mode light accent color glass background wallpaper material you dynamic language arabic egyptian لغة عربي مصري' },
   { id: 'defaults', label: 'App defaults', category: 'General', icon: SlidersHorizontal, keywords: 'default tab task view calendar modals' },
   { id: 'shortcuts', label: 'Connect Devices & Sync', category: 'General', icon: Zap, keywords: 'android pwa ios chronos windows linux chrome extension screentime sleep sms shortcuts' },
 
@@ -763,6 +764,7 @@ export default function SettingsPage({
         <div className="p-4 space-y-4">
           {/* Language & Dialect */}
           <LanguageSelector />
+          {isApk && <AndroidFontSettings />}
           {/* Theme Toggle */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="flex items-center gap-3">

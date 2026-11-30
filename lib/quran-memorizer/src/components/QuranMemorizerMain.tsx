@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Calendar, Layers, Award, Sparkles, Target, Clock, Trophy, Mic } from 'lucide-react';
 import type { Reciter, RepeatSettings, HifdhRecord, LifeOSIntegrationProps, KhatmahPlan, ReadingWirdPlan } from '../types/quran';
@@ -12,6 +12,11 @@ import { MutashabihatView } from './MutashabihatView';
 import { KhatmahPlannerView } from './KhatmahPlannerView';
 import { TilawaRecitationView } from './TilawaRecitationView';
 import { useBackLayer } from '../../../../src/lib/backStack';
+import { useQuranDockStore } from '../../../../src/stores/useQuranDockStore';
+import { useQuranMediaSession } from '../../../../src/hooks/useQuranMediaSession';
+
+// The Android and iOS apps put the play button beside their bottom bar instead of a player bar.
+const DOCKED = import.meta.env.MODE === 'android' || import.meta.env.MODE === 'ios';
 
 const QURAN_LAST_POSITION_KEY = 'quran_last_position_v1';
 const HADITH_LAST_SHOWN_KEY = 'quran_hadith_last_shown_v1';
@@ -251,6 +256,46 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
     repeatSettings,
   });
 
+  const [playerSheetOpen, setPlayerSheetOpen] = useState(false);
+  const surahMeta = SURAHS.find((s) => s.id === selectedSurah) ?? SURAHS[0];
+
+  const handleChangeRange = (start: number, end: number) => {
+    setStartAyah(start);
+    setEndAyah(end);
+  };
+
+  useQuranMediaSession(
+    audio.sessionActive,
+    {
+      title: `سورة ${surahMeta.name} · آية ${audio.currentAyahIndex}`,
+      artist: reciter.name,
+      playing: audio.isPlaying,
+    },
+    { play: audio.play, pause: audio.pause, next: audio.nextAyah, previous: audio.prevAyah, stop: audio.stop },
+  );
+
+  // Hand the play button to the app shell. The ref keeps its callbacks current.
+  const toggleRef = useRef(audio.togglePlayPause);
+  toggleRef.current = audio.togglePlayPause;
+  const setDock = useQuranDockStore((s) => s.setDock);
+  const showDock = DOCKED && (activeTab === 'reader' || audio.sessionActive);
+  const rangeProgress = audio.sessionActive
+    ? (audio.currentAyahIndex - startAyah + 1) / Math.max(1, endAyah - startAyah + 1)
+    : 0;
+  useEffect(() => {
+    setDock(
+      showDock
+        ? {
+            isPlaying: audio.isPlaying,
+            progress: rangeProgress,
+            toggle: () => toggleRef.current(),
+            openPlayer: () => setPlayerSheetOpen(true),
+          }
+        : null,
+    );
+  }, [showDock, audio.isPlaying, rangeProgress, setDock]);
+  useEffect(() => () => setDock(null), [setDock]);
+
   // Persist position whenever it changes
   useEffect(() => {
     try {
@@ -441,7 +486,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
 
   const handleSyncMemorization = () => {
     setSelectedSurah(memorizationMarker.surahNumber);
-    audio.setCurrentAyahIndex(memorizationMarker.ayahNumber);
+    audio.selectAyah(memorizationMarker.ayahNumber);
     setStartAyah(memorizationMarker.ayahNumber);
     setEndAyah(Math.min(memorizationMarker.ayahNumber + 4, SURAHS.find(s => s.id === memorizationMarker.surahNumber)?.versesCount || 7));
     try {
@@ -453,7 +498,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
 
   const handleSyncReading = () => {
     setSelectedSurah(readingMarker.surahNumber);
-    audio.setCurrentAyahIndex(readingMarker.ayahNumber);
+    audio.selectAyah(readingMarker.ayahNumber);
     setStartAyah(readingMarker.ayahNumber);
     setEndAyah(Math.min(readingMarker.ayahNumber + 4, SURAHS.find(s => s.id === readingMarker.surahNumber)?.versesCount || 7));
     try {
@@ -536,7 +581,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
       }
 
       if (targetAyah) {
-        audio.setCurrentAyahIndex(targetAyah);
+        audio.selectAyah(targetAyah);
         setStartAyah(targetAyah);
         setEndAyah(Math.min(targetAyah + 4, SURAHS.find((s) => s.id === (targetSurah || selectedSurah))?.versesCount || 7));
       }
@@ -687,7 +732,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
       {/* Main Content Body */}
       <main
         data-quran-main={activeTab}
-        className={`flex-1 max-w-6xl w-full mx-auto pb-32 md:pb-40 text-right ${
+        className={`flex-1 max-w-6xl w-full mx-auto ${import.meta.env.MODE === 'android' ? 'pb-6' : 'pb-32'} md:pb-40 text-right ${
           activeTab === 'reader' ? 'px-2 sm:px-4 md:px-6 pt-1 sm:pt-2 space-y-3' : 'p-4 md:p-6 space-y-6'
         }`}
       >
@@ -743,7 +788,11 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             surahNumber={selectedSurah}
             onSelectSurah={handleSurahChange}
             currentAyahIndex={audio.currentAyahIndex}
-            onSelectAyah={audio.setCurrentAyahIndex}
+            onSelectAyah={(ayah) => {
+              // Tapping the ayah being recited opens the player.
+              if (DOCKED && audio.isPlaying && ayah === audio.currentAyahIndex) setPlayerSheetOpen(true);
+              else audio.selectAyah(ayah);
+            }}
             startAyah={startAyah}
             endAyah={endAyah}
             onStartAyahChange={setStartAyah}
@@ -819,8 +868,16 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
         {/* Sticky Audio Player Bar — only on the reader tab so it never covers
             the khatmah / revision / mutashabihat action buttons. Hidden while the
             reader is fullscreen since that view renders its own bottom bar. */}
-        {activeTab === 'reader' && !readerFullscreen && (
+        {(DOCKED || (activeTab === 'reader' && !readerFullscreen)) && (
           <AudioPlayerBar
+            docked={DOCKED}
+            sheetOpen={playerSheetOpen}
+            onSheetOpenChange={setPlayerSheetOpen}
+            surahName={surahMeta.name}
+            versesCount={surahMeta.versesCount}
+            startAyah={startAyah}
+            endAyah={endAyah}
+            onChangeRange={handleChangeRange}
             reciter={reciter}
             onSelectReciter={setReciter}
             isPlaying={audio.isPlaying}

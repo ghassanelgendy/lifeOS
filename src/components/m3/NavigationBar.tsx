@@ -33,11 +33,21 @@ export function NavigationBar({ children, action }: { children: ReactNode; actio
           data-nav-action={action ? 'open' : 'closed'}
           inert={!action}
           className={clsx(
-            'flex shrink-0 justify-end transition-[width,opacity,scale,rotate] duration-300 ease-m3-standard motion-reduce:transition-none',
-            action ? 'w-[74px] scale-100 rotate-0 opacity-100' : 'pointer-events-none w-0 scale-50 -rotate-90 opacity-0',
+            'flex shrink-0 justify-end transition-[width] duration-300 ease-m3-standard motion-reduce:transition-none',
+            action ? 'w-[74px]' : 'pointer-events-none w-0',
           )}
         >
-          {shown}
+          {/* Spins on its own fixed-size box, so the pivot stays put while the slot changes width. */}
+          <div
+            className={clsx(
+              'flex size-16 shrink-0 transition-[scale,rotate,opacity] motion-reduce:transition-none',
+              action
+                ? 'scale-100 rotate-0 opacity-100 duration-500 ease-[cubic-bezier(0.34,1.4,0.64,1)]'
+                : 'scale-0 -rotate-180 opacity-0 duration-300 ease-m3-standard',
+            )}
+          >
+            {shown}
+          </div>
         </div>
       </div>
     </div>

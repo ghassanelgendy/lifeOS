@@ -67,7 +67,7 @@ export function DayDetailsModal({ isOpen, onClose, date, source, data, privacyMo
             {data.screen_total_time_seconds == null ? '—' : formatSeconds(data.screen_total_time_seconds)}
           </p>
           <p className="text-sm text-muted-foreground mt-1">
-            Switches: {data.screen_total_switches == null ? '—' : data.screen_total_switches.toLocaleString()}
+            Switches: {data.screen_total_switches == null ? '—' : data.screen_total_switches.toLocaleString('en-US')}
           </p>
         </div>
 

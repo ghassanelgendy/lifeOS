@@ -340,19 +340,19 @@ export const QadaaSetupModal: React.FC<QadaaSetupModalProps> = ({
             <div className="p-2.5 bg-background rounded-lg border border-border/40">
               <span className="text-[11px] text-muted-foreground block">إجمالي الأيام</span>
               <span className="text-base font-bold text-foreground">
-                {calculation.missedDays.toLocaleString()} يوم
+                {calculation.missedDays.toLocaleString('en-US')} يوم
               </span>
             </div>
             <div className="p-2.5 bg-background rounded-lg border border-border/40">
               <span className="text-[11px] text-muted-foreground block">لكل صلاة مفردة</span>
               <span className="text-base font-bold text-foreground">
-                {calculation.targetPerPrayer.toLocaleString()}
+                {calculation.targetPerPrayer.toLocaleString('en-US')}
               </span>
             </div>
             <div className="p-2.5 bg-primary/10 rounded-lg border border-primary/30">
               <span className="text-[11px] text-primary block font-medium">إجمالي الصلوات</span>
               <span className="text-base font-bold text-primary">
-                {calculation.totalTarget.toLocaleString()}
+                {calculation.totalTarget.toLocaleString('en-US')}
               </span>
             </div>
           </div>

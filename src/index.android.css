@@ -115,6 +115,34 @@
   border-radius: 9999px;
 }
 
+/* Finance: month stepper at the start, bank scope at the end of the same row (wraps if needed). */
+[data-m3-page="finance"] [data-finance-scope] {
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+}
+[data-m3-page="finance"] [data-finance-bank] { margin-inline-start: auto; }
+[data-m3-page="finance"] [data-finance-bank] select {
+  height: 40px;
+  min-height: 40px;
+  border-radius: 9999px;
+  padding-inline: 12px;
+}
+
+/* Charts are tappable (tap shows the tooltip) and never draw a focus box or tap highlight. */
+.recharts-wrapper,
+.recharts-wrapper * {
+  -webkit-tap-highlight-color: transparent;
+}
+.recharts-wrapper:focus,
+.recharts-wrapper:focus-visible,
+.recharts-wrapper *:focus,
+.recharts-wrapper *:focus-visible {
+  outline: none !important;
+  box-shadow: none !important;
+}
+.recharts-wrapper { cursor: pointer; }
+
 /* Calendar: keep 7-column month grid and agenda readable at 360dp width. */
 [data-m3-page="calendar"] .grid-cols-7 {
   gap: 2px;
@@ -613,4 +641,10 @@ body:has([data-nav-bar="visible"]) [data-fab-container] {
 /* The navigation bar already takes the bottom inset: screens inside the shell must not add it again. */
 [data-nav-bar="visible"] [data-lifeos-scroll-root] main {
   padding-bottom: 0;
+}
+
+/* Settings › Appearance › Font (hooks/useAndroidFont.ts). Quran text and code keep their own faces. */
+html[data-app-font] body,
+html[data-app-font] body *:not(.font-arabic-quran, .font-arabic-quran *, .font-mono, code, pre, pre *) {
+  font-family: var(--app-font) !important;
 }

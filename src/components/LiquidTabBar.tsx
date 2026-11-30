@@ -14,6 +14,8 @@ interface LiquidTabBarProps {
   onTabClick: (href: string, e: React.MouseEvent) => void;
   showDotForHref?: (href: string) => boolean;
   isVisible?: boolean;
+  /** A round button on the bar's right; the bar narrows to make room. */
+  action?: React.ReactNode;
 }
 
 export default function LiquidTabBar({
@@ -22,6 +24,7 @@ export default function LiquidTabBar({
   onTabClick,
   showDotForHref,
   isVisible = true,
+  action,
 }: LiquidTabBarProps) {
   const { triggerSelectionChange } = useNativeInteraction();
 
@@ -69,6 +72,29 @@ export default function LiquidTabBar({
           opacity: 0.55;
           backdrop-filter: blur(15px) saturate(160%);
           -webkit-backdrop-filter: blur(15px) saturate(160%);
+        }
+
+        .liquid-tab-bar-container.with-action {
+          width: calc(92% - 76px);
+          max-width: 364px;
+          transform: translateX(calc(-50% - 38px));
+        }
+
+        .liquid-tab-bar-container.with-action.shrunk {
+          transform: translateX(calc(-50% - 29px)) translateY(calc(12px + env(safe-area-inset-bottom) * 0.3)) scale(0.75);
+        }
+
+        .liquid-tab-bar-action {
+          position: fixed;
+          bottom: calc(16px + env(safe-area-inset-bottom));
+          right: max(4%, calc(50% - 220px));
+          z-index: 49;
+          transition: transform 0.4s cubic-bezier(0.25, 1, 0.3, 1), opacity 0.35s ease;
+        }
+
+        .liquid-tab-bar-action.shrunk {
+          transform: translateY(calc(12px + env(safe-area-inset-bottom) * 0.3)) scale(0.75);
+          opacity: 0.75;
         }
 
         .dark .liquid-tab-bar-container {
@@ -144,7 +170,7 @@ export default function LiquidTabBar({
       `}</style>
 
       {/* Layout Shell Render */}
-      <nav data-tour="mobile-nav" className={cn("liquid-tab-bar-container", !isVisible && "shrunk")}>
+      <nav data-tour="mobile-nav" className={cn("liquid-tab-bar-container", action ? "with-action" : undefined, !isVisible && "shrunk")}>
         {tabs.map((tab) => {
           const isActive = tab.href === '/'
             ? activeTabHref === '/'
@@ -192,6 +218,7 @@ export default function LiquidTabBar({
           );
         })}
       </nav>
+      {action && <div className={cn("liquid-tab-bar-action", !isVisible && "shrunk")}>{action}</div>}
     </>
   );
 }

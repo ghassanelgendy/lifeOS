@@ -64,6 +64,13 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   /** Queues likely bank messages from the last `days` days of the inbox (needs READ_SMS). */
   backfillSms(options: { days: number }): Promise<{ scanned: number; queued: number }>;
   addListener(event: 'smsPending', listener: () => void): Promise<{ remove: () => Promise<void> }>;
+  addListener(
+    event: 'mediaAction',
+    listener: (data: { action: 'play' | 'pause' | 'next' | 'previous' | 'stop' }) => void,
+  ): Promise<{ remove: () => Promise<void> }>;
+  /** Shows or updates the media notification and keeps playback alive in the background. */
+  updateMediaPlayback(options: { title: string; artist: string; playing: boolean }): Promise<void>;
+  stopMediaPlayback(): Promise<void>;
   /** Live granted state for the permissions screen. */
   getPermissionSnapshot(): Promise<PermissionSnapshot>;
   /** Shows the system dialog, or opens the matching settings screen. */
@@ -71,6 +78,8 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   openSettingsScreen(options: { screen: SettingsScreen; channelId?: string }): Promise<void>;
   /** Material You wallpaper palettes (see src/lib/m3/dynamicColor.ts); null below Android 12. */
   getSystemPalettes(): Promise<{ palettes: unknown }>;
+  /** Scales all WebView text; 100 is the phone's own font size. */
+  setTextZoom(options: { percent: number }): Promise<void>;
   /** The system "Touch feedback" setting (see src/lib/haptics.ts). */
   getHapticSettings(): Promise<{ enabled: boolean }>;
   /** Health Connect availability, access and last sync. */

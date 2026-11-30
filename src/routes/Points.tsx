@@ -123,7 +123,7 @@ export default function Points() {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Points Balance</span>
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-4xl font-extrabold tracking-tight text-amber-400 tabular-nums">
-                {balance.toLocaleString()}
+                {balance.toLocaleString('en-US')}
               </span>
               <span className="text-sm font-medium text-muted-foreground">pts</span>
             </div>
@@ -139,7 +139,7 @@ export default function Points() {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Earned (Last 7 Days)</span>
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-3xl font-bold tracking-tight text-emerald-400 tabular-nums">
-                +{weekEarned.toLocaleString()}
+                +{weekEarned.toLocaleString('en-US')}
               </span>
               <span className="text-sm font-medium text-muted-foreground">pts</span>
             </div>
@@ -155,7 +155,7 @@ export default function Points() {
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Spent (Last 7 Days)</span>
             <div className="flex items-baseline gap-2 mt-2">
               <span className="text-3xl font-bold tracking-tight text-rose-400 tabular-nums">
-                -{weekSpent.toLocaleString()}
+                -{weekSpent.toLocaleString('en-US')}
               </span>
               <span className="text-sm font-medium text-muted-foreground">pts</span>
             </div>

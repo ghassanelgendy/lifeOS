@@ -114,5 +114,9 @@
 	<string>This app requires access to the microphone for live offline Quran recitation tracking and AI assistant voice commands.</string>
 	<key>NSSpeechRecognitionUsageDescription</key>
 	<string>This app requires speech recognition access to transcribe your voice commands into tasks and messages.</string>
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>audio</string>
+	</array>
 </dict>
 </plist>

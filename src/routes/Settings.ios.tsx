@@ -1789,7 +1789,7 @@ export default function SettingsPage() {
                   localLogs.map((log, i) => (
                     <div key={i} className="flex gap-2 items-start leading-relaxed select-text">
                       <span className="text-muted-foreground shrink-0">
-                        {new Date(log.timestamp).toLocaleTimeString()}
+                        {new Date(log.timestamp).toLocaleTimeString('en-US')}
                       </span>
                       <span
                         className={cn(

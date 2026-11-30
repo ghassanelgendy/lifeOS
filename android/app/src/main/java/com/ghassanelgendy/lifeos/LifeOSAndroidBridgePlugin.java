@@ -6,6 +6,7 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
+import android.webkit.WebSettings;
 import android.util.Log;
 
 import androidx.activity.result.ActivityResult;
@@ -161,6 +162,43 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         call.resolve(ret);
     }
 
+    /** Text size from Settings, relative to the zoom the WebView started with (system font size). */
+    @PluginMethod
+    public void setTextZoom(PluginCall call) {
+        int percent = Math.max(80, Math.min(150, call.getInt("percent", 100)));
+        getActivity().runOnUiThread(() -> {
+            WebSettings settings = getBridge().getWebView().getSettings();
+            if (baseTextZoom == 0) baseTextZoom = settings.getTextZoom();
+            settings.setTextZoom(Math.round(baseTextZoom * percent / 100f));
+            call.resolve();
+        });
+    }
+
+    /** Lock screen / notification controls for audio the WebView is playing. */
+    @PluginMethod
+    public void updateMediaPlayback(PluginCall call) {
+        try {
+            MediaPlaybackService.show(getContext(), call.getString("title", ""),
+                    call.getString("artist", ""), Boolean.TRUE.equals(call.getBoolean("playing", false)));
+            call.resolve();
+        } catch (Exception e) {
+            // Android refuses to start the service if the app is already in the background.
+            call.reject("Media controls unavailable", e);
+        }
+    }
+
+    @PluginMethod
+    public void stopMediaPlayback(PluginCall call) {
+        MediaPlaybackService.stop(getContext());
+        call.resolve();
+    }
+
+    /** From {@link MediaPlaybackService}: a playback button was pressed outside the app. */
+    static void notifyMediaAction(String action) {
+        LifeOSAndroidBridgePlugin plugin = active.get();
+        if (plugin != null) plugin.notifyListeners("mediaAction", new JSObject().put("action", action));
+    }
+
     @PluginMethod
     public void getPendingSms(PluginCall call) {
         int limit = call.getInt("limit", 100);
@@ -221,6 +259,9 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         LifeOSAndroidBridgePlugin plugin = active.get();
         if (plugin != null) plugin.notifyListeners("smsPending", new JSObject());
     }
+
+    /** WebView text zoom before the app's own setting; read once, on the UI thread. */
+    private int baseTextZoom;
 
     @Override
     public void load() {

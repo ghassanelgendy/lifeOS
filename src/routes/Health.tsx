@@ -165,11 +165,11 @@ export default function Health({ embedded = false }: { embedded?: boolean }) {
         <h2 className="text-lg font-semibold mb-4">Weight vs Muscle Mass Trend</h2>
         <div className="h-[300px] w-full">
           <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={chartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
+            <LineChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 5 }}>
               <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
               <XAxis dataKey="date" stroke="#71717a" fontSize={12} />
-              <YAxis yAxisId="left" stroke="#71717a" fontSize={12} />
-              <YAxis yAxisId="right" orientation="right" stroke="#71717a" fontSize={12} />
+              <YAxis width="auto" yAxisId="left" stroke="#71717a" fontSize={12} />
+              <YAxis width="auto" yAxisId="right" orientation="right" stroke="#71717a" fontSize={12} />
               <Tooltip
                 contentStyle={{
                   backgroundColor: '#18181b',
