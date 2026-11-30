@@ -1,6 +1,17 @@
 @import "tailwindcss";
 @import "./styles/tokens.web.css";
 @import "./styles/rtl.css";
+/* Bundled so the app font does not depend on Google Fonts being reachable. */
+@import "@fontsource/cairo/300.css";
+@import "@fontsource/cairo/400.css";
+@import "@fontsource/cairo/500.css";
+@import "@fontsource/cairo/600.css";
+@import "@fontsource/cairo/700.css";
+@import "@fontsource/cairo/800.css";
+@import "@fontsource/amiri/400.css";
+@import "@fontsource/amiri/700.css";
+@import "@fontsource/scheherazade-new/400.css";
+@import "@fontsource/scheherazade-new/700.css";
 
 /* Drive dark: utilities from the in-app theme (html.dark), not the OS setting. */
 @custom-variant dark (&:where(.dark, .dark *));
@@ -11,7 +22,7 @@ button,
 input,
 select,
 textarea {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Cairo', system-ui, sans-serif !important;
+  font-family: 'Cairo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif !important;
 }
 
 html,
@@ -37,7 +48,7 @@ body.light {
 
 /* Dark theme (default) */
 @theme {
-  --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'SF Pro Display', 'Cairo', system-ui, sans-serif;
+  --font-sans: 'Cairo', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --color-background: #000000; /* systemBackground */
   --color-foreground: hsl(0 0% 98%);
   --color-card: #1c1c1e; /* secondarySystemBackground */
@@ -322,6 +333,15 @@ html.light[data-accent="amber"] {
  */
 .keyboard-viewport {
   height: calc(100dvh - var(--keyboard-height, 0px));
+}
+
+/* Set by lib/iosSafeArea.ts only when iOS reports no top safe area. */
+html.ios-inset-fallback #root {
+  box-sizing: border-box;
+  padding-top: var(--ios-inset-fallback);
+}
+html.ios-inset-fallback .keyboard-viewport {
+  height: calc(100dvh - var(--keyboard-height, 0px) - var(--ios-inset-fallback));
 }
 
 /* Charts: no text/element selection (iOS-friendly) */

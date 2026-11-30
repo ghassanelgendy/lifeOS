@@ -15,6 +15,7 @@ import { supabase } from './lib/supabase';
 import { askAI, extractJSON } from './lib/ai';
 import { processOfflineQueue, isOnline, addToOfflineQueue } from './lib/offlineSync';
 import { checkAndApplyUpdates } from './lib/otaUpdater';
+import { installIosSafeAreaFallback } from './lib/iosSafeArea';
 import { setupDeepLinkListener, triggerHaptics, initializeNativeApp, syncStatusBar, syncAllLocalNotifications, setupNotificationActionListeners, registerNotificationActionTypes, syncAndroidNativeBridge } from './lib/nativeBridge';
 import { useTasks } from './hooks/useTasks';
 import { useHabits, useTodayHabitLogs, useHabitAverages } from './hooks/useHabits';
@@ -131,6 +132,8 @@ function ThemeSync() {
 }
 
 function AppInner() {
+  useEffect(() => installIosSafeAreaFallback(), []);
+
   const { user } = useAuth();
   const { data: tasks } = useTasks();
   const { data: habits } = useHabits();

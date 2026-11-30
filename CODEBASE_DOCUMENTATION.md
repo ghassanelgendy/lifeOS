@@ -477,6 +477,9 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/wikiStorage.ts](#src-lib-wikistorage-ts)
 - [src/lib/wrapHelpers.ts](#src-lib-wraphelpers-ts)
 
+### src/lib/iosSafeArea.ts
+`installIosSafeAreaFallback()` runs in the native iOS app: when `env(safe-area-inset-top)` is 0 in portrait it adds `html.ios-inset-fallback` and `--ios-inset-fallback` (height from `expectedTopInset`), and writes the measured values to the system log.
+
 ### src/lib/__tests__
 - [src/lib/__tests__/aiFallback.test.ts](#src-lib---tests---aifallback-test-ts)
 
