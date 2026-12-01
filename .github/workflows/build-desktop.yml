@@ -81,12 +81,12 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           if [ -n "$TAURI_SIGNING_PRIVATE_KEY" ]; then
-            pnpm tauri build --verbose --config src-tauri/tauri.release.conf.json
+            pnpm tauri build --config src-tauri/tauri.release.conf.json
           elif [[ "$GITHUB_REF" == refs/tags/* ]]; then
             echo "::error::TAURI_SIGNING_PRIVATE_KEY is not set, so installed apps could not update."
             exit 1
           else
-            pnpm tauri build --verbose
+            pnpm tauri build
           fi
 
       - name: Build browser extension zip
@@ -98,7 +98,7 @@ jobs:
         run: |
           mkdir -p release
           find src-tauri/target/release/bundle -type f \
-            \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.sig' \) \
+            -name 'lifeOS_*' \( -name '*.deb' -o -name '*.AppImage' -o -name '*.msi' -o -name '*-setup.exe' -o -name '*.sig' \) \
             -exec cp {} release/ \;
           if [ -f lifeOS-extension.zip ]; then cp lifeOS-extension.zip release/; fi
           ls -l release
