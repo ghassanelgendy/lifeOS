@@ -74,9 +74,14 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
           {children}
         </div>
 
-        <Link to="/privacy" className={cn(quietLink, 'self-center')}>
-          {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy policy'}
-        </Link>
+        <div className="flex flex-wrap items-center justify-center gap-x-5">
+          <Link to="/privacy" className={quietLink}>
+            {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy policy'}
+          </Link>
+          <Link to="/terms" className={quietLink}>
+            {lang === 'ar' ? 'شروط الخدمة' : 'Terms of service'}
+          </Link>
+        </div>
       </div>
 
       <aside className="relative hidden flex-col justify-between overflow-hidden border-s border-border bg-card p-12 lg:flex" aria-label={a.panelLabel}>

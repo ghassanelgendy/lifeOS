@@ -235,6 +235,7 @@ export function AccountSecuritySection() {
 
       <p className="flex flex-wrap gap-x-5 border-t border-border pt-3 text-sm font-medium">
         <Link to="/privacy" className="inline-flex min-h-11 items-center underline underline-offset-4">Privacy policy</Link>
+        <Link to="/terms" className="inline-flex min-h-11 items-center underline underline-offset-4">Terms of service</Link>
         <Link to="/delete-account" className="inline-flex min-h-11 items-center underline underline-offset-4">About account deletion</Link>
       </p>
 

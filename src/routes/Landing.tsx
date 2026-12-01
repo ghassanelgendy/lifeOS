@@ -468,6 +468,7 @@ export default function Landing() {
             <ul className="mt-2">
               <li><Link to="/wiki" className="lp-link text-[14px] font-medium text-[var(--lp-ink-2)]">{t.footer.docs}</Link></li>
               <li><Link to="/privacy" className="lp-link text-[14px] font-medium text-[var(--lp-ink-2)]">{t.footer.privacy}</Link></li>
+              <li><Link to="/terms" className="lp-link text-[14px] font-medium text-[var(--lp-ink-2)]">{t.footer.terms}</Link></li>
               <li><Link to="/login" className="lp-link text-[14px] font-medium text-[var(--lp-ink-2)]">{t.nav.signIn}</Link></li>
               <li><a href="https://github.com/ghassanelgendy" target="_blank" rel="noreferrer" className="lp-link text-[14px] font-medium text-[var(--lp-ink-2)]">GitHub</a></li>
               <li><a href="https://www.linkedin.com/in/ghassanelgendy/" target="_blank" rel="noreferrer" className="lp-link text-[14px] font-medium text-[var(--lp-ink-2)]">LinkedIn</a></li>

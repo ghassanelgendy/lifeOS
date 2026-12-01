@@ -1,14 +1,15 @@
 /**
- * Text of the public privacy policy and account-deletion pages. It describes what the code does:
- * update it whenever data collection, a third-party service or deletion changes.
+ * Text of the public privacy policy, terms of service and account-deletion pages. It describes
+ * what the code does: update it whenever data collection, a third-party service or deletion changes.
  */
 
 export const APP_DEVELOPER = 'Ghassan Elgendy';
 
-/** Public address for privacy and deletion requests. */
+/** Public address for privacy, terms and deletion requests. */
 export const PRIVACY_CONTACT_EMAIL = 'privacy@life-os.social';
 
-export const POLICY_UPDATED = '30 November 2026';
+export const POLICY_UPDATED = '1 December 2026';
+export const TERMS_UPDATED = '1 December 2026';
 
 export interface LegalSection {
   heading: string;
@@ -20,16 +21,24 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: 'Who we are',
     paragraphs: [
-      `lifeOS is a personal planning app developed by ${APP_DEVELOPER}. This policy covers the lifeOS web, Android, iOS and desktop apps and the lifeOS Companion browser extension.`,
+      `lifeOS is a personal planning app developed by ${APP_DEVELOPER}. This policy covers https://www.life-os.social, the lifeOS web, Android, iOS and desktop apps, and the lifeOS Companion browser extension.`,
     ],
   },
   {
     heading: 'Data you give us',
     items: [
-      'Account: email address, name, password (handled by our sign-in provider) or your Google account details if you sign in with Google.',
-      'Content: tasks, habits, calendar events, notes, prayer and Quran tracking, focus sessions, food and health entries, finance entries, settings, and anything you share with other users.',
+      'Account: email address, name, password (handled by our sign-in provider), or—if you sign in with Google—your Google email address, display name and profile picture.',
+      'Content: tasks, habits, calendar events, notes, prayer and Quran tracking, focus sessions, food, workout and health entries, finance entries, AI chat history, settings, and anything you share with other users.',
       'Images you attach to tasks or notes. Each one is stored at a hard-to-guess web link; anyone who has the link can open it.',
       'AI provider keys, if you add your own.',
+      'Offline media you download (such as Quran recitations and exercise demonstration images) is stored locally on your device.',
+    ],
+  },
+  {
+    heading: 'Google Sign-In',
+    paragraphs: [
+      'If you choose to sign in with Google, lifeOS receives your email address, name and profile picture from Google solely to create and authenticate your account and display your profile.',
+      'We do not sell Google account data, use it for advertising, or share it with third parties except the infrastructure providers listed below needed to run sign-in. Our use of information received from Google APIs adheres to the Google API Services User Data Policy, including the Limited Use requirements.',
     ],
   },
   {
@@ -79,13 +88,15 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: 'Services that process data',
     items: [
       'Supabase: database, sign-in and server functions.',
-      'Vercel: web hosting and the AI request relay.',
+      'Vercel: web hosting, the AI request relay and the calendar feed proxy.',
       'Cloudflare R2: image attachments.',
       'Resend: account emails.',
       'Google: sign-in, analytics and web fonts.',
       'Your browser or phone push service: notifications.',
       'OpenStreetMap Nominatim, Open-Meteo and ipwho.is: location and city lookup.',
       'Open Food Facts and USDA FoodData Central: food searches.',
+      'AlQuran Cloud (api.alquran.cloud) and EveryAyah (everyayah.com): Quran text, tafsir and recitation audio.',
+      'GitHub (raw.githubusercontent.com): exercise demonstration images (free-exercise-db).',
       'tilawa.dev: Quran recognition model downloads.',
     ],
   },
@@ -131,6 +142,72 @@ export const DELETION_SECTIONS: LegalSection[] = [
     heading: 'What is deleted',
     paragraphs: [
       'Your account and its data: tasks, habits, calendar, notes, finance and imported transactions, health, sleep, screen time, settings and uploaded images. This cannot be undone. Copies in provider backups and logs are removed on their normal schedule.',
+    ],
+  },
+];
+
+export const TERMS_SECTIONS: LegalSection[] = [
+  {
+    heading: 'About lifeOS',
+    paragraphs: [
+      `lifeOS is a personal planning application operated by ${APP_DEVELOPER} at https://www.life-os.social and through the lifeOS web, Android, iOS and desktop apps and the lifeOS Companion browser extension.`,
+      'By creating an account or using lifeOS, you agree to these Terms of Service and our Privacy Policy (/privacy). If you do not agree, do not use the service.',
+    ],
+  },
+  {
+    heading: 'Eligibility and your account',
+    items: [
+      'You must be at least 13 years old (or the minimum age required in your country) to use lifeOS.',
+      'You can use offline mode without an account; cloud sync and backup require an account created with email and password or Google Sign-In.',
+      'You are responsible for keeping your sign-in credentials and any custom AI provider API keys confidential, and for activity that occurs under your account.',
+    ],
+  },
+  {
+    heading: 'Your content and data',
+    paragraphs: [
+      'You keep ownership of the content you create and upload in lifeOS, including tasks, notes, habits, prayer logs, finance entries, health and workout logs, and file attachments.',
+      'You grant lifeOS only the limited permission needed to store, sync, back up, display and process your content to provide the features you choose to use—including making items accessible to people you explicitly share them with or anyone holding a calendar feed or attachment link you create. Our handling of your personal data is described in our Privacy Policy (/privacy).',
+    ],
+  },
+  {
+    heading: 'Acceptable use',
+    items: [
+      'Do not use lifeOS for illegal activity, to infringe others’ rights, or to upload malware or abusive content.',
+      'Do not attempt to disrupt, reverse-engineer or gain unauthorized access to the service, its infrastructure or other users’ accounts.',
+      'Do not abuse rate limits, server endpoints or shared AI relays.',
+    ],
+  },
+  {
+    heading: 'AI features and third-party services',
+    paragraphs: [
+      'Optional AI features send your prompts and the account data needed to answer them to third-party AI providers (such as Dahl, Bynara, Groq, OpenAI, or a provider you configure). AI outputs can be inaccurate and should not be relied on as professional advice.',
+      'Third-party integrations and data sources used by lifeOS—including Google Sign-In, Supabase, Android Health Connect, external calendar feeds, Quran audio and text sources, and exercise media—are governed by their own terms and policies.',
+    ],
+  },
+  {
+    heading: 'Health, finance and religious information',
+    paragraphs: [
+      'lifeOS is a personal planning and tracking tool. It is not a financial advisor, medical or health device, or religious ruling authority. Always verify important financial figures, health decisions and local prayer times independently.',
+    ],
+  },
+  {
+    heading: 'Availability and ending your use',
+    paragraphs: [
+      'lifeOS is provided free of charge on an "as is" and "as available" basis. Features may be updated, changed or discontinued at any time, and we may suspend or terminate accounts that violate these terms or abuse the service.',
+      'You may stop using lifeOS at any time and delete your account and data in Settings or as described on the account deletion page (/delete-account).',
+    ],
+  },
+  {
+    heading: 'Disclaimers and limitation of liability',
+    paragraphs: [
+      `To the fullest extent permitted by law, lifeOS is provided without warranties of any kind, express or implied, and ${APP_DEVELOPER} is not liable for any indirect, incidental, consequential or special damages, or any loss of data, arising from your use of lifeOS.`,
+    ],
+  },
+  {
+    heading: 'Changes and contact',
+    paragraphs: [
+      'We may update these Terms of Service by posting changes on this page and updating the date above. Continued use of lifeOS after changes take effect means you accept the updated terms.',
+      `Questions about these terms can be sent to ${PRIVACY_CONTACT_EMAIL}.`,
     ],
   },
 ];

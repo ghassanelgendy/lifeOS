@@ -480,6 +480,7 @@ function AppInner() {
           <Route path="/forgot-password" element={<RequireGuest><ForgotPassword /></RequireGuest>} />
           <Route path="/reset-password" element={<ResetPassword />} />
           <Route path="/privacy" element={<Legal page="privacy" />} />
+          <Route path="/terms" element={<Legal page="terms" />} />
           <Route path="/delete-account" element={<Legal page="delete-account" />} />
           <Route path="/wiki" element={<Wiki />} />
           <Route path="/wiki/:pageTitle" element={<Wiki />} />

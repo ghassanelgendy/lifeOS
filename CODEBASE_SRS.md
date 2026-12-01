@@ -1449,8 +1449,8 @@ The system shall provide a model benchmarking interface in Settings to run ping 
 ---
 
 ### Privacy, Consent and Account Deletion
-- The system shall serve `/privacy` and `/delete-account` without sign-in.
-- The web landing page footer shall link to `/privacy`.
+- The system shall serve `/privacy`, `/terms` and `/delete-account` without sign-in.
+- The web landing page footer, sign-in/sign-up pages and account settings shall link to `/privacy` and `/terms`.
 - On Android the system shall obtain affirmative consent through a full-screen disclosure before requesting SMS, usage or health access and before sending data to an AI provider.
 - The system shall not send analytics events for transactions imported from SMS by the Android app.
 - Account deletion shall remove the user's stored image attachments before deleting the account.

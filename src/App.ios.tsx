@@ -628,6 +628,7 @@ function AppInner() {
           {/* Android APK only (redirects home elsewhere). Outside AppShell: full screen, no account data. */}
           <Route path="/permissions" element={<PermissionsOnboarding />} />
           <Route path="/privacy" element={<Legal page="privacy" />} />
+          <Route path="/terms" element={<Legal page="terms" />} />
           <Route path="/delete-account" element={<Legal page="delete-account" />} />
           <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />
           <Route path="/signup" element={<RequireGuest><Signup /></RequireGuest>} />
