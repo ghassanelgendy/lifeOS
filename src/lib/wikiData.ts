@@ -200,13 +200,13 @@ ${getSubSection(srsRaw, "Notifications")}
 const buildDeployContent = `
 # Build, Package & Deployment Guide
 
-This guide explains the deployment pipelines, Capacitor configuration for native iOS standalone apps, and Pake configuration for native desktop packaging.
+This guide explains the deployment pipelines, Capacitor configuration for native iOS standalone apps, and the Tauri project for Windows and Linux packaging.
 
 ### Build Pipelines
 lifeOS utilizes custom Vite modes to compile assets optimized for different wrappers:
 - \`pnpm build\` — Standard web build outputs to \`/dist\`
 - \`pnpm build:ios\` — iOS-optimized assets synchronized via Capacitor
-- \`pnpm build:pake\` — Desktop-optimized packaging
+- \`pnpm desktop:build\` — Windows or Linux installers (Tauri, \`src-tauri/\`)
 
 ### CI/CD Workflow
 The CI/CD pipeline is configured in \`codemagic.yaml\` for automated iOS unsigned builds. It triggers on pushes to the \`main\` branch, running:

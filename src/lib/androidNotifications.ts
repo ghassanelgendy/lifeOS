@@ -1,6 +1,6 @@
 /**
  * Android notification channels and the Android-only fields of a local notification. Every export is
- * a pass-through on web, iOS and pake, so shared scheduling code (nativeBridge.ts) can call it.
+ * a pass-through on web, iOS and desktop, so shared scheduling code (nativeBridge.ts) can call it.
  */
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import { isAndroidNative } from './androidAuth';

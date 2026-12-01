@@ -4,13 +4,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## What this is
 
-lifeOS is a personal life-management web app (tasks, habits, calendar, finance, health/sleep, screentime, notes, Quran/Azkar) built with React 19 + TypeScript + Vite, backed by Supabase (Postgres + Auth + Edge Functions), with React Query for data/caching. It ships as a PWA, a Capacitor iOS app, a desktop app (Pake/Tauri wrapper), and a browser extension.
+lifeOS is a personal life-management web app (tasks, habits, calendar, finance, health/sleep, screentime, notes, Quran/Azkar) built with React 19 + TypeScript + Vite, backed by Supabase (Postgres + Auth + Edge Functions), with React Query for data/caching. It ships as a PWA, a Capacitor iOS app, a desktop app (Tauri), and a browser extension.
 
 ## Commands
 
 - `pnpm dev` — run the web dev server (Vite, port 5173)
-- `pnpm dev:ios` / `pnpm dev:pake` — run dev server targeting the iOS or Pake (desktop) platform variant
-- `pnpm build` / `pnpm build:ios` / `pnpm build:pake` — production builds per platform
+- `pnpm dev:ios` / `pnpm dev:desktop` — run dev server targeting the iOS or desktop platform variant
+- `pnpm build` / `pnpm build:ios` / `pnpm build:desktop` — production web bundles per platform
+- `pnpm desktop` / `pnpm desktop:build` — run or package the Windows/Linux app (Tauri, `src-tauri/`; needs Rust, and on Linux the WebKitGTK 4.1 dev libraries)
 - `pnpm build:extension` — build the browser extension (`scripts/build-extension.js`)
 - `pnpm test` — run all tests once (Vitest)
 - `pnpm test:watch` — Vitest watch mode
@@ -33,15 +34,15 @@ export * from './useTasks.platform';
 
 A Vite/Vitest plugin (`platformResolvePlugin` in `vite.config.ts` and `vitest.config.ts`) rewrites `.platform` at resolve time based on the active mode:
 - `mode=ios` → resolves to `*.ios.ts(x)`
-- `mode=pake` → resolves to `*.pake.ts(x)` if it exists, otherwise falls back to `*.web.ts(x)`
+- `mode=desktop` → resolves to `*.desktop.ts(x)` if it exists, otherwise falls back to `*.web.ts(x)` (no service worker in this mode)
 - `mode=android` → resolves to `*.android.ts(x)` if it exists, then falls back to `*.ios.ts(x)` (mobile-first touch/haptic layouts styled by `index.android.css`), then `*.web.ts(x)` (the PWA service worker is disabled in this mode)
 - anything else (default web/PWA) → resolves to `*.web.ts(x)`
 
-The same plugin also rewrites bare `index.css` imports to `index.web.css` / `index.ios.css` / `index.pake.css` / `index.android.css` (falling back to `index.web.css` for pake and android if no platform-specific stylesheet exists).
+The same plugin also rewrites bare `index.css` imports to `index.web.css` / `index.ios.css` / `index.desktop.css` / `index.android.css` (falling back to `index.web.css` for desktop and android if no platform-specific stylesheet exists).
 
 Android commands: `pnpm dev:android` (dev server in android mode), `pnpm build:android` (`vite build --mode android`), and `pnpm android:apk` (runs `scripts/android/build-apk.sh`, which builds the android web bundle, syncs Capacitor, and produces a debug APK at `/mnt/data/lifeos-apk/lifeos-latest.apk`).
 
-When adding or changing platform-specific behavior, look for all three variants (`Foo.web.tsx`, `Foo.ios.tsx`, `Foo.pake.tsx`) before assuming there's only one implementation — grep for the base name across `src/` rather than editing just the file you happened to open. Not every file has all three variants; pake silently falls back to web, but ios does not fall back automatically (an ios build importing a `.platform` path with no `.ios` file will fail to resolve).
+When adding or changing platform-specific behavior, look for all variants (`Foo.web.tsx`, `Foo.ios.tsx`, `Foo.android.tsx`, `Foo.desktop.ts`) before assuming there's only one implementation — grep for the base name across `src/` rather than editing just the file you happened to open. Not every file has every variant; desktop silently falls back to web (prefer that, and branch with `isDesktopApp()` from `src/lib/platform.ts` for small differences, so desktop does not drift), but ios does not fall back automatically (an ios build importing a `.platform` path with no `.ios` file will fail to resolve).
 
 ### Data layer
 
@@ -71,15 +72,15 @@ When touching networking/sync code:
 ### Routing & shell
 
 - `src/App.tsx` / `src/main.tsx` bootstrap the app; `App.web.tsx` / `App.ios.tsx` are the actual platform entry components (resolved via `.platform`).
-- Route components live in `src/routes/`, one per top-level section (Tasks, Habits, Calendar, Finance, Health, Sleep, Screentime, Notes, Analytics, Points, Quran, Azkar, Wiki, Settings, etc.), many with `.web`/`.ios`/`.pake` variants following the convention above.
+- Route components live in `src/routes/`, one per top-level section (Tasks, Habits, Calendar, Finance, Health, Sleep, Screentime, Notes, Analytics, Points, Quran, Azkar, Wiki, Settings, etc.), many with `.web`/`.ios`/`.android` variants following the convention above.
 - Shared UI primitives are in `src/components/ui/`; feature-specific components are grouped under `src/components/<feature>/` (e.g. `analytics/`, `azkar/`, `dashboard/`, `collaboration/`, `wiki/`).
 
 ### Native/desktop/extension surfaces
 
 - iOS app: Capacitor (`capacitor.config.json`, `ios/`), built via `pnpm build:ios`.
-- Desktop app: Pake/Tauri wrapper (`pake:local` script), built from the `pake` Vite mode.
+- Desktop app: Tauri project in `src-tauri/`, built from the `desktop` Vite mode; the page talks to it through `src/lib/desktop.ts`. `.github/workflows/build-desktop.yml` builds and signs it on version tags.
 - Browser extension: `extension/` is a separate, mostly vanilla-JS codebase (its own `manifest.json`, `background.js`, `content.js`, `lib/`) built via `scripts/build-extension.js` — it duplicates a thin Supabase/AI client rather than importing from `src/`.
-- Native-only bridging code (haptics, notifications, tray, badge, updater) lives in hooks/libs suffixed `.ios`/`.pake` or in `src/lib/nativeBridge.ts` / `src/lib/otaUpdater.ts`.
+- Native-only bridging code (haptics, notifications, tray, badge, updater) lives in hooks/libs suffixed `.ios`/`.desktop` or in `src/lib/nativeBridge.ts` / `src/lib/otaUpdater.ts`.
 
 ### Testing
 

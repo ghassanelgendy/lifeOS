@@ -4,19 +4,19 @@ import react from '@vitejs/plugin-react';
 import fs from 'node:fs';
 import path from 'node:path';
 
-type Platform = 'ios' | 'web' | 'pake' | 'android';
+type Platform = 'ios' | 'web' | 'desktop' | 'android';
 
 const PLATFORM_FALLBACKS: Record<Platform, Platform[]> = {
   ios: ['ios'],
   web: ['web'],
-  pake: ['pake', 'web'],
+  desktop: ['desktop', 'web'],
   android: ['android', 'ios', 'web'],
 };
 
 const CSS_FALLBACKS: Record<Platform, Platform[]> = {
   ios: ['ios'],
   web: ['web'],
-  pake: ['pake', 'web'],
+  desktop: ['desktop', 'web'],
   android: ['android', 'web'],
 };
 

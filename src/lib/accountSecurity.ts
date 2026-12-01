@@ -3,14 +3,13 @@
 // Every function returns { error } instead of throwing, so the UI can show the message.
 import type { UserIdentity } from '@supabase/supabase-js';
 import { supabase } from './supabase';
+import { appOrigin, isDesktopApp } from './platform';
+import { openExternal } from './desktop';
 
 type Result<T = unknown> = { data?: T; error: string | null };
 
-/** Where Supabase sends the user back to after a reset or confirmation link. */
-const origin = () => (typeof window !== 'undefined' ? window.location.origin : '');
-
 export async function requestPasswordReset(email: string): Promise<Result> {
-  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${origin()}/reset-password` });
+  const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${appOrigin()}/reset-password` });
   return { error: error ? error.message : null };
 }
 
@@ -41,7 +40,7 @@ export async function sendReauthCode(): Promise<Result> {
 }
 
 export async function updateEmail(email: string): Promise<Result> {
-  const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: `${origin()}/dashboard` });
+  const { error } = await supabase.auth.updateUser({ email: email.trim() }, { emailRedirectTo: `${appOrigin()}/dashboard` });
   return { error: error ? error.message : null };
 }
 
@@ -114,7 +113,14 @@ export async function listIdentities(): Promise<Result<UserIdentity[]>> {
 }
 
 export async function linkGoogle(): Promise<Result> {
-  const { error } = await supabase.auth.linkIdentity({ provider: 'google', options: { redirectTo: `${origin()}/settings` } });
+  const desktop = isDesktopApp();
+  const { data, error } = await supabase.auth.linkIdentity({
+    provider: 'google',
+    options: desktop
+      ? { redirectTo: 'lifeos://auth/callback', skipBrowserRedirect: true }
+      : { redirectTo: `${appOrigin()}/settings` },
+  });
+  if (desktop && !error && data?.url) await openExternal(data.url);
   return { error: error ? error.message : null };
 }
 

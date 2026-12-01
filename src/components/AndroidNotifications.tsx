@@ -176,7 +176,7 @@ function Scheduler() {
   );
 }
 
-/** Renders nothing on web, iOS, pake and demo builds. */
+/** Renders nothing on web, iOS, desktop and demo builds. */
 export function AndroidNotifications() {
   return isAndroidNative() && !DEMO_MODE ? <Scheduler /> : null;
 }

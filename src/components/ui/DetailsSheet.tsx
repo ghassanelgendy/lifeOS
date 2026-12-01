@@ -2,16 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X, Check } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useUIStore } from '../../stores/useUIStore';
 import { Capacitor } from '@capacitor/core';
-import {
-  OverlayDrawer,
-  DrawerHeader,
-  DrawerHeaderTitle,
-  DrawerBody,
-  Button as FluentButton,
-} from '@fluentui/react-components';
-import { Dismiss24Regular, Checkmark24Regular } from '@fluentui/react-icons';
 import { useBackLayer } from '../../lib/backStack';
 
 interface DetailsSheetProps {
@@ -51,9 +42,6 @@ export function DetailsSheet({
   const confirmDisabledRef = useRef(confirmDisabled);
   confirmDisabledRef.current = confirmDisabled;
 
-  const platformUIOverride = useUIStore((s) => s.platformUIOverride) || 'auto';
-  const isPake = import.meta.env.MODE === 'pake' && (platformUIOverride === 'pake' || platformUIOverride === 'auto');
-
   const isIOS = import.meta.env.MODE === 'ios' || (typeof window !== 'undefined' && Capacitor.getPlatform() === 'ios');
   // ponytail: svh (small viewport height) already excludes the iOS keyboard — no JS tracking needed
   // Since Capacitor Keyboard.resize=none, we scroll the focused element into view ourselves
@@ -87,24 +75,22 @@ export function DetailsSheet({
       setSheetVisible(false);
       document.addEventListener('keydown', handleKeyDown);
 
-      if (!isPake) {
-        // Only lock scroll on mobile (< 640px). On desktop, html/body already have
-        // `overflow: hidden` from index.css, so toggling it causes the OS scrollbar
-        // to disappear/reappear, creating a ~15px layout jiggle.
-        const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
-        if (!isDesktop) {
-          // Lock the main content scroll so opening from deep in the list doesn't jump
-          const scrollRoot = document.querySelector('[data-lifeos-scroll-root]') as HTMLElement | null;
-          if (scrollRoot) {
-            scrollPositionRef.current = scrollRoot.scrollTop;
-            scrollRoot.style.overflow = 'hidden';
-          } else {
-            scrollPositionRef.current = window.scrollY || document.documentElement.scrollTop;
-            const body = document.body;
-            const html = document.documentElement;
-            body.style.overflow = 'hidden';
-            html.style.overflow = 'hidden';
-          }
+      // Only lock scroll on mobile (< 640px). On desktop, html/body already have
+      // `overflow: hidden` from index.css, so toggling it causes the OS scrollbar
+      // to disappear/reappear, creating a ~15px layout jiggle.
+      const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
+      if (!isDesktop) {
+        // Lock the main content scroll so opening from deep in the list doesn't jump
+        const scrollRoot = document.querySelector('[data-lifeos-scroll-root]') as HTMLElement | null;
+        if (scrollRoot) {
+          scrollPositionRef.current = scrollRoot.scrollTop;
+          scrollRoot.style.overflow = 'hidden';
+        } else {
+          scrollPositionRef.current = window.scrollY || document.documentElement.scrollTop;
+          const body = document.body;
+          const html = document.documentElement;
+          body.style.overflow = 'hidden';
+          html.style.overflow = 'hidden';
         }
       }
 
@@ -115,27 +101,25 @@ export function DetailsSheet({
       return () => {
         cancelAnimationFrame(t);
         document.removeEventListener('keydown', handleKeyDown);
-        if (!isPake) {
-          const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
-          if (!isDesktop) {
-            const scrollRoot = document.querySelector('[data-lifeos-scroll-root]') as HTMLElement | null;
-            if (scrollRoot) {
-              scrollRoot.style.overflow = '';
-              scrollRoot.scrollTop = scrollPositionRef.current;
-            } else {
-              const body = document.body;
-              const html = document.documentElement;
-              body.style.overflow = '';
-              html.style.overflow = '';
-              requestAnimationFrame(() => window.scrollTo(0, scrollPositionRef.current));
-            }
+        const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 640;
+        if (!isDesktop) {
+          const scrollRoot = document.querySelector('[data-lifeos-scroll-root]') as HTMLElement | null;
+          if (scrollRoot) {
+            scrollRoot.style.overflow = '';
+            scrollRoot.scrollTop = scrollPositionRef.current;
+          } else {
+            const body = document.body;
+            const html = document.documentElement;
+            body.style.overflow = '';
+            html.style.overflow = '';
+            requestAnimationFrame(() => window.scrollTo(0, scrollPositionRef.current));
           }
         }
       };
     }
     setSheetVisible(false);
     return () => document.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, isPake]);
+  }, [isOpen]);
 
   const handleScroll = () => {
     const el = contentRef.current;
@@ -153,46 +137,6 @@ export function DetailsSheet({
   }, [isOpen, sheetVisible]);
 
   if (!isOpen) return null;
-
-  if (isPake) {
-    const pakeDrawer = (
-      <OverlayDrawer
-        position="end"
-        open={isOpen}
-        onOpenChange={(_, data) => { if (!data.open) onClose(); }}
-        style={{ width: '450px', maxWidth: '100vw' }}
-        className="font-sans text-foreground bg-card border-l border-border shadow-2xl"
-      >
-        <DrawerHeader>
-          <DrawerHeaderTitle
-            action={
-              <div style={{ display: 'flex', gap: '8px' }}>
-                <FluentButton
-                  appearance="primary"
-                  aria-label="save"
-                  icon={<Checkmark24Regular />}
-                  onClick={onConfirm}
-                  disabled={confirmDisabled}
-                />
-                <FluentButton
-                  appearance="subtle"
-                  aria-label="close"
-                  icon={<Dismiss24Regular />}
-                  onClick={onClose}
-                />
-              </div>
-            }
-          >
-            {title}
-          </DrawerHeaderTitle>
-        </DrawerHeader>
-        <DrawerBody style={{ padding: '16px 20px 60px 20px' }}>
-          {children}
-        </DrawerBody>
-      </OverlayDrawer>
-    );
-    return createPortal(pakeDrawer, document.body);
-  }
 
   const sheetContent = (
     <div

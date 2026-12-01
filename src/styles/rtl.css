@@ -1,6 +1,6 @@
 /*
  * Global Right-to-Left (RTL) layout & Arabic typography rules for Modern Standard Arabic (`ar`)
- * and Egyptian Arabic (`ar-EG`) across Web, iOS, Pake, and Android.
+ * and Egyptian Arabic (`ar-EG`) across Web, iOS, Desktop, and Android.
  */
 
 html[dir="rtl"] {

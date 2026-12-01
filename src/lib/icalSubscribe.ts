@@ -1,3 +1,5 @@
+import { isDesktopApp } from './platform';
+import { desktopFetch } from './desktop';
 /**
  * Fetch and parse iCalendar (.ics) from a URL for display in the app calendar.
  */
@@ -317,7 +319,9 @@ export async function fetchIcalEvents(
       return false;
     }
   })();
-  const fetchUrl = isBrowser && !isSameOrigin
+  // The desktop shell fetches calendars itself: it has no CORS limits and no server behind it.
+  const desktop = isDesktopApp();
+  const fetchUrl = isBrowser && !isSameOrigin && !desktop
     ? `${window.location.origin}/api/proxy?url=${encodeURIComponent(href)}`
     : href;
   const cached = readIcalCache(href);
@@ -328,7 +332,7 @@ export async function fetchIcalEvents(
   }
 
   try {
-    const res = await fetch(fetchUrl, { cache: 'no-store' });
+    const res = await (desktop ? desktopFetch : fetch)(fetchUrl, { cache: 'no-store' });
     if (!res.ok) throw new Error(`iCal fetch failed: ${res.status}`);
     const text = await res.text();
     const events = parseIcalToEvents(text, url);

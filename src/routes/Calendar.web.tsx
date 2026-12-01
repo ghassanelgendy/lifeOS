@@ -1,3 +1,4 @@
+import { isDesktopApp } from '../lib/platform';
 import { useState, useMemo, useEffect, useCallback } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -1254,6 +1255,8 @@ export default function CalendarPage() {
                             {feedUrl && (
                               <a
                                 href={webcalUrl}
+                                // The desktop app hands links that ask for a new window to the system.
+                                target={isDesktopApp() ? '_blank' : undefined}
                                 className="inline-flex items-center justify-center gap-1 font-medium rounded border border-border bg-transparent hover:bg-secondary h-7 px-2 text-caption min-h-[30px] md:min-h-0"
                                 title="Subscribe directly in Apple Calendar / iOS Calendar"
                               >

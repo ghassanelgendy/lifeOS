@@ -9,7 +9,7 @@ import path from 'node:path'
 const isIos6Legacy = process.env.IOS6_LEGACY === '1'
 
 // https://vite.dev/config/
-type Platform = 'ios' | 'web' | 'pake' | 'android';
+type Platform = 'ios' | 'web' | 'desktop' | 'android';
 
 // Fallback chains when a platform-specific `.platform` file does not exist.
 // iOS deliberately has no fallback (an ios build missing a .ios file must fail loudly).
@@ -18,14 +18,14 @@ type Platform = 'ios' | 'web' | 'pake' | 'android';
 const PLATFORM_FALLBACKS: Record<Platform, Platform[]> = {
   ios: ['ios'],
   web: ['web'],
-  pake: ['pake', 'web'],
+  desktop: ['desktop', 'web'],
   android: ['android', 'ios', 'web'],
 };
 
 const CSS_FALLBACKS: Record<Platform, Platform[]> = {
   ios: ['ios'],
   web: ['web'],
-  pake: ['pake', 'web'],
+  desktop: ['desktop', 'web'],
   android: ['android', 'web'],
 };
 
@@ -69,11 +69,11 @@ function platformResolvePlugin(platform: Platform): PluginOption {
 // https://vite.dev/config/
 export default defineConfig(({ mode }) => {
   const platform: Platform =
-    mode === 'ios' ? 'ios' : mode === 'pake' ? 'pake' : mode === 'android' ? 'android' : 'web';
+    mode === 'ios' ? 'ios' : mode === 'desktop' ? 'desktop' : mode === 'android' ? 'android' : 'web';
   console.log(`[Vite Platform Build] Mode: ${mode} -> Target Platform: ${platform}`);
 
   return {
-    base: platform === 'pake' ? './' : '/',
+    base: '/',
     clearScreen: false,
     envPrefix: ['VITE_'],
     publicDir: 'public',
@@ -291,32 +291,27 @@ export default defineConfig(({ mode }) => {
         },
       };
 
+      // Only the project's own api/ folder: packages have `api/` folders too (@tauri-apps/api).
+      const apiDir = `${path.resolve(import.meta.dirname, 'api').replace(/\\/g, '/')}/`;
+      const isServerFile = (id: string) => {
+        const n = id.replace(/\\/g, '/');
+        return n.startsWith(apiDir) && (n.endsWith('.ts') || n.endsWith('.tsx'));
+      };
       const ignoreApiPlugin: PluginOption = {
         name: 'ignore-api',
         enforce: 'pre',
-        resolveId(id, _importer, options) {
-          if (options?.ssr) return null;
-          const n = id.replace(/\\/g, '/');
-          if (n.includes('/api/') && (n.endsWith('.ts') || n.endsWith('.tsx'))) {
-            return '\0virtual:api-stub';
-          }
-          return null;
+        async resolveId(id, importer, options) {
+          if (options?.ssr || !id.includes('/api/')) return null;
+          const resolved = await this.resolve(id, importer, { skipSelf: true });
+          return resolved && isServerFile(resolved.id) ? '\0virtual:api-stub' : null;
         },
         load(id, options) {
           if (options?.ssr) return null;
-          const n = id.replace(/\\/g, '/');
-          if (id === '\0virtual:api-stub' || (n.includes('/api/') && (n.endsWith('.ts') || n.endsWith('.tsx')))) {
-            return 'export default {}';
-          }
-          return null;
+          return id === '\0virtual:api-stub' || isServerFile(id) ? 'export default {}' : null;
         },
         transform(_, id, options) {
           if (options?.ssr) return null;
-          const n = id.replace(/\\/g, '/');
-          if (n.includes('/api/')) {
-            return { code: 'export default {}', map: null };
-          }
-          return null;
+          return isServerFile(id) ? { code: 'export default {}', map: null } : null;
         },
       };
 
@@ -339,7 +334,8 @@ export default defineConfig(({ mode }) => {
       ];
 
       // iOS 6 WebKit: no service workers; registerSW + modern SW can break or confuse old Safari.
-      if (isIos6Legacy || platform === 'android') return basePlugins
+      // Packaged apps load their files locally, so they have no use for a service worker.
+      if (isIos6Legacy || platform === 'android' || platform === 'desktop') return basePlugins
 
       return [
         ...basePlugins,

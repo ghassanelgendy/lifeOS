@@ -85,7 +85,7 @@ export function LinuxWindowResizer() {
       win.startResizeDragging(dir).catch(() => {});
     } else if (tauri?.core?.invoke) {
       tauri.core.invoke('plugin:window|start_resize_dragging', {
-        label: win?.label || 'pake',
+        label: win?.label || 'main',
         value: dir,
       }).catch(() => {});
     }

@@ -20,7 +20,7 @@ describe('isDemoModeEnabled (guard)', () => {
   it.each([
     ['web build', { MODE: 'production', VITE_DEMO_MODE: '1', VITE_ANDROID_BUILD_TYPE: 'debug' }],
     ['ios build', { MODE: 'ios', VITE_DEMO_MODE: '1', VITE_ANDROID_BUILD_TYPE: 'debug' }],
-    ['pake build', { MODE: 'pake', VITE_DEMO_MODE: '1', VITE_ANDROID_BUILD_TYPE: 'debug' }],
+    ['desktop build', { MODE: 'desktop', VITE_DEMO_MODE: '1', VITE_ANDROID_BUILD_TYPE: 'debug' }],
     ['dev server', { MODE: 'development', VITE_DEMO_MODE: '1' }],
     ['android release', { MODE: 'android', VITE_DEMO_MODE: '1', VITE_ANDROID_BUILD_TYPE: 'release' }],
     ['android, build type unset', { MODE: 'android', VITE_DEMO_MODE: '1' }],

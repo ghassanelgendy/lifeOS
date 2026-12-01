@@ -134,7 +134,7 @@ function getFilePurpose(filePath, content) {
   const dir = path.dirname(normalized).replace(/^\.\//, '');
   
   // Platform file patterns
-  const platformMatch = basename.match(/\.(web|ios|pake)(\.test)?\.(tsx?|css)$/);
+  const platformMatch = basename.match(/\.(web|ios|desktop)(\.test)?\.(tsx?|css)$/);
   const platform = platformMatch ? platformMatch[1] : null;
   const isTest = basename.includes('.test.');
   
@@ -144,7 +144,7 @@ function getFilePurpose(filePath, content) {
   }
   
   if (normalized === 'src/App.tsx') {
-    return `Platform abstraction entry point. Delegates to platform-specific App implementation (web, iOS, or pake) via Vite's platform-resolve plugin.`;
+    return `Platform abstraction entry point. Delegates to platform-specific App implementation (web, iOS, or desktop) via Vite's platform-resolve plugin.`;
   }
   
   if (normalized === 'src/main.tsx') {
@@ -176,12 +176,12 @@ function getFilePurpose(filePath, content) {
   }
   
   if (dir.startsWith('src/routes')) {
-    const routeName = basename.replace(/\.(web|ios|pake)?\.tsx$/, '');
+    const routeName = basename.replace(/\.(web|ios|desktop)?\.tsx$/, '');
     return `Page-level route component for the ${routeName} module. Renders the main view when navigating to this section.`;
   }
   
   if (dir.startsWith('src/hooks')) {
-    const hookName = basename.replace(/\.(web|ios|pake)?\.ts$/, '');
+    const hookName = basename.replace(/\.(web|ios|desktop)?\.ts$/, '');
     return `Custom React hook. Encapsulates ${hookName.replace('use', '')} logic for data fetching, state management, or side effects.`;
   }
   

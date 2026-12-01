@@ -138,6 +138,7 @@ interface UIState {
   setAppFontScale: (percent: number) => void;
   appFontFamily: AppFontFamily;
   setAppFontFamily: (family: AppFontFamily) => void;
+  /** 'pake' is the saved value for the Windows desktop style. */
   platformUIOverride: 'auto' | 'web' | 'pake' | 'linux';
   setPlatformUIOverride: (override: 'auto' | 'web' | 'pake' | 'linux') => void;
   showSystemTray: boolean;

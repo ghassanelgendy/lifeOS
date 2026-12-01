@@ -1,5 +1,5 @@
 {
- "generatedAt": "2026-10-11T02:49:03.775Z",
+ "generatedAt": "2026-12-01T10:34:31.932Z",
  "note": "Supabase tables/RPCs referenced via .from()/.rpc(), and edge functions, with their consumers.",
  "tables": [
   {
@@ -33,7 +33,6 @@
    "table": "calendar_task_links",
    "readWrite": [
     "src/routes/Calendar.ios.tsx",
-    "src/routes/Calendar.pake.tsx",
     "src/routes/Calendar.web.tsx"
    ]
   },
@@ -41,6 +40,36 @@
    "table": "custom_rewards",
    "readWrite": [
     "src/hooks/usePoints.ts"
+   ]
+  },
+  {
+   "table": "day_overrides",
+   "readWrite": [
+    "src/hooks/useBioPlan.ts"
+   ]
+  },
+  {
+   "table": "exercises",
+   "readWrite": [
+    "src/hooks/useWorkouts.ts"
+   ]
+  },
+  {
+   "table": "foods",
+   "readWrite": [
+    "src/hooks/useFood.ts"
+   ]
+  },
+  {
+   "table": "grocery_items",
+   "readWrite": [
+    "src/hooks/useGrocery.ts"
+   ]
+  },
+  {
+   "table": "grocery_runs",
+   "readWrite": [
+    "src/hooks/useGrocery.ts"
    ]
   },
   {
@@ -52,6 +81,7 @@
     "src/hooks/usePrayerHabits.ios.ts",
     "src/hooks/usePrayerHabits.web.ts",
     "src/lib/nativeBridge.ts",
+    "src/lib/qadaaSync.ts",
     "src/routes/Analytics.tsx",
     "src/routes/Habits.ios.tsx",
     "src/routes/Habits.web.tsx",
@@ -71,7 +101,10 @@
     "src/hooks/usePrayerHabits.web.ts",
     "src/hooks/useTasks.ios.ts",
     "src/hooks/useTasks.web.ts",
+    "src/lib/demo/demoMode.test.ts",
+    "src/lib/demo/demoWiring.test.ts",
     "src/lib/nativeBridge.ts",
+    "src/lib/qadaaSync.ts",
     "supabase/functions/calendar-feed/index.ts",
     "supabase/functions/habit-notifications-dispatch/index.ts"
    ]
@@ -96,6 +129,24 @@
    ]
   },
   {
+   "table": "meal_items",
+   "readWrite": [
+    "src/hooks/useFood.ts"
+   ]
+  },
+  {
+   "table": "meal_logs",
+   "readWrite": [
+    "src/hooks/useFood.ts"
+   ]
+  },
+  {
+   "table": "no_such_table",
+   "readWrite": [
+    "src/lib/demo/demoMode.test.ts"
+   ]
+  },
+  {
    "table": "note_folders",
    "readWrite": [
     "src/App.ios.tsx",
@@ -113,11 +164,30 @@
     "src/hooks/useNotes.ts",
     "src/hooks/useTasks.ios.ts",
     "src/hooks/useTasks.web.ts",
+    "src/lib/demo/demoMode.test.ts",
     "src/routes/Quran.tsx",
     "supabase/functions/append-braindump/index.ts",
     "supabase/functions/braindump-organizer/index.ts",
-    "supabase/functions/process-sms/index.ts",
     "supabase/functions/quick-expense/index.ts"
+   ]
+  },
+  {
+   "table": "plan_days",
+   "readWrite": [
+    "src/hooks/useBioPlan.ts"
+   ]
+  },
+  {
+   "table": "plan_exercises",
+   "readWrite": [
+    "src/hooks/useWorkouts.ts"
+   ]
+  },
+  {
+   "table": "plan_meals",
+   "readWrite": [
+    "src/hooks/useBioPlan.ts",
+    "src/hooks/useFood.ts"
    ]
   },
   {
@@ -149,6 +219,7 @@
    "table": "prayer_logs",
    "readWrite": [
     "src/App.ios.tsx",
+    "src/components/AndroidNotifications.tsx",
     "src/components/PrayerBacklog.ios.tsx",
     "src/components/PrayerBacklog.web.tsx",
     "src/hooks/useHabits.ios.ts",
@@ -163,6 +234,7 @@
    "table": "prayer_notification_settings",
    "readWrite": [
     "src/App.ios.tsx",
+    "src/components/AndroidNotifications.tsx",
     "src/hooks/usePrayerHabits.ios.ts",
     "src/hooks/usePrayerHabits.web.ts",
     "supabase/functions/prayer-notifications-dispatch/index.ts"
@@ -171,6 +243,7 @@
   {
    "table": "push_subscriptions",
    "readWrite": [
+    "src/hooks/usePushNotifications.android.ts",
     "src/hooks/usePushNotifications.ios.ts",
     "src/hooks/usePushNotifications.web.ts",
     "supabase/functions/calendar-notifications-dispatch/index.ts",
@@ -179,6 +252,22 @@
     "supabase/functions/report-notification-dispatch/index.ts",
     "supabase/functions/send-task-reminders/index.ts",
     "supabase/functions/send-test-notification/index.ts"
+   ]
+  },
+  {
+   "table": "qadaa_logs",
+   "readWrite": [
+    "src/hooks/useHabits.web.ts",
+    "src/hooks/useQadaaTracker.ts",
+    "src/lib/qadaaSync.ts"
+   ]
+  },
+  {
+   "table": "qadaa_settings",
+   "readWrite": [
+    "src/components/onboarding/OnboardingWizardModal.tsx",
+    "src/hooks/useQadaaTracker.ts",
+    "src/lib/qadaaSync.ts"
    ]
   },
   {
@@ -198,24 +287,28 @@
    "table": "screentime_daily_app_stats",
    "readWrite": [
     "src/hooks/useScreentime.ts",
-    "supabase/functions/upload-screentime/index.ts",
-    "supabase/functions/upload-screentime-chronos/index.ts"
+    "supabase/functions/upload-screentime/index.ts"
    ]
   },
   {
    "table": "screentime_daily_summary",
    "readWrite": [
     "src/hooks/useScreentime.ts",
-    "supabase/functions/upload-screentime/index.ts",
-    "supabase/functions/upload-screentime-chronos/index.ts"
+    "supabase/functions/upload-screentime/index.ts"
    ]
   },
   {
    "table": "screentime_daily_website_stats",
    "readWrite": [
     "src/hooks/useScreentime.ts",
-    "supabase/functions/upload-screentime/index.ts",
-    "supabase/functions/upload-screentime-chronos/index.ts"
+    "supabase/functions/upload-screentime/index.ts"
+   ]
+  },
+  {
+   "table": "set_logs",
+   "readWrite": [
+    "src/hooks/useWorkouts.ts",
+    "src/lib/offlineSync.ts"
    ]
   },
   {
@@ -232,7 +325,6 @@
     "src/hooks/useTasks.ios.ts",
     "src/hooks/useTasks.web.ts",
     "src/routes/Calendar.ios.tsx",
-    "src/routes/Calendar.pake.tsx",
     "src/routes/Calendar.web.tsx",
     "supabase/functions/braindump-organizer/index.ts",
     "supabase/functions/create-task/index.ts"
@@ -265,12 +357,12 @@
     "src/hooks/usePoints.ts",
     "src/hooks/useTasks.ios.ts",
     "src/hooks/useTasks.web.ts",
+    "src/lib/demo/demoMode.test.ts",
     "src/lib/nativeBridge.ts",
+    "src/lib/qadaaSync.ts",
     "src/routes/Calendar.ios.tsx",
-    "src/routes/Calendar.pake.tsx",
     "src/routes/Calendar.web.tsx",
     "src/routes/Tasks.ios.tsx",
-    "src/routes/Tasks.pake.tsx",
     "src/routes/Tasks.web.tsx",
     "api/calendar/tasks.ts",
     "supabase/functions/braindump-organizer/index.ts",
@@ -278,6 +370,12 @@
     "supabase/functions/create-task/index.ts",
     "supabase/functions/send-task-reminders/index.ts",
     "supabase/functions/sync-reminders/index.ts"
+   ]
+  },
+  {
+   "table": "training_plans",
+   "readWrite": [
+    "src/hooks/useBioPlan.ts"
    ]
   },
   {
@@ -293,6 +391,7 @@
    "readWrite": [
     "src/hooks/useFinance.ts",
     "src/hooks/useUserBanks.ts",
+    "src/lib/demo/demoMode.test.ts",
     "supabase/functions/process-sms/index.ts",
     "supabase/functions/quick-expense/index.ts",
     "supabase/functions/reconcile-statement/index.ts"
@@ -302,15 +401,16 @@
    "table": "user_app_settings",
    "readWrite": [
     "src/hooks/useUserAppSettingsSync.ts",
+    "src/lib/demo/demoMode.test.ts",
     "supabase/functions/braindump-organizer/index.ts",
-    "supabase/functions/process-sms/index.ts",
     "supabase/functions/quick-expense/index.ts"
    ]
   },
   {
    "table": "user_banks",
    "readWrite": [
-    "src/hooks/useUserBanks.ts"
+    "src/hooks/useUserBanks.ts",
+    "supabase/functions/process-sms/index.ts"
    ]
   },
   {
@@ -363,6 +463,15 @@
    "calledBy": []
   },
   {
+   "name": "delete-account",
+   "defines": [
+    "supabase/functions/delete-account/index.ts"
+   ],
+   "calledBy": [
+    "src/lib/accountSecurity.ts"
+   ]
+  },
+  {
    "name": "habit-notifications-dispatch",
    "defines": [
     "supabase/functions/habit-notifications-dispatch/index.ts"
@@ -386,7 +495,8 @@
     "supabase/functions/process-sms/index.ts"
    ],
    "calledBy": [
-    "src/routes/Settings.ios.tsx"
+    "src/components/integrations/DeviceSyncHub.test.tsx",
+    "src/components/integrations/DeviceSyncHub.tsx"
    ]
   },
   {
@@ -432,9 +542,17 @@
     "supabase/functions/send-test-notification/index.ts"
    ],
    "calledBy": [
+    "src/hooks/usePushNotifications.android.ts",
     "src/hooks/usePushNotifications.ios.ts",
     "src/hooks/usePushNotifications.web.ts"
    ]
+  },
+  {
+   "name": "send-welcome-email",
+   "defines": [
+    "supabase/functions/send-welcome-email/index.ts"
+   ],
+   "calledBy": []
   },
   {
    "name": "sync-inbody",
@@ -455,14 +573,9 @@
    "defines": [
     "supabase/functions/upload-screentime/index.ts"
    ],
-   "calledBy": []
-  },
-  {
-   "name": "upload-screentime-chronos",
-   "defines": [
-    "supabase/functions/upload-screentime-chronos/index.ts"
-   ],
-   "calledBy": []
+   "calledBy": [
+    "src/components/integrations/DeviceSyncHub.tsx"
+   ]
   },
   {
    "name": "upload-sleep",
@@ -470,7 +583,7 @@
     "supabase/functions/upload-sleep/index.ts"
    ],
    "calledBy": [
-    "src/routes/Settings.ios.tsx",
+    "src/components/integrations/DeviceSyncHub.tsx",
     "src/routes/Sleep.ios.tsx"
    ]
   }

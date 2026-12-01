@@ -16,17 +16,10 @@ function parseLayout(raw: string): { left: ButtonToken[]; right: ButtonToken[] }
 }
 
 /**
- * Native GNOME window decorations for this app turned out to not be reliably
- * clickable (the min/maximize/close buttons didn't respond), independent of
- * whether they were even shown in the right position — so the Linux build
- * hides native decorations entirely (--hide-window-decorations) and this
- * in-page bar is the only way to minimize/maximize/close. It mirrors the
- * order/side the user configured via GNOME's `button-layout` gsetting rather
- * than hard-coding a right-aligned Windows/macOS style, and keeps following
- * it live if that setting changes while the app is running (the Rust side
- * watches it via `gsettings monitor` and emits `gnome-button-layout-changed`).
- * Only visible under `.linux-platform` (see index.web.css); stays mounted
- * otherwise so its hooks don't need to re-run on a platform switch.
+ * GNOME's own title bar buttons did not respond for this app, so the Linux desktop window has no
+ * native decorations and this bar is the only way to minimize, maximize and close it. It follows the
+ * user's GNOME `button-layout` setting for side and order, live: the shell (src-tauri/src/linux.rs)
+ * watches the setting and emits `gnome-button-layout-changed`.
  */
 export function LinuxTitleBar() {
   const [layout, setLayout] = useState(DEFAULT_LAYOUT);

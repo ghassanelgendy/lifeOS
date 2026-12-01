@@ -3,15 +3,18 @@ import { useNavigate } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { supabase } from '../lib/supabase';
 import { handleAuthDeepLink, isAndroidNative } from '../lib/androidAuth';
+import { isDesktopApp } from '../lib/platform';
+import { listenForDeepLinks } from '../lib/desktop';
 
 /**
- * Android only: Google OAuth comes back as `lifeos://auth/callback…` (see src/lib/androidAuth.ts).
+ * Android and desktop: Google OAuth comes back as `lifeos://auth/callback…` (see src/lib/androidAuth.ts).
  * Listens for the deep link (and the cold-start launch URL) and turns it into a session.
  */
 export function AndroidAuthDeepLinks() {
   const navigate = useNavigate();
   useEffect(() => {
-    if (!isAndroidNative()) return;
+    const desktop = isDesktopApp();
+    if (!desktop && !isAndroidNative()) return;
     let cancelled = false;
     const onUrl = (url: string) => {
       void handleAuthDeepLink(supabase, url).then((result) => {
@@ -24,13 +27,18 @@ export function AndroidAuthDeepLinks() {
         }
       });
     };
-    const listener = CapacitorApp.addListener('appUrlOpen', (event) => onUrl(event.url));
-    void CapacitorApp.getLaunchUrl()
-      .then((launch) => { if (launch?.url) onUrl(launch.url); })
-      .catch(() => {});
+    let remove: Promise<() => unknown>;
+    if (desktop) {
+      remove = listenForDeepLinks(onUrl);
+    } else {
+      remove = CapacitorApp.addListener('appUrlOpen', (event) => onUrl(event.url)).then((l) => () => l.remove());
+      void CapacitorApp.getLaunchUrl()
+        .then((launch) => { if (launch?.url) onUrl(launch.url); })
+        .catch(() => {});
+    }
     return () => {
       cancelled = true;
-      void listener.then((l) => l.remove());
+      void remove.then((stop) => stop()).catch((err) => console.error('Deep link listener failed:', err));
     };
   }, [navigate]);
   return null;

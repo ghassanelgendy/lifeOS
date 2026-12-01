@@ -1,3 +1,4 @@
+import { HOSTED_APP_ORIGIN, isDesktopApp } from './platform';
 import type {
   CheckerEvent,
   ErrorClass,
@@ -259,8 +260,6 @@ export async function clearTilawaCache(): Promise<void> {
   }
 }
 
-/** The deployed web app, for builds that aren't served from it (iOS, Android, desktop). */
-const HOSTED_APP_ORIGIN = 'https://life-os-tan.vercel.app';
 const TILAWA_ORIGIN_BASE = 'https://tilawa.dev/v1/';
 
 /**
@@ -351,7 +350,7 @@ export async function getOrCreateTilawaEngine(options: {
   }
   const bases = tilawaAssetBases(
     window.location.origin,
-    Capacitor.isNativePlatform() || '__TAURI__' in window,
+    Capacitor.isNativePlatform() || isDesktopApp(),
   );
   let attempt = 0;
   const engine = await withNetworkRetry(async () => {

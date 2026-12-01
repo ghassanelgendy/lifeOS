@@ -1,6 +1,6 @@
 /*
  * lifeOS web design tokens. Single source of truth for the web build.
- * Imported only from src/index.web.css, so iOS and pake are unaffected.
+ * Imported only from src/index.web.css, so iOS and desktop are unaffected.
  *
  * Rules
  *  - New names only (ds-*, text-caption, rounded-control...). Nothing here

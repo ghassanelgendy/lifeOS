@@ -2,17 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { X } from 'lucide-react';
 import { cn } from '../../lib/utils';
-import { useUIStore } from '../../stores/useUIStore';
 import { Capacitor } from '@capacitor/core';
-import {
-  Dialog,
-  DialogSurface,
-  DialogTitle,
-  DialogBody,
-  DialogContent,
-  Button as FluentButton,
-} from '@fluentui/react-components';
-import { Dismiss24Regular } from '@fluentui/react-icons';
 import { useBackLayer } from '../../lib/backStack';
 
 interface ModalProps {
@@ -36,13 +26,10 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
   // ponytail: svh already excludes iOS keyboard — no JS tracking needed
   useBackLayer(isOpen, onClose); // Android system back
 
-  const platformUIOverride = useUIStore((s) => s.platformUIOverride) || 'auto';
-  const isPake = import.meta.env.MODE === 'pake' && (platformUIOverride === 'pake' || platformUIOverride === 'auto');
-
   const isIOS = import.meta.env.MODE === 'ios' || (typeof window !== 'undefined' && Capacitor.getPlatform() === 'ios');
 
   useEffect(() => {
-    if (!isOpen || isPake || isIOS) return;
+    if (!isOpen || isIOS) return;
     const timer = window.setTimeout(() => {
       const root = panelRef.current;
       if (!root) return;
@@ -55,7 +42,7 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
     }, 120);
 
     return () => window.clearTimeout(timer);
-  }, [isOpen, isPake, isIOS]);
+  }, [isOpen, isIOS]);
 
 
   const onCloseRef = useRef(onClose);
@@ -68,7 +55,7 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
       if (e.key === 'Escape') onCloseRef.current();
     };
 
-    if (isOpen && !isPake) {
+    if (isOpen) {
       setSheetVisible(false);
       document.addEventListener('keydown', handleEscape);
 
@@ -121,39 +108,12 @@ export function Modal({ isOpen, onClose, title, children, className, panelStyle,
     };
     // `onClose` is intentionally excluded: most callers pass an inline arrow function
     // that gets a new identity on every render, and this effect must only re-run when
-    // the modal actually opens/closes (or platform mode changes) — not on every
+    // the modal actually opens/closes — not on every
     // unrelated re-render of the parent while the modal is open, which previously
     // tore down and replayed the open animation (sheet flashing hidden/visible).
-  }, [isOpen, isPake]);
+  }, [isOpen]);
 
   if (!isOpen) return null;
-
-  if (isPake) {
-    const pakeDialog = (
-      <Dialog open={isOpen} onOpenChange={(_, data) => { if (!data.open) onClose(); }}>
-        <DialogSurface style={{ maxWidth: '600px', width: '100%', padding: '16px' }} className="font-sans text-foreground bg-card border border-border shadow-2xl">
-          <DialogBody>
-            <DialogTitle
-              action={
-                <FluentButton
-                  appearance="subtle"
-                  aria-label="close"
-                  icon={<Dismiss24Regular />}
-                  onClick={onClose}
-                />
-              }
-            >
-              {title}
-            </DialogTitle>
-            <DialogContent style={{ padding: '12px 0 0 0' }}>
-              {children}
-            </DialogContent>
-          </DialogBody>
-        </DialogSurface>
-      </Dialog>
-    );
-    return createPortal(pakeDialog, document.body);
-  }
 
   return createPortal(
     <div

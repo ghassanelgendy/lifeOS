@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react';
-import { BrowserRouter, HashRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { useUIStore } from './stores/useUIStore';
 import { useEffectiveTheme } from './lib/theme';
@@ -18,7 +18,9 @@ import { useAndroidDynamicColor } from './hooks/useAndroidDynamicColor';
 import { useAndroidFont } from './hooks/useAndroidFont';
 import { useAndroidHaptics } from './hooks/useHaptics';
 import { useAndroidKeyboardInset } from './hooks/useAndroidKeyboardInset';
-import { usePakeLocalNotifications } from './hooks/usePakeLocalNotifications';
+import { useDesktopLocalNotifications } from './hooks/useDesktopLocalNotifications';
+import { DesktopFrame } from './components/desktop/DesktopFrame';
+import { isDesktopApp } from './lib/platform';
 import { useNativeTraySync } from './hooks/useNativeTraySync';
 import { syncAndroidNativeBridge } from './lib/nativeBridge';
 import { isAndroidNative } from './lib/androidAuth';
@@ -100,8 +102,8 @@ function PublicHome() {
   }, []);
 
   if (loading) return <LoadingScreen />;
-  // The Android app has no marketing page: signed-out users go straight to sign-in.
-  if (!user) return isAndroidNative() ? <Navigate to="/login" replace /> : <Landing />;
+  // The Android and desktop apps have no marketing page: signed-out users go straight to sign-in.
+  if (!user) return isAndroidNative() || isDesktopApp() ? <Navigate to="/login" replace /> : <Landing />;
   
   const dest = defaultTab && defaultTab !== 'dashboard' ? `/${defaultTab}` : '/dashboard';
   return <Navigate to={dest} replace />;
@@ -138,23 +140,23 @@ function ThemeSync() {
       document.head.appendChild(meta);
     }
 
-    const isPakeMode = import.meta.env.MODE === 'pake' || (typeof window !== 'undefined' && (window as any).pake);
+    const isDesktop = isDesktopApp();
     const isWindows = typeof navigator !== 'undefined' && (/windows|win32|win64/i.test(navigator.userAgent));
     const isLinuxOS = typeof navigator !== 'undefined' && (/linux|x11/i.test(navigator.userAgent));
-    const isPakeWindows = isPakeMode && isWindows && (platformUIOverride === 'pake' || platformUIOverride === 'auto');
-    const isPakeLinux = (isPakeMode && isLinuxOS && platformUIOverride === 'auto') || platformUIOverride === 'linux';
+    const isDesktopWindows = isDesktop && isWindows && (platformUIOverride === 'pake' || platformUIOverride === 'auto');
+    const isDesktopLinux = (isDesktop && isLinuxOS && platformUIOverride === 'auto') || platformUIOverride === 'linux';
 
-    if (isPakeLinux) {
+    if (isDesktopLinux) {
       document.documentElement.classList.add('linux-platform');
-      document.documentElement.classList.remove('pake-platform');
-    } else if (platformUIOverride === 'pake' || isPakeWindows) {
-      document.documentElement.classList.add('pake-platform');
+      document.documentElement.classList.remove('windows-platform');
+    } else if (platformUIOverride === 'pake' || isDesktopWindows) {
+      document.documentElement.classList.add('windows-platform');
       document.documentElement.classList.remove('linux-platform');
     } else {
-      document.documentElement.classList.remove('pake-platform', 'linux-platform');
+      document.documentElement.classList.remove('windows-platform', 'linux-platform');
     }
 
-    // Android APK only (no-op on web/pake): status + navigation bar icons follow the app theme.
+    // Android APK only (no-op on web/desktop): status + navigation bar icons follow the app theme.
     void syncAndroidSystemBars(effectiveTheme);
   }, [effectiveTheme, accentTheme, platformUIOverride]);
   return null;
@@ -164,7 +166,7 @@ function AppInner() {
   const { user } = useAuth();
   useTransactionsRealtime(); // refetch transactions (and expenses) when table changes
   useAzkarRealtime(); // refetch azkar favorites/progress when changed from another device
-  usePakeLocalNotifications(); // Run Pake local notifications engine in the background
+  useDesktopLocalNotifications(); // Desktop app only: raise reminders while the app runs
   useNativeTraySync(); // Keep the native tray/AppIndicator in sync with the Settings toggle
   useDailyPointsSync(); // Run daily points sync worker in the background
   useAndroidSmsImport(); // Android APK only: parse queued bank SMS on start and resume
@@ -459,15 +461,14 @@ function AppInner() {
     return () => document.removeEventListener('visibilitychange', onVisible);
   }, []);
 
-  const Router = import.meta.env.MODE === 'pake' ? HashRouter : BrowserRouter;
-
   return (
     <>
       <UserAppSettingsBridge />
       <ThemeSync />
       <I18nSync />
-      <Analytics />
-      <Router>
+      {!isDesktopApp() && <Analytics />}
+      <DesktopFrame>
+      <BrowserRouter>
         <FaviconSync />
         <GoogleAnalyticsTracker />
         <AndroidAuthDeepLinks />
@@ -510,7 +511,8 @@ function AppInner() {
             </Route>
           </Route>
         </Routes>
-      </Router>
+      </BrowserRouter>
+      </DesktopFrame>
     </>
   );
 }

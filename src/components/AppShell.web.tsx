@@ -117,7 +117,7 @@ export function AppShell() {
   }, [isBrainDumpOpen]);
 
   // First visit on a wide screen: show labels. The store default (collapsed) is
-  // shared with pake, so this is a one-time web-only override; the user's later
+  // shared with desktop, so this is a one-time web-only override; the user's later
   // toggle is persisted by the store as before.
   useEffect(() => {
     try {

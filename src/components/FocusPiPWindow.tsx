@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Capacitor } from '@capacitor/core';
+import { isDesktopApp } from '../lib/platform';
 import { Maximize2, Minimize2, Pause, Play, X } from 'lucide-react';
 import { formatDuration } from '../lib/utils';
 import { useFocusSessionStore } from '../stores/useFocusSessionStore';
@@ -54,7 +55,9 @@ export function FocusPiPWindow() {
     longBreakDuration,
   } = useFocusSessionStore();
 
+  // Packaged apps cannot open popup windows, so they use the in-app overlay.
   const isNativeMobile =
+    isDesktopApp() ||
     import.meta.env.MODE === 'android' ||
     import.meta.env.MODE === 'ios' ||
     (typeof window !== 'undefined' && Capacitor.isNativePlatform());
