@@ -108,7 +108,7 @@ function classify(r) {
 
 /** `Foo.web.tsx` -> { base: 'src/x/Foo', platform: 'web' } */
 function platformOf(r) {
-  const m = r.match(/^(.*)\.(web|ios|pake)\.(tsx?|jsx?)$/);
+  const m = r.match(/^(.*)\.(web|ios|desktop)\.(tsx?|jsx?)$/);
   if (m) return { base: m[1], platform: m[2] };
   return { base: r.replace(/\.(tsx?|jsx?)$/, ''), platform: null };
 }
@@ -134,8 +134,8 @@ function resolveImport(spec, fromFile, platform = 'web') {
     const stem = target.slice(0, -'.platform'.length);
     const order = platform === 'ios'
       ? ['ios']
-      : platform === 'pake'
-        ? ['pake', 'web']
+      : platform === 'desktop'
+        ? ['desktop', 'web']
         : ['web'];
     for (const p of order) {
       for (const ext of ['.tsx', '.ts']) {
@@ -232,17 +232,17 @@ for (const e of edges) {
 
 // -------------------------------------------------------------- derived indexes
 
-/** Platform variant families: base -> { web, ios, pake, shim } */
+/** Platform variant families: base -> { web, ios, desktop, shim } */
 const variants = new Map();
 for (const n of nodes.values()) {
   if (n.kind === 'test') continue;
-  const fam = variants.get(n.base) || { base: n.base, web: null, ios: null, pake: null, shim: null };
+  const fam = variants.get(n.base) || { base: n.base, web: null, ios: null, desktop: null, shim: null };
   if (n.platform) fam[n.platform] = n.id;
   else fam.shim = n.id;
   variants.set(n.base, fam);
 }
 const variantFamilies = [...variants.values()].filter(
-  (f) => f.web || f.ios || f.pake
+  (f) => f.web || f.ios || f.desktop
 );
 
 /** table -> modules touching it */
@@ -282,15 +282,15 @@ const hubs = list
 /**
  * Modules with no inbound edge.
  *
- * CRITICAL: a `.ios`/`.pake` variant legitimately has no inbound edge in this graph,
+ * CRITICAL: a `.ios`/`.desktop` variant legitimately has no inbound edge in this graph,
  * because `.platform` specifiers resolve against `web` (see resolveImport). Those files
- * ARE reachable — under `--mode ios` / `--mode pake`. Excluding them is what keeps this
+ * ARE reachable — under `--mode ios` / `--mode desktop`. Excluding them is what keeps this
  * section from reading as "safe to delete" for live platform code.
  */
 const reachableViaPlatform = new Set();
 for (const fam of variants.values()) {
   if (!fam.shim) continue;
-  for (const id of [fam.web, fam.ios, fam.pake]) if (id) reachableViaPlatform.add(id);
+  for (const id of [fam.web, fam.ios, fam.desktop]) if (id) reachableViaPlatform.add(id);
 }
 
 const orphans = list.filter(
@@ -421,14 +421,14 @@ ${totalLoc.toLocaleString()} LOC, ${seen.size} internal import edges.
 
 | If the task is… | Start here |
 |---|---|
-| Add/change a screen | \`src/routes/<Name>.{web,ios,pake}.tsx\` + route table in \`src/App.web.tsx\` + \`src/components/navItems.ts\` |
+| Add/change a screen | \`src/routes/<Name>.{web,ios,desktop}.tsx\` + route table in \`src/App.web.tsx\` + \`src/components/navItems.ts\` |
 | Add/change persisted data | \`src/hooks/use<Domain>.ts\` (React Query) → \`src/types/schema.ts\` → \`supabase/migrations/\` |
 | Networking / sync / egress | \`src/lib/api-limiter.ts\`, \`src/lib/queryClient.ts\`, \`src/lib/offlineSync.ts\` — **read \`API_EGRESS_FIX.md\` first** |
 | Auth / session | \`src/contexts/AuthContext.tsx\`, \`src/hooks/useAuth.ts\` |
 | Client-only UI state | \`src/stores/use*Store.ts\` (Zustand) — never put server state here |
 | Server-side job / webhook | \`supabase/functions/<name>/index.ts\` (Deno) or \`api/\` (Vercel) |
 | Scheduled job | \`api/cron/*.ts\` + \`vercel.json\` crons + \`docs/CRON.md\` |
-| Notifications | \`src/hooks/usePushNotifications.{web,ios,pake}.ts\`, \`src/lib/push.ts\`, \`supabase/functions/*-notifications-dispatch\` |
+| Notifications | \`src/hooks/usePushNotifications.{web,ios,desktop}.ts\`, \`src/lib/push.ts\`, \`supabase/functions/*-notifications-dispatch\` |
 | Native bridge (haptics/tray/badge) | \`src/lib/nativeBridge.ts\`, \`src/hooks/useNative*.ts\`, \`src/lib/otaUpdater.ts\` |
 | Shared UI primitive | \`src/components/ui/\` (export via \`src/components/ui/index.ts\`) |
 | Browser extension | \`extension/\` — separate codebase, duplicates its own Supabase client |
@@ -443,14 +443,14 @@ index.html → src/main.tsx → src/App.tsx ──(.platform)──> App.web.tsx
    PersistQueryClientProvider (localStorage, 7d)  ────────────┤
    AuthProvider → ErrorBoundary → AppInner                    │
                                                               ▼
-   BrowserRouter (web) / HashRouter (pake)  →  ProtectedRoute → AppShell → <Outlet/>
+   BrowserRouter  →  ProtectedRoute → AppShell → <Outlet/>
 \`\`\`
 
 Public routes: \`/\`, \`/login\`, \`/signup\`, \`/wiki\`, \`/wiki/:pageTitle\`.
 Everything else sits behind \`ProtectedRoute\` + \`AppShell\`.
 
 Background workers mounted once in \`AppInner\`: \`useTransactionsRealtime\`,
-\`useAzkarRealtime\`, \`usePakeLocalNotifications\`, \`useNativeTraySync\`,
+\`useAzkarRealtime\`, \`useDesktopLocalNotifications\`, \`useNativeTraySync\`,
 \`useDailyPointsSync\`, offline-queue drain, midnight brain-dump organizer.
 
 ## 3. Platform variants — read before editing
@@ -462,20 +462,20 @@ Background workers mounted once in \`AppInner\`: \`useTransactionsRealtime\`,
 |---|---|
 | default / web | \`X.web.tsx\` |
 | \`--mode ios\` | \`X.ios.tsx\` — **no fallback; missing file = build error** |
-| \`--mode pake\` | \`X.pake.tsx\` if present, else \`X.web.tsx\` |
+| \`--mode desktop\` | \`X.desktop.tsx\` if present, else \`X.web.tsx\` |
 
-Bare \`index.css\` is rewritten the same way → \`index.web.css\` / \`index.ios.css\` / \`index.pake.css\`.
+Bare \`index.css\` is rewritten the same way → \`index.web.css\` / \`index.ios.css\` / \`index.desktop.css\`.
 
 ${variantFamilies.length} variant families exist. Families **missing an \`.ios\` variant are an
-iOS-build risk**; families with \`.pake\` silently diverge from web.
+iOS-build risk**; families with \`.desktop\` silently diverge from web.
 
-| Base | shim | web | ios | pake |
+| Base | shim | web | ios | desktop |
 |---|---|---|---|---|
 ${variantFamilies
   .sort((a, b) => a.base.localeCompare(b.base))
   .map(
     (f) =>
-      `| \`${f.base.replace(/^src\//, '')}\` | ${f.shim ? '✓' : '—'} | ${f.web ? '✓' : '—'} | ${f.ios ? '✓' : '⚠︎'} | ${f.pake ? '✓' : '·'} |`
+      `| \`${f.base.replace(/^src\//, '')}\` | ${f.shim ? '✓' : '—'} | ${f.web ? '✓' : '—'} | ${f.ios ? '✓' : '⚠︎'} | ${f.desktop ? '✓' : '·'} |`
   )
   .join('\n')}
 
@@ -487,7 +487,7 @@ ${routeNodes
   .sort((a, b) => a.id.localeCompare(b.id))
   .map((n) => {
     const fam = variants.get(n.base);
-    const impls = [fam?.web, fam?.ios, fam?.pake].filter(Boolean);
+    const impls = [fam?.web, fam?.ios, fam?.desktop].filter(Boolean);
     const reach = new Set();
     const tabs = new Set();
     const walkDeps = (id, depth = 0) => {
@@ -498,7 +498,7 @@ ${routeNodes
       for (const imp of node.imports) {
         const d = nodes.get(imp);
         if (!d) continue;
-        if (d.kind === 'hook') reach.add(path.basename(d.id).replace(/\.(web|ios|pake)?\.?tsx?$/, ''));
+        if (d.kind === 'hook') reach.add(path.basename(d.id).replace(/\.(web|ios|desktop)?\.?tsx?$/, ''));
         if (d.kind === 'hook' || d.kind === 'lib') walkDeps(imp, depth + 1);
       }
     };
@@ -569,7 +569,7 @@ ${hookNodes
   .sort((a, b) => a.id.localeCompare(b.id))
   .map((n) => {
     const fam = variants.get(n.base);
-    const v = [fam?.web && 'web', fam?.ios && 'ios', fam?.pake && 'pake'].filter(Boolean);
+    const v = [fam?.web && 'web', fam?.ios && 'ios', fam?.desktop && 'desktop'].filter(Boolean);
     const impl = nodes.get(fam?.web || n.id) || n;
     return `| \`${path.basename(n.base)}\` | ${v.length ? v.join('/') : 'single'} | ${fmt(impl.exports, 5) || '—'} |`;
   })

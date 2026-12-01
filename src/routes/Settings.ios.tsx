@@ -934,7 +934,7 @@ export default function SettingsPage() {
                   <option value="auto">Auto (Detect desktop wrapper)</option>
                   <option value="web">Web UI Style</option>
                   <option value="linux">Linux Desktop (GNOME / Adwaita) Style</option>
-                  <option value="pake">Windows Desktop (Fluent UI) Style</option>
+                  <option value="pake">Windows Desktop Style</option>
                 </select>
               </div>
             </div>

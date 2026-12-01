@@ -1,7 +1,7 @@
 /**
  * Android APK: hands the SMS queued by the native receiver to the on-device parser on app start,
  * on every resume, and when the native hand-off worker signals new messages. An empty queue makes
- * no network calls. No-op on web, iOS, pake and demo builds.
+ * no network calls. No-op on web, iOS, desktop and demo builds.
  */
 import { useCallback, useEffect } from 'react';
 import { App as CapacitorApp } from '@capacitor/app';

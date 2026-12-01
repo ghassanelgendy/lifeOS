@@ -5,7 +5,7 @@ import { LifeOSAndroidBridge } from './androidNativeSession';
 /**
  * Android APK haptics (DESIGN.md › Layout and interaction). Components use `useHaptics`; plain
  * tappable elements only need a `data-haptic` attribute (see `hapticForClick`). Everything here is
- * a no-op off Android, so web, pake and iOS behave as before.
+ * a no-op off Android, so web, desktop and iOS behave as before.
  *
  * The Capacitor plugin drives the vibrator directly, which does not reliably follow the system
  * "Touch feedback" switch, so that setting is read natively and checked here.

@@ -25,6 +25,7 @@ import { describeScreenTimeSync, type ScreenTimeSyncStatus } from '../../lib/scr
 import { useUIStore } from '../../stores/useUIStore';
 import { cn } from '../../lib/utils';
 
+import { isDesktopApp } from '../../lib/platform';
 type SyncTab = 'browser' | 'desktop' | 'iphone' | 'android';
 
 const EXTENSION_ZIP_URL =
@@ -40,7 +41,7 @@ function detectInitialTab(): SyncTab {
   const ua = navigator.userAgent.toLowerCase();
   if (/iphone|ipad|ipod/.test(ua)) return 'iphone';
   if (/android/.test(ua)) return 'android';
-  if ((window as { __TAURI__?: unknown }).__TAURI__ || (window as { pake?: unknown }).pake) {
+  if (isDesktopApp()) {
     return 'desktop';
   }
   return 'browser';

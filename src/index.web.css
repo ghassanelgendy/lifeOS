@@ -522,25 +522,19 @@ html.light[data-accent="amber"] {
 }
 
 /* ==========================================
-   Windows 11 Fluent UI Adaptations for Pake
+   Windows 11 style for the desktop app
    ========================================== */
-.pake-platform {
+.windows-platform {
   /* Windows System Fonts */
   font-family: 'Cairo', sans-serif !important;
   
-  /* Fluent UI Color Variables & Corner Radii adjustments */
-  --radius-xl: 8px; /* Fluent UI uses 8px for cards/controls */
-  --radius-2xl: 12px; /* Fluent UI uses 12px for larger containers/menus */
+  /* Color Variables & Corner Radii adjustments */
+  --radius-xl: 8px; /* uses 8px for cards/controls */
+  --radius-2xl: 12px; /* uses 12px for larger containers/menus */
   --radius-lg: 8px;
   --radius-md: 4px;
 
-  /* Fluent UI Native Border Radius Tokens Override */
-  --borderRadiusSmall: 4px;
-  --borderRadiusMedium: 8px;
-  --borderRadiusLarge: 12px;
-  --borderRadiusXLarge: 16px;
-
-  /* Fluent UI Light Theme Overrides */
+  /* Light Theme Overrides */
   --color-background: hsl(0 0% 95.3%); /* #f3f3f3 */
   --color-foreground: hsl(0 0% 14.1%); /* #242424 */
   --color-card: hsl(0 0% 100%); /* #ffffff */
@@ -555,8 +549,8 @@ html.light[data-accent="amber"] {
   --color-secondary-foreground: hsl(0 0% 14.1%);
 }
 
-.dark.pake-platform {
-  /* Fluent UI Dark Theme Overrides */
+.dark.windows-platform {
+  /* Dark Theme Overrides */
   --color-background: hsl(0 0% 12.5%); /* #202020 */
   --color-foreground: hsl(0 0% 100%); /* #ffffff */
   --color-card: hsl(0 0% 16.9%); /* #2b2b2b */
@@ -571,24 +565,24 @@ html.light[data-accent="amber"] {
   --color-secondary-foreground: hsl(0 0% 100%);
 }
 
-/* Fluent UI Scrollbar styling */
-.pake-platform ::-webkit-scrollbar {
+/* Scrollbar styling */
+.windows-platform ::-webkit-scrollbar {
   width: 8px;
   height: 8px;
 }
 
-.pake-platform ::-webkit-scrollbar-track {
+.windows-platform ::-webkit-scrollbar-track {
   background: transparent;
 }
 
-.pake-platform ::-webkit-scrollbar-thumb {
+.windows-platform ::-webkit-scrollbar-thumb {
   background: rgba(120, 120, 120, 0.25);
   border-radius: 9999px;
   border: 2px solid transparent;
   background-clip: padding-box;
 }
 
-.pake-platform ::-webkit-scrollbar-thumb:hover {
+.windows-platform ::-webkit-scrollbar-thumb:hover {
   background: rgba(120, 120, 120, 0.45);
   border: 2px solid transparent;
   background-clip: padding-box;
@@ -607,33 +601,35 @@ html.light[data-accent="amber"] {
   text-rendering: optimizeLegibility;
 }
 
-/* Custom title bar (see LinuxTitleBar.tsx). Native decorations are hidden on
-   the Linux build (--hide-window-decorations) so this is the only
-   min/maximize/close affordance — hidden everywhere else since Windows keeps
-   its native decorations.
-   The double-bar seen when this was first tried was caused by
-   tauri-plugin-window-state restoring a *previous* build's cached
-   `decorated: true` on top of this build's --hide-window-decorations
-   (fixed upstream in the vendored pake-cli by excluding StateFlags::DECORATIONS
-   from the restored state), not by this component.
-   This used to be `position: fixed` with a very high z-index, pinned above
-   the whole app so it would never end up hidden behind app content. That
-   backfired two ways: (1) every 100vh-based layout (h-screen, etc.) in the
-   app was still exactly viewport-height, so the `padding-top: 32px` added to
-   #root to make room for the fixed bar pushed those layouts 32px past the
-   bottom of the window instead of shrinking them, clipping the last 32px of
-   every page; and (2) portaled overlays (modals, the command palette) sit at
-   a higher DOM z-order than the title bar, so the fixed bar visually painted
-   over their top edge instead of staying behind them. Laying it out as a
-   normal flex child that takes real space at the top of the window fixes
-   both: the app content below it gets an accurate, shrunk height for free
-   via flexbox, and full-screen overlays naturally render on top of it (a
-   modal covering the whole window is expected; losing 32px of every page to
-   an invisible clipped region is not). */
-.linux-titlebar {
-  display: none;
+/* Desktop window chrome (see components/desktop/DesktopFrame.tsx). The title bar takes real space
+   above the app, so screens sized to the viewport shrink to the space that is left. */
+.desktop-frame {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
 }
-.linux-platform .linux-titlebar {
+.desktop-frame-content {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+}
+.desktop-frame-content :is(.h-screen, .h-dvh, .h-\[100dvh\]) {
+  height: 100%;
+  max-height: 100%;
+}
+.desktop-frame-content .min-h-screen {
+  min-height: 100%;
+}
+/* Full-screen overlays (setup, dialogs, drawers) start below the title bar, so the window can
+   always be moved and closed. The resize handles stay over the whole window. */
+body:has(.linux-titlebar) .fixed.inset-0:not(.linux-window-resizers) {
+  top: 32px !important;
+  height: auto !important;
+}
+
+.linux-titlebar {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -643,11 +639,11 @@ html.light[data-accent="amber"] {
   background-color: var(--color-card);
   border-bottom: 1px solid var(--color-border);
 }
-.linux-platform .linux-titlebar-spacer {
+.linux-titlebar-spacer {
   flex: 1;
   height: 100%;
 }
-.linux-platform .linux-titlebar-side {
+.linux-titlebar-side {
   display: flex;
   align-items: center;
   height: 100%;
@@ -655,7 +651,7 @@ html.light[data-accent="amber"] {
   gap: 2px;
   cursor: default;
 }
-.linux-platform .linux-titlebar-btn {
+.linux-titlebar-btn {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -668,11 +664,11 @@ html.light[data-accent="amber"] {
   cursor: default;
   -webkit-app-region: no-drag;
 }
-.linux-platform .linux-titlebar-btn:hover {
+.linux-titlebar-btn:hover {
   background-color: var(--color-secondary);
   color: var(--color-foreground);
 }
-.linux-platform .linux-titlebar-btn-close:hover {
+.linux-titlebar-btn-close:hover {
   background-color: #e01b24;
   color: white;
 }
@@ -683,20 +679,13 @@ html.light[data-accent="amber"] {
 }
 
 .linux-platform .bg-card,
-.linux-platform [class*="bg-card"],
-.linux-platform .fui-Card {
+.linux-platform [class*="bg-card"] {
   border: 1px solid var(--color-border) !important;
   box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.12), 0 1px 2px -1px rgba(0, 0, 0, 0.08) !important;
   border-radius: 12px !important;
 }
 
-/* Linux GNOME Adwaita-style buttons & badges */
-.linux-platform .fui-Badge {
-  border-radius: 6px !important;
-  font-weight: 600 !important;
-}
-
-.linux-platform .fui-Button,
+/* GNOME-style button corners */
 .linux-platform button:not(.rounded-full) {
   border-radius: 8px;
 }

@@ -3,9 +3,11 @@ import { useUIStore } from '../stores/useUIStore';
 import { addSystemLog } from './logger';
 import { getFallbackCandidates, recordModelSuccess, recordModelFailure, type FallbackCandidate, type AIProviderId, AI_PROVIDERS, ALL_MODELS } from './aiFallback';
 import { ensureConsent } from './consent';
+import { isDesktopApp } from './platform';
+import { desktopFetch } from './desktop';
 
 /**
- * True for iOS/Android (Capacitor.isNativePlatform()) AND for the Pake/Tauri
+ * True for iOS/Android (Capacitor.isNativePlatform()) AND for the Tauri
  * desktop build. Both need to call AI providers directly (or via the native
  * HTTP bridge) instead of the `/api/ai` proxy path below — that path only
  * exists as a Vercel serverless function on the hosted web app's own origin,
@@ -13,7 +15,7 @@ import { ensureConsent } from './consent';
  * which is why the AI Assistant silently never got a response on desktop.
  */
 function isNativeOrDesktop(): boolean {
-  return Capacitor.isNativePlatform() || (typeof window !== 'undefined' && !!(window as any).__TAURI__);
+  return Capacitor.isNativePlatform() || isDesktopApp();
 }
 
 /**
@@ -148,13 +150,21 @@ async function executeCandidateCompletion(
 
     // 1. Primary on Native: direct native HTTPS request via CapacitorHttp (bypasses CORS with zero intermediate hops)
     try {
-      const capPromise = CapacitorHttp.post({
-        url: nativeEndpoint,
-        headers: nativeHeaders,
-        data: payload,
-        connectTimeout: Math.min(15000, timeoutMs),
-        readTimeout: Math.min(40000, timeoutMs),
-      });
+      // CapacitorHttp is plain fetch on desktop, so the desktop shell sends the request instead.
+      const capPromise: Promise<{ status: number; data: any }> = isDesktopApp()
+        ? desktopFetch(nativeEndpoint, {
+            method: 'POST',
+            headers: nativeHeaders,
+            body: JSON.stringify(payload),
+            signal: externalSignal,
+          }).then(async (r) => ({ status: r.status, data: await r.text() }))
+        : CapacitorHttp.post({
+            url: nativeEndpoint,
+            headers: nativeHeaders,
+            data: payload,
+            connectTimeout: Math.min(15000, timeoutMs),
+            readTimeout: Math.min(40000, timeoutMs),
+          });
 
       const response = await new Promise<Awaited<typeof capPromise>>((resolve, reject) => {
         const timer = setTimeout(() => reject(new Error(`AI request timed out after ${timeoutMs}ms`)), timeoutMs);

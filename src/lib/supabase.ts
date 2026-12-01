@@ -43,7 +43,7 @@ const localStore = typeof window !== 'undefined' ? window.localStorage : undefin
 if (DEMO_MODE) seedDemoSession(localStore);
 
 // Android APK: the session lives in the native Keystore-backed store so background workers can
-// use and refresh it (see androidNativeSession.ts). Web, iOS, pake and demo keep localStorage.
+// use and refresh it (see androidNativeSession.ts). Web, iOS, desktop and demo keep localStorage.
 const useNativeAuthStorage =
   localStore !== undefined &&
   !!supabaseUrl &&

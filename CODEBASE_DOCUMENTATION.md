@@ -226,11 +226,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 
 ### scripts
 - [scripts/build-extension.js](#scripts-build-extension-js)
-- [scripts/generate-tauri-updater.js](#scripts-generate-tauri-updater-js)
 - [scripts/package.json](#scripts-package-json)
-- [scripts/pake-inject.js](#scripts-pake-inject-js)
-- [scripts/patch-pake-config.js](#scripts-patch-pake-config-js)
-- [scripts/patch-pake-desktop.js](#scripts-patch-pake-desktop-js)
 - [scripts/query-google-analytics.mjs](#scripts-query-google-analytics-mjs)
 - [scripts/run-google-analytics-mcp.sh](#scripts-run-google-analytics-mcp-sh)
 - [scripts/setup-ga4-property.py](#scripts-setup-ga4-property-py)
@@ -261,12 +257,10 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/components/AINoteOrganizerSheet.tsx](#src-components-ainoteorganizersheet-tsx)
 - [src/components/AISettingsSection.tsx](#src-components-aisettingssection-tsx)
 - [src/components/AppFooter.ios.tsx](#src-components-appfooter-ios-tsx)
-- [src/components/AppFooter.pake.tsx](#src-components-appfooter-pake-tsx)
 - [src/components/AppFooter.tsx](#src-components-appfooter-tsx)
 - [src/components/AppFooter.web.tsx](#src-components-appfooter-web-tsx)
 - [src/components/AppJoyrideTour.tsx](#src-components-appjoyridetour-tsx)
 - [src/components/AppShell.ios.tsx](#src-components-appshell-ios-tsx)
-- [src/components/AppShell.pake.tsx](#src-components-appshell-pake-tsx)
 - [src/components/AppShell.tsx](#src-components-appshell-tsx)
 - [src/components/AppShell.web.tsx](#src-components-appshell-web-tsx)
 - [src/components/AttachmentManager.tsx](#src-components-attachmentmanager-tsx)
@@ -291,8 +285,6 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/components/GoogleAnalyticsTracker.tsx](#src-components-googleanalyticstracker-tsx)
 - [src/components/HabitStatsModal.tsx](#src-components-habitstatsmodal-tsx)
 - [src/components/KeyboardShortcutsModal.tsx](#src-components-keyboardshortcutsmodal-tsx)
-- [src/components/LinuxTitleBar.tsx](#src-components-linuxtitlebar-tsx)
-- [src/components/LinuxWindowResizer.tsx](#src-components-linuxwindowresizer-tsx)
 - [src/components/LiquidTabBar.tsx](#src-components-liquidtabbar-tsx)
 - [src/components/LoadingScreen.tsx](#src-components-loadingscreen-tsx)
 - [src/components/OfflineBanner.tsx](#src-components-offlinebanner-tsx)
@@ -307,7 +299,6 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/components/PullToRefresh.web.tsx](#src-components-pulltorefresh-web-tsx)
 - [src/components/QuranOfflineDownloader.tsx](#src-components-quranofflinedownloader-tsx)
 - [src/components/SwipeableRow.ios.tsx](#src-components-swipeablerow-ios-tsx)
-- [src/components/SwipeableRow.pake.tsx](#src-components-swipeablerow-pake-tsx)
 - [src/components/SwipeableRow.tsx](#src-components-swipeablerow-tsx)
 - [src/components/SwipeableRow.web.tsx](#src-components-swipeablerow-web-tsx)
 - [src/components/TaskDetailsContent.ios.tsx](#src-components-taskdetailscontent-ios-tsx)
@@ -408,7 +399,6 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/hooks/useNativeLocalNotifications.ts](#src-hooks-usenativelocalnotifications-ts)
 - [src/hooks/useNativeTraySync.ts](#src-hooks-usenativetraysync-ts)
 - [src/hooks/useNotes.ts](#src-hooks-usenotes-ts)
-- [src/hooks/usePakeLocalNotifications.ts](#src-hooks-usepakelocalnotifications-ts)
 - [src/hooks/usePoints.ts](#src-hooks-usepoints-ts)
 - [src/hooks/usePrayerHabits.ios.ts](#src-hooks-useprayerhabits-ios-ts)
 - [src/hooks/usePrayerHabits.ts](#src-hooks-useprayerhabits-ts)
@@ -416,7 +406,6 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/hooks/usePrayerTimes.ts](#src-hooks-useprayertimes-ts)
 - [src/hooks/useQadaaTracker.ts](#src-hooks-useqadaatracker-ts)
 - [src/hooks/usePushNotifications.ios.ts](#src-hooks-usepushnotifications-ios-ts)
-- [src/hooks/usePushNotifications.pake.ts](#src-hooks-usepushnotifications-pake-ts)
 - [src/hooks/usePushNotifications.ts](#src-hooks-usepushnotifications-ts)
 - [src/hooks/usePushNotifications.web.ts](#src-hooks-usepushnotifications-web-ts)
 - [src/hooks/useQuranCloudSync.ts](#src-hooks-usequrancloudsync-ts)
@@ -493,7 +482,7 @@ The `ota-android` job in `ota-deploy.yml` builds `--mode android` and uploads `u
 `pnpm android:aab` builds the signed bundle (`lifeos-release-latest.aab`). The app does not request a battery-optimisation exemption (the permissions screen opens the system list) and has backup and device transfer turned off (`res/xml/data_extraction_rules.xml`).
 
 ### Quran player dock, follow along and media controls
-`QuranMemorizerMain` publishes play state to `useQuranDockStore` in the `android` and `ios` modes; both shells render `QuranDockButton` beside their bottom bar, and `AudioPlayerBar` then renders only `QuranPlayerSheet` (web and pake keep the docked bar, at `z-40` so app overlays cover it). `useQuranAudio` reuses one `Audio` element and reads the current selection from a ref, so changes apply mid-playback. `useQuranMediaSession` uses the Media Session API (iOS also needs `UIBackgroundModes: audio` and the playback audio session in `AppDelegate`); Android uses `MediaPlaybackService`, a `mediaPlayback` foreground service that sends button presses back as `mediaAction` events. Google Play requires that foreground service type to be declared in Play Console.
+`QuranMemorizerMain` publishes play state to `useQuranDockStore` in the `android` and `ios` modes; both shells render `QuranDockButton` beside their bottom bar, and `AudioPlayerBar` then renders only `QuranPlayerSheet` (web and desktop keep the docked bar, at `z-40` so app overlays cover it). `useQuranAudio` reuses one `Audio` element and reads the current selection from a ref, so changes apply mid-playback. `useQuranMediaSession` uses the Media Session API (iOS also needs `UIBackgroundModes: audio` and the playback audio session in `AppDelegate`); Android uses `MediaPlaybackService`, a `mediaPlayback` foreground service that sends button presses back as `mediaAction` events. Google Play requires that foreground service type to be declared in Play Console.
 
 ### Android text size, font and Azkar fitting
 `useAndroidFont` (mounted in `ThemeSync`) sends `useUIStore.appFontScale` to the native `setTextZoom` and sets `--app-font` / `data-app-font` from `lib/appFont.ts`; the controls are `settings/AndroidFontSettings.tsx`. Text size needs an APK that has `setTextZoom`. `useFitText` shrinks the zekr in `Azkar.ios.tsx` (the file Android resolves) to fit its box, and `AppShell.android.tsx` gives `/azkar` a fixed-height layout. Format numbers with `'en-US'` or a `-u-nu-latn` locale.
@@ -513,13 +502,11 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - [src/routes/Azkar.tsx](#src-routes-azkar-tsx)
 - [src/routes/Azkar.web.tsx](#src-routes-azkar-web-tsx)
 - [src/routes/Calendar.ios.tsx](#src-routes-calendar-ios-tsx)
-- [src/routes/Calendar.pake.tsx](#src-routes-calendar-pake-tsx)
 - [src/routes/Calendar.tsx](#src-routes-calendar-tsx)
 - [src/routes/Calendar.web.tsx](#src-routes-calendar-web-tsx)
 - [src/routes/Chat.tsx](#src-routes-chat-tsx)
 - [src/routes/Dashboard.tsx](#src-routes-dashboard-tsx)
 - [src/routes/Finance.ios.tsx](#src-routes-finance-ios-tsx)
-- [src/routes/Finance.pake.tsx](#src-routes-finance-pake-tsx)
 - [src/routes/Finance.tsx](#src-routes-finance-tsx)
 - [src/routes/Finance.web.tsx](#src-routes-finance-web-tsx)
 - [src/routes/Focus.tsx](#src-routes-focus-tsx)
@@ -546,7 +533,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - [src/routes/Sleep.tsx](#src-routes-sleep-tsx)
 - [src/routes/Sleep.web.tsx](#src-routes-sleep-web-tsx)
 - [src/routes/Tasks.ios.tsx](#src-routes-tasks-ios-tsx)
-- [src/routes/Tasks.pake.tsx](#src-routes-tasks-pake-tsx)
 - [src/routes/Tasks.tsx](#src-routes-tasks-tsx)
 - [src/routes/Tasks.web.tsx](#src-routes-tasks-web-tsx)
 - [src/routes/WeeklyPlanner.tsx](#src-routes-weeklyplanner-tsx)
@@ -2256,17 +2242,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 
 ---
 
-<a name="scripts-generate-tauri-updater-js"></a>
-### scripts/generate-tauri-updater.js
-
-**File Purpose:** Build/utility script. Automates development tasks, icon generation, or deployment procedures.
-
-**Functions & Classes:** None (configuration or re-export module)
-
-**Lines:** 71
-
----
-
 <a name="scripts-package-json"></a>
 ### scripts/package.json
 
@@ -2275,47 +2250,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 **Functions & Classes:** None (JSON data/config)
 
 **Lines:** 15
-
----
-
-<a name="scripts-pake-inject-js"></a>
-### scripts/pake-inject.js
-
-**File Purpose:** Build/utility script. Automates development tasks, icon generation, or deployment procedures.
-
-**Functions & Classes:** None (configuration or re-export module)
-
-**Lines:** 3
-
----
-
-<a name="scripts-patch-pake-config-js"></a>
-### scripts/patch-pake-config.js
-
-**File Purpose:** Build/utility script. Automates development tasks, icon generation, or deployment procedures.
-
-**Functions & Classes:** None (configuration or re-export module)
-
-**Lines:** 107
-
----
-
-<a name="scripts-patch-pake-desktop-js"></a>
-### scripts/patch-pake-desktop.js
-
-**File Purpose:** Build/utility script. Automates development tasks, icon generation, or deployment procedures.
-
-**Functions & Classes:**
-- `findPakeCliSrcTauri` (Function)
-- `findPakeCliDistCliJs` (Function)
-- `replaceOnce` (Function)
-
-**Function Details:**
-- **`findPakeCliSrcTauri`** — Utility function for find pake cli src tauri.
-- **`findPakeCliDistCliJs`** — Utility function for find pake cli dist cli js.
-- **`replaceOnce`** — Utility function for replace once.
-
-**Lines:** 314
 
 ---
 
@@ -2466,7 +2400,7 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 <a name="src-app-tsx"></a>
 ### src/App.tsx
 
-**File Purpose:** Platform abstraction entry point. Delegates to platform-specific App implementation (web, iOS, or pake) via Vite's platform-resolve plugin.
+**File Purpose:** Platform abstraction entry point. Delegates to platform-specific App implementation (web, iOS or desktop) via Vite's platform-resolve plugin.
 
 **Functions & Classes:** None (configuration or re-export module)
 
@@ -2576,21 +2510,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 
 ---
 
-<a name="src-components-appfooter-pake-tsx"></a>
-### src/components/AppFooter.pake.tsx
-
-**File Purpose:** Source file. Part of the lifeOS application codebase.
-
-**Functions & Classes:**
-- `AppFooter` (Function)
-
-**Function Details:**
-- **`AppFooter`** — Utility function for app footer.
-
-**Lines:** 62
-
----
-
 <a name="src-components-appfooter-tsx"></a>
 ### src/components/AppFooter.tsx
 
@@ -2627,7 +2546,7 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 
 **Function Details:**
 - **`AppJoyrideTour`** — Opt-in 6-step `react-joyride` feature walkthrough launched via `useUIStore.restartTour()` ("Take 30s tour" in Setup Wizard Step 3, `GettingStartedChecklist`, or Settings). Gated on `isRemoteUiSettingsReady` and `location.pathname === '/dashboard'`, with viewport-aware single selectors (`isMobile` check) and visible-target filtering across Spiritual Banners, 24h Day Progress, Quick Metrics, Due Today, Brain Dump, and Module Navigation/Settings.
-- **`OnboardingWizardModal`** (`src/components/onboarding/OnboardingWizardModal.tsx`) — Skippable 3-step first-time setup wizard mounted in `AppShell.web.tsx`, `AppShell.ios.tsx`, and `AppShell.pake.tsx`. Collects focus areas, workflow style, optional Jannah/Detox intention, devices, and daily targets; runs `generateSmartOnboardingSetup` (`src/lib/onboardingRecommendations.ts`) with `askAIFast` (strict 3.5s `AbortController` timeout + deterministic keyword fallback); lets users review/toggle modules, Jannah & Detox habits (`seedStarterHabits`), and starter tasks; calibrates prayer location via GPS/city search; and offers an expandable `<DeviceSyncHub compact />` in Step 3.
+- **`OnboardingWizardModal`** (`src/components/onboarding/OnboardingWizardModal.tsx`) — Skippable 3-step first-time setup wizard mounted in `AppShell.web.tsx`, `AppShell.ios.tsx` and the desktop app. Collects focus areas, workflow style, optional Jannah/Detox intention, devices, and daily targets; runs `generateSmartOnboardingSetup` (`src/lib/onboardingRecommendations.ts`) with `askAIFast` (strict 3.5s `AbortController` timeout + deterministic keyword fallback); lets users review/toggle modules, Jannah & Detox habits (`seedStarterHabits`), and starter tasks; calibrates prayer location via GPS/city search; and offers an expandable `<DeviceSyncHub compact />` in Step 3.
 - **`GettingStartedChecklist`** (`src/components/dashboard/GettingStartedChecklist.tsx`) — Dismissible Quick View card tracking tailored first-day milestones alongside actionable empty states across `DashboardQuickView`, `Tasks`, `Habits`, `Sleep`, `Screentime`, and `Finance`.
 - **`DeviceSyncHub`** (`src/components/integrations/DeviceSyncHub.tsx`) — Unified zero-friction sync hub for Browser Extension (1-click `window.postMessage` pairing + `lifeos_extension_sync` session bridge), Windows/Linux Chronos PC tracker (pre-filled `chronos.config.json` download & 1-line setup commands), iPhone/Watch Shortcuts (pre-filled URLs), and Android native permissions/sync (`LifeOSAndroidBridge`), with collapsible Advanced manual IDs. Integrated into Settings (`settingsComplexityMode`: `'simple'` Essentials vs `'advanced'` All Settings), Screen Time empty states, and Setup Wizard Step 3.
 - **`PageWidgetsSection`** (`src/components/settings/PageWidgetsSection.tsx`) — Shared Page Widgets customizer in `Settings.web.tsx` & `Settings.ios.tsx` supporting segmented `Habits`/`Sleep` tabs (`?widgets=` query sync), drag-and-drop + arrow reordering, `Compact`/`Show All`/`Reset` presets, and multi-viewport application in `Habits.web.tsx`, `Habits.ios.tsx`, `Sleep.web.tsx`, and `Sleep.ios.tsx`.
@@ -2661,21 +2580,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - **`AppShell`** — Utility function for app shell.
 
 **Lines:** 878
-
----
-
-<a name="src-components-appshell-pake-tsx"></a>
-### src/components/AppShell.pake.tsx
-
-**File Purpose:** Source file. Part of the lifeOS application codebase.
-
-**Functions & Classes:**
-- `AppShell` (Function)
-
-**Function Details:**
-- **`AppShell`** — Utility function for app shell.
-
-**Lines:** 467
 
 ---
 
@@ -3021,38 +2925,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 
 ---
 
-<a name="src-components-linuxtitlebar-tsx"></a>
-### src/components/LinuxTitleBar.tsx
-
-**File Purpose:** Source file. Part of the lifeOS application codebase.
-
-**Functions & Classes:**
-- `parseLayout` (Function)
-- `LinuxTitleBar` (Function)
-
-**Function Details:**
-- **`parseLayout`** — Utility function for parse layout.
-- **`LinuxTitleBar`** — Utility function for linux title bar.
-
-**Lines:** 138
-
----
-
-<a name="src-components-linuxwindowresizer-tsx"></a>
-### src/components/LinuxWindowResizer.tsx
-
-**File Purpose:** Source file. Part of the lifeOS application codebase.
-
-**Functions & Classes:**
-- `LinuxWindowResizer` (Function)
-
-**Function Details:**
-- **`LinuxWindowResizer`** — Utility function for linux window resizer.
-
-**Lines:** 112
-
----
-
 <a name="src-components-liquidtabbar-tsx"></a>
 ### src/components/LiquidTabBar.tsx
 
@@ -3229,21 +3101,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - **`SwipeableRow`** — Utility function for swipeable row.
 
 **Lines:** 150
-
----
-
-<a name="src-components-swipeablerow-pake-tsx"></a>
-### src/components/SwipeableRow.pake.tsx
-
-**File Purpose:** Source file. Part of the lifeOS application codebase.
-
-**Functions & Classes:**
-- `SwipeableRow` (Function)
-
-**Function Details:**
-- **`SwipeableRow`** — Utility function for swipeable row.
-
-**Lines:** 130
 
 ---
 
@@ -4793,31 +4650,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 
 ---
 
-<a name="src-hooks-usepakelocalnotifications-ts"></a>
-### src/hooks/usePakeLocalNotifications.ts
-
-**File Purpose:** Custom React hook. Encapsulates PakeLocalNotifications.ts logic for data fetching, state management, or side effects.
-
-**Functions & Classes:**
-- `usePakeLocalNotifications` (React Hook)
-- `generateEventInstances` (Function)
-- `sendNativeNotification` (Function)
-- `isHabitScheduledForDate` (Function)
-- `taskTriggerDate` (Function)
-- `usePakeLocalNotifications` (Function)
-
-**Function Details:**
-- **`usePakeLocalNotifications`** — Custom React hook managing pakelocalnotifications state and side effects.
-- **`generateEventInstances`** — Utility function for generate event instances.
-- **`sendNativeNotification`** — Utility function for send native notification.
-- **`isHabitScheduledForDate`** — Utility function for is habit scheduled for date.
-- **`taskTriggerDate`** — Utility function for task trigger date.
-- **`usePakeLocalNotifications`** — Utility function for use pake local notifications.
-
-**Lines:** 368
-
----
-
 <a name="src-hooks-usepoints-ts"></a>
 ### src/hooks/usePoints.ts
 
@@ -5000,23 +4832,6 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - **`usePushNotifications`** — Utility function for use push notifications.
 
 **Lines:** 145
-
----
-
-<a name="src-hooks-usepushnotifications-pake-ts"></a>
-### src/hooks/usePushNotifications.pake.ts
-
-**File Purpose:** Custom React hook. Encapsulates PushNotifications logic for data fetching, state management, or side effects.
-
-**Functions & Classes:**
-- `usePushNotifications` (React Hook)
-- `usePushNotifications` (Function)
-
-**Function Details:**
-- **`usePushNotifications`** — Custom React hook managing pushnotifications state and side effects.
-- **`usePushNotifications`** — Utility function for use push notifications.
-
-**Lines:** 50
 
 ---
 
@@ -5832,7 +5647,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 **Function Details:**
 - **`systemBarsStyleForTheme`** — Dark app theme → `DARK` (light icons); light → `LIGHT` (dark icons).
-- **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.ios.tsx` (the Android entry) / `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and pake (iOS keeps `@capacitor/status-bar`).
+- **`syncAndroidSystemBars`** — Called from `ThemeSync` in `App.ios.tsx` (the Android entry) / `App.web.tsx`. Sets status and navigation bar icon colours to match the in-app theme. Does nothing on web, iOS and desktop (iOS keeps `@capacitor/status-bar`).
 - **Brand Icons, Recents Switcher, Boot Spinner & Android OTA Guard (`scripts/android/gen-brand-assets.mjs`, `MainActivity.java`, `index.html`, `src/components/LifeLoader.tsx`, `src/lib/otaUpdater.ts`)** — Generates 1:1 launcher & Recents raster PNG (`ic_recents_icon.png`) directly from the iOS `AppIcon-512@2x.png` (removing all legacy stretched `splash.png` files), binds the raster icon to Android's Recents App Switcher via `TaskDescription`, hands off from a solid theme-matched `Theme.SplashScreen` straight to the centered circular loading spinner in `index.html` / `LifeLoader.tsx`, and keeps Android on its own over-the-air feed, never the iOS one.
 - **Home-Screen Shortcuts (`src/lib/androidShortcuts.ts`, `MainActivity.onNewIntent`)** — Parses `lifeos://finance?quick=expense`, `lifeos://tasks?quick=add`, `lifeos://braindump`, and `lifeos://quran` from `shortcuts.xml` into concrete routes + modal events. The parser is not currently wired in: the deep link handler in `App.ios.tsx` opens these links itself.
 
@@ -5921,7 +5736,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="src-lib-haptics"></a>
 ### src/lib/haptics.ts and src/hooks/useHaptics.ts
 
-**File Purpose:** Android haptics. No effect on web or pake.
+**File Purpose:** Android haptics. No effect on web or desktop.
 
 **Function Details:**
 - **`useHaptics()`** — Returns `haptic(kind)`: `selection`, `confirm`, `toggleOff`, `longPress` or `destructive`.
@@ -6561,23 +6376,6 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
-<a name="src-routes-calendar-pake-tsx"></a>
-### src/routes/Calendar.pake.tsx
-
-**File Purpose:** Page-level route component for the Calendar module. Renders the main view when navigating to this section.
-
-**Functions & Classes:**
-- `CalendarPage` (React Component)
-- `CalendarPage` (Function)
-
-**Function Details:**
-- **`CalendarPage`** — React component rendering UI for CalendarPage.
-- **`CalendarPage`** — Utility function for calendar page.
-
-**Lines:** 1656
-
----
-
 <a name="src-routes-calendar-tsx"></a>
 ### src/routes/Calendar.tsx
 
@@ -6669,23 +6467,6 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`Finance`** — Utility function for finance.
 
 **Lines:** 2285
-
----
-
-<a name="src-routes-finance-pake-tsx"></a>
-### src/routes/Finance.pake.tsx
-
-**File Purpose:** Page-level route component for the Finance module. Renders the main view when navigating to this section.
-
-**Functions & Classes:**
-- `Finance` (React Component)
-- `Finance` (Function)
-
-**Function Details:**
-- **`Finance`** — React component rendering UI for Finance.
-- **`Finance`** — Utility function for finance.
-
-**Lines:** 1989
 
 ---
 
@@ -7209,29 +6990,6 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`TaskItem`** — Utility function for task item.
 
 **Lines:** 4789
-
----
-
-<a name="src-routes-tasks-pake-tsx"></a>
-### src/routes/Tasks.pake.tsx
-
-**File Purpose:** Page-level route component for the Tasks module. Renders the main view when navigating to this section.
-
-**Functions & Classes:**
-- `Tasks` (React Component)
-- `TaskItem` (React Component)
-- `parseDueDateTime` (Function)
-- `Tasks` (Function)
-- `TaskItem` (Function)
-
-**Function Details:**
-- **`Tasks`** — React component rendering UI for Tasks.
-- **`TaskItem`** — React component rendering UI for TaskItem.
-- **`parseDueDateTime`** — Utility function for parse due date time.
-- **`Tasks`** — Utility function for tasks.
-- **`TaskItem`** — Utility function for task item.
-
-**Lines:** 2808
 
 ---
 
@@ -8163,3 +7921,68 @@ Web-only foundations added during the web refurbish. `src/index.web.css` imports
 Primitives: `Button.web.tsx` (same API, token-based), `IconButton` (required `label`), `Switch`, `Segmented`, `Card` (`Card`, `SectionTitle`, `ListRow`), `EmptyState`, `Skeleton`, `Toast` (`toast.show`, `toast.error`, `toast.undoable`; mount `<Toaster />` once). `ui/cn.ts` extends tailwind-merge with the custom scale: web files that use the custom classes must import `cn` from there (the `lib/utils` `cn` treats `text-label` as a color and drops other text colors). `Toaster` is not yet mounted in `AppShell.web.tsx`.
 
 Web-only files restyled: `AppShell.web.tsx` (desktop sidebar), `DashboardQuickView.web.tsx`, and the Habits, Tasks, Sleep, Settings, Calendar, Notes, Finance, Screentime and Azkar `.web` routes plus `CompactPrayerHabit`, `FinanceHeroCard`, `PrayerBacklog`, `DataCard`, `TaskDetailsContent` and `AppFooter` web variants. Pake falls back to these files when it has no `.pake` variant.
+
+## Desktop Application (Tauri)
+
+Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 development libraries). `pnpm desktop` runs it in development.
+
+<a name="src-tauri-src-lib-rs"></a>
+### src-tauri/src/lib.rs
+
+**File Purpose:** Desktop shell (Tauri). Creates the main window (profile folder `lifeOS`, external links to the system browser, downloads to Downloads), registers plugins and the `send_notification` and `get_gnome_button_layout` commands, and hides to the tray on close.
+
+<a name="src-tauri-src-tray-rs"></a>
+### src-tauri/src/tray.rs
+
+**File Purpose:** System tray icon and the `set_tray_visible` command.
+
+<a name="src-tauri-src-updates-rs"></a>
+### src-tauri/src/updates.rs
+
+**File Purpose:** Startup check for a newer signed release, with an install prompt.
+
+<a name="src-tauri-src-linux-rs"></a>
+### src-tauri/src/linux.rs
+
+**File Purpose:** GNOME button layout (read and watched) and WebKitGTK microphone and location permissions.
+
+<a name="src-tauri-tauri-conf-json"></a>
+### src-tauri/tauri.conf.json
+
+**File Purpose:** Desktop packaging: identifier, window, installers, `lifeos://` scheme, update endpoint and public key. `tauri.release.conf.json` adds signed update artifacts.
+
+<a name="src-lib-platform-ts"></a>
+### src/lib/platform.ts
+
+**File Purpose:** `isDesktopApp`, `appOrigin` and the hosted web origin.
+
+<a name="src-lib-desktop-ts"></a>
+### src/lib/desktop.ts
+
+**File Purpose:** Page-side bridge to the desktop shell: open links, notifications, CORS-free fetch and `lifeos://` links.
+
+<a name="src-lib-desktopreminders-ts"></a>
+### src/lib/desktopReminders.ts
+
+**File Purpose:** Stores whether desktop reminders are enabled.
+
+<a name="src-components-desktop-desktopframe-tsx"></a>
+### src/components/desktop/DesktopFrame.tsx
+
+**File Purpose:** Linux title bar and resize handles around every screen (`LinuxTitleBar.tsx`, `LinuxWindowResizer.tsx`).
+
+<a name="src-hooks-usedesktoplocalnotifications-ts"></a>
+### src/hooks/useDesktopLocalNotifications.ts
+
+**File Purpose:** Raises task, habit and event reminders while the desktop app runs.
+
+<a name="src-hooks-usepushnotifications-desktop-ts"></a>
+### src/hooks/usePushNotifications.desktop.ts
+
+**File Purpose:** Notification settings for the desktop app (no web push).
+
+<a name="scripts-desktop-update-manifest-mjs"></a>
+### scripts/desktop-update-manifest.mjs
+
+**File Purpose:** Writes `latest.json` for the release workflow `.github/workflows/build-desktop.yml`.
+

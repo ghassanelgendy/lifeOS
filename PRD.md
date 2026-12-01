@@ -36,7 +36,7 @@
 - **Tighter Feedback Loop:** Plan → Execute → Review Trends → Adjust
 - **Zero UI Tax:** Consistent "details sheet" pattern for lightning-fast CRUD
 - **Data Ownership:** User-scoped analytics, strict auth, self-hosted Supabase option
-- **Multi-Platform:** Web/PWA, iOS (Capacitor), Desktop (Pake), all from one React 19 codebase
+- **Multi-Platform:** Web/PWA, iOS (Capacitor), Desktop (Tauri), all from one React 19 codebase
 
 ---
 
@@ -134,7 +134,7 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 - Smart Lists: Today, Week, Upcoming, All Tasks, Completed, Won't Do
 - Lists (Projects): Custom lists with color coding, drag ordering, and shared collaboration across Web and iOS native views (invite users by email via `ShareModal` to co-manage whole todo lists in real-time)
 - Tags: Multi-tag support for cross-cutting categorization
-- **Search:** A search toggle in the Tasks page header (PC web, iOS, and desktop/Pake) expands into an inline text input that filters the currently active view (smart list, custom list, or tag) by task title, description, and tag names, case-insensitively; clearing or closing the search (X button or Escape) restores the unfiltered view. Search applies across List, Board, and Timeline display modes on PC web.
+- **Search:** A search toggle in the Tasks page header (PC web, iOS, and desktop) expands into an inline text input that filters the currently active view (smart list, custom list, or tag) by task title, description, and tag names, case-insensitively; clearing or closing the search (X button or Escape) restores the unfiltered view. Search applies across List, Board, and Timeline display modes on PC web.
 - Natural Language Input: "Submit report tomorrow at 3pm !!" creates a high-priority task due tomorrow at 15:00
 - Subtasks: Extracted from markdown `- [ ]` checkboxes in description
 - Recurrence: Daily, weekly, monthly with end conditions
@@ -145,7 +145,7 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 - **Reorganize Modes (This Week & Selected Tasks):** The Schedule modal offers reorganization modes — "Reorganize This Week" and "Reorganize Selected" — that re-spread existing tasks across a wider or narrower horizon ("Stretch Over Week" vs "Stretch Over Month") using the conflict-free awake-slot engine, treating all other active tasks and calendar events as fixed obstacles. Users can also select arbitrary tasks in batch mode and trigger "Reorganize" directly from the selection action bar or header.
 - **Responsive Task Modal / DetailsSheet:** Seamless platform adaptation rendering as an interactive bottom slide sheet on iOS/mobile with touch dismiss gestures, and as a clean, centered desktop modal dialog (`sm:` breakpoint) on PC web. Background layout jiggle on desktop is fixed by skipping `body/html overflow` toggling (which removes the OS scrollbar) on screens ≥ 640px.
 - **Dashboard-Matched Row Styling (PC Web):** Task rows on the Tasks page share the Dashboard's entry styling — a persistent bordered/shadowed card (with a tinted completed state) and a larger `size-11` circular toggle with a focus ring and subtask progress indication, instead of the previous flat, border-on-hover-only row with a small 20px checkbox.
-- **Scrolling Task Titles:** Task row titles (PC web, iOS, and desktop/Pake) use the same `MarqueeTitle` component as Dashboard entries — a long title stays clipped to one line and scrolls horizontally on hover (or touch-hold on mobile) to reveal the full text, instead of wrapping and growing the card.
+- **Scrolling Task Titles:** Task row titles (PC web, iOS, and desktop) use the same `MarqueeTitle` component as Dashboard entries — a long title stays clipped to one line and scrolls horizontally on hover (or touch-hold on mobile) to reveal the full text, instead of wrapping and growing the card.
 - **Date-Aware Scheduling:** The Smart Unscheduled Tasks Scheduler and Reorganize modes detect an explicit date named in a task's title (a weekday, "tomorrow", a written date, or a numeric `D/M` date — interpreted as DAY/MONTH, e.g. "10/9" = 10 September) and pin that task to the named date instead of dropping it into whichever slot the free-slot algorithm finds next; the numeric-date parser (`parseTaskInput`) also runs at Quick Add time so typed dates like "10/9" are captured as `due_date` immediately rather than never being recognized.
 - **Multi-Select & Batch Processing (PC Web & iOS):** Dedicated "Select" mode in the header allowing users to batch select tasks. Features quick action shortcuts including "Select All", "Select Brain Dump" (to quickly isolate and clean up auto-generated tasks), and "Deselect". Batch operations include Batch Complete, Batch Won't Do, Batch Reorganize (spread selected tasks evenly into open awake slots), Batch Move to List, Batch Add Tag, and Batch Permanent Delete with confirmation.
 - **Created Timestamp Visibility:** Every task displays when it was created ("Added <time>") both as a subtle Clock badge on task list cards and as an informative metadata field in the Task Details sheet.
@@ -328,7 +328,7 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 - **iOS-Native Liquid Glass Navigation & Full-Bleed Mushaf View:** Renders an ultra-compact, native-feeling header with compact Surah and Juz pickers, iOS segmented control pills, and an iOS bottom sheet for secondary controls (repeat range slider, tafseer, blind testing, and halqah notes). Minimal edge padding maximizes visible Arabic calligraphy by over 35%.
 - **Sidebar Swipe Gesture Isolation:** On the Quran route, the global sidebar swipe-to-open drawer and tab horizontal swipe transitions are isolated, ensuring left-to-right touch gestures turn pages smoothly without opening the drawer.
 - **Smart Automated Wird Detection for Halaqa Notes:** Opening note creation automatically detects today's active wird page and calculates precise Surah & Ayah range.
-- **Ayah-Enriched Relative Wird Notifications & Deep Link Routing:** Local/desktop notifications (`usePakeLocalNotifications`) and remote Web Push notifications (`habit-notifications-dispatch` Edge Function) for Quran Memorization Habits, Quran Reading Habits, and Sheikh Recitation Calendar Events dynamically compute the user's latest Wird, including the Medina Mushaf page number, exact Surah name, and latest Ayah number (e.g. `حان وقت ورد الحفظ — سورة الجن (الآية 28) • صفحة 572`). Tapping or clicking the notification deep links directly to `/quran?page=..&surah=..&ayah=..&mode=..&tab=reader` in the service worker and app router, automatically opening the reader and focusing on the target Ayah.
+- **Ayah-Enriched Relative Wird Notifications & Deep Link Routing:** Local/desktop notifications (`useDesktopLocalNotifications`) and remote Web Push notifications (`habit-notifications-dispatch` Edge Function) for Quran Memorization Habits, Quran Reading Habits, and Sheikh Recitation Calendar Events dynamically compute the user's latest Wird, including the Medina Mushaf page number, exact Surah name, and latest Ayah number (e.g. `حان وقت ورد الحفظ — سورة الجن (الآية 28) • صفحة 572`). Tapping or clicking the notification deep links directly to `/quran?page=..&surah=..&ayah=..&mode=..&tab=reader` in the service worker and app router, automatically opening the reader and focusing on the target Ayah.
 - **Specific Surah Habit Deep Linking (Surat Al-Mulk & Surat Al-Kahf):** Dedicated habits for individual Surahs (such as daily Surat Al-Mulk and weekly Friday Surat Al-Kahf) render an interactive clickable reference badge (e.g. `📖 سورة الملك (ص 562)` and `📖 سورة الكهف (ص 293)`) across the Habits tracker and Dashboard Quick View. Tapping the badge or clicking the tailored push/local notification instantly launches the Quran reader at the exact Surah and Medina Mushaf page.
 - **Immersive Fullscreen Mushaf Reader (PC & Mobile):** Full-screen reading mode with full-page multi-surah fetching (`fetchPageVerses`) preventing ayah cutoffs across surah boundaries, two-finger pinch-to-zoom dynamic scaling (`0.65x` to `2.0x`), desktop top controls, mobile safe-area floating thumb HUD (preventing top notch / status bar overlap), Tajweed/Tafsir toggles, and keyboard shortcuts (`Escape`, `ArrowLeft`/`ArrowRight`, `+`/`-`).
 - **1-Click Quick Preset Pills:** Preset pills in the note creation modal to switch between today's memorization wird and reading wird.
@@ -522,7 +522,7 @@ Supabase Edge Functions (scheduled via cron):
 Client Handlers:
   Service Worker (web): Receives push → Shows notification with actions
   Capacitor Push (iOS): Receives push → Shows native notification
-  Pake Local Notifications (desktop): Polling-based simulation
+  Desktop app: reminders raised by the running app as native notifications
 ```
 
 ### 7.6 Offline Sync Flow
@@ -597,22 +597,23 @@ On Reconnect:
 - Badge: Updated based on notification count
 - OTA: Capacitor Updater (manual checks)
 
-### 8.3 Desktop (Pake)
-- Target: Windows, macOS, Linux
-- Router: HashRouter (file:// protocol compatible)
-- System Tray: Show/hide on close
-- Title Bar: Hidden, frameless window
-- Inject: Custom JS for desktop-specific behavior
-- Local Notifications: setInterval-based polling
+### 8.3 Desktop (Tauri, Windows and Linux)
+- Target: Windows (MSI and NSIS installers), Linux (`.deb` and AppImage). The shell lives in `src-tauri/`.
+- Same screens as the web app: the desktop build uses the `.web` files unless a `.desktop` file exists.
+- System tray: closing the window hides it to the tray; the Settings toggle turns the icon off, and closing then quits.
+- One running instance: launching again brings the open window forward.
+- Local notifications: reminders for tasks, habits and events are raised by the running app through native notifications.
+- Google sign-in opens the system browser and returns through the `lifeos://auth/callback` link.
+- AI providers and calendar subscriptions are requested by the shell, so no server proxy or CORS support is needed.
+- External links open in the system browser; backups and calendar exports are saved to Downloads.
+- Updates: at startup the app checks the latest GitHub release and offers to install a newer signed version.
+- Upgrades from the earlier Pake builds keep the same application identifier and profile folder.
 
 #### 8.3.1 Linux Desktop (GNOME / Adwaita) UI
-- **Native Styling:** On Linux the desktop UI applies native GNOME / Adwaita styling (via the `linux` platform UI override in `Settings.ios.tsx`).
-- **CSS Blur Disabled:** Backdrop-filter / CSS blur effects are disabled on Linux to keep WebKitGTK rendering fast and visually correct.
-- **Window Controls & In-Page Titlebar:** Uses an in-page titlebar matching GNOME's configured button layout (`close`, `minimize`, `maximize`). Button containers suppress drag interception to prevent accidental grab cursors and ensure immediate responsiveness.
-- **Window Resizing:** Provides edge and corner resize handlers attached to Tauri's `startResizeDragging` API for borderless window resizing.
-- **AI Assistant Surface Integration:** Harmonizes header and chat input surfaces with the page and card color tokens to prevent awkward seams or mismatched backgrounds in dark/accent modes.
-- **Performance:** The launcher enables GPU compositing for the WebKitGTK dashboard (see the `env WEBKIT_DISABLE_COMPOSITING_MODE=0 WEBKIT_DISABLE_DMABUF_RENDERER=0` prefix in the desktop entry). Without this, Pake's default environment variables force software rasterisation, making the dashboard laggy and sluggish.
-- **Packaging:** A single, correctly-configured `.desktop` entry is installed (deduplicated during the CI post-build step), so only one icon appears in the application menu.
+- **Native Styling:** GNOME / Adwaita styling through the `linux` platform UI override, applied automatically in the desktop app.
+- **CSS Blur Disabled:** Backdrop blur is disabled on Linux to keep WebKitGTK rendering fast and legible.
+- **Window Controls:** The window has no native decorations. An in-page title bar (on every screen, including sign-in) follows GNOME's configured button layout, and edge handles resize the window.
+- **Microphone and Location:** The shell grants both to the app, for Quran recitation and prayer times.
 
 ### 8.4 Browser Extension (Companion & Web Clipper)
 - Target: Chrome, Brave, Edge, Firefox (Manifest V3)
@@ -628,9 +629,9 @@ On Reconnect:
 ### 8.4 Platform Resolution (Build-Time)
 ```
 Vite Custom Plugin:
-  .platform imports → resolved to .ios, .web, or .pake
-  index.css → resolved to index.ios.css, index.web.css, index.pake.css
-  Pake fallback: If .pake.tsx doesn't exist, use .web.tsx
+  .platform imports → resolved to .ios, .web, .android or .desktop
+  index.css → resolved to index.ios.css, index.web.css, index.android.css
+  Desktop fallback: If .desktop.tsx doesn't exist, use .web.tsx
 ```
 
 ---
@@ -689,7 +690,7 @@ Vite Custom Plugin:
 
 
 ### 9.6 Web Design System (web build)
-- **Single source of truth:** `src/styles/tokens.web.css`, imported only by `src/index.web.css` (iOS and pake stylesheets are unaffected). Tokens use new names (`ds-*`, `text-caption`, `rounded-control`) so adoption is opt-in per component.
+- **Single source of truth:** `src/styles/tokens.web.css`, imported only by `src/index.web.css` (the iOS stylesheet is unaffected). Tokens use new names (`ds-*`, `text-caption`, `rounded-control`) so adoption is opt-in per component.
 - **Semantic colors:** surface, raised, sunken, separator, hover, three text levels (`ink`, `ink-2`, `ink-3`), one accent, and status colors (`success`, `warning`, `danger`). Text levels and status colors meet 4.5:1 on page and raised surfaces in both themes.
 - **Type scale:** caption 12px (the minimum; no 9-11px text), label 14, body 16, title 18, heading 24, display 32. Section labels use sentence case, not uppercase tracked micro-labels.
 - **Radius:** `rounded-control` (10px) for buttons, inputs and rows; `rounded-card` (14px) for cards; `rounded-pill` for chips and switches.
@@ -796,7 +797,7 @@ Vite Custom Plugin:
 - [x] Prayer times with notifications
 - [x] PWA offline support
 - [x] iOS native build (Capacitor)
-- [x] Desktop build (Pake)
+- [x] Desktop build (Tauri)
 
 ### Phase 2: Intelligence (Completed)
 - [x] Weekly/Monthly reports
@@ -1028,7 +1029,7 @@ interface Note {
 
 ## Appendix C: Platform Comparison
 
-| Feature | Web/PWA | iOS Native | Desktop (Pake) |
+| Feature | Web/PWA | iOS Native | Desktop (Tauri) |
 |---------|---------|------------|----------------|
 | Installable | Yes (PWA) | App Store / TestFlight | DMG/MSI/AppImage/.deb |
 | Offline Support | Service Worker + Cache | Service Worker + Cache | Service Worker + Cache |
@@ -1088,7 +1089,7 @@ Based on `CODEBASE_DOCUMENTATION.md` analysis:
 
 | Domain | Primary Files | Approx. Lines | Complexity |
 |--------|---------------|---------------|------------|
-| Task Management | 4 route files (web/ios/pake) + hooks | ~6,500 | High |
+| Task Management | 4 route files (web/ios) + hooks | ~6,500 | High |
 | Calendar | 4 route files + hooks | ~5,200 | High |
 | Finance | 4 route files + hooks + tests | ~5,800 | High |
 | Habits | 4 route files + hooks (web/ios) | ~3,600 | Medium-High |

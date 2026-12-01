@@ -50,7 +50,7 @@
 This SRS document captures the complete set of functional and non-functional requirements for **lifeOS**, a personal life operating system designed to unify task management, habit tracking, calendar scheduling, financial tracking, health monitoring, digital wellbeing, and analytics into a single cohesive application.
 
 ### 1.2 Scope
-lifeOS is a cross-platform application (Web/PWA, iOS native via Capacitor, Desktop via Pake wrapper) with a Supabase backend, Vercel serverless API routes, and Deno-based Edge Functions. It supports offline-first operation with background synchronization, multi-platform push notifications, and deep-linking.
+lifeOS is a cross-platform application (Web/PWA, iOS native via Capacitor, Desktop via Tauri) with a Supabase backend, Vercel serverless API routes, and Deno-based Edge Functions. It supports offline-first operation with background synchronization, multi-platform push notifications, and deep-linking.
 
 ### 1.3 Definitions & Acronyms
 | Term | Definition |
@@ -92,7 +92,7 @@ lifeOS functions as a unified personal dashboard where a user's **intent** (plan
 ### 2.4 Operating Environment
 - **Web:** Modern browsers (Chrome, Safari, Firefox, Edge) supporting ES2022+
 - **iOS:** iOS 13+ (Safari 13+ target), native via Capacitor 8
-- **Desktop:** Windows/macOS/Linux via Pake (Tauri-based wrapper)
+- **Desktop:** Windows and Linux via Tauri (`src-tauri/`)
 - **Backend:** Supabase (PostgreSQL + Edge Functions on Deno), Vercel serverless
 
 ---
@@ -331,10 +331,10 @@ Both modes use the same conflict-free awake-slot engine and treat every task not
 On PC web, individual task rows on the Tasks page shall visually match the task entry styling used on the Dashboard: a persistently bordered, shadowed card with a tinted/dimmed completed state, and an enlarged circular completion toggle with a focus-visible ring, instead of a flat hover-only border with a small checkbox.
 
 #### FR-TASK-023: Task Search
-The Tasks page (PC web, iOS, and desktop/Pake) shall provide a search toggle in the header that expands into a text input filtering the currently active view (smart list, custom list, or tag) by task title, description, and tag name, case-insensitively. The filter shall apply within the active view rather than across all tasks globally, matching the scoping behavior of the existing Notes full-content search. Closing the search (X button or Escape key) shall clear the query and restore the unfiltered view.
+The Tasks page (PC web, iOS, and desktop) shall provide a search toggle in the header that expands into a text input filtering the currently active view (smart list, custom list, or tag) by task title, description, and tag name, case-insensitively. The filter shall apply within the active view rather than across all tasks globally, matching the scoping behavior of the existing Notes full-content search. Closing the search (X button or Escape key) shall clear the query and restore the unfiltered view.
 
 #### FR-TASK-024: Scrolling Task Titles
-Task row titles on the Tasks page (PC web, iOS, and desktop/Pake) shall use the same `MarqueeTitle` component as Dashboard entries: a title that overflows its row shall stay clipped to one line and scroll horizontally on hover (desktop) or touch-hold (mobile) to reveal the full text, rather than wrapping onto additional lines and growing the card.
+Task row titles on the Tasks page (PC web, iOS, and desktop) shall use the same `MarqueeTitle` component as Dashboard entries: a title that overflows its row shall stay clipped to one line and scroll horizontally on hover (desktop) or touch-hold (mobile) to reveal the full text, rather than wrapping onto additional lines and growing the card.
 
 #### FR-TASK-025: Date-Aware Smart Scheduling
 The Smart Unscheduled Tasks Scheduler and Reorganize modes shall detect an explicit date named in a task's title — a weekday, a relative day ("tomorrow"), a written date ("15 June"), or a numeric `D/M` date interpreted as DAY/MONTH (e.g. "10/9" = 10 September) — and pin that task to the named date (finding a conflict-free time within that date) instead of assigning it to whichever slot the free-slot distribution algorithm finds next. The same numeric-date parsing shall also run at Quick Add time so a typed date like "10/9" is captured into `due_date` immediately, rather than the task remaining unscheduled and being assigned an unrelated date later.
@@ -353,7 +353,7 @@ The system shall display the creation timestamp (`created_at`) for every task:
 
 #### FR-TASK-028: Defensive Task Rendering & UUID Mutation Guards
 The system shall safeguard task rendering and mutations against data inconsistencies:
-- The task list views (PC web, iOS, Pake desktop) shall defensively guard all object properties, date parsing (`parseDueDateTime`, `formatDueDate`), and tag arrays (`Array.isArray(task.tag_ids)`), ensuring malformed or null values never cause runtime render exceptions.
+- The task list views (PC web, iOS, desktop) shall defensively guard all object properties, date parsing (`parseDueDateTime`, `formatDueDate`), and tag arrays (`Array.isArray(task.tag_ids)`), ensuring malformed or null values never cause runtime render exceptions.
 - Mutation hooks (`useUpdateTask`, `useToggleTask`, `useDeleteTask`, `useBatchDeleteTasks`) shall validate task IDs against standard UUID regex before initiating Supabase Postgres operations, safely skipping non-UUID identifiers (such as habit pseudo-tasks or client-only tasks) to prevent PostgreSQL type 22P02 errors.
 - The global `ErrorBoundary` shall capture and display the runtime error message along with single-click clipboard copying and direct Dashboard navigation to allow recovery without getting stuck in a crash loop.
 
@@ -544,7 +544,7 @@ The spending-by-category breakdown shall be rendered exactly once, as the standa
 `DetailsSheet` (used by the transaction add/edit sheet, its embedded SMS/receipt-text parser, and other bottom sheets) shall reposition itself upward using the on-screen keyboard height on iOS, so its content and action buttons remain visible above the keyboard rather than being obscured by it.
 
 #### FR-FIN-021: Dynamic Investment Platforms
-Investment platforms (accounts) shall be fully user-managed: users shall be able to add, rename, or remove platforms from a "Platforms" panel on the Investments tab (PC web, iOS, and desktop/Pake). Thndr and Fawry shall be seeded once as starting suggestions only, not a fixed set. Removing a platform shall also delete its transactions (`investment_transactions.account_id` cascades), with the transaction count shown in the confirmation before removal. Renaming a platform shall require no relinking, since transactions reference it by `account_id`.
+Investment platforms (accounts) shall be fully user-managed: users shall be able to add, rename, or remove platforms from a "Platforms" panel on the Investments tab (PC web, iOS, and desktop). Thndr and Fawry shall be seeded once as starting suggestions only, not a fixed set. Removing a platform shall also delete its transactions (`investment_transactions.account_id` cascades), with the transaction count shown in the confirmation before removal. Renaming a platform shall require no relinking, since transactions reference it by `account_id`.
 
 #### FR-FIN-022: Investment Transaction Types
 Each investment transaction shall be tagged with a type — Deposit, Withdrawal, Profit, or Loss — shown as a badge in the transaction list, replacing the previous plain Income/Expense toggle, so gains/losses on a position are distinguishable from cash moved into or out of the platform.
@@ -915,7 +915,7 @@ During playback the reader shall turn to the page of each ayah as it is recited.
 The reader shall provide an iOS-native liquid glass header with compact Surah and Juz dropdowns, dynamic Fehres (Index) pill button reflecting the active Surah on the current Medina Mushaf page across all view modes, and an iOS bottom sheet for secondary controls. The Fehres sheet shall be keyboard-aware with visual viewport tracking and non-intrusive focus management on iOS. Left-to-right swipe gestures on the Quran reader shall be strictly isolated to page turning, suppressing global sidebar drawer triggers. Navigating or deep-linking to an Ayah shall auto-scroll and highlight the verse within the view.
 
 #### FR-QURAN-007: Ayah-Enriched Relative Wird Notifications & Deep Link Routing
-The system shall automatically compute dynamic relative Wird information—including Medina Mushaf page number, exact Surah name, and latest Ayah number—inside both desktop/Pake local notifications and remote Web Push notifications scheduled for Quran Memorization Habits, Quran Reading Habits, and Sheikh Halqah Calendar Events. For habits tied to specific Surahs (such as Surat Al-Mulk and Surat Al-Kahf), notifications and UI habit cards shall provide direct clickable references (e.g. `📖 سورة الملك (ص 562)`, `📖 سورة الكهف (ص 293)`) deep-linking directly to `/quran?surah=..&page=..&ayah=1&tab=reader`. Tapping or clicking the notification shall route the user directly to the target Medina Mushaf page and verse.
+The system shall automatically compute dynamic relative Wird information—including Medina Mushaf page number, exact Surah name, and latest Ayah number—inside both desktop local notifications and remote Web Push notifications scheduled for Quran Memorization Habits, Quran Reading Habits, and Sheikh Halqah Calendar Events. For habits tied to specific Surahs (such as Surat Al-Mulk and Surat Al-Kahf), notifications and UI habit cards shall provide direct clickable references (e.g. `📖 سورة الملك (ص 562)`, `📖 سورة الكهف (ص 293)`) deep-linking directly to `/quran?surah=..&page=..&ayah=1&tab=reader`. Tapping or clicking the notification shall route the user directly to the target Medina Mushaf page and verse.
 
 #### FR-QURAN-008: Immersive Fullscreen Mushaf Reader with Audio Pill HUD, Multi-Surah Support & Pinch-to-Zoom
 The system shall provide dedicated full-page fetching (`fetchPageVerses`) guaranteeing complete Medina Mushaf pages without cutting multi-page or shared-page surahs. In Fullscreen mode, the system shall provide two-finger touch pinch-to-zoom scaling (`0.65x` to `2.0x`), desktop sticky controls, and a mobile safe-area floating bottom HUD styled identically to the Audio Player floating pill (`backdrop-blur-2xl` glass geometry) with full audio controls (Play/Pause, Next/Prev Ayah, Audio Controls & Repeats drawer trigger), page navigation, and font zoom tools, avoiding top notch / Dynamic Island interference.
@@ -1172,7 +1172,7 @@ Users shall be able to enable/disable weekly/monthly wrap notifications.
 User settings shall synchronize to the database so they persist across devices.
 
 #### FR-SET-018: Platform UI Override (Desktop)
-Desktop users shall be able to override whether the app renders in web or pake UI mode.
+Desktop users shall be able to override whether the app renders in the web, Windows or Linux desktop style.
 
 #### FR-SET-019: Sidebar Collapse
 Desktop users shall be able to collapse/expand the sidebar.
@@ -1196,8 +1196,8 @@ The system shall support native iOS push notifications via Capacitor Push Notifi
 #### FR-NOTIF-003: Local Notifications (iOS)
 The system shall schedule and manage native iOS local notifications for tasks, habits, and events.
 
-#### FR-NOTIF-004: Local Notifications (Desktop/Pake)
-The system shall simulate local notifications on desktop using setInterval polling.
+#### FR-NOTIF-004: Local Notifications (Desktop)
+The desktop app shall raise task, habit and calendar event reminders as native notifications while it is running (including when hidden in the tray). Settings shall allow reminders to be switched off and a test notification to be sent.
 
 #### FR-NOTIF-005: Task Reminders
 Users shall receive push notifications at task due times with "Mark Done" and "Postpone 1 Hour" action buttons.
@@ -1587,7 +1587,7 @@ Primary application routes shall share consistent container framing (`w-full max
 The application shall use TypeScript strict mode with `noUnusedLocals`, `noUnusedParameters`, and `noUncheckedSideEffectImports`.
 
 #### NFR-MNT-002: Platform Abstraction
-Platform-specific code (iOS, web, pake) shall be isolated via Vite's `.platform` resolution plugin avoiding conditional logic in shared code.
+Platform-specific code (iOS, web, Android, desktop) shall be isolated via Vite's `.platform` resolution plugin avoiding conditional logic in shared code.
 
 #### NFR-MNT-003: Monorepo Structure
 Workspace packages (`lib/api-client-react`, `lib/api-spec`, `lib/api-zod`, `lib/db`) shall maintain clear boundaries and independent versioning.
@@ -1645,14 +1645,21 @@ Web UI text shall be at least 12px (`text-caption`). Secondary text colors shall
 
 ## 5. External Interface Requirements
 
+### 5.0 Desktop Application Requirements
+- **FR-DESKTOP-001:** Google sign-in and account linking shall open in the system browser and return to the app through `lifeos://auth/callback`.
+- **FR-DESKTOP-002:** AI requests and calendar subscriptions shall be sent by the desktop shell rather than through the web server proxy.
+- **FR-DESKTOP-003:** Links that open a new window shall open in the system browser, and downloads shall be saved to the Downloads folder under a name that does not overwrite an existing file.
+- **FR-DESKTOP-004:** At startup a release build shall check `latest.json` on the latest GitHub release, offer to install a newer version, and accept only packages signed with the update key.
+- **FR-DESKTOP-005:** A version tag shall build Windows and Linux packages and add them, with the update manifest, to that tag's GitHub release without removing files other workflows attached.
+
 ### 5.1 User Interfaces
 - **Web:** Responsive SPA with PWA manifest, installable on mobile/desktop
 - **iOS:** Native wrapper via Capacitor with WebView rendering, native status bar, keyboard handling, and push notifications
-- **Desktop:** Pake-wrapped web app with HashRouter, system tray, and hide-on-close behavior. On Linux it uses native GNOME / Adwaita styling (via the `linux` platform UI override) with CSS blur disabled, an in-page GNOME-aligned titlebar with click-safe buttons, invisible boundary resize handles leveraging Tauri's `startResizeDragging` API, and harmonized background surface styling for the AI Assistant view. The launcher enables GPU compositing for WebKitGTK (via an `env WEBKIT_DISABLE_COMPOSITING_MODE=0 WEBKIT_DISABLE_DMABUF_RENDERER=0` prefix in the desktop entry) to keep the dashboard smooth. A single deduplicated `.desktop` entry is installed to avoid duplicate application-menu icons.
+- **Desktop:** Tauri application (`src-tauri/`) for Windows (MSI, NSIS) and Linux (`.deb`, AppImage) running the web screens, with a system tray, hide-on-close, a single instance and the `lifeos://` link scheme. On Linux the window is undecorated: an in-page title bar following GNOME's button layout and edge resize handles are shown on every screen, backdrop blur is disabled, and microphone and location requests are granted.
 
 ### 5.2 Hardware Interfaces
 - **iOS:** Camera/Photos (for profile), Haptics, Push Notifications, Local Notifications, Badge, Deep Links
-- **Desktop:** System Notifications (via Pake inject), Clipboard
+- **Desktop:** System notifications, microphone, location, Downloads folder, clipboard
 
 ### 5.3 Software Interfaces
 | Interface | Technology | Purpose |

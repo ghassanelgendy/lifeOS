@@ -6,7 +6,7 @@
  *   - Vite mode is `android`
  *   - `VITE_DEMO_MODE=1`
  *   - `VITE_ANDROID_BUILD_TYPE=debug` (set by scripts/android/build-apk.sh; release builds refuse DEMO=1)
- * Web, iOS, pake and normal Android builds never enter it.
+ * Web, iOS, desktop and normal Android builds never enter it.
  */
 import type { Session, User } from '@supabase/supabase-js';
 
