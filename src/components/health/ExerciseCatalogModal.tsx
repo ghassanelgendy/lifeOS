@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { Check, ChevronDown, ChevronUp, Plus, Search } from 'lucide-react';
-import { Input, Modal } from '../ui';
+import { Input, Modal, Select } from '../ui';
 import { Button } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { useSaveExercise } from '../../hooks/useWorkouts';
@@ -9,6 +9,11 @@ import {
   searchExerciseCatalog,
   type CatalogExercise,
 } from '../../data/exerciseCatalog';
+import { variantsOf } from '../../data/exerciseDb';
+import { useExerciseDb } from '../../hooks/useExerciseDb';
+import { isOnline } from '../../lib/offlineSync';
+import { DemoImage } from './DemoImage';
+import { OfflineDemos } from './OfflineDemos';
 import type { Exercise } from '../../types/workout';
 import { ExerciseGuide } from './ExerciseGuide';
 
@@ -18,8 +23,10 @@ interface ExerciseCatalogModalProps {
   existingExercises: Exercise[];
 }
 
+const PAGE = 40;
+
 /**
- * Searchable, muscle-filterable starter gym library with two-frame movement demos
+ * The full exercise database, searchable and filterable, with two-frame movement demos
  * and step-by-step technique cues. One tap imports an exercise into the user's library.
  */
 export function ExerciseCatalogModal({
@@ -40,7 +47,19 @@ export function ExerciseCatalogModal({
     [existingExercises]
   );
 
-  const results = useMemo(() => searchExerciseCatalog(query, muscle), [query, muscle]);
+  const [equipment, setEquipment] = useState('All');
+  const [limit, setLimit] = useState(PAGE);
+  const db = useExerciseDb();
+
+  const results = useMemo(
+    () => searchExerciseCatalog(query, muscle, db.data, equipment),
+    [query, muscle, db.data, equipment]
+  );
+  const equipmentOptions = useMemo(
+    () => ['All', ...[...new Set(db.data.map((e) => e.equipment))].sort()],
+    [db.data]
+  );
+  const allDemos = useMemo(() => db.data.flatMap((e) => e.image_urls), [db.data]);
 
   const handleAdd = (item: CatalogExercise) => {
     setAddingSlug(item.slug);
@@ -79,7 +98,7 @@ export function ExerciseCatalogModal({
             aria-label="Search exercises"
             placeholder="Search by name, muscle, or equipment..."
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => { setQuery(e.target.value); setLimit(PAGE); }}
             className="ps-9"
           />
         </div>
@@ -99,7 +118,7 @@ export function ExerciseCatalogModal({
                 type="button"
                 role="tab"
                 aria-selected={active}
-                onClick={() => setMuscle(m)}
+                onClick={() => { setMuscle(m); setLimit(PAGE); }}
                 className={cn(
                   'shrink-0 whitespace-nowrap rounded-pill border px-3 py-1.5 text-caption font-semibold transition-colors',
                   active
@@ -112,6 +131,15 @@ export function ExerciseCatalogModal({
             );
           })}
         </div>
+
+        <Select label="Equipment" value={equipment}
+          onChange={(e) => { setEquipment(e.target.value); setLimit(PAGE); }}
+          options={equipmentOptions.map((e) => ({ value: e, label: e }))} />
+
+        {isOpen && <OfflineDemos label="Save all demos (about 160 MB)" urls={allDemos} />}
+
+        {db.error && <p role="alert" className="text-label text-danger">The exercise database did not load.</p>}
+        {!isOnline() && <p className="text-caption text-ink-3">Offline: you can browse. Connect to add exercises.</p>}
 
         {save.isError && (
           <p role="alert" className="text-label text-danger">
@@ -127,7 +155,7 @@ export function ExerciseCatalogModal({
           {results.length === 0 ? (
             <p className="p-4 text-center text-label text-ink-3">No matching exercises found.</p>
           ) : (
-            results.map((item) => {
+            results.slice(0, limit).map((item) => {
               const isAdded =
                 addedLocal[item.slug] || existingNames.has(item.name.trim().toLowerCase());
               const isExpanded = expandedSlug === item.slug;
@@ -153,10 +181,8 @@ export function ExerciseCatalogModal({
                       aria-expanded={isExpanded}
                     >
                       {previewThumb && !brokenImg[item.slug] ? (
-                        <img
+                        <DemoImage
                           src={previewThumb}
-                          alt=""
-                          loading="lazy"
                           onError={() => setBrokenImg((p) => ({ ...p, [item.slug]: true }))}
                           className="h-12 w-12 shrink-0 rounded-control bg-sunken object-cover"
                         />
@@ -185,7 +211,7 @@ export function ExerciseCatalogModal({
                       type="button"
                       size="sm"
                       variant={isAdded ? 'secondary' : 'default'}
-                      disabled={isAdded || addingSlug === item.slug}
+                      disabled={isAdded || addingSlug === item.slug || !isOnline()}
                       onClick={() => handleAdd(item)}
                       className="shrink-0"
                     >
@@ -206,6 +232,25 @@ export function ExerciseCatalogModal({
                   {isExpanded && (
                     <div className="mt-3 border-t border-separator pt-3">
                       <ExerciseGuide exercise={fakeExercise} />
+                      <div className="mt-3 flex flex-wrap items-center gap-2">
+                        <span className="text-caption text-ink-3">Variants</span>
+                        {variantsOf(item, db.data, 8).map((v) => (
+                          <button
+                            key={v.slug}
+                            type="button"
+                            onClick={() => {
+                              setQuery(v.name);
+                              setMuscle('All');
+                              setEquipment('All');
+                              setLimit(PAGE);
+                              setExpandedSlug(v.slug);
+                            }}
+                            className="min-h-9 rounded-pill border border-separator px-3 text-caption text-ink-2"
+                          >
+                            {v.name}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
@@ -213,6 +258,11 @@ export function ExerciseCatalogModal({
             })
           )}
         </div>
+        {results.length > limit && (
+          <Button type="button" variant="outline" onClick={() => setLimit(limit + PAGE)}>
+            Show more
+          </Button>
+        )}
       </div>
     </Modal>
   );

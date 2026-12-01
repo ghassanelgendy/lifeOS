@@ -6,7 +6,7 @@ import type { ExerciseInput } from '../hooks/useWorkouts';
 
 export interface CatalogExercise extends Omit<ExerciseInput, 'id'> {
   slug: string;
-  equipment: 'Barbell' | 'Dumbbell' | 'Cable' | 'Machine' | 'Bodyweight' | 'Kettlebell';
+  equipment: string;
   muscle_group: string;
   primary_muscles: string[];
   secondary_muscles: string[];
@@ -14,7 +14,7 @@ export interface CatalogExercise extends Omit<ExerciseInput, 'id'> {
   image_urls: string[];
 }
 
-const IMG_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
+export const IMG_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
 const demo = (folder: string): string[] => [`${IMG_BASE}/${folder}/0.jpg`, `${IMG_BASE}/${folder}/1.jpg`];
 
 export const EXERCISE_CATALOG: CatalogExercise[] = [
@@ -659,30 +659,38 @@ export const CATALOG_MUSCLE_FILTERS = [
   'Traps',
   'Biceps',
   'Triceps',
+  'Forearms',
   'Quadriceps',
   'Hamstrings',
   'Glutes',
   'Inner thighs',
   'Calves',
   'Abs',
+  'Neck',
 ] as const;
 
-export function searchExerciseCatalog(query: string, muscleFilter = 'All'): CatalogExercise[] {
-  const q = query.trim().toLowerCase();
+const words = (text: string) => text.toLowerCase().replace(/[-_]/g, ' ');
+
+/** Every word of the query must appear in the name, muscles or equipment. */
+export function searchExerciseCatalog(
+  query: string,
+  muscleFilter = 'All',
+  items: CatalogExercise[] = EXERCISE_CATALOG,
+  equipment = 'All'
+): CatalogExercise[] {
+  const terms = words(query).split(/\s+/).filter(Boolean);
   const mf = muscleFilter.trim().toLowerCase();
-  return EXERCISE_CATALOG.filter((item) => {
+  return items.filter((item) => {
+    if (equipment !== 'All' && item.equipment !== equipment) return false;
     if (mf && mf !== 'all') {
       const matchesGroup = item.muscle_group.toLowerCase() === mf;
       const matchesPrimary = item.primary_muscles.some((m) => m.toLowerCase().includes(mf));
       if (!matchesGroup && !matchesPrimary) return false;
     }
-    if (!q) return true;
-    return (
-      item.name.toLowerCase().includes(q) ||
-      item.muscle_group.toLowerCase().includes(q) ||
-      item.equipment.toLowerCase().includes(q) ||
-      item.primary_muscles.some((m) => m.toLowerCase().includes(q)) ||
-      item.secondary_muscles.some((m) => m.toLowerCase().includes(q))
+    if (terms.length === 0) return true;
+    const text = words(
+      [item.name, item.muscle_group, item.equipment, ...item.primary_muscles, ...item.secondary_muscles].join(' ')
     );
+    return terms.every((term) => text.includes(term));
   });
 }

@@ -663,10 +663,10 @@ Users shall be able to change the fasting state, workout and gym time of one dat
 Plan tables (`training_plans`, `plan_days`, `plan_meals`, `day_overrides`) shall enforce row-level security limited to the owner.
 
 #### FR-HEALTH-011: Exercise Library, Starter Catalog, and Workout Exercises
-Users across web, desktop, Android, and iOS shall be able to manage exercises, search and filter by muscle group, import movements with two-frame demonstrations and technique instructions from the curated starter catalog (`src/data/exerciseCatalog.ts`, `ExerciseCatalogModal.tsx`), and set for each workout name its exercises with sets, rep range, rest and order. An exercise with logged sets shall not be deletable.
+Users across web, desktop, Android, and iOS shall be able to manage exercises, search and filter by muscle group, import movements with two-frame demonstrations and technique instructions from the bundled database (`src/data/exerciseDb.ts`, `exerciseDb.json`, `ExerciseCatalogModal.tsx`) filtered by muscle and equipment with variants of each movement, copy ready-made programs (`src/data/workoutPrograms.ts`, `ProgramsModal.tsx`) into a workout, and set for each workout name its exercises with sets, rep range, rest and order. An exercise with logged sets shall not be deletable.
 
 #### FR-HEALTH-012: Set Logging
-Users shall be able to log reps and weight per set for today or a past date, and swap a planned exercise for another on that date.
+Users shall be able to log reps and weight per set for today or a past date, and swap a planned exercise for another on that date. Offline, logged sets shall be shown at once, queued, and written on reconnect.
 
 #### FR-HEALTH-013: Progression Hint
 The system shall show the sets of the last session and shall suggest the next weight step only when at least the planned number of sets at the heaviest weight reached the top of the rep range.
@@ -703,6 +703,9 @@ Exercises may carry photos and written steps, shown in the day's workout and its
 
 #### FR-HEALTH-025: Exercise Guide
 An exercise shall show a looping demonstration from its photos (pausable, and still when reduced motion is requested), the muscles worked and the written technique, on any day and in the library.
+
+#### FR-HEALTH-028: Offline Exercise Demos
+A demo seen once shall be kept on the device (Cache API `exercise-demos`), and users shall be able to download the demos of their library, of a program, or of the whole database.
 
 #### FR-HEALTH-026: Meal Foods
 A meal built from foods shall show each food with its photo, amount, calories and protein.
@@ -941,6 +944,9 @@ Long-pressing any verse in the reader shall trigger an iOS 3D lift visual effect
 
 #### FR-QURAN-014: Full Offline-First Quran Storage & In-Settings Full Downloader
 All 604 Medina Mushaf pages with Arabic text and Tafsir Al-Muyassar shall be cached locally in IndexedDB (`quran_pages` store). Settings shall provide a dedicated one-tap downloader with real-time progress and verification for text and tafsir. Offline queueing shall handle plan mutations and note bookmarks when disconnected, and auth session state shall be bootstrapped synchronously from localStorage to guarantee instant offline app launches without network stalls.
+
+#### FR-QURAN-018: Offline Recitation Audio, Sleep Timer and Continuous Play
+Users shall be able to download, resume and delete a reciter's ayah audio for one surah or the whole Mushaf (Cache API `quran-audio`, `ReciterDownloads.tsx`, `src/lib/mediaCache.ts`). Downloaded ayahs shall play without a connection. The player shall offer a sleep timer, and an option to continue with the next surah when the played range ends at the surah's last ayah.
 
 #### FR-QURAN-015: Khatma Stats (Time-in-Mushaf & Completion Counters)
 The system shall track cumulative time spent with the mushaf reader open and visible, and shall increment a reading-khatma counter whenever the reading wird advances past page 604, and a memorization-khatma counter whenever the memorization plan reaches its configured end boundary. These stats (`total_reading_seconds`, `reading_khatmas_completed`, `memorization_khatmas_completed` on `quran_khatmah_plans`) shall be shown as a stats card in the Khatmah tab, stored local-first, and synced cross-device by taking the max of local and remote values per field.
@@ -1444,6 +1450,7 @@ The system shall provide a model benchmarking interface in Settings to run ping 
 
 ### Privacy, Consent and Account Deletion
 - The system shall serve `/privacy` and `/delete-account` without sign-in.
+- The web landing page footer shall link to `/privacy`.
 - On Android the system shall obtain affirmative consent through a full-screen disclosure before requesting SMS, usage or health access and before sending data to an AI provider.
 - The system shall not send analytics events for transactions imported from SMS by the Android app.
 - Account deletion shall remove the user's stored image attachments before deleting the account.

@@ -68,7 +68,7 @@ export function QuranOfflineDownloader() {
           <p className="text-xs text-muted-foreground leading-relaxed">
             تحميل جميع صفحات المصحف (604 صفحة) مع نصوص الآيات والتفسير الميسر للاستخدام بدون إنترنت.
             <span className="text-[11px] text-muted-foreground/70 block mt-0.5">
-              * مخصص للقراءة والتفسير فقط (لا يشمل الملفات الصوتية للتلاوات).
+              * للقراءة والتفسير. لتحميل التلاوات الصوتية افتح مشغل التلاوة في صفحة القرآن.
             </span>
           </p>
         </div>

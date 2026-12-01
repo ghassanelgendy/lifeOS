@@ -254,6 +254,12 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
     endAyah,
     initialAyahIndex: savedAyahIndex,
     repeatSettings,
+    onRangeEnd: () => {
+      const meta = SURAHS.find((s) => s.id === selectedSurah);
+      if (!repeatSettings.continueToNextSurah || endAyah !== meta?.versesCount || selectedSurah >= 114) return false;
+      handleSurahChange(selectedSurah + 1);
+      return true;
+    },
   });
 
   const [playerSheetOpen, setPlayerSheetOpen] = useState(false);
@@ -874,6 +880,9 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             sheetOpen={playerSheetOpen}
             onSheetOpenChange={setPlayerSheetOpen}
             surahName={surahMeta.name}
+            surahNumber={selectedSurah}
+            sleepMinutes={audio.sleepMinutes}
+            onSetSleepTimer={audio.setSleepTimer}
             versesCount={surahMeta.versesCount}
             startAyah={startAyah}
             endAyah={endAyah}

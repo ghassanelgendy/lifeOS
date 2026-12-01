@@ -1,8 +1,10 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { format, subDays, parseISO } from 'date-fns';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 import { usePlanWrite } from './useBioPlan';
+import { addToOfflineQueue, isOnline, writeSetSession, type SetSession } from '../lib/offlineSync';
+import { sameWorkout } from '../lib/workout';
 import type { Exercise, PlanExercise, SetLog } from '../types/workout';
 
 // Shared prefix: deleting an exercise also removes its workout slots.
@@ -41,6 +43,7 @@ export function usePlanExercises() {
 /** Sets of these exercises in the 180 days up to `date`, newest first (egress budget). */
 export function useSetLogs(exerciseIds: string[], date: string) {
   const { user } = useAuth();
+  const queryClient = useQueryClient();
   const ids = [...exerciseIds].sort();
   return useQuery({
     queryKey: [...LOGS_KEY, user?.id, date, ids],
@@ -58,7 +61,22 @@ export function useSetLogs(exerciseIds: string[], date: string) {
       return (data ?? []) as SetLog[];
     },
     enabled: !!user?.id && ids.length > 0,
+    // Offline on a day that was never loaded: show the sets other days already loaded.
+    placeholderData: () => (isOnline() ? undefined : cachedLogs(queryClient, user?.id, ids, date)),
   });
+}
+
+function cachedLogs(client: QueryClient, userId: string | undefined, ids: string[], date: string): SetLog[] {
+  const seen = new Map<string, SetLog>();
+  for (const [key, data] of client.getQueriesData<SetLog[]>({ queryKey: LOGS_KEY })) {
+    if (key[1] !== userId) continue;
+    for (const log of data ?? []) {
+      if (ids.includes(log.exercise_id) && log.date <= date) {
+        seen.set(`${log.date}:${log.exercise_id}:${log.set_number}`, log);
+      }
+    }
+  }
+  return [...seen.values()].sort((a, b) => b.date.localeCompare(a.date));
 }
 
 /** Which exercise each planned slot was logged as on one date (survives a reload after a swap). */
@@ -98,21 +116,88 @@ export const useSaveSlot = () =>
 export const useDeleteSlot = () =>
   usePlanWrite<string>([SLOTS_KEY], (id) => supabase.from('plan_exercises').delete().eq('id', id));
 
-export interface SessionInput {
-  date: string;
-  exercise_id: string;
-  plan_exercise_id: string;
-  sets: { reps: number; weight_kg: number }[];
+export type SessionInput = Omit<SetSession, 'user_id'>;
+
+/** Shows an offline save at once, in the cache that is kept on the device. */
+function applyOffline(client: QueryClient, { sets, ...session }: SetSession) {
+  const rows: SetLog[] = sets.map((s, i) => ({
+    ...s, date: session.date, exercise_id: session.exercise_id,
+    plan_exercise_id: session.plan_exercise_id, set_number: i + 1,
+  }));
+  const others = (log: Pick<SetLog, 'exercise_id'> & { date?: string }) =>
+    log.exercise_id !== session.exercise_id || (log.date !== undefined && log.date !== session.date);
+  for (const [key, data] of client.getQueriesData<SetLog[]>({ queryKey: LOGS_KEY })) {
+    if (key[1] === 'day') {
+      if (key[2] === session.user_id && key[3] === session.date) {
+        client.setQueryData(key, [...(data ?? []).filter(others), ...rows]);
+      }
+    } else if (key[1] === session.user_id && String(key[2]) >= session.date
+      && (key[3] as string[]).includes(session.exercise_id)) {
+      client.setQueryData(key, [...(data ?? []).filter(others), ...rows]
+        .sort((a, b) => b.date.localeCompare(a.date)));
+    }
+  }
 }
 
-/** Replaces one exercise's sets for a date: upsert first, so a failure never loses logged sets. */
-export const useSaveSets = () =>
-  usePlanWrite<SessionInput>([LOGS_KEY], async ({ date, exercise_id, plan_exercise_id, sets }, user_id) => {
-    if (sets.length > 0) {
-      const rows = sets.map((s, i) => ({ ...s, user_id, date, exercise_id, plan_exercise_id, set_number: i + 1 }));
-      const saved = await supabase.from('set_logs').upsert(rows, { onConflict: 'user_id,date,exercise_id,set_number' });
-      if (saved.error) return saved;
+/** Replaces one exercise's sets for a date. Offline, the sets are queued and sent on reconnect. */
+export function useSaveSets() {
+  const { user } = useAuth();
+  const client = useQueryClient();
+  return useMutation({
+    // Run while offline too, instead of waiting for a connection.
+    networkMode: 'always',
+    mutationFn: async (input: SessionInput) => {
+      if (!user?.id) throw new Error('Not signed in');
+      const session = { ...input, user_id: user.id };
+      if (!isOnline()) {
+        await addToOfflineQueue({ entity: 'set_logs', op: 'replace', payload: session });
+        applyOffline(client, session);
+        return;
+      }
+      const { error } = await writeSetSession(session);
+      if (error) throw error;
+      await client.invalidateQueries({ queryKey: LOGS_KEY });
+    },
+  });
+}
+
+export interface ProgramDayInput {
+  planId: string;
+  workout: string;
+  items: {
+    exercise: ExerciseInput;
+    slot: Pick<PlanExercise, 'sets' | 'rep_min' | 'rep_max' | 'rest_seconds' | 'note'>;
+  }[];
+}
+
+/**
+ * Copies a program day into one workout: saves the exercises the library lacks, then adds
+ * them after the workout's own. Exercises the workout already has are left as they are.
+ */
+export const useAddProgramDay = () =>
+  usePlanWrite<ProgramDayInput>([EXERCISE_KEY], async ({ planId, workout, items }, user_id) => {
+    const key = (name: string) => name.trim().toLowerCase();
+    const library = await supabase.from('exercises').select('id, name').eq('user_id', user_id);
+    if (library.error) return library;
+    const ids = new Map((library.data ?? []).map((e) => [key(e.name), e.id as string]));
+    const missing = items.filter((i) => !ids.has(key(i.exercise.name)));
+    if (missing.length > 0) {
+      const added = await supabase.from('exercises')
+        .insert(missing.map((i) => ({ ...i.exercise, user_id }))).select('id, name');
+      if (added.error) return added;
+      for (const e of added.data ?? []) ids.set(key(e.name), e.id as string);
     }
-    return supabase.from('set_logs').delete()
-      .eq('user_id', user_id).eq('date', date).eq('exercise_id', exercise_id).gt('set_number', sets.length);
+    const existing = await supabase.from('plan_exercises')
+      .select('workout, exercise_id, sort_order').eq('user_id', user_id).eq('plan_id', planId);
+    if (existing.error) return existing;
+    const here = (existing.data ?? []).filter((s) => sameWorkout(s.workout, workout));
+    const taken = new Set(here.map((s) => s.exercise_id));
+    const first = here.reduce((max, s) => Math.max(max, s.sort_order), 0) + 1;
+    const rows = items
+      .map((i) => ({ ...i.slot, exercise_id: ids.get(key(i.exercise.name))! }))
+      .filter((row) => !taken.has(row.exercise_id))
+      .map((row, i) => ({
+        ...row, user_id, plan_id: planId, workout: here[0]?.workout ?? workout, sort_order: first + i,
+      }));
+    return rows.length > 0 ? supabase.from('plan_exercises').insert(rows) : { error: null };
   });

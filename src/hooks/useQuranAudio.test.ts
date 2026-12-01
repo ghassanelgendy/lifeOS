@@ -8,7 +8,8 @@ class FakeAudio {
   playbackRate = 1;
   currentTime = 0;
   onended: (() => void) | null = null;
-  play = vi.fn(() => Promise.resolve());
+  static failures = 0;
+  play = vi.fn(() => (FakeAudio.failures-- > 0 ? Promise.reject(new Error('offline')) : Promise.resolve()));
   pause = vi.fn();
   constructor() {
     FakeAudio.created.push(this);
@@ -21,6 +22,7 @@ const settings = { verseRepeats: 1, rangeRepeats: 1, delaySeconds: 0, autoAdvanc
 describe('useQuranAudio', () => {
   beforeEach(() => {
     FakeAudio.created = [];
+    FakeAudio.failures = 0;
     vi.stubGlobal('Audio', FakeAudio);
   });
   afterEach(() => vi.unstubAllGlobals());
@@ -68,6 +70,39 @@ describe('useQuranAudio', () => {
     act(() => result.current.play());
     act(() => result.current.selectAyah(2));
     expect(FakeAudio.created[0].src).toContain('002002');
+  });
+
+  it('plays the downloaded copy when the network one cannot start', async () => {
+    const stored = new Map([['https://everyayah.com/data/Husary_128kbps/002001.mp3', new Response(new Blob(['a']))]]);
+    vi.stubGlobal('caches', { open: async () => ({ match: async (url: string) => stored.get(url)?.clone() }) });
+    URL.createObjectURL = vi.fn(() => 'blob:saved');
+    URL.revokeObjectURL = vi.fn();
+    const { result } = setup();
+    FakeAudio.failures = 1;
+    await act(async () => result.current.play());
+    await vi.waitFor(() => expect(FakeAudio.created[0].src).toBe('blob:saved'));
+    expect(result.current.isPlaying).toBe(true);
+  });
+
+  it('asks to continue at the end of the range and keeps playing if it moved on', () => {
+    const onRangeEnd = vi.fn(() => true);
+    const { result } = renderHook(() =>
+      useQuranAudio({ reciter, surahNumber: 2, startAyah: 1, endAyah: 1, repeatSettings: settings, onRangeEnd }));
+    act(() => result.current.play());
+    finishAyah();
+    expect(onRangeEnd).toHaveBeenCalledOnce();
+    expect(result.current.isPlaying).toBe(true);
+  });
+
+  it('pauses when the sleep timer ends', () => {
+    vi.useFakeTimers();
+    const { result } = setup();
+    act(() => result.current.play());
+    act(() => result.current.setSleepTimer(10));
+    act(() => vi.advanceTimersByTime(10 * 60_000));
+    expect(result.current.isPlaying).toBe(false);
+    expect(result.current.sleepMinutes).toBe(0);
+    vi.useRealTimers();
   });
 
   it('keeps the session while paused and drops it on stop', () => {

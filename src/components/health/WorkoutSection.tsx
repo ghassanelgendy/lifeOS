@@ -8,6 +8,7 @@ import { useDayLogs, useExercises, usePlanExercises, useSaveSets, useSetLogs } f
 import { describeSets, describeSlot, lastSession, setsOn, slotsFor, suggestWeight } from '../../lib/workout';
 import { useUIStore } from '../../stores/useUIStore';
 import type { Exercise, PlanExercise, SetLog } from '../../types/workout';
+import { DemoImage } from './DemoImage';
 import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
 
@@ -54,7 +55,7 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
                 key={slot.id}
                 className="py-3"
                 leading={exercise?.image_urls?.[0] && (
-                  <img src={exercise.image_urls[0]} alt="" loading="lazy"
+                  <DemoImage src={exercise.image_urls[0]}
                     className="h-14 w-14 rounded-control bg-sunken object-cover" />
                 )}
                 // A future day cannot be logged yet; its row opens the technique only.

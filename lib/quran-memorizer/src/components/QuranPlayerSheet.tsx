@@ -2,9 +2,13 @@ import React from 'react';
 import { Pause, Play, SkipBack, SkipForward, Sparkles, Square, X } from 'lucide-react';
 import type { Reciter, RepeatSettings } from '../types/quran';
 import { RECITERS } from '../services/quranData';
+import { ReciterDownloads } from './ReciterDownloads';
 
 interface QuranPlayerSheetProps {
   surahName: string;
+  surahNumber: number;
+  sleepMinutes: number;
+  onSetSleepTimer: (minutes: number) => void;
   versesCount: number;
   startAyah: number;
   endAyah: number;
@@ -63,6 +67,9 @@ function Chips({ label, options, value, format, onChange }: {
 /** The player: transport controls, ayah range, reciter, repeats, pause and speed. */
 export const QuranPlayerSheet: React.FC<QuranPlayerSheetProps> = ({
   surahName,
+  surahNumber,
+  sleepMinutes,
+  onSetSleepTimer,
   versesCount,
   startAyah,
   endAyah,
@@ -185,6 +192,22 @@ export const QuranPlayerSheet: React.FC<QuranPlayerSheetProps> = ({
               ))}
             </select>
           </label>
+
+          <ReciterDownloads reciter={reciter} surahNumber={surahNumber} surahName={surahName} />
+
+          <Chips label="مؤقت النوم" options={[0, 10, 20, 30, 60]} value={sleepMinutes}
+            format={(n) => (n === 0 ? 'بدون' : `${n}د`)} onChange={onSetSleepTimer} />
+
+          <button
+            type="button"
+            aria-pressed={!!repeatSettings.continueToNextSurah}
+            onClick={() => update({ continueToNextSurah: !repeatSettings.continueToNextSurah })}
+            className={`min-h-12 w-full rounded-2xl border px-3 text-right text-sm font-extrabold transition-colors ${
+              repeatSettings.continueToNextSurah ? 'border-emerald-600 bg-emerald-600 text-white' : 'border-border bg-secondary'
+            }`}
+          >
+            متابعة التلاوة إلى السورة التالية
+          </button>
 
           <Chips label="تكرار كل آية" options={[1, 2, 3, 5, 7, 10, 20]} value={repeatSettings.verseRepeats}
             format={(n) => `${n}×`} onChange={(verseRepeats) => update({ verseRepeats })} />

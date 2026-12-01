@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { cn } from '../ui/cn';
 import type { Exercise } from '../../types/workout';
+import { DemoImage } from './DemoImage';
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
@@ -31,11 +32,9 @@ function Demo({ name, images }: { name: string; images: string[] }) {
     >
       {/* Both photos stay loaded and stacked, so the loop does not flicker. */}
       {validImages.map((url, i) => (
-        <img
+        <DemoImage
           key={url}
           src={url}
-          alt=""
-          loading="lazy"
           onError={() => setFailed((prev) => ({ ...prev, [url]: true }))}
           className={cn(
             'block w-full max-h-64 object-cover',

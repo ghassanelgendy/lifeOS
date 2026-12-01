@@ -23,6 +23,27 @@ function loadLastSyncFromStorage() {
   }
 }
 
+/** One exercise's logged sets for one date. Saving it replaces what was there. */
+export interface SetSession {
+  user_id: string;
+  date: string;
+  exercise_id: string;
+  plan_exercise_id: string;
+  sets: { reps: number; weight_kg: number }[];
+}
+
+/** Upsert first, so a failure never loses logged sets. */
+export async function writeSetSession({ sets, ...session }: SetSession) {
+  if (sets.length > 0) {
+    const rows = sets.map((s, i) => ({ ...s, ...session, set_number: i + 1 }));
+    const saved = await supabase.from('set_logs').upsert(rows, { onConflict: 'user_id,date,exercise_id,set_number' });
+    if (saved.error) return saved;
+  }
+  return supabase.from('set_logs').delete()
+    .eq('user_id', session.user_id).eq('date', session.date).eq('exercise_id', session.exercise_id)
+    .gt('set_number', sets.length);
+}
+
 export type QueuedOp =
   | { entity: 'tasks'; op: 'create'; id?: string; payload: Record<string, unknown> }
   | { entity: 'tasks'; op: 'update'; id: string; payload: Record<string, unknown> }
@@ -56,11 +77,12 @@ export type QueuedOp =
   | { entity: 'quran_hifdh_records'; op: 'upsert'; payload: Record<string, unknown> }
   | { entity: 'notes'; op: 'create'; payload: Record<string, unknown> }
   | { entity: 'notes'; op: 'update'; id: string; payload: Record<string, unknown> }
-  | { entity: 'notes'; op: 'delete'; id: string };
+  | { entity: 'notes'; op: 'delete'; id: string }
+  | { entity: 'set_logs'; op: 'replace'; payload: SetSession };
 
-export function addToOfflineQueue(op: QueuedOp): void {
-  // Fire-and-forget; best-effort persistence.
-  void (async () => {
+export function addToOfflineQueue(op: QueuedOp): Promise<void> {
+  // Best-effort persistence; most callers do not wait for it.
+  return (async () => {
     const queue = await idbGetOfflineQueue();
     const entry: IdbQueueEntry = {
       id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
@@ -79,6 +101,13 @@ export function isOnline(): boolean {
 async function replayOne(entry: IdbQueueEntry): Promise<void> {
   const { entity, op } = entry.op as QueuedOp & { entity: string; op: string };
   const table = entity;
+
+  const queued = entry.op as QueuedOp;
+  if (queued.op === 'replace') {
+    const { error } = await writeSetSession(queued.payload);
+    if (error) throw new Error(`${entity}.replace: ${error.message}`);
+    return;
+  }
 
   if (op === 'create' && 'payload' in entry.op) {
     const { error } = await supabase.from(table).insert(entry.op.payload as Record<string, unknown>).select().single();

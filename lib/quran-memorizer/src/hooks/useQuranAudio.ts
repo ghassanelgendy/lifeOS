@@ -1,6 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import type { Reciter, RepeatSettings } from '../types/quran';
 import { getAyahAudioUrl } from '../services/quranApi';
+import { QURAN_AUDIO_CACHE, cachedBlob } from '../../../../src/lib/mediaCache';
+
+/** Saved ayahs kept ready to play without waiting: more than a play session needs at once. */
+const READY_LIMIT = 8;
 
 interface UseQuranAudioProps {
   reciter: Reciter;
@@ -10,6 +14,8 @@ interface UseQuranAudioProps {
   initialAyahIndex?: number;
   repeatSettings: RepeatSettings;
   onAyahChange?: (ayahNumber: number) => void;
+  /** Called when the range is finished. Return true after moving to a new surah to keep playing. */
+  onRangeEnd?: () => boolean;
 }
 
 export function useQuranAudio({
@@ -20,6 +26,7 @@ export function useQuranAudio({
   initialAyahIndex,
   repeatSettings,
   onAyahChange,
+  onRangeEnd,
 }: UseQuranAudioProps) {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentAyahIndex, setCurrentAyahIndex] = useState(initialAyahIndex ?? startAyah);
@@ -29,6 +36,13 @@ export function useQuranAudio({
   const [playbackRate, setPlaybackRate] = useState(1.0);
   // True from the first play until stop or the end of the range, including while paused.
   const [sessionActive, setSessionActive] = useState(false);
+  /** Minutes chosen for the sleep timer; 0 = off. */
+  const [sleepMinutes, setSleepMinutes] = useState(0);
+  const sleepTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const sleepAtRef = useRef(0);
+  // Downloaded ayahs as local addresses, keyed by their web address.
+  const readyRef = useRef(new Map<string, string>());
+  const attemptRef = useRef(0);
 
   const verseRepeatRef = useRef(1);
   const rangeLoopRef = useRef(1);
@@ -42,8 +56,8 @@ export function useQuranAudio({
 
   const isPlayingRef = useRef(false);
   // Playback callbacks outlive the render that created them, so they read the selection from here.
-  const latestRef = useRef({ reciter, surahNumber, startAyah, endAyah, playbackRate, onAyahChange });
-  latestRef.current = { reciter, surahNumber, startAyah, endAyah, playbackRate, onAyahChange };
+  const latestRef = useRef({ reciter, surahNumber, startAyah, endAyah, playbackRate, onAyahChange, onRangeEnd });
+  latestRef.current = { reciter, surahNumber, startAyah, endAyah, playbackRate, onAyahChange, onRangeEnd };
   const playAyahTrackRef = useRef<(ayahNum: number) => void>(() => {});
   const rangeRef = useRef({ surahNumber, startAyah, endAyah });
 
@@ -63,6 +77,28 @@ export function useQuranAudio({
     setPlaying(false);
     setSessionActive(false);
   }, [setPlaying]);
+
+  /** Reads a downloaded ayah into memory, so it can start while the phone is locked. */
+  const prepare = useCallback(async (url: string) => {
+    const ready = readyRef.current;
+    const existing = ready.get(url);
+    if (existing) return existing;
+    const blob = await cachedBlob(QURAN_AUDIO_CACHE, url);
+    if (!blob) return undefined;
+    const local = ready.get(url) ?? URL.createObjectURL(blob);
+    ready.set(url, local);
+    for (const [key, value] of ready) {
+      if (ready.size <= READY_LIMIT) break;
+      if (value === audioRef.current?.src) continue;
+      URL.revokeObjectURL(value);
+      ready.delete(key);
+    }
+    return local;
+  }, []);
+
+  useEffect(() => {
+    void prepare(getAyahAudioUrl(reciter.subfolder, surahNumber, currentAyahIndex));
+  }, [reciter.subfolder, surahNumber, currentAyahIndex, prepare]);
 
   // Sync refs when settings or selections change
   useEffect(() => {
@@ -93,7 +129,11 @@ export function useQuranAudio({
 
   // Clean up audio on unmount
   useEffect(() => {
+    const ready = readyRef.current;
     return () => {
+      if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
+      for (const local of ready.values()) URL.revokeObjectURL(local);
+      ready.clear();
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current = null;
@@ -110,7 +150,10 @@ export function useQuranAudio({
       // One element for the whole session: phones refuse to start a new one in the background.
       const audio = audioRef.current ?? new Audio();
       audio.pause();
-      audio.src = getAyahAudioUrl(reciter.subfolder, surahNumber, ayahNum);
+      const url = getAyahAudioUrl(reciter.subfolder, surahNumber, ayahNum);
+      const local = readyRef.current.get(url);
+      audio.src = local ?? url;
+      const attempt = ++attemptRef.current;
       audio.playbackRate = playbackRate;
       audioRef.current = audio;
       currentAyahRef.current = ayahNum;
@@ -122,14 +165,38 @@ export function useQuranAudio({
       audio.play().catch((err) => {
         // Aborted: another ayah replaced this one before it started.
         if (err?.name === 'AbortError') return;
-        console.warn('Playback error or interrupted:', err);
-        setPlaying(false);
+        const giveUp = () => {
+          console.warn('Playback error or interrupted:', err);
+          setPlaying(false);
+        };
+        if (local) return giveUp();
+        // No connection: play the downloaded copy if there is one.
+        void prepare(url).then((saved) => {
+          if (attempt !== attemptRef.current || !isPlayingRef.current) return;
+          if (!saved) return giveUp();
+          audio.src = saved;
+          audio.playbackRate = latestRef.current.playbackRate;
+          audio.play().catch(giveUp);
+        });
       });
+
+      // Have the next ayah, and the start of the range, ready before they are needed.
+      for (const next of [ayahNum + 1, latestRef.current.startAyah]) {
+        if (next <= latestRef.current.endAyah) {
+          void prepare(getAyahAudioUrl(reciter.subfolder, surahNumber, next));
+        }
+      }
 
       audio.onended = () => {
         const settings = repeatSettingsRef.current;
         const { startAyah, endAyah } = latestRef.current;
         const playAyahTrack = playAyahTrackRef.current;
+
+        // A throttled background timer may fire late, so the deadline is checked here too.
+        if (sleepAtRef.current && Date.now() >= sleepAtRef.current) {
+          sleepNowRef.current();
+          return;
+        }
 
         // --- CUMULATIVE MEMORIZATION METHOD ---
         // (Method: 3x verse -> recitation pause -> chain review from startAyah to current verse -> next verse)
@@ -256,7 +323,7 @@ export function useQuranAudio({
               }
             } else {
               // Complete! Reset all refs & state
-              finish();
+              if (!latestRef.current.onRangeEnd?.()) finish();
               verseRepeatRef.current = 1;
               rangeLoopRef.current = 1;
               setCurrentVerseRepeat(1);
@@ -266,7 +333,7 @@ export function useQuranAudio({
         }
       };
     },
-    [finish, setPlaying]
+    [finish, setPlaying, prepare]
   );
   playAyahTrackRef.current = playAyahTrack;
 
@@ -277,15 +344,30 @@ export function useQuranAudio({
   };
 
   const pause = () => {
+    attemptRef.current += 1;
     audioRef.current?.pause();
     clearDelay();
     setPlaying(false);
+  };
+
+  const setSleepTimer = (minutes: number) => {
+    if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
+    sleepTimerRef.current = null;
+    sleepAtRef.current = minutes ? Date.now() + minutes * 60_000 : 0;
+    setSleepMinutes(minutes);
+    if (minutes) sleepTimerRef.current = setTimeout(() => sleepNowRef.current(), minutes * 60_000);
+  };
+  const sleepNowRef = useRef<() => void>(() => {});
+  sleepNowRef.current = () => {
+    pause();
+    setSleepTimer(0);
   };
 
   const togglePlayPause = () => (isPlayingRef.current ? pause() : play());
 
   const stop = () => {
     pause();
+    setSleepTimer(0);
     if (audioRef.current) audioRef.current.currentTime = 0;
     setSessionActive(false);
     verseRepeatRef.current = 1;
@@ -333,6 +415,8 @@ export function useQuranAudio({
     currentVerseRepeat,
     currentRangeLoop,
     playbackRate,
+    sleepMinutes,
+    setSleepTimer,
     selectAyah,
     play,
     pause,

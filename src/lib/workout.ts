@@ -50,7 +50,7 @@ export function suggestWeight(
 export const describeSlot = (slot: Pick<PlanExercise, 'sets' | 'rep_min' | 'rep_max' | 'rep_targets'>) =>
   slot.rep_targets?.length
     ? `${slot.sets} sets: ${slot.rep_targets.join(', ')} reps`
-    : `${slot.sets} sets of ${slot.rep_min} to ${slot.rep_max} reps`;
+    : `${slot.sets} sets of ${slot.rep_min === slot.rep_max ? slot.rep_max : `${slot.rep_min} to ${slot.rep_max}`} reps`;
 
 /** "40 kg x 12, 12, 10" or, when weights differ, "35 kg x 12; 40 kg x 8" */
 export function describeSets(sets: SetLog[]): string {

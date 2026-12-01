@@ -41,6 +41,9 @@ interface AudioPlayerBarProps {
   sheetOpen: boolean;
   onSheetOpenChange: (open: boolean) => void;
   surahName: string;
+  surahNumber: number;
+  sleepMinutes: number;
+  onSetSleepTimer: (minutes: number) => void;
   versesCount: number;
   startAyah: number;
   endAyah: number;
@@ -96,6 +99,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   sheetOpen: showSettingsDrawer,
   onSheetOpenChange: setShowSettingsDrawer,
   surahName,
+  surahNumber,
+  sleepMinutes,
+  onSetSleepTimer,
   versesCount,
   startAyah,
   endAyah,
@@ -317,8 +323,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
             </select>
           </div>
 
-          {/* Mobile Repeat & Audio Settings Drawer Trigger Button */}
-          <div className="md:hidden flex items-center">
+          {/* Player sheet: range, reciter, downloads and sleep timer */}
+          <div className="flex items-center">
             <button
               onClick={() => setShowSettingsDrawer(true)}
               className="flex items-center gap-1 px-2 py-1 rounded-full bg-secondary hover:bg-secondary/80 text-foreground text-[10px] font-bold border border-border active:scale-95 transition-all cursor-pointer"
@@ -335,6 +341,9 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
       {showSettingsDrawer && (
         <QuranPlayerSheet
           surahName={surahName}
+          surahNumber={surahNumber}
+          sleepMinutes={sleepMinutes}
+          onSetSleepTimer={onSetSleepTimer}
           versesCount={versesCount}
           startAyah={startAyah}
           endAyah={endAyah}

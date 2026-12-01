@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { BookOpen, Search } from 'lucide-react';
+import { BookOpen, ListChecks, Search } from 'lucide-react';
 import { Input, Modal, Select } from '../ui';
 import { Button } from '../ui/Button';
 import { Card, ListRow, SectionTitle } from '../ui/Card';
@@ -12,10 +12,13 @@ import { WEEK_ORDER } from '../../lib/bioPlan';
 import type { TrainingPlan } from '../../types/bioPlan';
 import type { Exercise, PlanExercise } from '../../types/workout';
 import { ChoiceField } from './ChoiceField';
+import { DemoImage } from './DemoImage';
 import { MUSCLE_GROUPS } from './choices';
 import { ExerciseCatalogModal } from './ExerciseCatalogModal';
 import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
+import { OfflineDemos } from './OfflineDemos';
+import { ProgramsModal } from './ProgramsModal';
 
 type Editing =
   | { type: 'slot'; workout: string; slot?: PlanExercise }
@@ -28,6 +31,7 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
   const planned = usePlanExercises();
   const [editing, setEditing] = useState<Editing>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
+  const [programsOpen, setProgramsOpen] = useState(false);
   const [libSearch, setLibSearch] = useState('');
   const [libMuscle, setLibMuscle] = useState<string>('All');
   const close = () => setEditing(null);
@@ -141,7 +145,7 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
           {exercises.length === 0 && (
             <ListRow
               title="No exercises yet"
-              subtitle="Browse the starter catalog with demos or create your own."
+              subtitle="Pick a ready-made program, browse the catalog, or create your own."
             />
           )}
           {exercises.length > 0 && filteredExercises.length === 0 && (
@@ -151,7 +155,7 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
             <ListRow
               key={exercise.id}
               leading={exercise.image_urls?.[0] && (
-                <img src={exercise.image_urls[0]} alt="" loading="lazy" className="h-12 w-12 rounded-control bg-sunken object-cover" />
+                <DemoImage src={exercise.image_urls[0]} className="h-12 w-12 rounded-control bg-sunken object-cover" />
               )}
               title={exercise.name}
               subtitle={exercise.muscle_group ?? undefined}
@@ -160,13 +164,21 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
           ))}
         </Card>
         <div className="mt-3 flex flex-wrap gap-2">
-          <Button variant="default" onClick={() => setCatalogOpen(true)}>
+          <Button variant="default" onClick={() => setProgramsOpen(true)}>
+            <ListChecks size={16} />
+            Programs
+          </Button>
+          <Button variant="secondary" onClick={() => setCatalogOpen(true)}>
             <BookOpen size={16} />
             Browse catalog
           </Button>
           <Button variant="outline" onClick={() => setEditing({ type: 'exercise' })}>
             New exercise
           </Button>
+        </div>
+        <div className="mt-3">
+          <OfflineDemos label="Save my exercise demos"
+            urls={[...new Set(exercises.flatMap((e) => e.image_urls ?? []))]} />
         </div>
       </section>
 
@@ -175,6 +187,8 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
         onClose={() => setCatalogOpen(false)}
         existingExercises={exercises}
       />
+
+      {programsOpen && <ProgramsModal plan={plan} onClose={() => setProgramsOpen(false)} />}
 
       {editing?.type === 'exercise' && <ExerciseForm exercise={editing.exercise} onClose={close} />}
       {editing?.type === 'slot' && (

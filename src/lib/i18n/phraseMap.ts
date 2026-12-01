@@ -46,6 +46,19 @@ export const UI_PHRASES: Record<string, BilingualEntry> = {
   'Strategic': { ar: 'استراتيجي', 'ar-EG': 'نظرة بعيدة' },
   'Annual Review': { ar: 'المراجعة السنوية', 'ar-EG': 'ملخص السنة' },
 
+  'Programs': { ar: 'البرامج', 'ar-EG': 'البرامج' },
+  'All programs': { ar: 'كل البرامج', 'ar-EG': 'كل البرامج' },
+  'Show more': { ar: 'عرض المزيد', 'ar-EG': 'هات كمان' },
+  'Equipment': { ar: 'الأدوات', 'ar-EG': 'الأجهزة' },
+  'Variant': { ar: 'البديل', 'ar-EG': 'البديل' },
+  'Variants': { ar: 'البدائل', 'ar-EG': 'البدائل' },
+  'Save demos': { ar: 'حفظ الشروحات', 'ar-EG': 'احفظ الشرح' },
+  'Save my exercise demos': { ar: 'حفظ شروحات تماريني', 'ar-EG': 'احفظ شرح تماريني' },
+  'Save all demos (about 160 MB)': { ar: 'حفظ كل الشروحات (نحو ١٦٠ م.ب)', 'ar-EG': 'احفظ كل الشرح (حوالي ١٦٠ ميجا)' },
+  'Add to workout': { ar: 'إضافة إلى تمرين', 'ar-EG': 'ضيف على تمرينة' },
+  'Offline: you can browse. Connect to add exercises.': { ar: 'دون اتصال: يمكنك التصفح. اتصل لإضافة التمارين.', 'ar-EG': 'مفيش نت: تقدر تتفرج. وصّل النت عشان تضيف.' },
+  'Connect to the internet to change your plan.': { ar: 'اتصل بالإنترنت لتعديل خطتك.', 'ar-EG': 'وصّل النت عشان تعدّل خطتك.' },
+
   // Common buttons & status
   'Save': { ar: 'حفظ', 'ar-EG': 'احفظ' },
   'Save Changes': { ar: 'حفظ التغييرات', 'ar-EG': 'احفظ التعديلات' },

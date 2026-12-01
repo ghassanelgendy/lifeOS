@@ -46,6 +46,8 @@ export interface HifdhRecord {
 }
 
 export interface RepeatSettings {
+  /** After the last ayah of a surah, keep reciting with the next one. */
+  continueToNextSurah?: boolean;
   verseRepeats: number; // How many times to repeat each verse
   rangeRepeats: number; // How many times to repeat the whole range
   delaySeconds: number; // Pause between repeats for user to recite
