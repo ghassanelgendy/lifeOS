@@ -601,7 +601,7 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - [supabase/functions/send-task-reminders/index.ts](#supabase-functions-send-task-reminders-index-ts)
 
 ### supabase/functions/delete-account
-- Deletes the caller's account: identifies the user from their JWT, requires the body `confirm: "DELETE"`, removes their storage files, then `auth.admin.deleteUser` (all `user_id` foreign keys cascade; migration `20261118120000_account_delete_cascade.sql` made the last two cascade).
+- Deletes the caller's account: identifies the user from their JWT, requires the body `confirm: "DELETE"`, removes their storage files, then `auth.admin.deleteUser` (all `user_id` foreign keys cascade; migration `20261118071837_account_delete_cascade.sql` made the last two cascade).
 - Client side: `src/lib/accountSecurity.ts` (reset, password, email, TOTP, identities, delete), `src/components/AccountSecuritySection.tsx` (Settings, Account), `src/routes/ForgotPassword.tsx`, `src/routes/ResetPassword.tsx`, `src/components/auth/MfaGate.tsx`.
 
 ### supabase/functions/send-welcome-email
