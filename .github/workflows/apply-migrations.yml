@@ -33,6 +33,14 @@ jobs:
           files=(supabase/migrations/"$PATTERN"*.sql)
           [ ${#files[@]} -gt 0 ] || { echo "No files match"; exit 1; }
           args=()
-          for f in "${files[@]}"; do echo "Applying $f"; args+=(-f "$f"); done
+          rows=""
+          for f in "${files[@]}"; do
+            echo "Applying $f"; args+=(-f "$f")
+            base=$(basename "$f" .sql)
+            rows+="('${base%%_*}','${base#*_}','{}'),"
+          done
+          # Also record each version in Supabase's history, so the Supabase GitHub check stays in step with the files.
           # The API reloads its table list so the app sees new tables at once.
-          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --single-transaction "${args[@]}" -c "notify pgrst, 'reload schema'"
+          psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 --single-transaction "${args[@]}" \
+            -c "insert into supabase_migrations.schema_migrations (version, name, statements) values ${rows%,} on conflict (version) do nothing" \
+            -c "notify pgrst, 'reload schema'"
