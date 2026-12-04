@@ -1,5 +1,5 @@
 /** Pure rules for the Bio-Metrics plan: what a given date looks like. */
-import { addDays } from 'date-fns';
+import { addDays, format, subDays } from 'date-fns';
 import type { DayKind, DayOverride, PlanMeal, TrainingPlan } from '../types/bioPlan';
 
 export const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'] as const;
@@ -50,19 +50,29 @@ export interface ResolvedDay extends FastingState {
   gymTime: string | null;
   kind: DayKind;
   meals: PlanMeal[];
+  skipped: boolean;
+  shift: number;
 }
 
 export const mealsFor = (plan: TrainingPlan, kind: DayKind) =>
   plan.plan_meals.filter((m) => m.day_kind === kind).sort((a, b) => a.sort_order - b.sort_order);
 
-/** The plan for one date. A per-date override wins over the weekly rules. */
-export function resolveDay(date: Date, plan: TrainingPlan, override?: DayOverride | null): ResolvedDay {
+/** The plan for one date. A per-date override wins over the weekly rules; skipped days slide workouts forward. */
+export function resolveDay(
+  date: Date,
+  plan: TrainingPlan,
+  override?: DayOverride | null,
+  skipped: readonly string[] = [],
+): ResolvedDay {
   const planned = plannedFasting(date, plan);
   const forced = override?.fasting ?? null;
   const fasting = forced ?? planned.fasting;
   const reason = forced === null || forced === planned.fasting ? planned.reason : 'Changed for this day';
-  const day = plan.plan_days.find((d) => d.weekday === date.getDay());
-  const workout = (override?.workout_type ?? day?.workout_type ?? '').trim() || null;
+  const iso = format(date, 'yyyy-MM-dd');
+  const isSkipped = skipped.includes(iso);
+  const shift = skipped.filter((d) => d < iso).length;
+  const day = plan.plan_days.find((d) => d.weekday === subDays(date, shift).getDay());
+  const workout = isSkipped ? null : (override?.workout_type ?? day?.workout_type ?? '').trim() || null;
   const time = override?.gym_time ?? day?.gym_time ?? (fasting ? plan.gym_time_fasting : plan.gym_time_normal);
   const kind: DayKind = fasting ? 'fasting' : 'normal';
   return {
@@ -73,6 +83,8 @@ export function resolveDay(date: Date, plan: TrainingPlan, override?: DayOverrid
     gymTime: workout ? time.slice(0, 5) : null,
     kind,
     meals: mealsFor(plan, kind),
+    skipped: isSkipped,
+    shift,
   };
 }
 

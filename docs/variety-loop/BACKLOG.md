@@ -25,5 +25,5 @@
 ## Batch 4 (user, 2026-12-04)
 | id | item | status |
 |---|---|---|
-| B4-1 | "I'm not going today": the missed workout moves to tomorrow and the whole cycle, rest days included, slides one day (user chose both) | building |
+| B4-1 | "I'm not going today": the missed workout moves to tomorrow and the whole cycle, rest days included, slides one day (user chose both) | done |
 | B4-2 | Hijri dates on the Calendar (requested via the resumed audit agent, built there, merged here) | done |

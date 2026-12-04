@@ -166,6 +166,15 @@ export function parsePersistedUiFromRemote(remote: unknown): Partial<PersistedUi
       ),
     );
   }
+  if (Array.isArray(remote.skippedWorkoutDays)) {
+    patch.skippedWorkoutDays = Array.from(
+      new Set(
+        remote.skippedWorkoutDays.filter(
+          (d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d),
+        ),
+      ),
+    ).sort();
+  }
   patch.androidNavItems = primaryItems(asStrArray(remote.androidNavItems, [...ANDROID_PRIMARY_HREFS])).map(
     (item) => item.href,
   );

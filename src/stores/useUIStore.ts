@@ -162,6 +162,11 @@ interface UIState {
   /** Transaction id → the user's say on whether it is a transfer between their own accounts. */
   financeTransferOverrides: Record<string, TransferOverride>;
   setFinanceTransferOverride: (id: string, value: TransferOverride | null) => void;
+  /** Dates (`yyyy-MM-dd`, sorted, unique) where the user skipped a workout, sliding later days forward. */
+  skippedWorkoutDays: string[];
+  skipWorkoutDay: (date: string) => void;
+  unskipWorkoutDay: (date: string) => void;
+  clearSkippedWorkoutDays: () => void;
   /** Items pinned to the horizontal icon-only row at the top of the iOS drawer (4 max). */
   pinnedNavItems: string[];
   setPinnedNavItems: (items: string[]) => void;
@@ -330,6 +335,7 @@ export type PersistedUiSlice = {
   androidNavItems: string[];
   financeAccountLinks: Record<string, string>;
   financeTransferOverrides: Record<string, TransferOverride>;
+  skippedWorkoutDays: string[];
   pinnedNavItems: string[];
   desktopNavOrder: string[];
   desktopNavVisible: Record<string, boolean>;
@@ -488,6 +494,16 @@ export const useUIStore = create<UIState>()(
       financeTransferOverrides: {},
       setFinanceTransferOverride: (id, value) =>
         set((state) => ({ financeTransferOverrides: withEntry(state.financeTransferOverrides, id, value) })),
+      skippedWorkoutDays: [],
+      skipWorkoutDay: (date) =>
+        set((state) => ({
+          skippedWorkoutDays: Array.from(new Set([...state.skippedWorkoutDays, date])).sort(),
+        })),
+      unskipWorkoutDay: (date) =>
+        set((state) => ({
+          skippedWorkoutDays: state.skippedWorkoutDays.filter((d) => d !== date),
+        })),
+      clearSkippedWorkoutDays: () => set({ skippedWorkoutDays: [] }),
       pinnedNavItems: [...DEFAULT_PINNED_NAV],
       setPinnedNavItems: (items) => set({ pinnedNavItems: items }),
       desktopNavOrder: [...DEFAULT_DESKTOP_NAV],
@@ -759,6 +775,7 @@ export function getPersistedUiSlice(state: UIState): PersistedUiSlice {
     androidNavItems: state.androidNavItems,
     financeAccountLinks: state.financeAccountLinks,
     financeTransferOverrides: state.financeTransferOverrides,
+    skippedWorkoutDays: state.skippedWorkoutDays,
     pinnedNavItems: state.pinnedNavItems,
     desktopNavOrder: state.desktopNavOrder,
     desktopNavVisible: state.desktopNavVisible,

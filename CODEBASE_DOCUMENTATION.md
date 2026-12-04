@@ -6626,6 +6626,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - `supabase/migrations/20261205020000_biometrics_meal_history.sql`, `src/lib/mealHistory.ts`: `keepHistory` calls `snapshot_meal_history` / `snapshot_food_history` from `useSaveMeal` and `useSaveFood` before an edit that can change totals, so ticked days keep their old figures. Without the migration the edit proceeds unprotected.
 - `src/lib/allergens.ts`: name-based allergen guess (English and Arabic) for foods not in the pool, used by the swap modal.
 - `src/lib/foodNames.ts`: Arabic names and units for bundled foods; user-typed names are left as typed. Phrases for the meal screens are in `src/lib/i18n/phrases/meal-swap.json`.
+- Workout day skip & schedule shift: `useUIStore.skippedWorkoutDays` (`skipWorkoutDay`, `unskipWorkoutDay`, `clearSkippedWorkoutDays`, persisted and synced via `src/lib/userAppSettings.ts`) feeds `resolveDay` in `src/lib/bioPlan.ts` (returning `skipped` and `shift`, sliding workout/rest weekdays via `subDays(date, shift)` while keeping fasting and meals on the calendar date, with skipped taking precedence over per-date workout overrides). `src/components/health/TodayView.tsx` renders "Skipped" / "Undo skip", "Not going today" / "Mark as skipped" (gated on `useDayLogs` and 7-day window), the shift line with confirmed "Reset schedule", and week-strip "Skipped" labels; Arabic phrases live in `src/lib/i18n/phrases/skip-day.json`.
 
 <a name="src-routes-health-tsx"></a>
 ### src/routes/Health.tsx

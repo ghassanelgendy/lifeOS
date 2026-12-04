@@ -61,3 +61,111 @@ describe('bio plan rules', () => {
     expect(formatTime('20:00')).toBe('8:00 PM');
   });
 });
+
+describe('skipped workout days', () => {
+  const pplPlan: TrainingPlan = {
+    ...plan,
+    plan_days: [
+      { id: 'sat', plan_id: 'p', weekday: 6, workout_type: 'Cardio', gym_time: null },
+      { id: 'sun', plan_id: 'p', weekday: 0, workout_type: 'Push', gym_time: null },
+      { id: 'mon', plan_id: 'p', weekday: 1, workout_type: 'Pull', gym_time: null },
+      { id: 'tue', plan_id: 'p', weekday: 2, workout_type: 'Legs', gym_time: null },
+      { id: 'thu', plan_id: 'p', weekday: 4, workout_type: 'Upper', gym_time: null },
+    ],
+  };
+
+  it('slides Push/Pull/Legs forward by one day when Sunday is skipped', () => {
+    const skipped = ['2026-11-29'];
+    expect(resolveDay(d(2026, 11, 29), pplPlan, null, skipped)).toMatchObject({
+      workout: null, gymTime: null, skipped: true, shift: 0,
+    });
+    expect(resolveDay(d(2026, 11, 30), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Push', skipped: false, shift: 1,
+    });
+    expect(resolveDay(d(2026, 12, 1), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Pull', skipped: false, shift: 1,
+    });
+    expect(resolveDay(d(2026, 12, 2), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Legs', skipped: false, shift: 1,
+    });
+  });
+
+  it('shifts by two days when two days are skipped', () => {
+    const skipped = ['2026-11-29', '2026-11-30'];
+    expect(resolveDay(d(2026, 11, 29), pplPlan, null, skipped)).toMatchObject({
+      workout: null, gymTime: null, skipped: true, shift: 0,
+    });
+    expect(resolveDay(d(2026, 11, 30), pplPlan, null, skipped)).toMatchObject({
+      workout: null, gymTime: null, skipped: true, shift: 1,
+    });
+    expect(resolveDay(d(2026, 12, 1), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Push', skipped: false, shift: 2,
+    });
+    expect(resolveDay(d(2026, 12, 2), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Pull', skipped: false, shift: 2,
+    });
+    expect(resolveDay(d(2026, 12, 3), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Legs', skipped: false, shift: 2,
+    });
+  });
+
+  it('slides rest days forward along with workouts', () => {
+    const skipped = ['2026-11-29'];
+    // Wednesday (Dec 2) is normally rest and Thursday (Dec 3) is Upper; after skipping Sunday, rest lands on Thursday.
+    expect(resolveDay(d(2026, 12, 2), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Legs', skipped: false, shift: 1,
+    });
+    expect(resolveDay(d(2026, 12, 3), pplPlan, null, skipped)).toMatchObject({
+      workout: null, gymTime: null, skipped: false, shift: 1,
+    });
+  });
+
+  it('keeps fasting and meals on the calendar date when a day is skipped', () => {
+    const monday = resolveDay(d(2026, 11, 30), pplPlan, null, ['2026-11-29']);
+    expect(monday).toMatchObject({
+      workout: 'Push', fasting: true, reason: 'Monday fast', kind: 'fasting', gymTime: '20:00', skipped: false, shift: 1,
+    });
+    expect(monday.meals.map((m) => m.id)).toEqual(['s']);
+
+    const thursday = resolveDay(d(2026, 11, 26), pplPlan, null, ['2026-11-26']);
+    expect(thursday).toMatchObject({
+      workout: null, gymTime: null, fasting: true, reason: 'Thursday fast', kind: 'fasting', skipped: true, shift: 0,
+    });
+    expect(thursday.meals.map((m) => m.id)).toEqual(['s']);
+
+    const friday = resolveDay(d(2026, 11, 27), pplPlan, null, ['2026-11-26']);
+    expect(friday).toMatchObject({
+      workout: 'Upper', fasting: false, kind: 'normal', gymTime: '08:00', skipped: false, shift: 1,
+    });
+    expect(friday.meals.map((m) => m.id)).toEqual(['a', 'b']);
+  });
+
+  it('leaves days before the skip unchanged', () => {
+    const skipped = ['2026-11-29'];
+    expect(resolveDay(d(2026, 11, 28), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Cardio', gymTime: '08:00', skipped: false, shift: 0,
+    });
+    expect(resolveDay(d(2026, 11, 26), pplPlan, null, skipped)).toMatchObject({
+      workout: 'Upper', gymTime: '20:00', skipped: false, shift: 0,
+    });
+  });
+
+  it('lets a per-date override win on a non-skipped shifted day', () => {
+    const skipped = ['2026-11-29'];
+    const override = { id: 'o1', date: '2026-11-30', fasting: null, workout_type: 'Full body', gym_time: '18:30:00' };
+    expect(resolveDay(d(2026, 11, 30), pplPlan, override, skipped)).toMatchObject({
+      workout: 'Full body', gymTime: '18:30', skipped: false, shift: 1,
+    });
+    expect(resolveDay(d(2026, 11, 30), pplPlan, { ...override, workout_type: '' }, skipped)).toMatchObject({
+      workout: null, gymTime: null, skipped: false, shift: 1,
+    });
+  });
+
+  it('keeps a skipped day empty even when an override names a workout', () => {
+    const skipped = ['2026-11-29'];
+    const override = { id: 'o2', date: '2026-11-29', fasting: true, workout_type: 'Full body', gym_time: '17:30:00' };
+    expect(resolveDay(d(2026, 11, 29), pplPlan, override, skipped)).toMatchObject({
+      workout: null, gymTime: null, skipped: true, shift: 0, fasting: true, reason: 'Changed for this day', kind: 'fasting',
+    });
+  });
+});
