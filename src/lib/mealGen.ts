@@ -48,14 +48,25 @@ const GRAM_BOUNDS: Record<Role, Bounds> = {
   vegetable: { min: 50, max: 300, step: 5 },
   fruit: { min: 50, max: 300, step: 5 },
   dairy: { min: 50, max: 350, step: 5 },
+  drink: { min: 30, max: 500, step: 10 },
 };
 
-/** Eaten as a garnish, not as a side dish. */
-const HERBS = new Set(['usda-parsley', 'usda-dill', 'usda-coriander']);
+const HERB = { min: 5, max: 30, step: 5 };
+
+/** Eaten as a garnish or condiment, not as a side dish; and powders measured by the scoop. */
+const OWN_BOUNDS: Record<string, Bounds> = {
+  'usda-parsley': HERB,
+  'usda-dill': HERB,
+  'usda-coriander': HERB,
+  'starter-garlic': { min: 3, max: 20, step: 1 },
+  'starter-tomato-paste': { min: 10, max: 60, step: 5 },
+  'starter-whey': { min: 15, max: 60, step: 5 },
+};
 
 export function bounds(food: Pick<PoolFood, 'unit' | 'role'> & { id?: string }): Bounds {
-  if (food.id && HERBS.has(food.id)) return { min: 5, max: 30, step: 5 };
+  if (food.id && Object.hasOwn(OWN_BOUNDS, food.id)) return OWN_BOUNDS[food.id];
   if (food.unit === 'piece') return { min: 1, max: 4, step: 0.5 };
+  if (food.unit === 'cup') return { min: 0.5, max: 3, step: 0.5 };
   if (food.unit === 'loaf') return { min: 0.5, max: 2, step: 0.5 };
   return GRAM_BOUNDS[food.role];
 }
@@ -247,7 +258,9 @@ export function swapOptions(
   const origP = reference ? reference.protein_g : portion.food.protein_g * origRatio;
   const origC = reference ? reference.carbs_g : portion.food.carbs_g * origRatio;
   const origF = reference ? reference.fat_g : portion.food.fat_g * origRatio;
-  const isVegetable = portion.food.role === 'vegetable';
+  // Vegetables and drinks are swapped weight for weight; their calories hardly matter.
+  const byWeight = portion.food.role === 'vegetable' || portion.food.role === 'drink';
+  const isGarnish = Object.hasOwn(OWN_BOUNDS, portion.food.id) && portion.food.role === 'vegetable';
 
   const ranked: { portion: Portion; diff: number }[] = [];
 
@@ -258,7 +271,7 @@ export function swapOptions(
     if (cand.allergens.some((a) => excludedAllergens.has(a))) continue;
 
     let rawAmount: number;
-    if (isVegetable) {
+    if (byWeight) {
       if (cand.grams_per_unit <= 0) continue;
       rawAmount = (origGrams * cand.per_amount) / cand.grams_per_unit;
     } else {
@@ -267,12 +280,15 @@ export function swapOptions(
     }
 
     const b = bounds(cand);
-    const snapped = Math.round(rawAmount / b.step) * b.step;
+    // A spoon of paste or a clove of garlic can become the smallest normal serving of something else.
+    const snapped = isGarnish
+      ? snapAndClamp(rawAmount, b)
+      : Math.round(rawAmount / b.step) * b.step;
     if (snapped < b.min || snapped > b.max) continue;
 
     const candRatio = snapped / cand.per_amount;
     const candKcal = cand.kcal * candRatio;
-    if (!isVegetable) {
+    if (!byWeight) {
       if (origKcal > 0) {
         if (Math.abs(candKcal - origKcal) > 0.15 * origKcal) continue;
       } else if (candKcal > 0) {
@@ -369,12 +385,13 @@ export function toPoolPortion(
     return { food: poolFood, amount: item.amount };
   }
 
-  const effectiveUnit = itemUnit === 'ml' && poolFood.role === 'dairy' ? 'g' : itemUnit;
+  const liquid = poolFood.role === 'dairy' || poolFood.role === 'drink';
+  const effectiveUnit = itemUnit === 'ml' && liquid ? 'g' : itemUnit;
   if (effectiveUnit === poolFood.unit) {
     return { food: poolFood, amount: item.amount };
   }
 
-  if (effectiveUnit === 'g' && (poolFood.unit === 'piece' || poolFood.unit === 'loaf')) {
+  if (effectiveUnit === 'g' && poolFood.unit !== 'g') {
     return {
       food: poolFood,
       amount: (item.amount * poolFood.per_amount) / poolFood.grams_per_unit,

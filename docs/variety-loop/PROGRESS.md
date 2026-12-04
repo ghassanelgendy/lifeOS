@@ -10,8 +10,9 @@ Enhancements 1 (nutrition variety/swap) and 2 (exercise alternatives) are implem
 Waiting on the user: APPROVALS.md A1 (migration), merge/push decision, more bugs/enhancements.
 
 ## Known limits (not fixed)
-- MealForm edits and food edits still rewrite past totals.
-- Arabic: nameAr unused; swap modal title, "N alternatives", muscle options stay English.
-- Whey, coffee, garlic, tomato paste, mixed salad cannot be food-swapped; unmapped foods get no allergen warning.
-- Privacy mode does not blur the swap modal; isOnline() is not reactive.
+- Fixed on fix/meal-followups: history on hand/food edits (needs APPROVALS.md A2), Arabic gaps in swap and
+  alternatives screens, swaps for whey/coffee/garlic/tomato paste/salad, name-based allergen warnings, privacy blur.
+- Arabic food names and new phrases still need a native check. Exercise names stay English.
+- Deleting a meal still removes its ticks. Allergens of unmatched foods are guessed from the name only.
+- isOnline() is not reactive.
 - Not tested on real Supabase/RLS, iOS, Android or desktop builds.

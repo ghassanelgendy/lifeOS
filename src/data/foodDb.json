@@ -201,5 +201,10 @@
 {"id":"usda-parmesan","name":"Parmesan cheese","nameAr":"جبنة بارميزان","role":"dairy","slots":["main"],"allergens":["dairy","egg"],"kcal":392,"protein_g":35.8,"carbs_g":3.22,"fat_g":25},
 {"id":"usda-ricotta","name":"Ricotta, part-skim","nameAr":"جبنة ريكوتا","role":"dairy","slots":["breakfast","main","snack"],"allergens":["dairy"],"kcal":138,"protein_g":11.4,"carbs_g":5.14,"fat_g":7.91},
 {"id":"usda-cream-cheese","name":"Cream cheese","nameAr":"جبنة كريمي","role":"dairy","slots":["breakfast","snack"],"allergens":["dairy"],"kcal":350,"protein_g":6.15,"carbs_g":5.52,"fat_g":34.4},
-{"id":"usda-goat-cheese","name":"Goat cheese, soft","nameAr":"جبنة ماعز طرية","role":"dairy","slots":["breakfast","snack"],"allergens":["dairy"],"kcal":264,"protein_g":18.5,"carbs_g":0,"fat_g":21.1}
+{"id":"usda-goat-cheese","name":"Goat cheese, soft","nameAr":"جبنة ماعز طرية","role":"dairy","slots":["breakfast","snack"],"allergens":["dairy"],"kcal":264,"protein_g":18.5,"carbs_g":0,"fat_g":21.1},
+{"id":"usda-tea-black","name":"Black tea, brewed","nameAr":"شاي","role":"drink","slots":["breakfast","main","snack"],"allergens":[],"kcal":1,"protein_g":0,"carbs_g":0.3,"fat_g":0},
+{"id":"usda-tea-green","name":"Green tea, brewed","nameAr":"شاي أخضر","role":"drink","slots":["breakfast","main","snack"],"allergens":[],"kcal":1,"protein_g":0.22,"carbs_g":0,"fat_g":0},
+{"id":"usda-tea-hibiscus","name":"Hibiscus tea, brewed","nameAr":"كركديه","role":"drink","slots":["breakfast","main","snack"],"allergens":[],"kcal":0,"protein_g":0,"carbs_g":0,"fat_g":0},
+{"id":"usda-tea-chamomile","name":"Chamomile tea, brewed","nameAr":"بابونج","role":"drink","slots":["breakfast","main","snack"],"allergens":[],"kcal":1,"protein_g":0,"carbs_g":0.2,"fat_g":0},
+{"id":"usda-espresso","name":"Espresso","nameAr":"قهوة إسبريسو","role":"drink","slots":["breakfast","main","snack"],"allergens":[],"kcal":9,"protein_g":0.12,"carbs_g":1.67,"fat_g":0.18}
 ]

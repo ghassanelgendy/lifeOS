@@ -2,7 +2,9 @@ import { Circle, CircleCheck } from 'lucide-react';
 import { Button } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Card, ListRow } from '../ui/Card';
+import { foodName, unitName } from '../../lib/foodNames';
 import { portionMacros } from '../../lib/nutrition';
+import { useUIStore } from '../../stores/useUIStore';
 import type { MealItem, PlanMeal } from '../../types/bioPlan';
 
 const macros = (m: PlanMeal) =>
@@ -16,6 +18,7 @@ const macros = (m: PlanMeal) =>
 /** One food of a meal: photo, name, amount and what it adds. */
 function FoodRow({ item }: { item: MealItem }) {
   const share = portionMacros([item]);
+  const language = useUIStore((s) => s.language);
   return (
     <li className="flex items-center gap-3 border-t border-separator px-4 py-2">
       {item.food.image_url ? (
@@ -24,8 +27,8 @@ function FoodRow({ item }: { item: MealItem }) {
         <span aria-hidden="true" className="h-12 w-12 shrink-0 rounded-control bg-sunken" />
       )}
       <span className="min-w-0 flex-1">
-        <span className="block text-body text-ink">{item.food.name}</span>
-        <span className="block text-caption tabular-nums text-ink-3">{item.amount} {item.food.unit}</span>
+        <span className="block text-body text-ink">{foodName(item.food.name, language)}</span>
+        <span className="block text-caption tabular-nums text-ink-3">{item.amount} {unitName(item.food.unit, language)}</span>
       </span>
       <span className="shrink-0 text-end text-caption tabular-nums text-ink-3">
         <span className="block text-label text-ink-2">{share.kcal} kcal</span>

@@ -18,9 +18,12 @@ import {
   type Portion,
   type Target,
 } from '../../lib/mealGen';
+import { guessAllergens } from '../../lib/allergens';
+import { portionText } from '../../lib/foodNames';
 import { portionMacros } from '../../lib/nutrition';
 import { isOnline } from '../../lib/offlineSync';
 import { useMealPrefsStore } from '../../stores/useMealPrefsStore';
+import { useUIStore } from '../../stores/useUIStore';
 import type { MealItem, PlanMeal } from '../../types/bioPlan';
 
 type SwapTab = 'new' | 'food';
@@ -43,7 +46,8 @@ const ALLERGEN_CHIPS: { value: Allergen; label: string }[] = [
 
 function fmtDiff(n: number): string {
   const rounded = Math.round(n);
-  return rounded >= 0 ? `+${rounded}` : `${rounded}`;
+  // Isolated left to right, so Arabic text cannot move the sign behind the number.
+  return `\u2066${rounded >= 0 ? '+' : ''}${rounded}\u2069`;
 }
 
 function unchangedItemToPortion(item: MealItem): Portion {
@@ -82,6 +86,9 @@ export function MealSwapModal({
 
   const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const x = date ?? today;
+  const language = useUIStore((s) => s.language);
+  const privacy = useUIStore((s) => s.privacyMode);
+  const veil = privacy && 'select-none blur-sm';
   const d = useDayMeals(x, x);
   const logs = useMealLogs(today);
   const saveDayMeal = useSaveDayMeal();
@@ -185,13 +192,11 @@ export function MealSwapModal({
 
   const excludedSet = useMemo(() => new Set<Allergen>(exclusions), [exclusions]);
 
-  const mealHasExcludedAllergen = useMemo(
-    () =>
-      mappedItems.some((m) =>
-        Boolean(m.poolPortion?.food.allergens.some((a) => excludedSet.has(a))),
-      ),
-    [mappedItems, excludedSet],
-  );
+  /** Foods the app cannot match are judged by name only, so they are also listed as unchecked. */
+  const hasExcluded = (m: (typeof mappedItems)[number]) =>
+    (m.poolPortion?.food.allergens ?? guessAllergens(m.item.food.name)).some((a) => excludedSet.has(a));
+  const mealHasExcludedAllergen = mappedItems.some(hasExcluded);
+  const unchecked = exclusions.length > 0 ? mappedItems.filter((m) => !m.poolPortion) : [];
 
   const online = isOnline();
   const isPending =
@@ -401,28 +406,25 @@ export function MealSwapModal({
                         }}
                         className="ds-t block w-full p-4 text-start hover:bg-hover"
                       >
-                        <p className="text-body font-semibold text-ink">{option.name}</p>
-                        <ul className="mt-1.5 space-y-0.5 text-label text-ink-2">
+                        <p className={cn('text-body font-semibold text-ink', veil)}>
+                          {language === 'en' ? option.name : option.nameAr ?? option.name}
+                        </p>
+                        <ul className={cn('mt-1.5 space-y-0.5 text-label text-ink-2', veil)}>
                           {option.portions.map((p, pIdx) => (
                             <li key={`${p.food.id}-${pIdx}`}>
-                              <bdi dir="ltr">
-                                {p.amount} {p.food.unit} {p.food.name}
-                              </bdi>
+                              <bdi dir="auto">{portionText(p.amount, p.food.unit, p.food.name, language)}</bdi>
                             </li>
                           ))}
                         </ul>
-                        <p className="mt-2 text-caption tabular-nums text-ink-3">
-                          <bdi dir="ltr">
-                            {option.kcal} kcal, {option.protein_g} g protein, {option.carbs_g} g carbs,{' '}
-                            {option.fat_g} g fat
+                        <p className={cn('mt-2 text-caption tabular-nums text-ink-3', veil)}>
+                          <bdi dir="auto">
+                            {`${option.kcal} kcal, ${option.protein_g} g protein, ${option.carbs_g} g carbs, ${option.fat_g} g fat`}
                           </bdi>
                         </p>
                         {hasMealMacros && (
-                          <p className="mt-0.5 text-caption tabular-nums text-ink-3">
-                            Difference:{' '}
-                            <bdi dir="ltr">
-                              {fmtDiff(option.kcal - planTargetMeal.kcal!)} kcal,{' '}
-                              {fmtDiff(option.protein_g - planTargetMeal.protein_g!)} g protein
+                          <p className={cn('mt-0.5 text-caption tabular-nums text-ink-3', veil)}>
+                            <bdi dir="auto">
+                              {`Difference: ${fmtDiff(option.kcal - planTargetMeal.kcal!)} kcal, ${fmtDiff(option.protein_g - planTargetMeal.protein_g!)} g protein`}
                             </bdi>
                           </p>
                         )}
@@ -451,14 +453,26 @@ export function MealSwapModal({
                 This meal still contains a food you left out
               </p>
             )}
+            {unchecked.length > 0 && (
+              <div role="note" className="text-label text-warning">
+                <p>The app does not know these foods well enough to check allergens. Read their labels:</p>
+                <ul>
+                  {unchecked.map((m) => (
+                    <li key={m.key} className={cn(veil)}>
+                      <bdi>{m.item.food.name}</bdi>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
             <div className="divide-y divide-separator overflow-hidden rounded-card border border-separator bg-raised">
               {mappedItems.map((entry) => {
                 if (!entry.poolPortion) {
                   return (
                     <div key={entry.key} className="p-3">
-                      <p className="text-body text-ink">
-                        <bdi dir="ltr">
-                          {entry.item.amount} {entry.item.food.unit} {entry.item.food.name}
+                      <p className={cn('text-body text-ink', veil)}>
+                        <bdi dir="auto">
+                          {portionText(entry.item.amount, entry.item.food.unit, entry.item.food.name, language)}
                         </bdi>
                       </p>
                       <p className="text-caption text-ink-3">No alternatives for this food</p>
@@ -493,9 +507,9 @@ export function MealSwapModal({
                       }}
                       className="ds-t flex min-h-14 w-full items-center justify-between gap-3 p-3 text-start hover:bg-hover"
                     >
-                      <span className="min-w-0 flex-1 text-body font-medium text-ink">
-                        <bdi dir="ltr">
-                          {entry.item.amount} {entry.item.food.unit} {entry.item.food.name}
+                      <span className={cn('min-w-0 flex-1 text-body font-medium text-ink', veil)}>
+                        <bdi dir="auto">
+                          {portionText(entry.item.amount, entry.item.food.unit, entry.item.food.name, language)}
                         </bdi>
                       </span>
                     </button>
@@ -520,15 +534,7 @@ export function MealSwapModal({
                                 : null;
                               const swappedHasExcludedAllergen = isChosen
                                 ? alt.food.allergens.some((a) => excludedSet.has(a)) ||
-                                  mappedItems.some(
-                                    (m) =>
-                                      m.index !== entry.index &&
-                                      Boolean(
-                                        m.poolPortion?.food.allergens.some((a) =>
-                                          excludedSet.has(a),
-                                        ),
-                                      ),
-                                  )
+                                  mappedItems.some((m) => m.index !== entry.index && hasExcluded(m))
                                 : false;
                               return (
                                 <Card
@@ -548,23 +554,22 @@ export function MealSwapModal({
                                     }}
                                     className="ds-t block w-full p-3 text-start hover:bg-hover"
                                   >
-                                    <p className="text-body font-medium text-ink">
-                                      <bdi dir="ltr">
-                                        {alt.amount} {alt.food.unit} {alt.food.name}
+                                    <p className={cn('text-body font-medium text-ink', veil)}>
+                                      <bdi dir="auto">
+                                        {portionText(alt.amount, alt.food.unit, alt.food.name, language)}
                                       </bdi>
                                     </p>
-                                    <p className="mt-0.5 text-caption tabular-nums text-ink-3">
-                                      <bdi dir="ltr">
-                                        {altMacros.kcal} kcal, {altMacros.protein_g} g protein (
-                                        {fmtDiff(proteinDiff)} g protein)
+                                    <p className={cn('mt-0.5 text-caption tabular-nums text-ink-3', veil)}>
+                                      <bdi dir="auto">
+                                        {`${altMacros.kcal} kcal, ${altMacros.protein_g} g protein (${fmtDiff(proteinDiff)} g protein)`}
                                       </bdi>
                                     </p>
                                   </button>
                                   {isChosen && swappedPortions && swappedTotals && (
                                     <div className="space-y-2 border-t border-separator p-3">
-                                      <p className="text-label tabular-nums text-ink-2">
-                                        <bdi dir="ltr">
-                                          {swappedTotals.kcal} kcal, {swappedTotals.protein_g} g protein
+                                      <p className={cn('text-label tabular-nums text-ink-2', veil)}>
+                                        <bdi dir="auto">
+                                          {`${swappedTotals.kcal} kcal, ${swappedTotals.protein_g} g protein`}
                                         </bdi>
                                       </p>
                                       {swappedHasExcludedAllergen && (

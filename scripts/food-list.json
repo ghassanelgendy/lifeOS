@@ -201,5 +201,10 @@
   {"id": "usda-parmesan", "fdcId": 170848, "expect": "Cheese, parmesan, hard", "name": "Parmesan cheese", "nameAr": "جبنة بارميزان", "role": "dairy", "slots": ["main"], "allergens": ["dairy", "egg"]},
   {"id": "usda-ricotta", "fdcId": 171248, "expect": "Cheese, ricotta, part skim milk", "name": "Ricotta, part-skim", "nameAr": "جبنة ريكوتا", "role": "dairy", "slots": ["breakfast", "main", "snack"], "allergens": ["dairy"]},
   {"id": "usda-cream-cheese", "fdcId": 173418, "expect": "Cheese, cream", "name": "Cream cheese", "nameAr": "جبنة كريمي", "role": "dairy", "slots": ["breakfast", "snack"], "allergens": ["dairy"]},
-  {"id": "usda-goat-cheese", "fdcId": 173435, "expect": "Cheese, goat, soft type", "name": "Goat cheese, soft", "nameAr": "جبنة ماعز طرية", "role": "dairy", "slots": ["breakfast", "snack"], "allergens": ["dairy"]}
+  {"id": "usda-goat-cheese", "fdcId": 173435, "expect": "Cheese, goat, soft type", "name": "Goat cheese, soft", "nameAr": "جبنة ماعز طرية", "role": "dairy", "slots": ["breakfast", "snack"], "allergens": ["dairy"]},
+  {"id": "usda-tea-black", "fdcId": 173227, "expect": "tea, black, brewed", "name": "Black tea, brewed", "nameAr": "شاي", "role": "drink", "slots": ["breakfast", "main", "snack"], "allergens": []},
+  {"id": "usda-tea-green", "fdcId": 171917, "expect": "tea, green, brewed", "name": "Green tea, brewed", "nameAr": "شاي أخضر", "role": "drink", "slots": ["breakfast", "main", "snack"], "allergens": []},
+  {"id": "usda-tea-hibiscus", "fdcId": 171946, "expect": "tea, hibiscus", "name": "Hibiscus tea, brewed", "nameAr": "كركديه", "role": "drink", "slots": ["breakfast", "main", "snack"], "allergens": []},
+  {"id": "usda-tea-chamomile", "fdcId": 174156, "expect": "chamomile", "name": "Chamomile tea, brewed", "nameAr": "بابونج", "role": "drink", "slots": ["breakfast", "main", "snack"], "allergens": []},
+  {"id": "usda-espresso", "fdcId": 171891, "expect": "coffee, brewed, espresso", "name": "Espresso", "nameAr": "قهوة إسبريسو", "role": "drink", "slots": ["breakfast", "main", "snack"], "allergens": []}
 ]

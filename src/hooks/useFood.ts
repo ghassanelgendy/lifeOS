@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query';
+import { DAY_MEAL_KEY, keepHistory } from '../lib/mealHistory';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 import { PLAN_KEY, usePlanWrite } from './useBioPlan';
@@ -25,17 +26,25 @@ export function useFoods() {
 export type FoodInput = Omit<Food, 'id'> & { id?: string };
 
 // Editing a food changes the meals built from it, so the plan is refetched too.
+// `sameNutrition` is set by an edit that cannot change any total (a new photo).
 export const useSaveFood = () =>
-  usePlanWrite<FoodInput>([FOOD_KEY, PLAN_KEY], ({ id, ...food }, user_id) =>
-    id
-      ? supabase.from('foods').update(food).eq('id', id)
-      : supabase.from('foods').insert({ ...food, user_id }));
+  usePlanWrite<FoodInput & { sameNutrition?: boolean }>([FOOD_KEY, PLAN_KEY, DAY_MEAL_KEY], async (
+    { id, sameNutrition, ...food }, user_id) => {
+    if (!id) return supabase.from('foods').insert({ ...food, user_id });
+    if (!sameNutrition) {
+      const kept = await keepHistory('snapshot_food_history', { p_food_id: id });
+      if (kept.error) return kept;
+    }
+    return supabase.from('foods').update(food).eq('id', id);
+  });
 
 export const useDeleteFood = () =>
   usePlanWrite<string>([FOOD_KEY], (id) => supabase.from('foods').delete().eq('id', id));
 
 export type MealInput = Omit<PlanMeal, 'id' | 'meal_items'> & {
   id?: string;
+  /** Set by an edit that cannot change any total (a new time or order). */
+  sameNutrition?: boolean;
   foods: { food_id: string; amount: number }[];
 };
 
@@ -45,7 +54,12 @@ export type MealInput = Omit<PlanMeal, 'id' | 'meal_items'> & {
  * which lets a retry update the same meal instead of adding a second one.
  */
 export const useSaveMeal = () =>
-  usePlanWrite<MealInput & { id: string }>([PLAN_KEY], async ({ foods, ...meal }, user_id) => {
+  usePlanWrite<MealInput & { id: string }>([PLAN_KEY, DAY_MEAL_KEY], async (
+    { foods, sameNutrition, ...meal }, user_id) => {
+    if (!sameNutrition) {
+      const kept = await keepHistory('snapshot_meal_history', { p_meal_id: meal.id });
+      if (kept.error) return kept;
+    }
     const saved = await supabase.from('plan_meals').upsert({ ...meal, user_id });
     if (saved.error) return saved;
     if (foods.length > 0) {

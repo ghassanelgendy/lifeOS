@@ -7,7 +7,7 @@ const SLOTS: Slot[] = ['breakfast', 'main', 'snack'];
 const ALLERGENS: Allergen[] = [
   'dairy', 'egg', 'fish', 'shellfish', 'nuts', 'peanut', 'gluten', 'redmeat', 'soy', 'sesame',
 ];
-const MINIMUM: Record<Role, number> = { protein: 20, carb: 20, vegetable: 20, fat: 10, fruit: 10, dairy: 10 };
+const MINIMUM: Record<Role, number> = { protein: 20, carb: 20, vegetable: 20, fat: 10, fruit: 10, dairy: 10, drink: 5 };
 const FORBIDDEN = /\b(pork|bacon|ham|lard|salami|pepperoni|gelatin|gelatine|alcohol|alcoholic|wine|beer|rum|liqueur|vodka|whiskey)\b/i;
 
 describe('food pool', () => {
@@ -35,7 +35,7 @@ describe('food pool', () => {
       }
       expect(f.per_amount, f.id).toBeGreaterThan(0);
       expect(f.grams_per_unit, f.id).toBeGreaterThan(0);
-      expect(['g', 'piece', 'loaf'], f.id).toContain(f.unit);
+      expect(['g', 'piece', 'loaf', 'cup'], f.id).toContain(f.unit);
     }
   });
 

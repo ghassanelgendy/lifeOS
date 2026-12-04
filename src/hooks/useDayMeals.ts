@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { format } from 'date-fns';
 import { planFoods } from '../lib/foodMatch';
+import { DAY_MEAL_KEY, isMissingTable } from '../lib/mealHistory';
 import type { Portion } from '../lib/mealGen';
 import { describePortions, portionMacros } from '../lib/nutrition';
 import { supabase } from '../lib/supabase';
@@ -9,18 +10,11 @@ import { useAuth } from './useAuth';
 import { PLAN_KEY, usePlanWrite } from './useBioPlan';
 import { FOOD_KEY } from './useFood';
 
-export const DAY_MEAL_KEY = ['bio-day-meals'];
+export { DAY_MEAL_KEY, isMissingTable };
 
-const MISSING_TABLE_CODES = new Set(['PGRST205', '42P01', 'PGRST202']);
 const FOOD_COLUMNS = 'id, name, per_amount, unit, kcal, protein_g, carbs_g, fat_g, image_url';
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const norm = (s: string) => s.trim().toLowerCase();
-
-export const isMissingTable = (e: unknown): boolean => {
-  if (typeof e !== 'object' || e === null || !('code' in e)) return false;
-  const code = (e as { code?: unknown }).code;
-  return typeof code === 'string' && MISSING_TABLE_CODES.has(code);
-};
 
 export async function ensureFoods(portions: Portion[], userId: string): Promise<MealItem[]> {
   const poolPortions = portions.filter((p) => !p.existing);

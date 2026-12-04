@@ -183,7 +183,7 @@ export function ExerciseAlternatives({
                   options={equipmentOptions.map((e) => ({ value: e, label: e }))}
                 />
 
-                <p className="text-caption text-ink-3">{filtered.length} alternatives</p>
+                <p className="text-caption text-ink-3">{`${filtered.length} alternatives`}</p>
 
                 <div className="divide-y divide-separator overflow-hidden rounded-card border border-separator bg-raised">
                   {filtered.length === 0 ? (

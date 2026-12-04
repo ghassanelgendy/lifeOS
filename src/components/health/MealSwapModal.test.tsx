@@ -6,6 +6,7 @@ import { MEAL_TEMPLATES } from '../../data/mealTemplates';
 import { generateMeals, swapOptions, toPoolPortion } from '../../lib/mealGen';
 import { portionMacros } from '../../lib/nutrition';
 import { useMealPrefsStore } from '../../stores/useMealPrefsStore';
+import { useUIStore } from '../../stores/useUIStore';
 import type { PlanMeal } from '../../types/bioPlan';
 import { MealSwapModal } from './MealSwapModal';
 
@@ -268,5 +269,22 @@ describe('MealSwapModal', () => {
       screen.getByText(`${alts[0].amount} ${alts[0].food.unit} ${alts[0].food.name}`),
     );
     expect(screen.getAllByText('This meal still contains a food you left out')).toHaveLength(2);
+  });
+
+  it('blurs foods and numbers in privacy mode', () => {
+    useUIStore.setState({ privacyMode: true });
+    render(<MealSwapModal meal={baseMeal} date="2026-05-01" onClose={vi.fn()} />);
+    expect(screen.getAllByText(/Difference:/)[0].closest('.blur-sm')).toBeTruthy();
+    useUIStore.setState({ privacyMode: false });
+  });
+
+  it('judges an unknown food by its name and says it cannot check it', () => {
+    useMealPrefsStore.setState({ byUser: { 'user-1': ['dairy'] } });
+    const food = { id: 'f', name: 'Grandma cheese pie', unit: 'g', per_amount: 100, kcal: 300, protein_g: 9, carbs_g: 30, fat_g: 15 };
+    const meal = { ...baseMeal, meal_items: [{ food_id: 'f', amount: 100, food }] };
+    render(<MealSwapModal meal={meal} date="2026-05-01" onClose={vi.fn()} />);
+    fireEvent.click(screen.getByText('Swap a food'));
+    expect(screen.getByText('This meal still contains a food you left out')).toBeTruthy();
+    expect(screen.getByRole('note').textContent).toContain('Grandma cheese pie');
   });
 });

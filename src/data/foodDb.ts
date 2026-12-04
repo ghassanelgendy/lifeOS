@@ -1,7 +1,7 @@
 import { FOOD_STARTER_CATALOG, type FoodCatalogEntry } from './foodCatalog';
 import usdaRows from './foodDb.json';
 
-export type Role = 'protein' | 'carb' | 'fat' | 'vegetable' | 'fruit' | 'dairy';
+export type Role = 'protein' | 'carb' | 'fat' | 'vegetable' | 'fruit' | 'dairy' | 'drink';
 export type Slot = 'breakfast' | 'main' | 'snack';
 export type Allergen =
   | 'dairy'
@@ -21,7 +21,7 @@ export interface PoolFood {
   name: string;
   nameAr?: string;
   per_amount: number;
-  unit: 'g' | 'piece' | 'loaf';
+  unit: 'g' | 'piece' | 'loaf' | 'cup';
   grams_per_unit: number;
   kcal: number;
   protein_g: number;
@@ -48,7 +48,7 @@ const USDA_FOODS: PoolFood[] = (usdaRows as UsdaRow[]).map((row) => ({
   source: 'USDA',
 }));
 
-/** Egyptian staples USDA lacks; macros and units stay those of the starter catalog. */
+/** Staples missing from the USDA list; macros and units stay those of the starter catalog. */
 function fromStarter(
   id: string,
   extra: Pick<PoolFood, 'nameAr' | 'role' | 'slots' | 'allergens'>,
@@ -91,5 +91,21 @@ export const FOOD_POOL: PoolFood[] = [
     role: 'dairy',
     slots: ['breakfast', 'main', 'snack'],
     allergens: ['dairy'],
+  }),
+  fromStarter('starter-whey', {
+    nameAr: 'بروتين مصل اللبن (واي)',
+    role: 'protein',
+    slots: ['breakfast', 'snack'],
+    allergens: ['dairy'],
+  }),
+  fromStarter('starter-garlic', { nameAr: 'ثوم', role: 'vegetable', slots: ['breakfast', 'main'], allergens: [] }),
+  fromStarter('starter-tomato-paste', {
+    nameAr: 'صلصة طماطم', role: 'vegetable', slots: ['breakfast', 'main'], allergens: [],
+  }),
+  fromStarter('starter-salad', {
+    nameAr: 'سلطة خضراء', role: 'vegetable', slots: ['breakfast', 'main', 'snack'], allergens: [],
+  }),
+  fromStarter('starter-coffee', {
+    nameAr: 'قهوة سادة', role: 'drink', slots: ['breakfast', 'main', 'snack'], allergens: [],
   }),
 ];

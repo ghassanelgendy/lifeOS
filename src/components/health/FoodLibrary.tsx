@@ -147,16 +147,22 @@ function FoodForm({ food, onClose }: { food?: Food; onClose: () => void }) {
           onSubmit={(e) => {
             e.preventDefault();
             if (!name.trim() || !unit.trim()) return;
-            save.mutate({
-              id: food?.id,
-              name: name.trim(),
+            const next = {
               unit: unit.trim(),
               per_amount: Number(values.per_amount),
               kcal: Number(values.kcal),
               protein_g: Number(values.protein_g),
               carbs_g: Number(values.carbs_g),
               fat_g: Number(values.fat_g),
+            };
+            const sameNutrition = !!food && name.trim() === food.name &&
+              (Object.keys(next) as (keyof typeof next)[]).every((key) => next[key] === food[key]);
+            save.mutate({
+              id: food?.id,
+              name: name.trim(),
+              ...next,
               image_url: imageUrl ?? null,
+              sameNutrition,
             }, { onSuccess: onClose });
           }}
         >
@@ -181,6 +187,7 @@ function FoodForm({ food, onClose }: { food?: Food; onClose: () => void }) {
             {field('carbs_g', 'Carbs (g)')}
             {field('fat_g', 'Fat (g)')}
           </div>
+          {food && <p className="text-caption text-ink-3">Days that already ticked a meal with this food keep their old totals</p>}
           {remove.isError && (
             <p role="alert" className="text-label text-danger">Not deleted. Remove this food from your meals first.</p>
           )}
