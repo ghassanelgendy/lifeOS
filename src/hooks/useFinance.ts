@@ -221,7 +221,8 @@ export async function fetchSmsImportContext(userId: string, from: string, to: st
       .select('*')
       .eq('user_id', userId)
       .eq('is_active', true)
-      .order('priority', { ascending: false }),
+      .order('priority', { ascending: false })
+      .order('updated_at', { ascending: false }),
   ]);
   // Without the existing rows we can't dedup, so fail and retry later.
   if (existing.error) throw existing.error;
