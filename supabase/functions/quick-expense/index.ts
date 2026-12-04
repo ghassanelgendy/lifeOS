@@ -10,6 +10,7 @@
 // secret header (so the Shortcut doesn't need to carry a Supabase JWT that expires),
 // falling back to resolving the single primary account when nothing else is provided.
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { brandOnlyCategory, findExpenseRule, type QuickRule } from '../_shared/quickCategory.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -464,20 +465,23 @@ Deno.serve(async (req: Request) => {
     if (!hasExplicitCategory && description && description !== 'Quick expense') {
       const { data: rulesData } = await supabase
         .from('transaction_rules')
-        .select('entity_pattern, category, priority')
+        .select('entity_pattern, category, priority, type, bank, transaction_type')
         .eq('user_id', userId)
         .eq('is_active', true)
-        .order('priority', { ascending: false });
-      for (const rule of (rulesData ?? []) as { entity_pattern?: string; category: string }[]) {
-        if (!rule.entity_pattern) continue;
-        try {
-          if (new RegExp(rule.entity_pattern, 'i').test(description) && VALID_CATEGORIES.has(rule.category)) {
-            initialCategory = rule.category;
-            matchedLearnedRule = true;
-            break;
-          }
-        } catch { /* malformed pattern, skip */ }
+        .order('priority', { ascending: false })
+        .order('updated_at', { ascending: false });
+      const rule = findExpenseRule((rulesData ?? []) as QuickRule[], description, VALID_CATEGORIES);
+      if (rule) {
+        initialCategory = rule.category;
+        matchedLearnedRule = true;
       }
+    }
+
+    // 3c. A description that is nothing but a known brand needs no AI (and is not sent to one).
+    const brandCategory = !hasExplicitCategory && !matchedLearnedRule ? brandOnlyCategory(description) : null;
+    if (brandCategory && VALID_CATEGORIES.has(brandCategory)) {
+      initialCategory = brandCategory;
+      matchedLearnedRule = true;
     }
 
     // 4. Save transaction immediately so the user gets an instant response in iOS Shortcuts (<100ms)
