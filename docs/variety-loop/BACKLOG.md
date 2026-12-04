@@ -11,3 +11,13 @@
 | T07 | i18n + product docs | done |
 | T08 | Independent verification + browser check, then fixes | done |
 | T09 | Fix verifier findings (B2, S1-S5, nits); B1+B3 fixed by supervisor | done |
+
+## Batch 3 (user, 2026-12-04), branch fix/batch3-ui-i18n-sms
+| id | item | status |
+|---|---|---|
+| B3-1 | Screentime: Arabic category label "وقت الترفيه والخروجات" is wrong; should be "ترفيه"; TikTok must not count as entertainment | triage |
+| B3-2 | Graphs: overlapping text, text colour too close to background (incl. "time by category"), same on cards (focus module) | triage |
+| B3-3 | Text overflowing buttons (demo, "ابدأ جولة سريعة ٣٠ ث") | triage |
+| B3-4 | About half the site is English only; RTL missing in most of it | triage |
+| B3-5 | Declined/reversed bank SMS (e.g. "مرفوضة", reversed text) still counted; needs guardrails | triage |
+| B3-6 | SMS handling should self-improve from other users' training: backend and on-device model | triage |
