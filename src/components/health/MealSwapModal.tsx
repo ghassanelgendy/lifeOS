@@ -9,6 +9,7 @@ import { FOOD_POOL, type Allergen, type PoolFood } from '../../data/foodDb';
 import { MEAL_TEMPLATES } from '../../data/mealTemplates';
 import { useAuth } from '../../hooks/useAuth';
 import { useDayMeals, useReplacePlanMeal, useSaveDayMeal } from '../../hooks/useDayMeals';
+import { useMealLogs } from '../../hooks/useFood';
 import {
   generateMeals,
   slotOf,
@@ -48,6 +49,7 @@ function fmtDiff(n: number): string {
 function unchangedItemToPortion(item: MealItem): Portion {
   return {
     amount: item.amount,
+    existing: item.food,
     food: {
       ...item.food,
       id: item.food.id,
@@ -64,10 +66,12 @@ function unchangedItemToPortion(item: MealItem): Portion {
 
 export function MealSwapModal({
   meal,
+  targetMeal,
   date,
   onClose,
 }: {
   meal: PlanMeal;
+  targetMeal?: PlanMeal;
   date?: string;
   onClose: () => void;
 }) {
@@ -79,6 +83,7 @@ export function MealSwapModal({
   const [today] = useState(() => format(new Date(), 'yyyy-MM-dd'));
   const x = date ?? today;
   const d = useDayMeals(x, x);
+  const logs = useMealLogs(today);
   const saveDayMeal = useSaveDayMeal();
   const replacePlanMeal = useReplacePlanMeal();
 
@@ -95,7 +100,8 @@ export function MealSwapModal({
   const [pending, setPending] = useState(false);
   const [error, setError] = useState(false);
 
-  const needsKcalInput = meal.kcal == null || meal.kcal <= 0;
+  const planTargetMeal = targetMeal ?? meal;
+  const needsKcalInput = planTargetMeal.kcal == null || planTargetMeal.kcal <= 0;
   const parsedTypedKcal = typedKcal.trim() === '' ? NaN : Number(typedKcal);
   const validTypedKcal =
     Number.isFinite(parsedTypedKcal) && parsedTypedKcal >= 100 && parsedTypedKcal <= 2000
@@ -105,10 +111,10 @@ export function MealSwapModal({
   const target: Target | null = useMemo(() => {
     if (!needsKcalInput) {
       return {
-        kcal: meal.kcal as number,
-        protein_g: meal.protein_g,
-        carbs_g: meal.carbs_g,
-        fat_g: meal.fat_g,
+        kcal: planTargetMeal.kcal as number,
+        protein_g: planTargetMeal.protein_g,
+        carbs_g: planTargetMeal.carbs_g,
+        fat_g: planTargetMeal.fat_g,
       };
     }
     if (validTypedKcal === null) return null;
@@ -118,7 +124,14 @@ export function MealSwapModal({
       carbs_g: null,
       fat_g: null,
     };
-  }, [needsKcalInput, meal.kcal, meal.protein_g, meal.carbs_g, meal.fat_g, validTypedKcal]);
+  }, [
+    needsKcalInput,
+    planTargetMeal.kcal,
+    planTargetMeal.protein_g,
+    planTargetMeal.carbs_g,
+    planTargetMeal.fat_g,
+    validTypedKcal,
+  ]);
 
   const resetKey = `${exclusions.join(',')}|${target?.kcal ?? ''}|${target?.protein_g ?? ''}|${target?.carbs_g ?? ''}|${target?.fat_g ?? ''}`;
   const prevResetKeyRef = useRef(resetKey);
@@ -170,6 +183,16 @@ export function MealSwapModal({
     [mappedItems],
   );
 
+  const excludedSet = useMemo(() => new Set<Allergen>(exclusions), [exclusions]);
+
+  const mealHasExcludedAllergen = useMemo(
+    () =>
+      mappedItems.some((m) =>
+        Boolean(m.poolPortion?.food.allergens.some((a) => excludedSet.has(a))),
+      ),
+    [mappedItems, excludedSet],
+  );
+
   const online = isOnline();
   const isPending =
     pending || Boolean(saveDayMeal.isPending) || Boolean(replacePlanMeal.isPending);
@@ -180,7 +203,10 @@ export function MealSwapModal({
     Boolean(d.isError) ||
     isPending;
 
-  const hasMealMacros = meal.kcal != null && meal.kcal > 0 && meal.protein_g != null;
+  const hasMealMacros =
+    planTargetMeal.kcal != null && planTargetMeal.kcal > 0 && planTargetMeal.protein_g != null;
+  const todayTicked =
+    Boolean(logs.data?.includes(meal.id)) && (date === undefined || date === today);
 
   const handleToggleAllergen = (allergen: Allergen) => {
     toggleExclusion(userId, allergen);
@@ -237,7 +263,7 @@ export function MealSwapModal({
 
   const renderApplyButtons = (portions: Portion[]) => (
     <div className="space-y-2">
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-start gap-2">
         {date !== undefined && (
           <Button
             type="button"
@@ -248,14 +274,21 @@ export function MealSwapModal({
             Just this day
           </Button>
         )}
-        <Button
-          type="button"
-          variant={date !== undefined ? 'outline' : 'default'}
-          disabled={applyDisabled}
-          onClick={() => void handleApplyPlan(portions)}
-        >
-          Change the plan
-        </Button>
+        <div className="space-y-1">
+          <Button
+            type="button"
+            variant={date !== undefined ? 'outline' : 'default'}
+            disabled={applyDisabled}
+            onClick={() => void handleApplyPlan(portions)}
+          >
+            Change the plan
+          </Button>
+          {todayTicked && (
+            <p className="text-caption text-ink-3">
+              Today was already ticked and keeps the old meal
+            </p>
+          )}
+        </div>
       </div>
       {date === undefined && (
         <p className="text-caption text-ink-3">
@@ -372,18 +405,24 @@ export function MealSwapModal({
                         <ul className="mt-1.5 space-y-0.5 text-label text-ink-2">
                           {option.portions.map((p, pIdx) => (
                             <li key={`${p.food.id}-${pIdx}`}>
-                              {p.amount} {p.food.unit} {p.food.name}
+                              <bdi dir="ltr">
+                                {p.amount} {p.food.unit} {p.food.name}
+                              </bdi>
                             </li>
                           ))}
                         </ul>
                         <p className="mt-2 text-caption tabular-nums text-ink-3">
-                          {option.kcal} kcal, {option.protein_g} g protein, {option.carbs_g} g carbs,{' '}
-                          {option.fat_g} g fat
+                          <bdi dir="ltr">
+                            {option.kcal} kcal, {option.protein_g} g protein, {option.carbs_g} g carbs,{' '}
+                            {option.fat_g} g fat
+                          </bdi>
                         </p>
                         {hasMealMacros && (
                           <p className="mt-0.5 text-caption tabular-nums text-ink-3">
-                            Difference: {fmtDiff(option.kcal - meal.kcal!)} kcal,{' '}
-                            {fmtDiff(option.protein_g - meal.protein_g!)} g protein
+                            <bdi dir="ltr">
+                              Difference: {fmtDiff(option.kcal - planTargetMeal.kcal!)} kcal,{' '}
+                              {fmtDiff(option.protein_g - planTargetMeal.protein_g!)} g protein
+                            </bdi>
                           </p>
                         )}
                       </button>
@@ -405,104 +444,147 @@ export function MealSwapModal({
         )}
 
         {activeTab === 'food' && (
-          <div className="divide-y divide-separator overflow-hidden rounded-card border border-separator bg-raised">
-            {mappedItems.map((entry) => {
-              if (!entry.poolPortion) {
+          <div className="space-y-2">
+            {mealHasExcludedAllergen && (
+              <p role="alert" className="text-label text-warning">
+                This meal still contains a food you left out
+              </p>
+            )}
+            <div className="divide-y divide-separator overflow-hidden rounded-card border border-separator bg-raised">
+              {mappedItems.map((entry) => {
+                if (!entry.poolPortion) {
+                  return (
+                    <div key={entry.key} className="p-3">
+                      <p className="text-body text-ink">
+                        <bdi dir="ltr">
+                          {entry.item.amount} {entry.item.food.unit} {entry.item.food.name}
+                        </bdi>
+                      </p>
+                      <p className="text-caption text-ink-3">No alternatives for this food</p>
+                    </div>
+                  );
+                }
+
+                const isExpanded = expandedItemKey === entry.key;
+                const origMacros = isExpanded ? portionMacros([entry.item]) : null;
+                const alts =
+                  isExpanded && origMacros
+                    ? swapOptions(
+                        entry.poolPortion,
+                        FOOD_POOL,
+                        exclusions,
+                        mealPoolIds,
+                        10,
+                        origMacros,
+                        slot,
+                      )
+                    : [];
+
                 return (
-                  <div key={entry.key} className="p-3">
-                    <p className="text-body text-ink">
-                      {entry.item.amount} {entry.item.food.unit} {entry.item.food.name}
-                    </p>
-                    <p className="text-caption text-ink-3">No alternatives for this food</p>
+                  <div key={entry.key}>
+                    <button
+                      type="button"
+                      aria-expanded={isExpanded}
+                      onClick={() => {
+                        setExpandedItemKey(isExpanded ? null : entry.key);
+                        setChosenReplacement(null);
+                        setError(false);
+                      }}
+                      className="ds-t flex min-h-14 w-full items-center justify-between gap-3 p-3 text-start hover:bg-hover"
+                    >
+                      <span className="min-w-0 flex-1 text-body font-medium text-ink">
+                        <bdi dir="ltr">
+                          {entry.item.amount} {entry.item.food.unit} {entry.item.food.name}
+                        </bdi>
+                      </span>
+                    </button>
+                    {isExpanded && (
+                      <div className="space-y-2 border-t border-separator bg-sunken/40 p-3">
+                        {alts.length === 0 ? (
+                          <p className="text-label text-ink-3">No alternatives for this food</p>
+                        ) : (
+                          <div className="space-y-2">
+                            {alts.map((alt) => {
+                              const altMacros = portionMacros([alt]);
+                              const proteinDiff =
+                                altMacros.protein_g - (origMacros?.protein_g ?? 0);
+                              const isChosen =
+                                chosenReplacement?.itemKey === entry.key &&
+                                chosenReplacement.replacement.food.id === alt.food.id;
+                              const swappedPortions = isChosen
+                                ? buildSwappedPortions(entry.index, alt)
+                                : null;
+                              const swappedTotals = swappedPortions
+                                ? portionMacros(swappedPortions)
+                                : null;
+                              const swappedHasExcludedAllergen = isChosen
+                                ? alt.food.allergens.some((a) => excludedSet.has(a)) ||
+                                  mappedItems.some(
+                                    (m) =>
+                                      m.index !== entry.index &&
+                                      Boolean(
+                                        m.poolPortion?.food.allergens.some((a) =>
+                                          excludedSet.has(a),
+                                        ),
+                                      ),
+                                  )
+                                : false;
+                              return (
+                                <Card
+                                  key={alt.food.id}
+                                  className={cn('overflow-hidden', isChosen && 'ring-2 ring-ink')}
+                                >
+                                  <button
+                                    type="button"
+                                    aria-pressed={isChosen}
+                                    onClick={() => {
+                                      setChosenReplacement(
+                                        isChosen
+                                          ? null
+                                          : { itemKey: entry.key, replacement: alt },
+                                      );
+                                      setError(false);
+                                    }}
+                                    className="ds-t block w-full p-3 text-start hover:bg-hover"
+                                  >
+                                    <p className="text-body font-medium text-ink">
+                                      <bdi dir="ltr">
+                                        {alt.amount} {alt.food.unit} {alt.food.name}
+                                      </bdi>
+                                    </p>
+                                    <p className="mt-0.5 text-caption tabular-nums text-ink-3">
+                                      <bdi dir="ltr">
+                                        {altMacros.kcal} kcal, {altMacros.protein_g} g protein (
+                                        {fmtDiff(proteinDiff)} g protein)
+                                      </bdi>
+                                    </p>
+                                  </button>
+                                  {isChosen && swappedPortions && swappedTotals && (
+                                    <div className="space-y-2 border-t border-separator p-3">
+                                      <p className="text-label tabular-nums text-ink-2">
+                                        <bdi dir="ltr">
+                                          {swappedTotals.kcal} kcal, {swappedTotals.protein_g} g protein
+                                        </bdi>
+                                      </p>
+                                      {swappedHasExcludedAllergen && (
+                                        <p role="alert" className="text-label text-warning">
+                                          This meal still contains a food you left out
+                                        </p>
+                                      )}
+                                      {renderApplyButtons(swappedPortions)}
+                                    </div>
+                                  )}
+                                </Card>
+                              );
+                            })}
+                          </div>
+                        )}
+                      </div>
+                    )}
                   </div>
                 );
-              }
-
-              const isExpanded = expandedItemKey === entry.key;
-              const alts = isExpanded
-                ? swapOptions(entry.poolPortion, FOOD_POOL, exclusions, mealPoolIds, 10)
-                : [];
-              const origMacros = isExpanded ? portionMacros([entry.item]) : null;
-
-              return (
-                <div key={entry.key}>
-                  <button
-                    type="button"
-                    aria-expanded={isExpanded}
-                    onClick={() => {
-                      setExpandedItemKey(isExpanded ? null : entry.key);
-                      setChosenReplacement(null);
-                      setError(false);
-                    }}
-                    className="ds-t flex min-h-14 w-full items-center justify-between gap-3 p-3 text-start hover:bg-hover"
-                  >
-                    <span className="min-w-0 flex-1 text-body font-medium text-ink">
-                      {entry.item.amount} {entry.item.food.unit} {entry.item.food.name}
-                    </span>
-                  </button>
-                  {isExpanded && (
-                    <div className="space-y-2 border-t border-separator bg-sunken/40 p-3">
-                      {alts.length === 0 ? (
-                        <p className="text-label text-ink-3">No alternatives for this food</p>
-                      ) : (
-                        <div className="space-y-2">
-                          {alts.map((alt) => {
-                            const altMacros = portionMacros([alt]);
-                            const proteinDiff =
-                              altMacros.protein_g - (origMacros?.protein_g ?? 0);
-                            const isChosen =
-                              chosenReplacement?.itemKey === entry.key &&
-                              chosenReplacement.replacement.food.id === alt.food.id;
-                            const swappedPortions = isChosen
-                              ? buildSwappedPortions(entry.index, alt)
-                              : null;
-                            const swappedTotals = swappedPortions
-                              ? portionMacros(swappedPortions)
-                              : null;
-                            return (
-                              <Card
-                                key={alt.food.id}
-                                className={cn('overflow-hidden', isChosen && 'ring-2 ring-ink')}
-                              >
-                                <button
-                                  type="button"
-                                  aria-pressed={isChosen}
-                                  onClick={() => {
-                                    setChosenReplacement(
-                                      isChosen
-                                        ? null
-                                        : { itemKey: entry.key, replacement: alt },
-                                    );
-                                    setError(false);
-                                  }}
-                                  className="ds-t block w-full p-3 text-start hover:bg-hover"
-                                >
-                                  <p className="text-body font-medium text-ink">
-                                    {alt.amount} {alt.food.unit} {alt.food.name}
-                                  </p>
-                                  <p className="mt-0.5 text-caption tabular-nums text-ink-3">
-                                    {altMacros.kcal} kcal, {altMacros.protein_g} g protein (
-                                    {fmtDiff(proteinDiff)} g protein)
-                                  </p>
-                                </button>
-                                {isChosen && swappedPortions && swappedTotals && (
-                                  <div className="space-y-2 border-t border-separator p-3">
-                                    <p className="text-label tabular-nums text-ink-2">
-                                      {swappedTotals.kcal} kcal, {swappedTotals.protein_g} g protein
-                                    </p>
-                                    {renderApplyButtons(swappedPortions)}
-                                  </div>
-                                )}
-                              </Card>
-                            );
-                          })}
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+              })}
+            </div>
           </div>
         )}
       </div>

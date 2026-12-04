@@ -106,6 +106,15 @@ export const UI_PHRASES: Record<string, BilingualEntry> = {
     ar: 'تحتفظ الأيام السابقة التي تم فيها تأشير هذه الوجبة بمجاميعها القديمة',
     'ar-EG': 'الأيام اللي فاتت واتعلمت فيها الوجبة دي هتفضل بحسابها القديم',
   },
+  'Today was already ticked and keeps the old meal': {
+    ar: 'تم تأشير اليوم بالفعل وسيحتفظ بالوجبة القديمة',
+    'ar-EG': 'النهاردة اتعلم عليه بالفعل وهيفضل بالوجبة القديمة',
+  },
+  'This meal still contains a food you left out': {
+    ar: 'ما زالت هذه الوجبة تحتوي على صنف قمت باستبعاده',
+    'ar-EG': 'الوجبة دي لسه فيها صنف إنت استبعدته',
+  },
+  'Difference:': { ar: 'الفرق:', 'ar-EG': 'الفرق:' },
 
   // Common buttons & status
   'Save': { ar: 'حفظ', 'ar-EG': 'احفظ' },

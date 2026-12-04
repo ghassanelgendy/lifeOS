@@ -182,6 +182,31 @@ describe('swapOptions', () => {
       expect(Math.abs(swapKcal - origKcal)).toBeLessThanOrEqual(0.15 * origKcal);
     }
   });
+
+  it('uses reference macros when provided and filters by slot with fallback', () => {
+    const rice = poolById.get('usda-rice-white')!;
+    const origPortion = { food: rice, amount: 250 };
+    const reference = { kcal: 150, protein_g: 4, carbs_g: 30, fat_g: 1 };
+
+    const swaps = swapOptions(origPortion, FOOD_POOL, [], [], 10, reference);
+    expect(swaps.length).toBeGreaterThan(0);
+    for (const s of swaps) {
+      const swapKcal = (s.food.kcal * s.amount) / s.food.per_amount;
+      expect(Math.abs(swapKcal - 150)).toBeLessThanOrEqual(0.15 * 150);
+    }
+
+    const mainSwaps = swapOptions(origPortion, FOOD_POOL, [], [], 10, reference, 'main');
+    expect(mainSwaps.length).toBeGreaterThan(0);
+    for (const s of mainSwaps) {
+      expect(s.food.slots).toContain('main');
+      const swapKcal = (s.food.kcal * s.amount) / s.food.per_amount;
+      expect(Math.abs(swapKcal - 150)).toBeLessThanOrEqual(0.15 * 150);
+    }
+
+    const nonMainCarbs = FOOD_POOL.filter((f) => f.role === 'carb' && !f.slots.includes('main'));
+    const fallback = swapOptions(origPortion, nonMainCarbs, [], [], 10, reference, 'main');
+    expect(fallback.length).toBeGreaterThan(0);
+  });
 });
 
 describe('slotOf', () => {
@@ -241,6 +266,40 @@ describe('toPoolPortion', () => {
     expect(
       toPoolPortion({ amount: 1, food: { name: 'Milk, whole', unit: 'cup' } }, FOOD_POOL),
     ).toBeNull();
+  });
+
+  it('strips (Starter) suffixes and converts starter piece units to pool units', () => {
+    const starterSuffix = toPoolPortion(
+      { amount: 1, food: { name: 'Egyptian Baladi Bread (عيش بلدي) (Starter)', unit: 'loaf' } },
+      FOOD_POOL,
+    );
+    expect(starterSuffix).not.toBeNull();
+    expect(starterSuffix!.food.id).toBe('starter-baladi-bread');
+    expect(starterSuffix!.amount).toBe(1);
+
+    const starterNumbered = toPoolPortion(
+      { amount: 150, food: { name: 'White Rice, cooked (Starter) 2', unit: 'g' } },
+      FOOD_POOL,
+    );
+    expect(starterNumbered).not.toBeNull();
+    expect(starterNumbered!.food.id).toBe('usda-rice-white');
+    expect(starterNumbered!.amount).toBe(150);
+
+    const bananaPiece = toPoolPortion(
+      { amount: 1, food: { name: 'Banana, medium (موز)', unit: 'piece' } },
+      FOOD_POOL,
+    );
+    expect(bananaPiece).not.toBeNull();
+    expect(bananaPiece!.food.id).toBe('usda-banana');
+    expect(bananaPiece!.amount).toBe(118);
+
+    const wholeEggPiece = toPoolPortion(
+      { amount: 2, food: { name: 'Whole Egg (large)', unit: 'piece' } },
+      FOOD_POOL,
+    );
+    expect(wholeEggPiece).not.toBeNull();
+    expect(wholeEggPiece!.food.id).toBe('usda-egg-boiled');
+    expect(wholeEggPiece!.amount).toBe(100);
   });
 });
 

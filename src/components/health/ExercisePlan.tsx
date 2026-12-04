@@ -286,7 +286,17 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
         excludeIds={slots.map((s) => s.exercise_id)}
         modes={['plan']}
         onPick={async (id) => {
-          await save.mutateAsync({ ...slot, exercise_id: id, rep_targets: null, note: null });
+          await save.mutateAsync({
+            ...slot,
+            exercise_id: id,
+            sets: Number(values.sets),
+            rep_min: Number(values.rep_min),
+            rep_max: Number(values.rep_max),
+            rest_seconds: Number(values.rest_seconds),
+            sort_order: Number(values.sort_order),
+            rep_targets: null,
+            note: null,
+          });
           clearSwapsFrom(slot.id, format(new Date(), 'yyyy-MM-dd'));
           onClose();
         }}

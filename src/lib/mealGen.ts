@@ -1,5 +1,7 @@
+import { FOOD_STARTER_CATALOG } from '../data/foodCatalog';
 import type { Allergen, PoolFood, Role, Slot } from '../data/foodDb';
 import type { MealTemplate } from '../data/mealTemplates';
+import type { Food } from '../types/bioPlan';
 import { portionMacros } from './nutrition';
 
 export interface Target {
@@ -12,6 +14,7 @@ export interface Target {
 export interface Portion {
   food: PoolFood;
   amount: number;
+  existing?: Food;
 }
 
 export interface MealOption {
@@ -230,6 +233,8 @@ export function swapOptions(
   exclusions: Allergen[],
   excludeIds: string[],
   limit = 10,
+  reference?: { kcal: number; protein_g: number; carbs_g: number; fat_g: number },
+  slot?: Slot,
 ): Portion[] {
   if (limit <= 0) return [];
 
@@ -238,10 +243,10 @@ export function swapOptions(
 
   const origRatio = portion.amount / portion.food.per_amount;
   const origGrams = (portion.amount * portion.food.grams_per_unit) / portion.food.per_amount;
-  const origKcal = portion.food.kcal * origRatio;
-  const origP = portion.food.protein_g * origRatio;
-  const origC = portion.food.carbs_g * origRatio;
-  const origF = portion.food.fat_g * origRatio;
+  const origKcal = reference ? reference.kcal : portion.food.kcal * origRatio;
+  const origP = reference ? reference.protein_g : portion.food.protein_g * origRatio;
+  const origC = reference ? reference.carbs_g : portion.food.carbs_g * origRatio;
+  const origF = reference ? reference.fat_g : portion.food.fat_g * origRatio;
   const isVegetable = portion.food.role === 'vegetable';
 
   const ranked: { portion: Portion; diff: number }[] = [];
@@ -284,7 +289,9 @@ export function swapOptions(
   }
 
   ranked.sort((a, b) => a.diff - b.diff || a.portion.food.name.localeCompare(b.portion.food.name));
-  return ranked.slice(0, limit).map((r) => r.portion);
+  const filtered = slot ? ranked.filter((r) => r.portion.food.slots.includes(slot)) : ranked;
+  const finalRanked = slot && filtered.length > 0 ? filtered : ranked;
+  return finalRanked.slice(0, limit).map((r) => r.portion);
 }
 
 export function slotOf(meal: { time_label: string }): Slot {
@@ -296,24 +303,31 @@ export function slotOf(meal: { time_label: string }): Slot {
 
 /**
  * Lower-cased names from FOOD_STARTER_CATALOG mapped to the closest USDA pool id
- * when the food and its raw/cooked state match. Entries already in FOOD_POOL by
- * exact name or differing in raw/cooked state are intentionally omitted.
+ * of the same food and role. Raw/cooked differences are allowed except for vegetables.
  */
 const NAME_ALIASES: Record<string, string> = {
+  'whole egg (large)': 'usda-egg-boiled',
+  'egg, whole, raw': 'usda-egg-boiled',
   'egg white, raw': 'usda-egg-white-raw',
+  'chicken breast, raw': 'usda-chicken-breast-roasted',
   'chicken breast, grilled/cooked': 'usda-chicken-breast-grilled',
   'chicken thigh, skinless, cooked': 'usda-chicken-thigh-roasted',
+  'beef, lean minced (90/10), raw': 'usda-beef-mince-90',
+  'beef liver, raw': 'usda-beef-liver-fried',
   'tilapia fish, cooked': 'usda-tilapia',
   'tuna, canned in water (drained)': 'usda-tuna-water',
   'salmon, cooked': 'usda-salmon',
   'greek yogurt (plain, 2%)': 'usda-greek-yogurt-nonfat',
   'milk, semi-skimmed (1.5%)': 'usda-milk-low-fat',
   'lentils, cooked (عدس)': 'usda-lentils',
+  'red/brown lentils, dry': 'usda-lentils',
   'chickpeas, cooked (حمص)': 'usda-chickpeas',
   'white rice, cooked': 'usda-rice-white',
+  'white rice, dry/uncooked': 'usda-rice-white',
   'rolled oats, dry (شوفان)': 'usda-oats-dry',
   'potato, raw/boiled (بطاطس)': 'usda-potato-boiled',
   'sweet potato (بطاطا)': 'usda-sweet-potato',
+  'pasta, dry/uncooked (مكرونة)': 'usda-pasta',
   'tomatoes, raw (طماطم)': 'usda-tomato',
   'onion, raw (بصل)': 'usda-onion',
   'bell pepper, raw (فلفل رومي)': 'usda-pepper-red',
@@ -338,7 +352,7 @@ export function toPoolPortion(
   const normalizedName = item.food.name
     .trim()
     .toLowerCase()
-    .replace(/\s+\(usda\)(?:\s+\d+)?$/, '')
+    .replace(/\s+\((?:usda|starter)\)(?:\s+\d+)?$/, '')
     .trim();
 
   let poolFood = pool.find((f) => f.name.toLowerCase() === normalizedName);
@@ -364,6 +378,22 @@ export function toPoolPortion(
     return {
       food: poolFood,
       amount: (item.amount * poolFood.per_amount) / poolFood.grams_per_unit,
+    };
+  }
+
+  const starterEntry = FOOD_STARTER_CATALOG.find(
+    (entry) =>
+      entry.name.toLowerCase() === normalizedName &&
+      entry.unit.trim().toLowerCase() === itemUnit &&
+      entry.grams_per_unit != null &&
+      entry.grams_per_unit > 0 &&
+      entry.per_amount > 0,
+  );
+  if (starterEntry && poolFood.grams_per_unit > 0) {
+    const grams = (item.amount * starterEntry.grams_per_unit!) / starterEntry.per_amount;
+    return {
+      food: poolFood,
+      amount: (grams * poolFood.per_amount) / poolFood.grams_per_unit,
     };
   }
 

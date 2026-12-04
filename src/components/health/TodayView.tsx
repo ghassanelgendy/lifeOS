@@ -43,16 +43,26 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const dayMealRows = dayMeals.data?.rows ?? [];
   const meals = applyDayMeals(selected, day.meals, dayMealRows);
   const swapMeal = swapMealId ? meals.find((m) => m.id === swapMealId) ?? null : null;
-  const swapped = selected >= iso(today)
-    ? meals
-        .filter((m) => dayMealRows.some((r) => r.date === selected && r.meal_id === m.id && r.source === 'swap'))
-        .map((m) => m.id)
-    : [];
+  const swapTargetMeal = swapMealId ? day.meals.find((m) => m.id === swapMealId) : undefined;
+  const todayIso = iso(today);
   const isToday = isSameDay(date, today);
-  const canLog = selected <= iso(today);
+  const canLog = selected <= todayIso;
   const mealLogs = useMealLogs(selected);
   const toggleMeal = useToggleMeal();
   const eatenIds = mealLogs.data ?? [];
+  const swapped = selected >= todayIso
+    ? meals
+        .filter((m) =>
+          dayMealRows.some(
+            (r) =>
+              r.date === selected &&
+              r.meal_id === m.id &&
+              // A snapshot may only be reset once we know the meal is not ticked.
+              (r.source === 'swap' || (r.source === 'snapshot' && Boolean(mealLogs.data) && !eatenIds.includes(m.id))),
+          ),
+        )
+        .map((m) => m.id)
+    : [];
   // Past days and today count what was ticked off; future days show what is planned.
   const totals = mealTotals(canLog ? meals.filter((m) => eatenIds.includes(m.id)) : meals);
   const planned = mealTotals(meals);
@@ -160,7 +170,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
             ? (m) => toggleMeal.mutate({ date: selected, meal_id: m.id, eaten: !eatenIds.includes(m.id) })
             : undefined}
           overlaid={swapped}
-          onSwap={meals.length > 0 ? (m) => setSwapMealId(m.id) : undefined}
+          onSwap={selected >= todayIso && meals.length > 0 ? (m) => setSwapMealId(m.id) : undefined}
           onReset={isOnline()
             ? (m) => { if (!resetDayMeal.isPending) resetDayMeal.mutate({ date: selected, meal_id: m.id }); }
             : undefined}
@@ -180,7 +190,12 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
         <OverrideForm date={selected} plan={plan} override={override} onClose={() => setEditing(false)} />
       )}
       {swapMeal && (
-        <MealSwapModal meal={swapMeal} date={selected} onClose={() => setSwapMealId(null)} />
+        <MealSwapModal
+          meal={swapMeal}
+          targetMeal={swapTargetMeal}
+          date={selected}
+          onClose={() => setSwapMealId(null)}
+        />
       )}
     </div>
   );

@@ -22,45 +22,55 @@ export const isMissingTable = (e: unknown): boolean => {
   return typeof code === 'string' && MISSING_TABLE_CODES.has(code);
 };
 
-async function ensureFoods(portions: Portion[], userId: string): Promise<MealItem[]> {
-  const { data, error } = await supabase
-    .from('foods')
-    .select(FOOD_COLUMNS)
-    .eq('user_id', userId);
-  if (error) throw error;
+export async function ensureFoods(portions: Portion[], userId: string): Promise<MealItem[]> {
+  const poolPortions = portions.filter((p) => !p.existing);
+  let resolvedPool: { food: Food; amount: number }[] = [];
 
-  const rows = (data ?? []) as Food[];
-  const plan = planFoods(portions, rows);
-
-  let allFoods = rows;
-  if (plan.create.length > 0) {
-    const { data: inserted, error: insertError } = await supabase
+  if (poolPortions.length > 0) {
+    const { data, error } = await supabase
       .from('foods')
-      .insert(plan.create.map(({ food }) => ({ ...food, user_id: userId })))
-      .select(FOOD_COLUMNS);
-    if (insertError) throw insertError;
+      .select(FOOD_COLUMNS)
+      .eq('user_id', userId);
+    if (error) throw error;
 
-    const byName = new Map<string, Food>(
-      ((inserted ?? []) as Food[]).map((f) => [norm(f.name), f]),
-    );
-    const createdRows = plan.create.map(({ food }) => {
-      const match = byName.get(norm(food.name));
-      if (!match) throw new Error(`Created food not returned: ${food.name}`);
-      return match;
-    });
-    allFoods = [...rows, ...createdRows];
+    const rows = (data ?? []) as Food[];
+    const plan = planFoods(poolPortions, rows);
+
+    let allFoods = rows;
+    if (plan.create.length > 0) {
+      const { data: inserted, error: insertError } = await supabase
+        .from('foods')
+        .insert(plan.create.map(({ food }) => ({ ...food, user_id: userId })))
+        .select(FOOD_COLUMNS);
+      if (insertError) throw insertError;
+
+      const byName = new Map<string, Food>(
+        ((inserted ?? []) as Food[]).map((f) => [norm(f.name), f]),
+      );
+      const createdRows = plan.create.map(({ food }) => {
+        const match = byName.get(norm(food.name));
+        if (!match) throw new Error(`Created food not returned: ${food.name}`);
+        return match;
+      });
+      allFoods = [...rows, ...createdRows];
+    }
+
+    resolvedPool = plan.create.length > 0 ? planFoods(poolPortions, allFoods).reuse : plan.reuse;
   }
 
-  const resolved = plan.create.length > 0 ? planFoods(portions, allFoods).reuse : plan.reuse;
+  let poolCursor = 0;
   const items: MealItem[] = [];
   const indexById = new Map<string, number>();
-  for (const { food, amount } of resolved) {
-    const idx = indexById.get(food.id);
+  for (const portion of portions) {
+    const entry = portion.existing
+      ? { food: portion.existing, amount: round2(portion.amount) }
+      : resolvedPool[poolCursor++];
+    const idx = indexById.get(entry.food.id);
     if (idx !== undefined) {
-      items[idx] = { ...items[idx], amount: round2(items[idx].amount + amount) };
+      items[idx] = { ...items[idx], amount: round2(items[idx].amount + entry.amount) };
     } else {
-      indexById.set(food.id, items.length);
-      items.push({ food_id: food.id, amount, food });
+      indexById.set(entry.food.id, items.length);
+      items.push({ food_id: entry.food.id, amount: entry.amount, food: entry.food });
     }
   }
   return items;
@@ -114,8 +124,7 @@ export function useResetDayMeal() {
         .delete()
         .eq('user_id', user_id)
         .eq('date', date)
-        .eq('meal_id', meal_id)
-        .eq('source', 'swap'),
+        .eq('meal_id', meal_id),
   );
 }
 
