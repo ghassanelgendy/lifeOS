@@ -180,7 +180,7 @@ describe('appCategories', () => {
 
   it('keeps custom storedCategory on unknown apps and lets osCategory beat storedCategory', () => {
     expect(
-      classifyApp({ appName: 'My Custom Tool', storedCategory: 'Work' })
+      classifyApp({ appName: 'My Custom App', storedCategory: 'Work' })
     ).toEqual({
       category: 'Work',
       confidence: 0.7,
@@ -248,7 +248,11 @@ describe('appCategories', () => {
     });
 
     expect(
-      classifyApp({ appName: 'com.example.games.puzzle' })
+      classifyApp({
+        appName: 'Puzzle',
+        processPath: 'com.example.games.puzzle',
+        platform: 'android',
+      })
     ).toEqual({
       category: 'Gaming',
       confidence: 0.6,
