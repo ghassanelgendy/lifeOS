@@ -1,3 +1,4 @@
+import { translateDateText } from './dateText';
 import { lookupExtraPhrase } from './phrases';
 import type { AppLanguage } from './types';
 
@@ -617,6 +618,8 @@ export function translateUiPhrase(raw: string, lang: AppLanguage): string | null
 
   const extra = lookupExtraPhrase(collapsed, lang);
   if (extra) return raw.replace(trimmed, () => extra);
+  const date = translateDateText(collapsed);
+  if (date) return raw.replace(trimmed, () => date);
 
   return null;
 }
