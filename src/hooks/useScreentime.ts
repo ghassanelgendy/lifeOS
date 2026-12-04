@@ -8,6 +8,7 @@ import { isBrowserApp } from '../../supabase/functions/_shared/appCategories.ts'
 import { classifyAppRows } from '../lib/screentimeClassify';
 import { useUIStore } from '../stores/useUIStore';
 import { useAuth } from './useAuth';
+import { useAndroidAppCategories } from './useAndroidAppCategories';
 import {
   idbSaveScreentimeAppStats,
   idbGetScreentimeAppStats,
@@ -176,7 +177,15 @@ export function useScreentimeAppStats(startDate: string, endDate: string) {
   });
 
   const overrides = useUIStore((s) => s.appCategoryOverrides);
-  const data = useMemo(() => (query.data ? classifyAppRows(query.data, overrides) : undefined), [query.data, overrides]);
+  const packages = useMemo(
+    () => Array.from(new Set((query.data ?? []).map((r) => r.process_path).filter((p): p is string => !!p))),
+    [query.data],
+  );
+  const osCategories = useAndroidAppCategories(packages);
+  const data = useMemo(
+    () => (query.data ? classifyAppRows(query.data, overrides, osCategories) : undefined),
+    [query.data, overrides, osCategories],
+  );
   return { ...query, data };
 }
 
