@@ -419,8 +419,9 @@ export function MealSwapModal({
                         </p>
                         {hasMealMacros && (
                           <p className="mt-0.5 text-caption tabular-nums text-ink-3">
+                            Difference:{' '}
                             <bdi dir="ltr">
-                              Difference: {fmtDiff(option.kcal - planTargetMeal.kcal!)} kcal,{' '}
+                              {fmtDiff(option.kcal - planTargetMeal.kcal!)} kcal,{' '}
                               {fmtDiff(option.protein_g - planTargetMeal.protein_g!)} g protein
                             </bdi>
                           </p>

@@ -88,7 +88,7 @@ export function MealList({ meals, onPress, hidden, eaten, overlaid, onReset, onS
             )}
             {showFooter && (
               <div className="flex flex-wrap items-center gap-2 border-t border-separator px-4 py-2">
-                {isOverlaid && <span className="text-caption text-ink-3">Swapped for this day</span>}
+                {isOverlaid && <span className="text-caption text-ink-3">Different meal for this day</span>}
                 {onSwap && (
                   <Button type="button" variant="ghost" size="sm" onClick={() => onSwap(m)}>
                     Swap

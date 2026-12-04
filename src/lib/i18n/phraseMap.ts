@@ -70,7 +70,7 @@ export const UI_PHRASES: Record<string, BilingualEntry> = {
   'Not changed. Try again.': { ar: 'لم يتم التغيير. حاول مرة أخرى.', 'ar-EG': 'متغيّرش. جرّب تاني.' },
   'Swap': { ar: 'تبديل', 'ar-EG': 'بدّل' },
   'Reset to plan meal': { ar: 'إرجاع لوجبة الخطة', 'ar-EG': 'رجّع لوجبة الخطة' },
-  'Swapped for this day': { ar: 'مُبدَّلة لهذا اليوم', 'ar-EG': 'متبدّلة لليوم ده' },
+  'Different meal for this day': { ar: 'وجبة مختلفة لهذا اليوم', 'ar-EG': 'وجبة مختلفة لليوم ده' },
   'Day meals did not load.': { ar: 'تعذّر تحميل وجبات اليوم.', 'ar-EG': 'وجبات اليوم محمّلتش.' },
   'Leave out': { ar: 'استبعاد', 'ar-EG': 'من غير' },
   'Saved on this device': { ar: 'محفوظ على هذا الجهاز', 'ar-EG': 'متحفظ على الجهاز ده' },

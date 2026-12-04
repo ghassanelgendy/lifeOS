@@ -274,6 +274,11 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
       onChange={(e) => setValues({ ...values, [key]: e.target.value })} />
   );
   const badRange = Number(values.rep_max) < Number(values.rep_min);
+  const within = (value: string, min: number, max = Infinity) =>
+    value.trim() !== '' && Number(value) >= min && Number(value) <= max;
+  // "Find alternatives" saves the form as it stands, so it needs the same checks as submitting it.
+  const savable = !badRange && within(values.sets, 1, 20) && within(values.rest_seconds, 0)
+    && within(values.rep_min, 1) && within(values.rep_max, 1) && within(values.sort_order, 0);
   const targetExercise = slot
     ? exercises.find((e) => e.id === exerciseId) ?? exercises.find((e) => e.id === slot.exercise_id)
     : undefined;
@@ -337,7 +342,7 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
             options={free.map((e) => ({ value: e.id, label: e.muscle_group ? `${e.name} (${e.muscle_group})` : e.name }))} />
         )}
         {slot && targetExercise && (
-          <Button type="button" variant="outline" onClick={() => setShowAlternatives(true)}>
+          <Button type="button" variant="outline" disabled={!savable} onClick={() => setShowAlternatives(true)}>
             Find alternatives
           </Button>
         )}
