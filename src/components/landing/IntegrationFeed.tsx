@@ -40,7 +40,7 @@ export function IntegrationFeed() {
   });
 
   const stamp = (minutesAgo: number) =>
-    new Intl.DateTimeFormat(lang === 'ar' ? 'ar-EG' : 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
+    new Intl.DateTimeFormat(lang.startsWith('ar') ? 'ar-EG' : 'en-US', { hour: 'numeric', minute: '2-digit', hour12: true })
       .format(new Date(base - minutesAgo * 60_000));
 
   return (

@@ -1,3 +1,4 @@
+import { lookupExtraPhrase } from './phrases';
 import type { AppLanguage } from './types';
 
 export interface BilingualEntry {
@@ -597,9 +598,10 @@ export const DYNAMIC_PATTERNS: DynamicPattern[] = [
 export function translateUiPhrase(raw: string, lang: AppLanguage): string | null {
   if (lang === 'en') return null;
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 220) return null;
+  if (!trimmed || trimmed.length > 600) return null;
+  const collapsed = trimmed.replace(/\s+/g, ' ');
 
-  const exact = UI_PHRASES[trimmed];
+  const exact = Object.hasOwn(UI_PHRASES, collapsed) ? UI_PHRASES[collapsed] : undefined;
   if (exact) {
     const translated = exact[lang] ?? exact.ar;
     return raw.replace(trimmed, translated);
@@ -612,6 +614,9 @@ export function translateUiPhrase(raw: string, lang: AppLanguage): string | null
       return raw.replace(trimmed, translated);
     }
   }
+
+  const extra = lookupExtraPhrase(collapsed, lang);
+  if (extra) return raw.replace(trimmed, () => extra);
 
   return null;
 }
