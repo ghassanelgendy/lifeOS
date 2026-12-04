@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import { searchExerciseCatalog } from './exerciseCatalog';
-import { exerciseKey, loadExerciseDb, variantsOf } from './exerciseDb';
+import { alternativesFor, exerciseKey, loadExerciseDb, resolveTarget, variantsOf } from './exerciseDb';
+import { canonicalMuscle, regionOf } from './muscles';
 import { WORKOUT_PROGRAMS } from './workoutPrograms';
+import type { Exercise } from '../types/workout';
 
 describe('exercise database', () => {
   it('has hundreds of exercises with unique names', async () => {
@@ -35,6 +37,54 @@ describe('exercise database', () => {
     const press = db.find((e) => exerciseKey(e) === 'Machine_Bench_Press')!;
     const variants = variantsOf(press, db);
     expect(variants).toHaveLength(12);
-    expect(variants.every((v) => v.primary_muscles[0] === 'chest' && v.slug !== press.slug)).toBe(true);
+    expect(variants.every((v) => canonicalMuscle(v.primary_muscles[0]).muscle === 'chest' && v.slug !== press.slug)).toBe(true);
+  });
+
+  it('finds full ranked alternatives for every program exercise', async () => {
+    const db = await loadExerciseDb();
+    const byKey = new Map(db.map((e) => [exerciseKey(e), e]));
+    const programIds = new Set(
+      WORKOUT_PROGRAMS.flatMap((program) => program.days.flatMap((day) => day.items.map((item) => item.id)))
+    );
+
+    for (const id of programIds) {
+      const entry = byKey.get(id)!;
+      const main = canonicalMuscle(entry.primary_muscles[0]).muscle;
+      const eligible = db.filter((other) => {
+        if (other.slug === entry.slug || other.name.toLowerCase() === entry.name.toLowerCase()) return false;
+        const cat = other.category ?? 'strength';
+        if ((cat === 'stretching' || cat === 'cardio') && entry.category !== cat) return false;
+        const p0 = other.primary_muscles[0];
+        if (p0 && canonicalMuscle(p0).muscle === main) return true;
+        return other.secondary_muscles.some((m) => canonicalMuscle(m).muscle === main);
+      }).length;
+      expect(alternativesFor(entry, db).length, id).toBeGreaterThanOrEqual(Math.min(20, eligible));
+    }
+  });
+
+  it('ranks upper-chest alternatives first for curated Incline Dumbbell Press', async () => {
+    const db = await loadExerciseDb();
+    const incline = db.find((e) => e.slug === 'incline-dumbbell-press')!;
+    const alternatives = alternativesFor(incline, db);
+    expect(alternatives.length).toBeGreaterThanOrEqual(20);
+    expect(regionOf(alternatives[0].name, alternatives[0].primary_muscles[0])).toBe('upper');
+  });
+
+  it('filters Upper chest across the full database and returns only chest exercises', async () => {
+    const db = await loadExerciseDb();
+    const results = searchExerciseCatalog('', 'Upper chest', db);
+    expect(results.length).toBeGreaterThan(5);
+    expect(results.every((e) => canonicalMuscle(e.primary_muscles[0]).muscle === 'chest')).toBe(true);
+  });
+
+  it('returns null from resolveTarget for Legs with no muscles or images', async () => {
+    const db = await loadExerciseDb();
+    const saved: Exercise = {
+      id: 'custom-legs-1',
+      name: 'Custom Leg Movement',
+      muscle_group: 'Legs',
+      increment_kg: 2.5,
+    };
+    expect(resolveTarget(saved, db)).toBeNull();
   });
 });

@@ -3,6 +3,7 @@
  * searchable by name, muscle, or equipment, with two-frame demonstration loops and form cues.
  */
 import type { ExerciseInput } from '../hooks/useWorkouts';
+import { canonicalMuscle, musclesForGroup, regionOf } from './muscles';
 
 export interface CatalogExercise extends Omit<ExerciseInput, 'id'> {
   slug: string;
@@ -12,6 +13,10 @@ export interface CatalogExercise extends Omit<ExerciseInput, 'id'> {
   secondary_muscles: string[];
   instructions: string[];
   image_urls: string[];
+  category?: string;
+  force?: string | null;
+  mechanic?: string | null;
+  level?: string;
 }
 
 export const IMG_BASE = 'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises';
@@ -680,12 +685,23 @@ export function searchExerciseCatalog(
 ): CatalogExercise[] {
   const terms = words(query).split(/\s+/).filter(Boolean);
   const mf = muscleFilter.trim().toLowerCase();
+  const wanted = mf && mf !== 'all' ? musclesForGroup(muscleFilter).map(canonicalMuscle) : [];
   return items.filter((item) => {
     if (equipment !== 'All' && item.equipment !== equipment) return false;
     if (mf && mf !== 'all') {
-      const matchesGroup = item.muscle_group.toLowerCase() === mf;
-      const matchesPrimary = item.primary_muscles.some((m) => m.toLowerCase().includes(mf));
-      if (!matchesGroup && !matchesPrimary) return false;
+      if (wanted.length === 0) {
+        const matchesGroup = item.muscle_group.toLowerCase() === mf;
+        const matchesPrimary = item.primary_muscles.some((m) => m.toLowerCase().includes(mf));
+        if (!matchesGroup && !matchesPrimary) return false;
+      } else {
+        const matches = item.primary_muscles.some((p) => {
+          const cp = canonicalMuscle(p);
+          return wanted.some(
+            (w) => cp.muscle === w.muscle && (w.region === undefined || regionOf(item.name, p) === w.region)
+          );
+        });
+        if (!matches) return false;
+      }
     }
     if (terms.length === 0) return true;
     const text = words(
