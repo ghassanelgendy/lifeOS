@@ -107,3 +107,65 @@ T06 meal swap UI. T07 i18n + docs.
   has fewer strength movements; then all of them.
 - For targets 300, 500, 700, 900 kcal and each slot with no exclusions, `generateMeals` returns at least
   6 distinct options within +-5% kcal. Excluded allergens never appear.
+
+---
+# v2: binding details after Goldfish review (these OVERRIDE anything above)
+
+## Exercises
+- Main-tier candidates: same canonical primary muscle. Second tier ("also works it"): candidates whose
+  secondary muscles contain that muscle. `alternativesFor` returns all main tier, then all second tier.
+- Categories `stretching` and `cardio` are excluded; if the target is one of them, that one is also allowed
+  and same category scores +40. Missing category = strength. `serratus` -> chest.
+- Score: same region +100, same force +20, same mechanic +10, +3 per shared canonical secondary,
+  +2 per shared name word (length>2), +1 has images. null never matches null. Ties by name.
+- Region keywords (whole words, optional plural s, only within their muscle): chest upper=incline,
+  lower=decline|dip; shoulders front=front raise|military|overhead, side=lateral|side, rear=rear|reverse|face pull.
+  A region on the muscle word wins over the name.
+- Metadata for curated entries is added inside `loadExerciseDb()` from the row with id `exerciseKey(e)`.
+  EXTRA entries get `category: 'strength'`. New fields are optional and must never reach a Supabase insert.
+- Muscle filter: Back = lats or middle back. Regional filters need muscle AND region. Compare primary only.
+- `resolveTarget(saved, all)`: image folder = exerciseKey; else same name; else saved primary_muscles[0];
+  else muscle_group (Back->lats, Inner thighs->adductors, Abs->abdominals, upper back->middle back,
+  database words map to themselves, Legs/unknown->null). Last two return a synthetic entry, slug `saved-<id>`.
+- Today shows: logged exercise, else day swap (only if it exists in the library), else planned.
+- Replace in plan writes `exercise_id`, `rep_targets: null`, `note: null`; removes day swaps of that slot
+  from today on. Exclude exercises already used by other slots (by id and name).
+- Insert-or-reuse needs a new hook `useEnsureExercise()` returning the id.
+- Offline: Replace in plan disabled; Just this day only for library exercises.
+- Acceptance: for each program exercise, alternatives >= min(20, all eligible database exercises).
+
+## Meals
+- Both apply buttons need the migration (`PGRST205`/`42P01` => unavailable, show "Swapping needs a database
+  update"). Browsing options always works. Other errors: show an error and disable apply. Offline: disabled.
+- `day_meals` columns: id, user_id (references auth.users on delete cascade), date, meal_id, source text
+  check in ('swap','snapshot'), items text not null, kcal/protein_g/carbs_g/fat_g int nullable check >=0,
+  foods jsonb not null default '[]' (shape `MealItem[]` with embedded food), unique(user_id,date,meal_id).
+- RPC `replace_plan_meal` (security invoker, one transaction): inserts `day_meals` snapshots from the CURRENT
+  meal for every `meal_logs` date <= p_today without a row (source 'snapshot'); deletes p_today's 'swap' row;
+  updates `plan_meals` in place (items, macros, image_url null, note null); replaces `meal_items`.
+- Reset is offered only for source 'swap' on date >= today. Overlay replaces items, macros, meal_items,
+  image_url (null) and note (null).
+- Known limit (documented): editing through MealForm or editing a food still changes history, as today.
+- `useDayMeals(from,to)` returns `{available, rows}`; Grocery must not stay disabled when unavailable.
+- Pool: `src/data/foodDb.ts` exports `PoolFood {id,name,nameAr?,per_amount,unit:'g'|'piece'|'loaf',
+  grams_per_unit,kcal,protein_g,carbs_g,fat_g,role,slots,allergens,source,image_url?}` and `FOOD_POOL`
+  = USDA rows + starter `starter-ful`(protein; breakfast,main), `starter-baladi-bread`(carb; all; gluten),
+  `starter-quraish`(dairy; all; dairy). Every pool food has an allergens array (test).
+- A user's meal item is mapped to the pool by case-insensitive name (suffix " (USDA)" stripped) with a
+  convertible unit; otherwise listed disabled "No alternatives for this food".
+- Portion bounds (g): protein 50-300, carb 30-350, fat 5-40, vegetable 50-300, fruit 50-300, dairy 50-350;
+  piece 1-4, loaf 0.5-2; steps 5 g or 0.5 unit.
+- Error = 4|dk|/k + 2|dp|/max(p,10) + .5|dc|/max(c,10) + .5|df|/max(f,5); null target macros skipped.
+- Fit: midpoint, scale to target kcal, clamp, then greedy one-step changes (max 200).
+- `generateMeals(target,slot,templates,pool,exclusions,seed,count=6,skipIds=[])`: mulberry32 shuffle,
+  keep within 5% kcal, take first `count`, sort by error; if fewer than count remain, ignore skipIds.
+  A template with an excluded item is dropped. >=60 templates, >=20 per slot; test targets 300/500/700/900
+  x 3 slots at seed 1; fix failures by editing templates, never tolerance.
+- `swapOptions(portion,pool,exclusions,excludeIds,limit=10)`: rank by |dp|+|dc|+|df| after matching kcal.
+- `slotOf`: contains breakfast/suhoor -> breakfast; snack -> snack; else main.
+- Food insert: same food = same name (case-insensitive), unit, macros within 5% (0.5 absolute); else
+  "<name> (USDA)", then " 2", " 3"; reuse a matching suffixed row. swapOptions excludes foods already in the meal.
+- Exclusions: persisted per user id, with the note "Saved on this device".
+- No target kcal: ask for one (100-2000).
+- Swap button sits in its own footer row of the meal card, never inside the pressable row.
+- i18n: each new fixed string gets `ar` and `ar-EG`.
