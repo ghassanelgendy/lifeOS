@@ -1600,7 +1600,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
             </div>
           </div>
 
-          <div
+          <div dir="ltr"
             className="relative mt-1 h-6 w-full overflow-visible rounded-full bg-muted-foreground/10"
             aria-label={`Tracked ${formatDurationMinutes(screenChart.accounted)} of 24 hours`}
             onMouseLeave={() => setHoveredSegment(null)}

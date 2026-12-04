@@ -847,7 +847,7 @@ export default function CalendarPage() {
                           ) : isIcal ? (
                             <Link2 size={12} className="text-muted-foreground flex-shrink-0" />
                           ) : null}
-                          <span className="text-sm truncate">{event.title}</span>
+                          <span dir="auto" className="text-sm truncate">{event.title}</span>
                         </div>
                       );
                     })}
@@ -964,7 +964,7 @@ export default function CalendarPage() {
                         const isIcal = 'isIcal' in event && event.isIcal;
                         const isIcalTask = isIcal && 'sourceType' in event && event.sourceType === 'task';
                         return (
-                          <div
+                          <div dir="auto"
                             key={event.id}
                             onClick={(e) => {
                               e.stopPropagation();
@@ -984,7 +984,7 @@ export default function CalendarPage() {
                       })}
                       {/* Tasks */}
                       {dayTasks.slice(0, dayEvents.length >= 2 ? 1 : 2).map((task) => (
-                        <div
+                        <div dir="auto"
                           key={task.id}
                           onClick={(e) => {
                             e.stopPropagation();
@@ -1051,7 +1051,7 @@ export default function CalendarPage() {
                             style={{ backgroundColor: color }}
                           />
                           {isIcalTask ? <CheckSquare size={12} className="text-yellow-500 flex-shrink-0" /> : isIcal && <Link2 size={12} className="text-muted-foreground flex-shrink-0" />}
-                          <span className="font-medium text-sm truncate">{event.title}</span>
+                          <span dir="auto" className="font-medium text-sm truncate">{event.title}</span>
                         </div>
                         <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
                           <Clock size={12} />
@@ -1149,7 +1149,7 @@ export default function CalendarPage() {
                       <div className="min-w-0 flex-1">
                         <div className="flex items-center gap-2.5">
                           <CheckSquare size={12} className="text-yellow-500 flex-shrink-0" />
-                          <p className="text-sm font-medium truncate">{task.title}</p>
+                          <p dir="auto" className="text-sm font-medium truncate">{task.title}</p>
                         </div>
                         <p className="text-xs text-muted-foreground mt-1.5 ml-7">
                           {task.due_time

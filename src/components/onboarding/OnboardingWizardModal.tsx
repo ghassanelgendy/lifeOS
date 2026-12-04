@@ -604,7 +604,7 @@ export function OnboardingWizardModal() {
   );
 
   const finishActionGroup = (
-    <div className="flex items-center gap-2">
+    <div className="flex min-w-0 flex-wrap items-center justify-end gap-2">
       <SecondaryButton onClick={() => void finalizeAndEnter(true)} disabled={isApplying}>
         {copy.next.tour}
       </SecondaryButton>
@@ -616,41 +616,17 @@ export function OnboardingWizardModal() {
 
   const backButtonNode = <BackButton onClick={goBack} label={copy.back} />;
 
-  // In RTL (Arabic / Egyptian Arabic), place Next/Continue on the right (start) and Back on the left (end).
+  // `dir` mirrors the row, so the order is written once: in Arabic, Back lands on the right.
   const footer =
     screen === 'welcome' ? (
-      isRtl ? (
-        <>
-          <PrimaryButton onClick={goNext}>{nextLabel.welcome}</PrimaryButton>
-          <span className="text-sm text-ink-3">{copy.takesAMinute}</span>
-        </>
-      ) : (
-        <>
-          <span className="text-sm text-ink-3">{copy.takesAMinute}</span>
-          <PrimaryButton onClick={goNext}>{nextLabel.welcome}</PrimaryButton>
-        </>
-      )
-    ) : screen === 'finish' ? (
-      isRtl ? (
-        <>
-          {finishActionGroup}
-          {backButtonNode}
-        </>
-      ) : (
-        <>
-          {backButtonNode}
-          {finishActionGroup}
-        </>
-      )
-    ) : isRtl ? (
       <>
-        {primaryActionGroup}
-        {backButtonNode}
+        <span className="text-sm text-ink-3">{copy.takesAMinute}</span>
+        <PrimaryButton onClick={goNext}>{nextLabel.welcome}</PrimaryButton>
       </>
     ) : (
       <>
         {backButtonNode}
-        {primaryActionGroup}
+        {screen === 'finish' ? finishActionGroup : primaryActionGroup}
       </>
     );
 
