@@ -1,6 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { getPersistedUiSlice, useUIStore } from '../stores/useUIStore';
+import { getPersistedUiSlice, mergeOverrideMaps, useUIStore } from '../stores/useUIStore';
 import { parsePersistedUiFromRemote } from '../lib/userAppSettings';
 import { useAuth } from './useAuth';
 
@@ -87,6 +87,12 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
       }
       if (useUIStore.getState().hasCompletedOnboarding) {
         patch.hasCompletedOnboarding = true;
+      }
+      if (patch.appCategoryOverrides) {
+        patch.appCategoryOverrides = mergeOverrideMaps(
+          useUIStore.getState().appCategoryOverrides,
+          patch.appCategoryOverrides,
+        );
       }
 
       applyingRemote.current = true;
