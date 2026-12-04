@@ -13,6 +13,7 @@ import type { SmsTransactionInsert } from '../lib/androidSms/ingest';
 import type { TransactionRule } from '../../supabase/functions/_shared/smsParsing.ts';
 import { flushSamples, queueSample } from '../lib/smsModel/sharing';
 import { analyzeLedger, cashDirection, cashFlowFilter } from '../lib/finance/ledger';
+import { saveLearnedRule } from '../lib/finance/learnRule';
 import { useUIStore } from '../stores/useUIStore';
 
 const TRANSACTIONS_KEY = ['transactions'];
@@ -268,11 +269,7 @@ export function useImportSmsTransactions() {
   });
 }
 
-function escapeRegExp(s: string): string {
-  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-}
-
-/** When a user manually recategorizes a transaction, remember it: upsert a transaction_rule
+/** When a user manually recategorizes a transaction, remember it: save a transaction_rule
  * keyed on the merchant/entity so future SMS/cash transactions from the same merchant are
  * categorized correctly without waiting on (or ever needing) an AI call. Fire-and-forget —
  * never blocks or fails the actual transaction update. */
@@ -280,26 +277,12 @@ async function learnCategoryFromCorrection(
   userId: string,
   prev: Transaction | undefined,
   data: UpdateInput<Transaction>
-): Promise<void> {
-  if (!prev || !data.category || data.category === prev.category) return;
-  const key = (prev.entity || prev.description || '').trim();
-  if (!key) return;
+): Promise<{ pattern: string } | null> {
   try {
-    await supabase.from('transaction_rules').upsert(
-      {
-        user_id: userId,
-        entity_pattern: `^${escapeRegExp(key)}$`,
-        category: data.category,
-        type: data.type ?? prev.type,
-        priority: 100,
-        is_active: true,
-        notes: 'Learned from a manual correction',
-        updated_at: new Date().toISOString(),
-      },
-      { onConflict: 'user_id,entity_pattern' }
-    );
+    return await saveLearnedRule(supabase, userId, prev, data);
   } catch (err) {
     console.warn('[useUpdateTransaction] Failed to learn rule from correction:', err);
+    return null;
   }
 }
 
