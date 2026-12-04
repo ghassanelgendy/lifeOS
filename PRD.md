@@ -177,6 +177,7 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 **Purpose:** Own your time. Native events + external calendars.
 
 - Full calendar view (month/week/day) with event display
+- Hijri calendar (web, desktop, Android, and iOS): Umm al-Qura dates beside the Gregorian ones in the day cells, the period title and the selected-day panel, in English or Arabic; a "Hijri" toggle (on by default) and a -2 to +2 day moon-sighting adjustment, both kept on this device
 - Event creation with recurrence, timezone, location
 - iCal subscription: Subscribe to external calendars (work, school, family) — parsed, cached, displayed inline
 - Calendar export: Download `.ics` files for backup/sharing

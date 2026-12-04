@@ -14,6 +14,8 @@ import { downloadCalendarIcs } from '../lib/calendarExport';
 import type { IcalEvent } from '../lib/icalSubscribe';
 import { supabase } from '../lib/supabase';
 import { useUIStore } from '../stores/useUIStore';
+import { HijriControls } from '../components/calendar/HijriControls';
+import { hijriCell, hijriDay, hijriRange } from '../lib/hijri';
 
 type ExtendedCalendarEvent = (CalendarEvent & {
   isRecurringInstance?: boolean;
@@ -47,6 +49,9 @@ export default function CalendarPage() {
   const [linkedTaskId, setLinkedTaskId] = useState<string | null>(null);
   const showTasksInCalendar = useUIStore((s) => s.calendarShowTasks);
   const setShowTasksInCalendar = useUIStore((s) => s.setCalendarShowTasks);
+  const showHijri = useUIStore((s) => s.calendarShowHijri);
+  const hijriOffset = useUIStore((s) => s.calendarHijriOffset);
+  const language = useUIStore((s) => s.language);
 
   // Get calendar range based on view
   const monthStart = startOfMonth(currentDate);
@@ -796,6 +801,11 @@ export default function CalendarPage() {
             {showTasksInCalendar && <Check size={14} />}
             Tasks
           </button>
+          <HijriControls
+            className="inline-flex items-center px-3.5 min-h-[36px] rounded-full text-[13px] font-semibold select-none"
+            onClassName="bg-primary/15 text-primary"
+            offClassName="bg-secondary text-muted-foreground"
+          />
         </div>
 
         {/* Date row */}
@@ -814,6 +824,17 @@ export default function CalendarPage() {
               : view === 'week'
               ? `${format(calendarStart, 'MMM d')} - ${format(calendarEnd, 'MMM d, yyyy')}`
               : format(currentDate, 'MMMM yyyy')}
+            {showHijri && (
+              <span className="block text-xs font-normal text-muted-foreground" data-testid="hijri-title">
+                <bdi>
+                  {view === 'day'
+                    ? hijriDay(currentDate, hijriOffset, language)
+                    : view === 'week'
+                    ? hijriRange(calendarStart, calendarEnd, hijriOffset, language)
+                    : hijriRange(monthStart, monthEnd, hijriOffset, language)}
+                </bdi>
+              </span>
+            )}
           </h2>
           <button
             type="button"
@@ -952,6 +973,11 @@ export default function CalendarPage() {
                         {format(day, 'd')}
                       </span>
                     </div>
+                    {showHijri && (
+                      <div className={cn('-mt-0.5 mb-1 truncate text-center text-[10px] leading-tight text-muted-foreground', !isCurrentMonth && 'opacity-60')}>
+                        <bdi>{hijriCell(day, hijriOffset, language)}</bdi>
+                      </div>
+                    )}
                     <div className="sm:hidden flex justify-center gap-1 h-1.5">
                       {dotColors.map((c, i) => (
                         <span key={i} className="size-1.5 rounded-full" style={{ backgroundColor: c }} />
@@ -1015,6 +1041,11 @@ export default function CalendarPage() {
           <div className="liquid-glass-card p-4 sticky top-4">
             <h3 className="font-semibold mb-4">
               {format(activeDay, 'EEEE, MMM d')}
+              {showHijri && (
+                <span className="block text-xs font-normal text-muted-foreground">
+                  <bdi>{hijriDay(activeDay, hijriOffset, language)}</bdi>
+                </span>
+              )}
             </h3>
 
             <Button

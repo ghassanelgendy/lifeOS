@@ -6367,6 +6367,9 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="src-lib-hijri-ts"></a>
+- Hijri calendar: `src/lib/hijri.ts` (`hijriCell`, `hijriDay`, `hijriRange`, built on `toHijri` in `src/lib/bioPlan.ts`) and `src/components/calendar/HijriControls.tsx` (toggle and day adjustment) are used by both `Calendar.web.tsx` and `Calendar.ios.tsx`; settings are `calendarShowHijri` and `calendarHijriOffset` in `useUIStore`.
+
 <a name="src-routes-calendar-ios-tsx"></a>
 ### src/routes/Calendar.ios.tsx
 

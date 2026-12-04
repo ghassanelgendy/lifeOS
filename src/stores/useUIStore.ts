@@ -201,7 +201,11 @@ interface UIState {
   defaultTaskListId: string | null;
   setDefaultTaskListId: (id: string | null) => void;
   calendarShowTasks: boolean;
+  calendarShowHijri: boolean;
+  calendarHijriOffset: number;
   setCalendarShowTasks: (show: boolean) => void;
+  setCalendarShowHijri: (calendarShowHijri: boolean) => void;
+  setCalendarHijriOffset: (calendarHijriOffset: number) => void;
   tasksUseModalForCreate: boolean;
   setTasksUseModalForCreate: (enabled: boolean) => void;
 
@@ -335,6 +339,8 @@ export type PersistedUiSlice = {
   defaultTaskView: string | null;
   defaultTaskListId: string | null;
   calendarShowTasks: boolean;
+  calendarShowHijri: boolean;
+  calendarHijriOffset: number;
   tasksUseModalForCreate: boolean;
   pageWidgetOrder: Record<string, string[]>;
   pageWidgetVisible: Record<string, Record<string, boolean>>;
@@ -572,6 +578,11 @@ export const useUIStore = create<UIState>()(
       setDefaultTaskListId: (defaultTaskListId) => set({ defaultTaskListId }),
       calendarShowTasks: true,
       setCalendarShowTasks: (calendarShowTasks) => set({ calendarShowTasks }),
+      calendarShowHijri: true,
+      setCalendarShowHijri: (calendarShowHijri) => set({ calendarShowHijri }),
+      /** Moon-sighting adjustment of the calendar, in days. */
+      calendarHijriOffset: 0,
+      setCalendarHijriOffset: (calendarHijriOffset) => set({ calendarHijriOffset }),
       tasksUseModalForCreate: false,
       setTasksUseModalForCreate: (tasksUseModalForCreate) => set({ tasksUseModalForCreate }),
 
@@ -757,6 +768,8 @@ export function getPersistedUiSlice(state: UIState): PersistedUiSlice {
     defaultTaskView: state.defaultTaskView,
     defaultTaskListId: state.defaultTaskListId,
     calendarShowTasks: state.calendarShowTasks,
+    calendarShowHijri: state.calendarShowHijri,
+    calendarHijriOffset: state.calendarHijriOffset,
     tasksUseModalForCreate: state.tasksUseModalForCreate,
     pageWidgetOrder: state.pageWidgetOrder,
     pageWidgetVisible: state.pageWidgetVisible,

@@ -450,6 +450,9 @@ The system shall send push notifications before scheduled events.
 #### FR-CAL-009: Expanded Events
 Recurring events and iCal events shall be expanded into individual instances for calendar display.
 
+#### FR-CAL-010: Hijri Dates
+The calendar shall show Umm al-Qura Hijri dates beside Gregorian dates (day cells, with the month name on the first of each Hijri month; the period title; the selected day), in English or Arabic to match the interface language. Users shall be able to hide them and to shift them by -2 to +2 days to match local moon sighting; both settings persist on the device. The adjustment is separate from the Bio-Metrics plan's own Hijri offset. Events are still entered and stored by Gregorian date.
+
 #### FR-CAL-010: Weekly Planner Grid Layout
 The system shall provide a Weekly Planner route configured as a 2x4 grid layout (Sunday-Saturday + a Self Care card) mirroring a Saturday paper planning workflow.
 
