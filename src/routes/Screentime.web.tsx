@@ -16,6 +16,7 @@ import { useTodayScreentime, useScreentimeMetrics, useScreentimeAppStats, useScr
 import { useUIStore } from '../stores/useUIStore';
 import { useI18n } from '../lib/i18n';
 import { categoryLabel } from '../lib/screentimeCategory';
+import { isBrowserApp } from '../../supabase/functions/_shared/appCategories.ts';
 import { Button, SectionLoader } from '../components/ui';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
   /** Format minutes as hours when eligible (e.g. 90 → "1.5h", 45 → "45m"). */
@@ -26,12 +27,6 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       return m > 0 ? `${h}h ${m}m` : `${h}h`;
     }
     return `${mins}m`;
-  }
-
-  const BROWSER_APP_NAMES = ['safari', 'chrome', 'msedge', 'firefox', 'browser', 'opera', 'brave', 'arc'];
-  function isBrowserApp(name: string): boolean {
-    const norm = (name || '').toLowerCase().trim();
-    return BROWSER_APP_NAMES.some(b => norm.includes(b));
   }
 
   type ViewPeriod = 'today' | 'yesterday' | 'week' | 'month' | 'lastMonth' | '30days' | 'custom';
@@ -238,10 +233,10 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         byCategory.set(category, existing);
       });
 
-      const hasIOSBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'ios' && isBrowserApp(s.app_name));
-      const hasAndroidBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'android' && isBrowserApp(s.app_name));
-      const hasWindowsBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'windows' && isBrowserApp(s.app_name));
-      const hasLinuxBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'linux' && isBrowserApp(s.app_name));
+      const hasIOSBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'ios' && isBrowserApp(s.app_name, s.process_path));
+      const hasAndroidBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'android' && isBrowserApp(s.app_name, s.process_path));
+      const hasWindowsBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'windows' && isBrowserApp(s.app_name, s.process_path));
+      const hasLinuxBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'linux' && isBrowserApp(s.app_name, s.process_path));
 
       const webCategory = 'Web domains';
       websitesForDisplay.forEach((stat) => {
@@ -346,10 +341,10 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       let win = 0;
       let linux = 0;
       
-      const hasIOSBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'ios' && isBrowserApp(s.app_name));
-      const hasAndroidBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'android' && isBrowserApp(s.app_name));
-      const hasWindowsBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'windows' && isBrowserApp(s.app_name));
-      const hasLinuxBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'linux' && isBrowserApp(s.app_name));
+      const hasIOSBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'ios' && isBrowserApp(s.app_name, s.process_path));
+      const hasAndroidBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'android' && isBrowserApp(s.app_name, s.process_path));
+      const hasWindowsBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'windows' && isBrowserApp(s.app_name, s.process_path));
+      const hasLinuxBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'linux' && isBrowserApp(s.app_name, s.process_path));
 
       const add = (platform: string | null | undefined, seconds: number, isWebsite: boolean) => {
         const b = screentimeUiPlatform(platform);
@@ -394,7 +389,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       appStats.forEach(stat => {
         const d = screentimeDateKey(stat.date);
         const b = screentimeUiPlatform(stat.platform);
-        if (d && b && isBrowserApp(stat.app_name)) {
+        if (d && b && isBrowserApp(stat.app_name, stat.process_path)) {
           if (b === 'ios') browserDatesIOS.add(d);
           else if (b === 'android') browserDatesAndroid.add(d);
           else if (b === 'windows') browserDatesWindows.add(d);
