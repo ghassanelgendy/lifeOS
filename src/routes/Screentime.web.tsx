@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { format, subDays, subMonths, subWeeks, addWeeks, startOfWeek, endOfWeek, startOfMonth, endOfMonth, getDay, parseISO, differenceInCalendarDays } from 'date-fns';
 import { Monitor, Globe, TrendingUp, TrendingDown, RefreshCw, Lightbulb, Calendar, ChevronLeft, ChevronRight, Search } from 'lucide-react';
@@ -14,6 +14,8 @@ import {
 } from '../lib/screentimePlatform';
 import { useTodayScreentime, useScreentimeMetrics, useScreentimeAppStats, useScreentimeWebsiteStats, useScreentimeDailySummaries } from '../hooks/useScreentime';
 import { useUIStore } from '../stores/useUIStore';
+import { useI18n } from '../lib/i18n';
+import { categoryLabel } from '../lib/screentimeCategory';
 import { Button, SectionLoader } from '../components/ui';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
   /** Format minutes as hours when eligible (e.g. 90 → "1.5h", 45 → "45m"). */
@@ -35,7 +37,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
   type ViewPeriod = 'today' | 'yesterday' | 'week' | 'month' | 'lastMonth' | '30days' | 'custom';
 
   export default function Screentime() {
-    const { privacyMode, accentTheme } = useUIStore();
+    const { privacyMode } = useUIStore();
+    const { lang } = useI18n();
     const today = new Date();
     const todayStr = format(today, 'yyyy-MM-dd');
   const [period, setPeriod] = useState<ViewPeriod>('today');
@@ -202,7 +205,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       ? allAppsSorted.filter(
           (app) =>
             (app.app_name || '').toLowerCase().includes(appSearchLower) ||
-            (app.category || '').toLowerCase().includes(appSearchLower)
+            (app.category || '').toLowerCase().includes(appSearchLower) ||
+            categoryLabel(app.category || 'Uncategorized', lang).toLowerCase().includes(appSearchLower)
         )
       : allAppsSorted;
     
@@ -280,7 +284,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
           const linuxForChart = allUseHours ? Math.round((times.linux / 3600) * 10) / 10 : linuxMinutes;
           
           return {
-            category,
+            category: categoryLabel(category, lang),
+            rawCategory: category,
             ios: iosForChart,
             android: androidForChart,
             windows: windowsForChart,
@@ -301,7 +306,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         })
         .sort((a, b) => b.totalMinutes - a.totalMinutes)
         .filter(cat => cat.totalMinutes > 0);
-    }, [statsForDisplay, websitesForDisplay]);
+    }, [statsForDisplay, websitesForDisplay, lang]);
 
     // Only iOS and Windows — use websitesForDisplay for cards
     const aggregatedWebsites = websitesForDisplay.reduce((acc, stat) => {
@@ -608,74 +613,6 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       });
     }, [appStats, websiteStats]);
 
-    // Accent-based shades for charts (one hue, different shades per entity)
-    const [accentShades, setAccentShades] = useState<{ base: string; light: string; lighter: string }>({
-      base: '#8b5cf6',
-      light: '#a78bfa',
-      lighter: '#c4b5fd',
-    });
-
-    useEffect(() => {
-      const root = document.documentElement;
-      const accentVar = getComputedStyle(root).getPropertyValue('--color-primary').trim();
-      const hex = accentVar && accentVar.startsWith('hsl') ? hslToHex(accentVar) : (accentVar || '#8b5cf6');
-      setAccentShades({
-        base: hex,
-        light: hexLighten(hex, 0.35),
-        lighter: hexLighten(hex, 0.55),
-      });
-    }, [accentTheme]);
-
-    function hexLighten(hex: string, mixWithWhite: number): string {
-      const n = hex.replace('#', '');
-      const r = parseInt(n.slice(0, 2), 16);
-      const g = parseInt(n.slice(2, 4), 16);
-      const b = parseInt(n.slice(4, 6), 16);
-      const wr = Math.round(r + (255 - r) * mixWithWhite);
-      const wg = Math.round(g + (255 - g) * mixWithWhite);
-      const wb = Math.round(b + (255 - b) * mixWithWhite);
-      return `#${wr.toString(16).padStart(2, '0')}${wg.toString(16).padStart(2, '0')}${wb.toString(16).padStart(2, '0')}`;
-    }
-
-    // Helper function to convert HSL to hex
-    function hslToHex(hsl: string): string {
-      try {
-        const matches = hsl.match(/hsl\((\d+)\s+(\d+)%\s+(\d+)%\)/);
-        if (!matches) return '#8b5cf6';
-        const h = parseInt(matches[1]);
-        const s = parseInt(matches[2]) / 100;
-        const l = parseInt(matches[3]) / 100;
-        
-        const c = (1 - Math.abs(2 * l - 1)) * s;
-        const x = c * (1 - Math.abs((h / 60) % 2 - 1));
-        const m = l - c / 2;
-        
-        let r = 0, g = 0, b = 0;
-        if (h >= 0 && h < 60) {
-          r = c; g = x; b = 0;
-        } else if (h >= 60 && h < 120) {
-          r = x; g = c; b = 0;
-        } else if (h >= 120 && h < 180) {
-          r = 0; g = c; b = x;
-        } else if (h >= 180 && h < 240) {
-          r = 0; g = x; b = c;
-        } else if (h >= 240 && h < 300) {
-          r = x; g = 0; b = c;
-        } else if (h >= 300 && h < 360) {
-          r = c; g = 0; b = x;
-        }
-        
-        const toHex = (n: number) => {
-          const hex = Math.round((n + m) * 255).toString(16);
-          return hex.length === 1 ? '0' + hex : hex;
-        };
-        
-        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-      } catch {
-        return '#8b5cf6';
-      }
-    }
-
     return (
       <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
         {/* Header */}
@@ -774,7 +711,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
             {deviceLastPush.windowsLast && (
               <span title="Windows last synced at this time">
                 <span className="font-medium text-foreground/80">Windows</span>
-                <span className="opacity-70"> · {(() => {
+                <span> · {(() => {
                   try {
                     return format(new Date(deviceLastPush.windowsLast as string), 'd MMM, h:mm a');
                   } catch {
@@ -786,7 +723,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
             {deviceLastPush.iosLast && (
               <span title="iOS last synced at this time">
                 <span className="font-medium text-foreground/80">iOS</span>
-                <span className="opacity-70"> · {(() => {
+                <span> · {(() => {
                   try {
                     return format(new Date(deviceLastPush.iosLast as string), 'd MMM, h:mm a');
                   } catch {
@@ -798,7 +735,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
             {deviceLastPush.androidLast && (
               <span title="Android last synced at this time">
                 <span className="font-medium text-foreground/80">Android</span>
-                <span className="opacity-70"> · {(() => {
+                <span> · {(() => {
                   try {
                     return format(new Date(deviceLastPush.androidLast as string), 'd MMM, h:mm a');
                   } catch {
@@ -810,7 +747,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
             {deviceLastPush.linuxLast && (
               <span title="Linux last synced at this time">
                 <span className="font-medium text-foreground/80">Linux</span>
-                <span className="opacity-70"> · {(() => {
+                <span> · {(() => {
                   try {
                     return format(new Date(deviceLastPush.linuxLast as string), 'd MMM, h:mm a');
                   } catch {
@@ -955,7 +892,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               <h2 className="text-lg font-semibold">7-Day Average</h2>
               {trend !== 0 && (
                 <div className={cn("flex items-center gap-1 text-sm font-medium",
-                  trend < 0 ? "text-green-500" : "text-red-500"
+                  trend < 0 ? "text-green-700 dark:text-green-500" : "text-red-700 dark:text-red-500"
                 )}>
                   {trend < 0 ? <TrendingDown size={16} /> : <TrendingUp size={16} />}
                   {Math.abs(trend)}% vs previous week
@@ -1016,8 +953,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   />
                   {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
                   {hasPlatform('android') && <Bar dataKey="android" name="android" stackId="usage" fill="#10b981" isAnimationActive={false} />}
-                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" stackId="usage" fill={accentShades.light} isAnimationActive={false} />}
-                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" stackId="usage" fill={accentShades.base} isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" stackId="usage" fill="#a78bfa" isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" stackId="usage" fill="#3b82f6" isAnimationActive={false} />}
                   {hasPlatform('linux') && <Bar dataKey="linux" name="linux" stackId="usage" fill="#f59e0b" isAnimationActive={false} />}
                 </BarChart>
               </ResponsiveContainer>
@@ -1082,8 +1019,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   />
                   {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
                   {hasPlatform('android') && <Line type="monotone" dataKey="android" name="android" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />}
-                  {hasPlatform('ios') && <Line type="monotone" dataKey="ios" name="ios" stroke={accentShades.light} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />}
-                  {hasPlatform('windows') && <Line type="monotone" dataKey="windows" name="windows" stroke={accentShades.base} strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Line type="monotone" dataKey="ios" name="ios" stroke="#a78bfa" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Line type="monotone" dataKey="windows" name="windows" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />}
                   {hasPlatform('linux') && <Line type="monotone" dataKey="linux" name="linux" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} connectNulls isAnimationActive={false} />}
                 </LineChart>
               </ResponsiveContainer>
@@ -1097,6 +1034,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               <p className="text-sm text-muted-foreground mb-4">
                 Breakdown of screen time by app category ({formatDurationMinutes(categoryBreakdown.reduce((sum, c) => sum + c.totalMinutes, 0))} total)
               </p>
+              <div data-no-translate>
               <ResponsiveContainer width="100%" height={Math.max(300, categoryBreakdown.length * 50)}>
                 <BarChart 
                   data={categoryBreakdown} 
@@ -1105,11 +1043,6 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                 >
                   <XAxis 
                     type="number" 
-                    label={{ 
-                      value: categoryBreakdown.length > 0 && categoryBreakdown[0].useHours ? 'Hours' : 'Minutes', 
-                      position: 'insideBottom', 
-                      offset: -5 
-                    }}
                     tickFormatter={(value) => {
                       const useHours = categoryBreakdown.length > 0 && categoryBreakdown[0].useHours;
                       return useHours ? `${value}h` : `${value}m`;
@@ -1162,11 +1095,12 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   />
                   {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
                   {hasPlatform('android') && <Bar dataKey="android" name="android" stackId="category" fill="#10b981" isAnimationActive={false} />}
-                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" stackId="category" fill={accentShades.light} isAnimationActive={false} />}
-                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" stackId="category" fill={accentShades.base} isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" stackId="category" fill="#a78bfa" isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" stackId="category" fill="#3b82f6" isAnimationActive={false} />}
                   {hasPlatform('linux') && <Bar dataKey="linux" name="linux" stackId="category" fill="#f59e0b" isAnimationActive={false} />}
                 </BarChart>
               </ResponsiveContainer>
+              </div>
             </div>
           )}
 
@@ -1195,8 +1129,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   />
                   {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
                   {hasPlatform('android') && <Bar dataKey="android" name="android" fill="#10b981" isAnimationActive={false} />}
-                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" fill={accentShades.light} isAnimationActive={false} />}
-                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" fill={accentShades.base} isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" fill="#a78bfa" isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" fill="#3b82f6" isAnimationActive={false} />}
                   {hasPlatform('linux') && <Bar dataKey="linux" name="linux" fill="#f59e0b" isAnimationActive={false} />}
                 </BarChart>
               </ResponsiveContainer>
@@ -1210,7 +1144,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               <p className="text-sm text-muted-foreground mb-4">Estimated based on activity timestamps</p>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={peakHoursData}>
-                  <XAxis dataKey="label" interval={2} />
+                  <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={16} tickFormatter={(v: string) => v.replace(':00', '')} />
                   <YAxis width="auto" />
                   <Tooltip 
                     contentStyle={{ 
@@ -1224,7 +1158,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                     itemStyle={{ color: 'var(--color-foreground)' }}
                     labelStyle={{ color: 'var(--color-muted-foreground)' }}
                   />
-                  <Bar dataKey="minutes" fill={accentShades.light} isAnimationActive={false} />
+                  <Bar dataKey="minutes" fill="#8b5cf6" isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-xs text-muted-foreground mt-2">
@@ -1327,7 +1261,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                           )}
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {app.category}
+                          <span data-no-translate>{categoryLabel(app.category, lang)}</span>
                           {screentimeUiPlatform(app.platform) !== 'ios' && ` · ${app.session_count} sessions`}
                         </p>
                       </div>

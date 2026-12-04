@@ -166,17 +166,19 @@ export default function Health({ embedded = false }: { embedded?: boolean }) {
         <div className="h-[300px] w-full">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={chartData} margin={{ top: 5, right: 0, left: 0, bottom: 5 }}>
-              <CartesianGrid strokeDasharray="3 3" stroke="#27272a" />
-              <XAxis dataKey="date" stroke="#71717a" fontSize={12} />
-              <YAxis width="auto" yAxisId="left" stroke="#71717a" fontSize={12} />
-              <YAxis width="auto" yAxisId="right" orientation="right" stroke="#71717a" fontSize={12} />
+              <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" />
+              <XAxis dataKey="date" stroke="var(--color-muted-foreground)" fontSize={12} />
+              <YAxis width="auto" yAxisId="left" stroke="var(--color-muted-foreground)" fontSize={12} />
+              <YAxis width="auto" yAxisId="right" orientation="right" stroke="var(--color-muted-foreground)" fontSize={12} />
               <Tooltip
                 contentStyle={{
-                  backgroundColor: '#18181b',
-                  border: '1px solid #27272a',
+                  backgroundColor: 'var(--color-card)',
+                  border: '1px solid var(--color-border)',
                   borderRadius: '8px',
                   fontSize: '12px'
                 }}
+                itemStyle={{ color: 'var(--color-foreground)' }}
+                labelStyle={{ color: 'var(--color-muted-foreground)' }}
               />
               <Legend />
               <Line

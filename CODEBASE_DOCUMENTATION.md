@@ -8000,3 +8000,12 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 
 **File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
 
+---
+
+## Screen Time Categories, Charts & Contrast
+
+<a name="src-lib-screentimecategory-ts"></a>
+### src/lib/screentimeCategory.ts
+
+**File Purpose:** Normalizes Screen Time app categories (`effectiveCategory`, mapping TikTok app names and Android package IDs to `Social`) and provides Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`. Used by `src/hooks/useScreentime.ts`, mirrored in `supabase/functions/upload-screentime/index.ts` and migration `supabase/migrations/20261205000000_tiktok_is_social.sql`, and unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
+

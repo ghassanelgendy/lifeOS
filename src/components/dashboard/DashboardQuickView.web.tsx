@@ -184,8 +184,8 @@ const ACCENT_DOT: Record<DueKind, string> = {
         'transition-colors duration-200',
         done
           ? kind === 'prayer'
-            ? 'opacity-60 border-slate-500/15 bg-slate-500/[0.04]'
-            : 'opacity-60 border-primary/15 bg-primary/[0.04]'
+            ? 'border-slate-500/15 bg-slate-500/[0.04]'
+            : 'border-primary/15 bg-primary/[0.04]'
           : 'border-transparent bg-sunken hover:bg-hover',
       )}
       onContextMenu={onContextMenu}
@@ -381,7 +381,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
                 title={title}
                 className={cn(
                   'text-sm font-medium leading-snug',
-                  done ? 'line-through decoration-muted-foreground/50 text-muted-foreground' : 'text-foreground'
+                  done ? 'line-through decoration-muted-foreground/50 text-ink-2' : 'text-foreground'
                 )}
               />
             </div>
@@ -460,7 +460,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
                   >
                     {subtask.is_completed && <Check size={11} strokeWidth={3} />}
                   </button>
-                  <span className={cn("text-xs font-medium", subtask.is_completed && "line-through text-muted-foreground")}>
+                  <span className={cn("text-xs font-medium", subtask.is_completed && "line-through text-ink-2")}>
                     {subtask.title || 'Untitled Subtask'}
                   </span>
                 </div>

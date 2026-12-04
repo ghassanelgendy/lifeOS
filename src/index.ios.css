@@ -109,7 +109,7 @@ html.light {
   --color-secondary: hsl(240 4.8% 95.9%);
   --color-secondary-foreground: hsl(240 5.9% 10%);
   --color-muted: hsl(240 4.8% 95.9%);
-  --color-muted-foreground: rgba(60, 60, 67, 0.6);
+  --color-muted-foreground: rgba(60, 60, 67, 0.78);
   --color-accent: hsl(240 4.8% 95.9%);
   --color-accent-foreground: hsl(240 5.9% 10%);
   --color-destructive: #ff383c;
@@ -816,3 +816,9 @@ html.dark footer.chat-blend-surface {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+
+/* Recharts draws left-to-right; an inherited rtl direction flips label anchors onto the bars. */
+.recharts-wrapper { direction: ltr; }
+html[dir="rtl"] .recharts-tooltip-wrapper { direction: rtl; }
+.recharts-cartesian-axis-tick-value, .recharts-cartesian-axis-tick-value tspan, .recharts-label { fill: var(--color-muted-foreground) !important; }
+.recharts-legend-item-text { color: var(--color-foreground) !important; }

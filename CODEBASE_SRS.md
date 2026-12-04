@@ -609,7 +609,10 @@ The system shall provide daily screen time summaries with total usage, top apps,
 Users shall be able to set daily screen time limits (default: 8 hours).
 
 #### FR-SCR-006: App Categorization
-Apps shall be automatically categorized (Social, Entertainment, Productivity, etc.).
+Apps shall be automatically categorized (Social, Entertainment, Productivity, etc.). TikTok variants (by app name or Android package ID) shall normalize to `Social` on ingestion (`upload-screentime`), on client read (`useScreentime.ts` via `effectiveCategory`), and via backfill migration `20261205000000_tiktok_is_social.sql`. Screen Time views (`Screentime.web.tsx`, `Screentime.ios.tsx`) shall display localized Arabic category labels via `categoryLabel` (with `data-no-translate`) and match both raw and localized categories in search.
+
+#### FR-SCR-010: Chart Readability & Card Contrast
+Charts across Web, iOS, and Android shall keep `.recharts-wrapper` LTR with RTL tooltips under `html[dir="rtl"]`, render axis ticks and legends with theme tokens (with M3 `--md-sys-color-on-surface-variant` precedence on Android), use fixed per-platform Screen Time series colors (`#a78bfa` iOS, `#3b82f6` Windows, `#8b5cf6` peak hours), and avoid tick collisions on Peak Hours and Analytics Habits axes. Light-mode cards, delta pills, habits/dashboard completed rows, Focus timer/rhythm labels, and accent themes shall maintain readable contrast while preserving dark-mode appearance.
 
 #### FR-SCR-007: Browser Detection
 Browser apps shall be distinguished from standalone apps for analytics.

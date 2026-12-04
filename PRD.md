@@ -225,6 +225,7 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 - Daily summary: Total usage, top apps, top websites
 - Screen time goal: Configurable limit (default 8 hours)
 - Multi-Platform support & Automatic Device Detection: Native tracking across Android, iOS, Windows, and Linux (Ubuntu / Debian / Fedora / Arch) with automatic per-account device detection (`detectActiveScreentimePlatforms`) so accounts only see summary rows, chart series, category segments, platform filter pills, and insights for device platforms that actually have logged data (e.g., an Android-only or iOS-only account never sees empty Windows/Linux rows or filters).
+- **Normalized Categories, Readable Charts & Light-Mode Contrast:** `screentimeCategory.ts` normalizes TikTok (by app name or package ID) to `Social` on read, ingestion (`upload-screentime`), and via migration `20261205000000_tiktok_is_social.sql`, and localizes screen time category labels in Arabic without colliding with Finance phrases (search matches raw and localized labels). Recharts wrappers stay LTR in RTL mode with RTL tooltips and theme-aware tick/legend colors across web, iOS, and Android, fixed per-platform Screen Time series colors, non-overlapping axis ticks, darker light-mode semantic card/pill text and accent contrast tokens, and cleaner Focus timer/cycle wrapping.
 
 ### 5.8 Health & Body Metrics
 **Purpose:** Track physical wellness over time.

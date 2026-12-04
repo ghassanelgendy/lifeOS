@@ -3,6 +3,7 @@ import { supabase } from '../lib/supabase';
 import type { ScreentimeAppStat, ScreentimeWebsiteStat, ScreentimeDailySummary } from '../types/schema';
 import { format, subDays } from 'date-fns';
 import { screentimeDateKey } from '../lib/screentimePlatform';
+import { effectiveCategory } from '../lib/screentimeCategory';
 import { useAuth } from './useAuth';
 import {
   idbSaveScreentimeAppStats,
@@ -69,7 +70,9 @@ async function fetchAllAppStats(userId: string, startDate: string, endDate: stri
     }
   }
   
-  return all.filter((stat) => !isPcLockApp(stat) && !isBrowserApp(stat));
+  return all
+    .filter((stat) => !isPcLockApp(stat) && !isBrowserApp(stat))
+    .map((s) => ({ ...s, category: effectiveCategory(s.app_name, s.category) }));
 }
 
 async function fetchAllWebsiteStats(userId: string, startDate: string, endDate: string): Promise<ScreentimeWebsiteStat[]> {
@@ -168,7 +171,9 @@ export function useScreentimeAppStats(startDate: string, endDate: string) {
         return stats;
       } catch {
         const local = await idbGetScreentimeAppStats();
-        return (local as ScreentimeAppStat[]).filter((s) => s.date >= startDate && s.date <= endDate);
+        return (local as ScreentimeAppStat[])
+          .filter((s) => s.date >= startDate && s.date <= endDate)
+          .map((s) => ({ ...s, category: effectiveCategory(s.app_name, s.category) }));
       }
     },
     enabled: !!user?.id,

@@ -36,8 +36,8 @@ export function DataCard({ title, value, trend, data, unit, invertTrend = false 
         {trend !== undefined && trend !== 0 && (
           <div className={cn(
             "text-xs font-medium px-2 py-1 rounded-full flex items-center gap-1",
-            isPositiveTrend ? "bg-green-500/10 text-green-500" :
-            isNegativeTrend ? "bg-red-500/10 text-red-500" : "bg-secondary text-muted-foreground"
+            isPositiveTrend ? "bg-green-500/10 text-green-700 dark:text-green-500" :
+            isNegativeTrend ? "bg-red-500/10 text-red-700 dark:text-red-500" : "bg-secondary text-muted-foreground"
           )}>
             {trend > 0 ? <TrendingUp size={12} /> : <TrendingDown size={12} />}
             {trend > 0 ? '+' : ''}{trend}%

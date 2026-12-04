@@ -23,8 +23,8 @@ export function FinanceHeroCard({ income, expenses, balance, openingBalance, pri
           className={cn(
             'inline-flex items-center gap-1.5 text-caption font-semibold px-2.5 py-1 rounded-md border',
             isOverspending
-              ? 'bg-rose-500/10 text-rose-500 border-rose-500/20'
-              : 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 border-emerald-500/20'
+              ? 'bg-rose-500/10 text-rose-700 dark:text-rose-500 border-rose-500/20'
+              : 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border-emerald-500/20'
           )}
         >
           {isOverspending ? <AlertTriangle size={12} /> : <CheckCircle size={12} />}
@@ -34,7 +34,7 @@ export function FinanceHeroCard({ income, expenses, balance, openingBalance, pri
         <div
           className={cn(
             'flex items-center gap-1 text-xs font-medium',
-            isOverspending ? 'text-rose-500' : 'text-emerald-600 dark:text-emerald-400'
+            isOverspending ? 'text-rose-700 dark:text-rose-500' : 'text-emerald-700 dark:text-emerald-400'
           )}
         >
           {isOverspending ? <TrendingDown size={13} /> : <TrendingUp size={13} />}
@@ -50,7 +50,7 @@ export function FinanceHeroCard({ income, expenses, balance, openingBalance, pri
         <p
           className={cn(
             'text-3xl sm:text-4xl font-extrabold tabular-nums tracking-tight leading-none',
-            isOverspending ? 'text-red-400' : 'text-green-400',
+            isOverspending ? 'text-red-700 dark:text-red-400' : 'text-green-700 dark:text-green-400',
             privacyMode && 'blur-sm'
           )}
         >

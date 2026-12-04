@@ -99,7 +99,7 @@ export default function Points() {
         </div>
       )}
       {successMsg && (
-        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-400 animate-in fade-in slide-in-from-top-4 duration-300">
+        <div className="flex items-center gap-2 rounded-xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-sm text-emerald-700 dark:text-emerald-400 animate-in fade-in slide-in-from-top-4 duration-300">
           <Sparkles className="size-4 shrink-0" />
           <p className="font-semibold">{successMsg}</p>
         </div>
@@ -117,19 +117,19 @@ export default function Points() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between md:col-span-1 min-h-[160px]">
           <div className="absolute top-0 right-0 p-6 opacity-10">
-            <Coins className="size-24 text-amber-400" />
+            <Coins className="size-24 text-amber-700 dark:text-amber-400" />
           </div>
           <div>
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Points Balance</span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-4xl font-extrabold tracking-tight text-amber-400 tabular-nums">
+              <span className="text-4xl font-extrabold tracking-tight text-amber-700 dark:text-amber-400 tabular-nums">
                 {balance.toLocaleString('en-US')}
               </span>
               <span className="text-sm font-medium text-muted-foreground">pts</span>
             </div>
           </div>
           <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-4">
-            <Award className="size-3.5 text-amber-500/80" />
+            <Award className="size-3.5 text-amber-700 dark:text-amber-500/80" />
             Started July 1st, 2026
           </div>
         </div>
@@ -138,14 +138,14 @@ export default function Points() {
           <div>
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Earned (Last 7 Days)</span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-bold tracking-tight text-emerald-400 tabular-nums">
+              <span className="text-3xl font-bold tracking-tight text-emerald-700 dark:text-emerald-400 tabular-nums">
                 +{weekEarned.toLocaleString('en-US')}
               </span>
               <span className="text-sm font-medium text-muted-foreground">pts</span>
             </div>
           </div>
           <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-4">
-            <TrendingUp className="size-3.5 text-emerald-500/80" />
+            <TrendingUp className="size-3.5 text-emerald-700 dark:text-emerald-500/80" />
             Completing tasks/habits on time
           </div>
         </div>
@@ -154,14 +154,14 @@ export default function Points() {
           <div>
             <span className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Spent (Last 7 Days)</span>
             <div className="flex items-baseline gap-2 mt-2">
-              <span className="text-3xl font-bold tracking-tight text-rose-400 tabular-nums">
+              <span className="text-3xl font-bold tracking-tight text-rose-700 dark:text-rose-400 tabular-nums">
                 -{weekSpent.toLocaleString('en-US')}
               </span>
               <span className="text-sm font-medium text-muted-foreground">pts</span>
             </div>
           </div>
           <div className="text-xs text-muted-foreground flex items-center gap-1.5 mt-4">
-            <Gift className="size-3.5 text-rose-500/80" />
+            <Gift className="size-3.5 text-rose-700 dark:text-rose-500/80" />
             Redeeming rewards &amp; rescuing tasks
           </div>
         </div>
@@ -173,7 +173,7 @@ export default function Points() {
         <div className="lg:col-span-2 space-y-4">
           <div className="flex items-center justify-between border-b border-border/60 pb-2">
             <h2 className="text-lg font-bold tracking-tight flex items-center gap-1.5">
-              <Gift className="size-5 text-amber-400" />
+              <Gift className="size-5 text-amber-700 dark:text-amber-400" />
               Rewards Store
             </h2>
             <AddButton
@@ -242,13 +242,13 @@ export default function Points() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex items-center gap-3">
-                        <div className="rounded-lg bg-amber-500/10 p-2 text-amber-500 group-hover:scale-110 transition-transform">
+                        <div className="rounded-lg bg-amber-500/10 p-2 text-amber-700 dark:text-amber-500 group-hover:scale-110 transition-transform">
                           <Gift className="size-5" />
                         </div>
                         <div>
                           <p className="font-semibold text-sm leading-tight text-foreground">{reward.title}</p>
                           <p className="text-xs text-muted-foreground mt-1 tabular-nums font-semibold flex items-center gap-1">
-                            <Coins className="size-3 text-amber-400" />
+                            <Coins className="size-3 text-amber-700 dark:text-amber-400" />
                             {reward.cost} pts
                           </p>
                         </div>
@@ -267,7 +267,7 @@ export default function Points() {
                       className={cn(
                         'w-full mt-4 py-2 rounded-lg text-xs font-bold transition-all shadow-sm flex items-center justify-center gap-1',
                         canAfford
-                          ? 'bg-amber-500 text-white hover:bg-amber-600 active:scale-[0.98]'
+                          ? 'bg-amber-500 text-amber-950 hover:bg-amber-600 active:scale-[0.98]'
                           : 'bg-secondary text-muted-foreground cursor-not-allowed opacity-60'
                       )}
                     >
@@ -310,7 +310,7 @@ export default function Points() {
                       <span
                         className={cn(
                           'text-xs font-black tabular-nums shrink-0',
-                          isPositive ? 'text-emerald-400' : 'text-rose-400'
+                          isPositive ? 'text-emerald-700 dark:text-emerald-400' : 'text-rose-700 dark:text-rose-400'
                         )}
                       >
                         {isPositive ? '+' : ''}

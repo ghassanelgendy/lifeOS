@@ -455,7 +455,7 @@ export default function Sleep() {
                   <p className={cn("text-xl font-extrabold text-foreground mt-0.5", privacyMode && "blur-sm")}>
                     {formatDuration(avgSleepMinutes)}
                   </p>
-                  <p className="text-caption text-emerald-500 mt-1 font-medium">7-day continuous baseline</p>
+                  <p className="text-caption text-emerald-700 dark:text-emerald-500 mt-1 font-medium">7-day continuous baseline</p>
                 </div>
 
                 <div className="p-3 rounded-xl bg-secondary/40 border border-border/50">
@@ -588,7 +588,6 @@ export default function Sleep() {
                           stroke="var(--color-border)"
                           tickLine={false}
                           axisLine={false}
-                          dx={-5}
                         />
                         <Tooltip
                           cursor={{ fill: 'var(--color-secondary)', opacity: 0.5, radius: 6 }}

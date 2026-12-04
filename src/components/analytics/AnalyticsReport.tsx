@@ -35,7 +35,7 @@ function DeltaBadge({ delta, invert }: { delta: number | null; invert?: boolean 
   return (
     <span className={cn(
       'inline-flex items-center gap-0.5 text-xs font-semibold px-1.5 py-0.5 rounded-md',
-      isPositive ? 'bg-green-500/15 text-green-500' : 'bg-red-500/15 text-red-500'
+      isPositive ? 'bg-green-500/15 text-green-700 dark:text-green-500' : 'bg-red-500/15 text-red-700 dark:text-red-500'
     )}>
       {delta >= 0 ? '+' : ''}{Math.round(delta)}%
     </span>
@@ -844,7 +844,7 @@ export function AnalyticsReport({ onDismiss, isWeeklyWrapDay, isMonthlyWrapDay, 
           {data.prevWeekScore > 0 && (
             <p className="text-xs text-muted-foreground mb-2">
               Previous: {data.prevWeekScore}/100
-              <span className={cn('ml-1.5 font-semibold', data.weekScore >= data.prevWeekScore ? 'text-green-500' : 'text-red-400')}>
+              <span className={cn('ml-1.5 font-semibold', data.weekScore >= data.prevWeekScore ? 'text-green-700 dark:text-green-500' : 'text-red-700 dark:text-red-400')}>
                 ({data.weekScore >= data.prevWeekScore ? '+' : ''}{data.weekScore - data.prevWeekScore})
               </span>
             </p>

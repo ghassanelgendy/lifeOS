@@ -461,7 +461,7 @@ export default function Habits() {
     if (streak === 0) return <Flame size={size} className="text-muted-foreground opacity-50" />;
     if (streak >= 14) return <Flame size={size} className="text-red-500 drop-shadow-[0_0_4px_rgba(239,68,68,0.8)]" />;
     if (streak >= 7) return <Flame size={size} className="text-orange-500 drop-shadow-[0_0_2px_rgba(249,115,22,0.5)]" />;
-    return <Flame size={size} className="text-amber-500" />;
+    return <Flame size={size} className="text-amber-700 dark:text-amber-500" />;
   };
 
   // Calculate completion stats for a habit
@@ -869,7 +869,7 @@ export default function Habits() {
                             </button>
                             <span className="flex items-center gap-0.5 font-bold ml-0.5">
                               {getStreakNode(stats.streak, 14)}
-                              <span className={stats.streak >= 14 ? "text-red-500" : stats.streak >= 7 ? "text-orange-500" : stats.streak > 0 ? "text-amber-500" : "text-muted-foreground"}>{stats.streak}</span>
+                              <span className={stats.streak >= 14 ? "text-red-500" : stats.streak >= 7 ? "text-orange-500" : stats.streak > 0 ? "text-amber-700 dark:text-amber-500" : "text-muted-foreground"}>{stats.streak}</span>
                             </span>
                           </div>
                         </div>
@@ -926,7 +926,7 @@ export default function Habits() {
                                     isCompleted
                                       ? (isDetox ? "bg-red-500 text-white" : "text-white")
                                       : isPastMissed
-                                        ? "border border-amber-500/40 hover:border-amber-500 hover:bg-amber-500/10 text-amber-500 bg-background"
+                                        ? "border border-amber-500/40 hover:border-amber-500 hover:bg-amber-500/10 text-amber-700 dark:text-amber-500 bg-background"
                                         : "border border-border bg-background",
                                     canClick && "hover:scale-105 active:scale-95 hover:border-muted-foreground",
                                     !isScheduled && "opacity-20",
@@ -937,7 +937,7 @@ export default function Habits() {
                                   {isCompleted ? (
                                     <Check size={14} />
                                   ) : isPastMissed ? (
-                                    <span className="text-caption text-amber-500 font-bold">R</span>
+                                    <span className="text-caption text-amber-700 dark:text-amber-500 font-bold">R</span>
                                   ) : !isScheduled || day > today ? (
                                     <span className="text-caption text-muted-foreground">-</span>
                                   ) : null}
@@ -1091,7 +1091,7 @@ export default function Habits() {
                                       isCompleted
                                         ? (isDetox ? "bg-red-500 text-white" : "text-white")
                                         : isPastMissed
-                                          ? "border border-amber-500/40 hover:border-amber-550 hover:bg-amber-500/10 text-amber-500 bg-background"
+                                          ? "border border-amber-500/40 hover:border-amber-550 hover:bg-amber-500/10 text-amber-700 dark:text-amber-500 bg-background"
                                           : "border border-border hover:border-muted-foreground bg-background",
                                       canClick && "hover:scale-110",
                                       !isScheduled && "opacity-20",
@@ -1102,7 +1102,7 @@ export default function Habits() {
                                     {isCompleted ? (
                                       <Check size={16} />
                                     ) : isPastMissed ? (
-                                      <span className="text-xs text-amber-500 font-bold">R</span>
+                                      <span className="text-xs text-amber-700 dark:text-amber-500 font-bold">R</span>
                                     ) : !isScheduled || day > today ? (
                                       <span className="text-xs text-muted-foreground">-</span>
                                     ) : null}
@@ -1124,7 +1124,7 @@ export default function Habits() {
                                       className={cn(
                                         "text-caption px-1.5 py-0.5 rounded font-semibold transition-all shrink-0 active:scale-95",
                                         pointsBalance >= getHabitRescueCost(rescuableStreaks[habit.id] ?? 0)
-                                          ? "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
+                                          ? "bg-amber-500/20 text-amber-700 dark:text-amber-400 hover:bg-amber-500/30"
                                           : "bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50"
                                       )}
                                       title={pointsBalance >= getHabitRescueCost(rescuableStreaks[habit.id] ?? 0) ? "Rescue this streak" : `Need ${getHabitRescueCost(rescuableStreaks[habit.id] ?? 0)} points`}
@@ -1136,7 +1136,7 @@ export default function Habits() {
                                 ) : (
                                   <div className="flex items-center justify-center gap-1">
                                     {getStreakNode(stats.streak, 14)}
-                                    <span className={stats.streak >= 14 ? "text-red-500" : stats.streak >= 7 ? "text-orange-500" : stats.streak > 0 ? "text-amber-500" : "text-muted-foreground"}>{stats.streak}</span>
+                                    <span className={stats.streak >= 14 ? "text-red-500" : stats.streak >= 7 ? "text-orange-500" : stats.streak > 0 ? "text-amber-700 dark:text-amber-500" : "text-muted-foreground"}>{stats.streak}</span>
                                   </div>
                                 )}
                               </div>
@@ -1274,7 +1274,7 @@ export default function Habits() {
                                       className={cn(
                                         "text-caption px-1.5 py-0.5 rounded font-semibold transition-all shrink-0 active:scale-95 ml-2",
                                         pointsBalance >= getHabitRescueCost(rescuableStreaks[habit.id] ?? 0)
-                                          ? "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
+                                          ? "bg-amber-500/20 text-amber-700 dark:text-amber-400 hover:bg-amber-500/30"
                                           : "bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50"
                                       )}
                                       title={pointsBalance >= getHabitRescueCost(rescuableStreaks[habit.id] ?? 0) ? "Rescue streak" : `Need ${getHabitRescueCost(rescuableStreaks[habit.id] ?? 0)} points`}
@@ -1285,13 +1285,13 @@ export default function Habits() {
                                   ) : stats.streak >= 3 ? (
                                     <span className="flex items-center gap-0.5 text-xs font-bold">
                                       {getStreakNode(stats.streak, 12)}
-                                      <span className={stats.streak >= 14 ? "text-red-500" : stats.streak >= 7 ? "text-orange-500" : "text-amber-500"}>{stats.streak}</span>
+                                      <span className={stats.streak >= 14 ? "text-red-500" : stats.streak >= 7 ? "text-orange-500" : "text-amber-700 dark:text-amber-500"}>{stats.streak}</span>
                                     </span>
                                   ) : null}
                                 </div>
                                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                                   {detoxConfig && (
-                                    <span className="text-caption px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-500">
+                                    <span className="text-caption px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-700 dark:text-amber-500">
                                       Detox {detoxConfig.mode}: {stats.soberDays}d sober / target {detoxTarget}d
                                     </span>
                                   )}
@@ -1319,7 +1319,7 @@ export default function Habits() {
               {groupAndSortHabits(scheduledTodayHabits.filter(h => isHabitCompletedForDay(h.id, today))).length > 0 && (
                 <div>
                   <h3 className="text-xs font-semibold text-muted-foreground mb-3 px-1 mt-6">Completed</h3>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3 opacity-60" ref={completedListRef}>
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3" ref={completedListRef}>
                     {groupAndSortHabits(scheduledTodayHabits.filter(h => isHabitCompletedForDay(h.id, today))).map(({ id, color: _color, isDetox, habits: groupHabits }) => (
                       <React.Fragment key={id}>
                         {isDetox && (

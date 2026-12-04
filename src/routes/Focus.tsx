@@ -138,7 +138,7 @@ export default function Focus() {
             <div className="flex items-end justify-between gap-3">
               <div className="min-w-0">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground">{PHASE_LABELS[currentPhase]}</p>
-                <p className="mt-1 text-5xl font-bold tabular-nums tracking-tight">
+                <p className="mt-1 text-4xl sm:text-5xl whitespace-nowrap font-bold tabular-nums tracking-tight">
                   {formatDuration(secondsLeft)}
                 </p>
               </div>
@@ -153,7 +153,7 @@ export default function Focus() {
           </div>
 
           <div className="rounded-xl border border-border bg-secondary/10 p-4 h-full flex flex-col">
-            <div className="flex items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="min-w-0">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Current cycle</p>
                 <p className="mt-1 text-lg font-semibold">
@@ -247,7 +247,7 @@ export default function Focus() {
             ].map((field) => (
               <label
                 key={field.name}
-                className="flex flex-col gap-1 text-[11px] uppercase tracking-[0.3em] text-muted-foreground"
+                className="flex flex-col gap-1 text-xs font-medium text-muted-foreground"
               >
                 {field.label} (min)
                 <input

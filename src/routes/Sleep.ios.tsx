@@ -400,7 +400,6 @@ export default function Sleep() {
                         stroke="var(--color-border)"
                         tickLine={false}
                         axisLine={false}
-                        dx={-5}
                       />
                       <Tooltip 
                         cursor={{ fill: 'var(--color-secondary)', opacity: 0.5, radius: 6 }}
