@@ -17,10 +17,11 @@ import { useTodayScreentime, useScreentimeMetrics, useScreentimeAppStats, useScr
 import { useUIStore } from '../stores/useUIStore';
 import { useI18n } from '../lib/i18n';
 import { categoryLabel } from '../lib/screentimeCategory';
-import { isBrowserApp } from '../../supabase/functions/_shared/appCategories.ts';
+import { isBrowserApp, categoryForDomain, packageId } from '../../supabase/functions/_shared/appCategories.ts';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, SectionLoader } from '../components/ui';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
+import { CategoryPickerModal, type PickerApp } from '../components/screentime/CategoryPickerModal';
   /** Format minutes as hours when eligible (e.g. 90 → "1.5h", 45 → "45m"). */
   function formatDurationMinutes(mins: number): string {
     if (mins >= 60) {
@@ -46,6 +47,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
   const [weekStart, setWeekStart] = useState<string>(() => format(startOfWeek(today), 'yyyy-MM-dd'));
   const [platformFilter, setPlatformFilter] = useState<'all' | 'android' | 'ios' | 'windows' | 'linux'>('all');
   const [appSearchQuery, setAppSearchQuery] = useState('');
+  const [pickerApp, setPickerApp] = useState<PickerApp | null>(null);
+  const [needsReviewOnly, setNeedsReviewOnly] = useState(false);
   const [isRefreshing, setIsRefreshing] = useState(false);
   const queryClient = useQueryClient();
 
@@ -175,20 +178,29 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       const bucket = screentimeUiPlatform(stat.platform);
       if (!bucket) return acc;
       const key = `${stat.app_name}|${bucket}`;
+      const conf = stat.category_confidence ?? 0;
       if (!acc[key]) {
         acc[key] = {
           app_name: stat.app_name,
           category: stat.category || 'Uncategorized',
+          process_path: stat.process_path ?? null,
+          category_confidence: conf,
+          category_source: stat.category_source,
           total_time_seconds: 0,
           session_count: 0,
           platform: stat.platform,
           source: stat.source,
         };
+      } else if (conf > (acc[key].category_confidence ?? 0)) {
+        acc[key].category = stat.category || 'Uncategorized';
+        acc[key].category_confidence = conf;
+        acc[key].category_source = stat.category_source;
+        acc[key].process_path = stat.process_path ?? null;
       }
       acc[key].total_time_seconds += stat.total_time_seconds;
       acc[key].session_count += stat.session_count;
       return acc;
-    }, {} as Record<string, { app_name: string; category: string; total_time_seconds: number; session_count: number; platform: string; source: string }>);
+    }, {} as Record<string, { app_name: string; category: string; process_path: string | null; category_confidence: number; category_source?: string; total_time_seconds: number; session_count: number; platform: string; source: string }>);
 
     const allAppsSorted = Object.values(aggregatedApps)
       .filter((app) => {
@@ -204,21 +216,47 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         remainingMinutes: Math.round((app.total_time_seconds % 3600) / 60),
         platformLabel: platformLabel(app.platform),
       }));
-    
+
+    const reviewCount = allAppsSorted.filter((app) => app.category === 'Uncategorized').length;
+    const reviewingOnly = needsReviewOnly && reviewCount > 0;
+    const baseApps = reviewingOnly
+      ? allAppsSorted.filter((app) => app.category === 'Uncategorized')
+      : allAppsSorted;
+
     // Filter by search (app name + category)
     const appSearchLower = appSearchQuery.trim().toLowerCase();
     const appsFilteredBySearch = appSearchLower
-      ? allAppsSorted.filter(
+      ? baseApps.filter(
           (app) =>
             (app.app_name || '').toLowerCase().includes(appSearchLower) ||
             (app.category || '').toLowerCase().includes(appSearchLower) ||
             categoryLabel(app.category || 'Uncategorized', lang).toLowerCase().includes(appSearchLower)
         )
-      : allAppsSorted;
-    
+      : baseApps;
+
     const INITIAL_APPS_SHOWN = 15;
     const topApps = appsFilteredBySearch.slice(0, INITIAL_APPS_SHOWN);
-    const appsToShow = showAllApps ? appsFilteredBySearch : topApps;
+    const appsToShow = showAllApps || reviewingOnly ? appsFilteredBySearch : topApps;
+
+    const openCategoryPicker = (app: (typeof allAppsSorted)[number]) => {
+      const extraKeys = Array.from(
+        new Set(
+          statsForDisplay
+            .filter((s) => s.app_name === app.app_name)
+            .map((s) => packageId({ appName: s.app_name, processPath: s.process_path, platform: s.platform }))
+            .filter((pkg): pkg is string => Boolean(pkg))
+            .map((pkg) => `pkg:${pkg}`)
+        )
+      );
+      setPickerApp({
+        app_name: app.app_name,
+        process_path: app.process_path,
+        platform: app.platform,
+        category: app.category,
+        category_source: app.category_source,
+        extraKeys,
+      });
+    };
 
     // Category breakdown: aggregate by category
     const categoryBreakdown = useMemo(() => {
@@ -249,7 +287,6 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       const hasWindowsBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'windows' && isBrowserApp(s.app_name, s.process_path));
       const hasLinuxBrowser = statsForDisplay.some(s => screentimeUiPlatform(s.platform) === 'linux' && isBrowserApp(s.app_name, s.process_path));
 
-      const webCategory = 'Web domains';
       websitesForDisplay.forEach((stat) => {
         const bucket = screentimeUiPlatform(stat.platform);
         if (!bucket) return;
@@ -258,6 +295,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         if (bucket === 'windows' && hasWindowsBrowser) return; // skip websites if browser is counted
         if (bucket === 'linux' && hasLinuxBrowser) return; // skip websites if browser is counted
         
+        const webCategory = categoryForDomain(stat.domain) ?? 'Web domains';
         const existing = byCategory.get(webCategory) || { ios: 0, android: 0, windows: 0, linux: 0 };
         if (bucket === 'ios') existing.ios += stat.total_time_seconds;
         else if (bucket === 'android') existing.android += stat.total_time_seconds;
@@ -1267,6 +1305,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   <p className="text-sm text-muted-foreground">
                     {activePlatforms.length > 1 ? `Source (${activePlatformsLabel}) shown per app` : `Tracked on ${activePlatformsLabel}`}
                   </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Wrong category? Fix it</p>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
                   {/* Platform filter — only shown when this account has logs from 2+ device platforms */}
@@ -1289,7 +1328,33 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                       ))}
                     </div>
                   )}
-                  {appsFilteredBySearch.length > INITIAL_APPS_SHOWN && (
+                  {reviewCount > 0 && (
+                    <button
+                      type="button"
+                      aria-pressed={needsReviewOnly}
+                      onClick={() => setNeedsReviewOnly((v) => !v)}
+                      className={cn(
+                        'inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-sm font-medium transition-colors',
+                        needsReviewOnly
+                          ? 'border-primary bg-primary text-primary-foreground'
+                          : 'border-border bg-background text-muted-foreground hover:text-foreground hover:bg-secondary'
+                      )}
+                    >
+                      <span>Needs review</span>
+                      <span
+                        data-no-translate
+                        className={cn(
+                          'rounded-full px-1.5 py-0.5 text-xs tabular-nums',
+                          needsReviewOnly
+                            ? 'bg-primary-foreground/20 text-primary-foreground'
+                            : 'bg-secondary text-secondary-foreground'
+                        )}
+                      >
+                        {reviewCount}
+                      </span>
+                    </button>
+                  )}
+                  {!reviewingOnly && appsFilteredBySearch.length > INITIAL_APPS_SHOWN && (
                     <button
                       type="button"
                       onClick={() => setShowAllApps((v) => !v)}
@@ -1329,7 +1394,19 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               {appsToShow.length > 0 ? appsToShow.map((app, idx) => {
                 const isLast = idx === appsToShow.length - 1;
                 return (
-                  <div key={idx} className="flex items-center gap-3.5 px-4 bg-transparent hover:bg-foreground/5 active:bg-foreground/5 transition-all select-none">
+                  <div
+                    key={idx}
+                    role="button"
+                    tabIndex={0}
+                    onClick={() => openCategoryPicker(app)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openCategoryPicker(app);
+                      }
+                    }}
+                    className="flex items-center gap-3.5 px-4 bg-transparent hover:bg-foreground/5 active:bg-foreground/5 transition-all select-none cursor-pointer"
+                  >
                     <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0 my-3.5">
                       <Monitor size={18} className="text-primary" />
                     </div>
@@ -1348,6 +1425,11 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                         </div>
                         <p className="text-sm text-muted-foreground">
                           <span data-no-translate>{categoryLabel(app.category, lang)}</span>
+                          {app.category_confidence > 0 && app.category_confidence < 0.7 && (
+                            <span className="ms-1.5 inline-flex items-center rounded-md bg-amber-500/10 px-1.5 py-0.5 text-[11px] font-medium text-amber-700 dark:text-amber-400 align-middle">
+                              Guess
+                            </span>
+                          )}
                           {screentimeUiPlatform(app.platform) !== 'ios' && ` · ${app.session_count} sessions`}
                         </p>
                       </div>
@@ -1527,6 +1609,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
             <DeviceSyncHub compact />
           </div>
         )}
+        <CategoryPickerModal app={pickerApp} onClose={() => setPickerApp(null)} />
       </div>
     );
   }
