@@ -58,6 +58,16 @@ export const UI_PHRASES: Record<string, BilingualEntry> = {
   'Add to workout': { ar: 'إضافة إلى تمرين', 'ar-EG': 'ضيف على تمرينة' },
   'Offline: you can browse. Connect to add exercises.': { ar: 'دون اتصال: يمكنك التصفح. اتصل لإضافة التمارين.', 'ar-EG': 'مفيش نت: تقدر تتفرج. وصّل النت عشان تضيف.' },
   'Connect to the internet to change your plan.': { ar: 'اتصل بالإنترنت لتعديل خطتك.', 'ar-EG': 'وصّل النت عشان تعدّل خطتك.' },
+  'Find alternatives': { ar: 'البحث عن بدائل', 'ar-EG': 'دوّر على بدائل' },
+  'Alternatives': { ar: 'البدائل', 'ar-EG': 'البدائل' },
+  'Just this day': { ar: 'هذا اليوم فقط', 'ar-EG': 'اليوم ده بس' },
+  'Replace in plan': { ar: 'استبدال في الخطة', 'ar-EG': 'بدّله في الخطة' },
+  'Search exercises': { ar: 'ابحث في التمارين', 'ar-EG': 'دوّر في التمارين' },
+  'Muscle': { ar: 'العضلة', 'ar-EG': 'العضلة' },
+  'Loading exercises': { ar: 'جارٍ تحميل التمارين', 'ar-EG': 'بنحمّل التمارين' },
+  'Exercises did not load': { ar: 'تعذّر تحميل التمارين', 'ar-EG': 'التمارين محملتش' },
+  'No alternatives found': { ar: 'لا توجد بدائل', 'ar-EG': 'مفيش بدائل' },
+  'Not changed. Try again.': { ar: 'لم يتم التغيير. حاول مرة أخرى.', 'ar-EG': 'متغيّرش. جرّب تاني.' },
 
   // Common buttons & status
   'Save': { ar: 'حفظ', 'ar-EG': 'احفظ' },

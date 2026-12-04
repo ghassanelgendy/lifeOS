@@ -4,11 +4,13 @@ import { Input, Modal, Select } from '../ui';
 import { Button } from '../ui/Button';
 import { Card, ListRow, SectionTitle } from '../ui/Card';
 import { cn } from '../ui/cn';
-import { useDayLogs, useExercises, usePlanExercises, useSaveSets, useSetLogs } from '../../hooks/useWorkouts';
+import { useDayLogs, useExercises, usePlanExercises, useSaveSets, useSaveSlot, useSetLogs } from '../../hooks/useWorkouts';
 import { describeSets, describeSlot, lastSession, setsOn, slotsFor, suggestWeight } from '../../lib/workout';
+import { useDaySwapStore } from '../../stores/useDaySwapStore';
 import { useUIStore } from '../../stores/useUIStore';
 import type { Exercise, PlanExercise, SetLog } from '../../types/workout';
 import { DemoImage } from './DemoImage';
+import { ExerciseAlternatives } from './ExerciseAlternatives';
 import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
 
@@ -18,20 +20,38 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
   const library = useExercises();
   const planned = usePlanExercises();
   const dayLogs = useDayLogs(date);
-  const [swaps, setSwaps] = useState<Record<string, string>>({});
+  const saveSlot = useSaveSlot();
+  const swaps = useDaySwapStore((s) => s.swaps);
+  const setSwap = useDaySwapStore((s) => s.setSwap);
+  const clearSwapsFrom = useDaySwapStore((s) => s.clearSwapsFrom);
   const [open, setOpen] = useState<string | null>(null);
+  const [altSlotId, setAltSlotId] = useState<string | null>(null);
 
   const exercises = library.data ?? [];
   const slots = slotsFor(planned.data ?? [], workout);
-  // A slot shows today's swap, else what was already logged for it, else the planned exercise.
-  const exerciseOf = (slot: PlanExercise) =>
-    swaps[`${date}:${slot.id}`]
-    ?? dayLogs.data?.find((l) => l.plan_exercise_id === slot.id)?.exercise_id
-    ?? slot.exercise_id;
+  // A slot shows what was already logged for it, else today's swap (if still in library), else the planned exercise.
+  const exerciseOf = (slot: PlanExercise) => {
+    const logged = dayLogs.data?.find((l) => l.plan_exercise_id === slot.id)?.exercise_id;
+    if (logged) return logged;
+    const swapped = swaps[`${date}:${slot.id}`];
+    if (swapped && exercises.some((e) => e.id === swapped)) return swapped;
+    return slot.exercise_id;
+  };
   const logs = useSetLogs(slots.map(exerciseOf), date);
   const failed = library.isError || planned.isError || dayLogs.isError || logs.isError;
   const openSlot = slots.find((s) => s.id === open);
   const openExercise = openSlot && exercises.find((e) => e.id === exerciseOf(openSlot));
+  const altSlot = slots.find((s) => s.id === altSlotId);
+  const altExercise = altSlot && exercises.find((e) => e.id === exerciseOf(altSlot));
+  const altDone = altSlot ? setsOn(logs.data ?? [], exerciseOf(altSlot), date) : [];
+  const altExcludeIds = altSlot
+    ? [
+        ...new Set([
+          ...slots.filter((s) => s.id !== altSlot.id).flatMap((s) => [exerciseOf(s), s.exercise_id]),
+          exerciseOf(altSlot),
+        ]),
+      ]
+    : [];
 
   return (
     <section>
@@ -59,7 +79,7 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
                     className="h-14 w-14 rounded-control bg-sunken object-cover" />
                 )}
                 // A future day cannot be logged yet; its row opens the technique only.
-                onPress={exercise && (!canLog || logs.data) ? () => setOpen(slot.id) : undefined}
+                onPress={exercise && (!canLog || logs.data) ? () => { setAltSlotId(null); setOpen(slot.id); } : undefined}
                 title={<span className="block whitespace-normal font-medium">{exercise?.name ?? 'Exercise'}</span>}
                 subtitle={
                   <span className={cn('block whitespace-normal tabular-nums', privacy && 'blur-sm')}>
@@ -91,12 +111,24 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
         )}
       </Card>
       {/* Waits for the logs so a swapped exercise opens with its own last-time values. */}
-      {openSlot && openExercise && !canLog && (
+      {!altSlotId && openSlot && openExercise && !canLog && (
         <Modal isOpen onClose={() => setOpen(null)} title={openExercise.name}>
-          <ExerciseGuide exercise={openExercise} />
+          <div className="space-y-4">
+            <ExerciseGuide exercise={openExercise} />
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                setOpen(null);
+                setAltSlotId(openSlot.id);
+              }}
+            >
+              Find alternatives
+            </Button>
+          </div>
         </Modal>
       )}
-      {openSlot && openExercise && canLog && logs.data && (
+      {!altSlotId && openSlot && openExercise && canLog && logs.data && (
         <LogForm
           key={`${openSlot.id}:${openExercise.id}`}
           date={date}
@@ -105,21 +137,43 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
           // An exercise another slot is using today cannot be picked: saving would overwrite it.
           exercises={exercises.filter((x) => !slots.some((s) => s.id !== openSlot.id && exerciseOf(s) === x.id))}
           logs={logs.data}
-          onSwap={(id) => setSwaps({ ...swaps, [`${date}:${openSlot.id}`]: id })}
+          onSwap={(id) => setSwap(date, openSlot.id, id)}
+          onFindAlternatives={() => {
+            setOpen(null);
+            setAltSlotId(openSlot.id);
+          }}
           onClose={() => setOpen(null)}
+        />
+      )}
+      {altSlot && altExercise && (
+        <ExerciseAlternatives
+          target={altExercise}
+          library={exercises}
+          excludeIds={altExcludeIds}
+          modes={altDone.length === 0 ? ['day', 'plan'] : ['plan']}
+          onPick={async (id, mode) => {
+            if (mode === 'day') {
+              setSwap(date, altSlot.id, id);
+              return;
+            }
+            await saveSlot.mutateAsync({ ...altSlot, exercise_id: id, rep_targets: null, note: null });
+            clearSwapsFrom(altSlot.id, format(new Date(), 'yyyy-MM-dd'));
+          }}
+          onClose={() => setAltSlotId(null)}
         />
       )}
     </section>
   );
 }
 
-function LogForm({ date, slot, exercise, exercises, logs, onSwap, onClose }: {
+function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternatives, onClose }: {
   date: string;
   slot: PlanExercise;
   exercise: Exercise;
   exercises: Exercise[];
   logs: SetLog[];
   onSwap: (exerciseId: string) => void;
+  onFindAlternatives: () => void;
   onClose: () => void;
 }) {
   const save = useSaveSets();
@@ -162,6 +216,9 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onClose }: {
             options={exercises.map((x) => ({ value: x.id, label: x.name }))}
           />
         )}
+        <Button type="button" variant="outline" onClick={onFindAlternatives}>
+          Find alternatives
+        </Button>
         {last.length > 0 && <p className="text-label text-ink-2">Last time: {describeSets(last)}</p>}
         {rows.map((row, i) => (
           <div key={i} className="grid grid-cols-2 gap-3">
