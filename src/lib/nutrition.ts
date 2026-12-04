@@ -1,5 +1,5 @@
 /** Pure rules for meals built from foods and composed recipes with cooked-weight yield math. */
-import type { Food, MealItem, PlanMeal, TrainingPlan } from '../types/bioPlan';
+import type { DayMeal, Food, MealItem, PlanMeal, TrainingPlan } from '../types/bioPlan';
 
 type Portion = { food: Food; amount: number };
 
@@ -24,6 +24,25 @@ export const planWithFoods = (plan: TrainingPlan): TrainingPlan => ({
   ...plan,
   plan_meals: plan.plan_meals.map(withFoods),
 });
+
+/** Overlay per-date swaps or snapshots onto the resolved meals for `date`. */
+export function applyDayMeals(date: string, meals: PlanMeal[], rows: DayMeal[]): PlanMeal[] {
+  return meals.map((meal) => {
+    const row = rows.find((r) => r.date === date && r.meal_id === meal.id);
+    if (!row) return meal;
+    return {
+      ...meal,
+      items: row.items,
+      kcal: row.kcal,
+      protein_g: row.protein_g,
+      carbs_g: row.carbs_g,
+      fat_g: row.fat_g,
+      meal_items: row.foods ?? [],
+      image_url: null,
+      note: null,
+    };
+  });
+}
 
 export interface RecipeIngredientInput {
   name: string;

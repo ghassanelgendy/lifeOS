@@ -7,6 +7,7 @@ import { Segmented } from '../ui/Segmented';
 import { Switch } from '../ui/Switch';
 import { cn } from '../ui/cn';
 import { useDayOverrides } from '../../hooks/useBioPlan';
+import { useDayMeals } from '../../hooks/useDayMeals';
 import {
   useCreateGroceryList, useDeleteGroceryItem, useFillGroceryItems, useGroceryItems,
   useGroceryRuns, useSaveGroceryItem, useStopRepeat,
@@ -43,13 +44,14 @@ export function GroceryView({ plan }: { plan: TrainingPlan }) {
   const list = useGroceryItems();
   const runs = useGroceryRuns(today);
   const overrides = useDayOverrides(from, iso(addDays(date, 6)));
+  const dayMeals = useDayMeals(from, iso(addDays(date, 6)));
   const fill = useFillGroceryItems();
   const create = useCreateGroceryList();
   const stop = useStopRepeat();
 
   const items = list.data ?? [];
   const total = totalPrice(items, factor);
-  const needs = weeklyNeeds(plan, date, overrides.data);
+  const needs = weeklyNeeds(plan, date, overrides.data, dayMeals.data?.rows);
 
   if (list.isError) return <p role="alert" className="text-label text-danger">The grocery list did not load.</p>;
 
@@ -126,7 +128,7 @@ export function GroceryView({ plan }: { plan: TrainingPlan }) {
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => setEditing({})}>Add item</Button>
           <Button variant="ghost"
-            disabled={needs.length === 0 || !list.data || !overrides.data || fill.isPending}
+            disabled={needs.length === 0 || !list.data || !overrides.data || !dayMeals.data || dayMeals.isError || fill.isPending}
             onClick={() => fill.mutate(fillFromNeeds(needs, items))}>
             Fill from meals
           </Button>
@@ -136,6 +138,7 @@ export function GroceryView({ plan }: { plan: TrainingPlan }) {
             ? 'To fill from meals, build your meals from foods in the Plan tab.'
             : 'Filling sets weekly amounts as written in your meals. Check cooked and raw weights.'}
         </p>
+        {dayMeals.isError && <p role="alert" className="pt-2 text-label text-danger">Day meals did not load.</p>}
         {fill.isError && <p role="alert" className="pt-2 text-label text-danger">Items were not filled. Try again.</p>}
       </section>
 

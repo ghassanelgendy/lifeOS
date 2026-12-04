@@ -73,3 +73,17 @@ export interface DayOverride {
   workout_type: string | null;
   gym_time: string | null;
 }
+
+export interface DayMeal {
+  id: string;
+  /** yyyy-MM-dd */
+  date: string;
+  meal_id: string;
+  source: 'swap' | 'snapshot';
+  items: string;
+  kcal: number | null;
+  protein_g: number | null;
+  carbs_g: number | null;
+  fat_g: number | null;
+  foods: MealItem[];
+}

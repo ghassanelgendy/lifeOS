@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  applyDayMeals,
   cookedPer100g,
   perServingMacros,
   portionMacros,
@@ -12,7 +13,7 @@ import {
 } from './nutritionLookup';
 import { searchLocalFoodCatalog } from '../data/foodCatalog';
 import { searchExerciseCatalog } from '../data/exerciseCatalog';
-import type { Food, PlanMeal } from '../types/bioPlan';
+import type { DayMeal, Food, PlanMeal } from '../types/bioPlan';
 
 const rice: Food = { id: 'r', name: 'Rice', per_amount: 100, unit: 'g', kcal: 130, protein_g: 2.7, carbs_g: 28, fat_g: 0.3 };
 const egg: Food = { id: 'e', name: 'Egg', per_amount: 1, unit: 'piece', kcal: 72, protein_g: 6.3, carbs_g: 0.4, fat_g: 4.8 };
@@ -35,6 +36,52 @@ describe('nutrition', () => {
   it('builds text and macros from foods', () => {
     const meal = withFoods({ ...typed, meal_items: [{ food_id: 'e', amount: 2, food: egg }] });
     expect(meal).toMatchObject({ items: '2 piece Egg', kcal: 144, protein_g: 13 });
+  });
+
+  it('applyDayMeals replaces only the matching date and meal, clears note/image, and keeps id', () => {
+    const m1: PlanMeal = {
+      ...typed,
+      id: 'm1',
+      note: 'Original note',
+      image_url: 'https://example.com/meal.jpg',
+      meal_items: [{ food_id: rice.id, amount: 100, food: rice }],
+    };
+    const m2: PlanMeal = {
+      ...typed,
+      id: 'm2',
+      note: 'Keep me',
+      image_url: 'https://example.com/m2.jpg',
+    };
+    const swap: DayMeal = {
+      id: 'dm1',
+      date: '2026-12-04',
+      meal_id: 'm1',
+      source: 'swap',
+      items: '2 piece Egg',
+      kcal: 144,
+      protein_g: 13,
+      carbs_g: 1,
+      fat_g: 10,
+      foods: [{ food_id: egg.id, amount: 2, food: egg }],
+    };
+    const otherDate: DayMeal = { ...swap, id: 'dm2', date: '2026-12-05', meal_id: 'm2' };
+
+    const result = applyDayMeals('2026-12-04', [m1, m2], [swap, otherDate]);
+
+    expect(result[0]).toMatchObject({
+      id: 'm1',
+      items: '2 piece Egg',
+      kcal: 144,
+      protein_g: 13,
+      carbs_g: 1,
+      fat_g: 10,
+      meal_items: swap.foods,
+      note: null,
+      image_url: null,
+    });
+    expect(result[1]).toBe(m2);
+    expect(m1.note).toBe('Original note');
+    expect(m1.image_url).toBe('https://example.com/meal.jpg');
   });
 
   it('computes composed dish macros and cooked-weight per-100g values (Shakshuka)', () => {

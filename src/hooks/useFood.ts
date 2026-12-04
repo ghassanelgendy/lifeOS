@@ -4,7 +4,7 @@ import { useAuth } from './useAuth';
 import { PLAN_KEY, usePlanWrite } from './useBioPlan';
 import type { Food, PlanMeal } from '../types/bioPlan';
 
-const FOOD_KEY = ['bio-foods'];
+export const FOOD_KEY = ['bio-foods'];
 const MEAL_LOG_KEY = ['bio-meal-logs'];
 
 export function useFoods() {

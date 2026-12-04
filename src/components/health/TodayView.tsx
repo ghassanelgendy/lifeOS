@@ -8,8 +8,11 @@ import { IconButton } from '../ui/IconButton';
 import { Segmented } from '../ui/Segmented';
 import { cn } from '../ui/cn';
 import { useClearOverride, useDayOverrides, useSaveOverride } from '../../hooks/useBioPlan';
+import { useDayMeals, useResetDayMeal } from '../../hooks/useDayMeals';
 import { useMealLogs, useToggleMeal } from '../../hooks/useFood';
 import { formatHijri, formatTime, mealTotals, resolveDay } from '../../lib/bioPlan';
+import { applyDayMeals } from '../../lib/nutrition';
+import { isOnline } from '../../lib/offlineSync';
 import { useUIStore } from '../../stores/useUIStore';
 import type { DayOverride, TrainingPlan } from '../../types/bioPlan';
 import { ChoiceField } from './ChoiceField';
@@ -30,17 +33,26 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const weekStart = startOfWeek(date, { weekStartsOn: 6 });
   const week = Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
   const { data: overrides = [], isError } = useDayOverrides(iso(week[0]), iso(week[6]));
+  const dayMeals = useDayMeals(iso(week[0]), iso(week[6]));
+  const resetDayMeal = useResetDayMeal();
   const overrideFor = (d: Date) => overrides.find((o) => o.date === iso(d));
   const override = overrideFor(date);
   const day = resolveDay(date, plan, override);
+  const dayMealRows = dayMeals.data?.rows ?? [];
+  const meals = applyDayMeals(selected, day.meals, dayMealRows);
+  const swapped = selected >= iso(today)
+    ? meals
+        .filter((m) => dayMealRows.some((r) => r.date === selected && r.meal_id === m.id && r.source === 'swap'))
+        .map((m) => m.id)
+    : [];
   const isToday = isSameDay(date, today);
   const canLog = selected <= iso(today);
   const mealLogs = useMealLogs(selected);
   const toggleMeal = useToggleMeal();
   const eatenIds = mealLogs.data ?? [];
   // Past days and today count what was ticked off; future days show what is planned.
-  const totals = mealTotals(canLog ? day.meals.filter((m) => eatenIds.includes(m.id)) : day.meals);
-  const planned = mealTotals(day.meals);
+  const totals = mealTotals(canLog ? meals.filter((m) => eatenIds.includes(m.id)) : meals);
+  const planned = mealTotals(meals);
 
   const stats = [
     { label: 'kcal', value: totals.kcal, target: plan.target_kcal ?? planned.kcal },
@@ -123,7 +135,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
 
       <section className="min-w-0">
         <SectionTitle>{day.fasting ? 'Meals for a fasting day' : 'Meals for a non-fasting day'}</SectionTitle>
-        {day.meals.length > 0 && (
+        {meals.length > 0 && (
           <Card className={cn('mb-3 grid grid-cols-4 p-4 text-center', privacy && 'blur-sm')}>
             {stats.map((s) => (
               <div key={s.label} className="min-w-0">
@@ -138,15 +150,25 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
           </Card>
         )}
         <MealList
-          meals={day.meals}
+          meals={meals}
           hidden={privacy}
           eaten={canLog && mealLogs.data ? eatenIds : undefined}
           onPress={canLog && mealLogs.data && !toggleMeal.isPending
             ? (m) => toggleMeal.mutate({ date: selected, meal_id: m.id, eaten: !eatenIds.includes(m.id) })
             : undefined}
+          overlaid={swapped}
+          onReset={isOnline()
+            ? (m) => { if (!resetDayMeal.isPending) resetDayMeal.mutate({ date: selected, meal_id: m.id }); }
+            : undefined}
         />
         {(mealLogs.isError || toggleMeal.isError) && (
           <p role="alert" className="pt-2 text-label text-danger">Meal ticks did not sync. Try again.</p>
+        )}
+        {dayMeals.isError && (
+          <p role="alert" className="pt-2 text-label text-danger">Day meals did not load.</p>
+        )}
+        {resetDayMeal.isError && (
+          <p role="alert" className="pt-2 text-label text-danger">Not changed. Try again.</p>
         )}
       </section>
 

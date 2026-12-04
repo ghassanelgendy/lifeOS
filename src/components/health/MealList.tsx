@@ -1,4 +1,5 @@
 import { Circle, CircleCheck } from 'lucide-react';
+import { Button } from '../ui/Button';
 import { cn } from '../ui/cn';
 import { Card, ListRow } from '../ui/Card';
 import { portionMacros } from '../../lib/nutrition';
@@ -34,13 +35,17 @@ function FoodRow({ item }: { item: MealItem }) {
   );
 }
 
-export function MealList({ meals, onPress, hidden, eaten }: {
+export function MealList({ meals, onPress, hidden, eaten, overlaid, onReset, onSwap }: {
   meals: PlanMeal[];
   onPress?: (meal: PlanMeal) => void;
   /** Privacy mode */
   hidden?: boolean;
   /** Ids of ticked-off meals. When set, rows show a tick and pressing one toggles it. */
   eaten?: string[];
+  /** Ids of meals swapped for this day. */
+  overlaid?: string[];
+  onReset?: (meal: PlanMeal) => void;
+  onSwap?: (meal: PlanMeal) => void;
 }) {
   if (meals.length === 0) {
     return <Card className="overflow-hidden"><ListRow title="No meals yet" /></Card>;
@@ -49,6 +54,8 @@ export function MealList({ meals, onPress, hidden, eaten }: {
     <div className="space-y-3">
       {meals.map((m) => {
         const foods = m.meal_items ?? [];
+        const isOverlaid = overlaid?.includes(m.id) ?? false;
+        const showFooter = Boolean(onSwap) || Boolean(onReset && isOverlaid);
         return (
           <Card key={m.id} className="overflow-hidden">
             <ListRow
@@ -78,6 +85,21 @@ export function MealList({ meals, onPress, hidden, eaten }: {
             )}
             {m.note && (
               <p className={cn('border-t border-separator px-4 py-2 text-caption text-ink-3', hidden && 'blur-sm')}>{m.note}</p>
+            )}
+            {showFooter && (
+              <div className="flex flex-wrap items-center gap-2 border-t border-separator px-4 py-2">
+                {isOverlaid && <span className="text-caption text-ink-3">Swapped for this day</span>}
+                {onSwap && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => onSwap(m)}>
+                    Swap
+                  </Button>
+                )}
+                {onReset && isOverlaid && (
+                  <Button type="button" variant="ghost" size="sm" onClick={() => onReset(m)}>
+                    Reset to plan meal
+                  </Button>
+                )}
+              </div>
             )}
           </Card>
         );

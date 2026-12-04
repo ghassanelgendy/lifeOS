@@ -68,6 +68,10 @@ export const UI_PHRASES: Record<string, BilingualEntry> = {
   'Exercises did not load': { ar: 'تعذّر تحميل التمارين', 'ar-EG': 'التمارين محملتش' },
   'No alternatives found': { ar: 'لا توجد بدائل', 'ar-EG': 'مفيش بدائل' },
   'Not changed. Try again.': { ar: 'لم يتم التغيير. حاول مرة أخرى.', 'ar-EG': 'متغيّرش. جرّب تاني.' },
+  'Swap': { ar: 'تبديل', 'ar-EG': 'بدّل' },
+  'Reset to plan meal': { ar: 'إرجاع لوجبة الخطة', 'ar-EG': 'رجّع لوجبة الخطة' },
+  'Swapped for this day': { ar: 'مُبدَّلة لهذا اليوم', 'ar-EG': 'متبدّلة لليوم ده' },
+  'Day meals did not load.': { ar: 'تعذّر تحميل وجبات اليوم.', 'ar-EG': 'وجبات اليوم محمّلتش.' },
 
   // Common buttons & status
   'Save': { ar: 'حفظ', 'ar-EG': 'احفظ' },
