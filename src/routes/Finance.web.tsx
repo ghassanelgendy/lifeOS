@@ -1359,16 +1359,16 @@ Return ONLY raw JSON object.`;
           <table className="w-full text-sm">
             <thead className="bg-secondary/50 text-muted-foreground text-xs">
               <tr>
-                <th className="px-4 py-3 text-left font-medium">Date</th>
-                <th className="px-4 py-3 text-right font-medium">Amount</th>
-                <th className="px-4 py-3 text-left font-medium">Bank</th>
-                <th className="px-4 py-3 text-left font-medium">Type</th>
-                <th className="px-4 py-3 text-left font-medium">Entity</th>
-                <th className="px-4 py-3 text-left font-medium">Direction</th>
-                <th className="px-4 py-3 text-left font-medium">Account</th>
-                <th className="px-4 py-3 text-left font-medium">Details</th>
-                <th className="px-4 py-3 text-left font-medium">Category</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
+                <th className="px-4 py-3 text-start font-medium">Date</th>
+                <th className="px-4 py-3 text-end font-medium">Amount</th>
+                <th className="px-4 py-3 text-start font-medium">Bank</th>
+                <th className="px-4 py-3 text-start font-medium">Type</th>
+                <th className="px-4 py-3 text-start font-medium">Entity</th>
+                <th className="px-4 py-3 text-start font-medium">Direction</th>
+                <th className="px-4 py-3 text-start font-medium">Account</th>
+                <th className="px-4 py-3 text-start font-medium">Details</th>
+                <th className="px-4 py-3 text-start font-medium">Category</th>
+                <th className="px-4 py-3 text-end font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -1401,7 +1401,7 @@ Return ONLY raw JSON object.`;
                       {timeStr && <span className="block text-xs">{timeStr}</span>}
                     </td>
                     <td className={cn(
-                      "px-4 py-3 text-right font-medium tabular-nums whitespace-nowrap",
+                      "px-4 py-3 text-end font-medium tabular-nums whitespace-nowrap",
                       transaction.type === 'income' ? "text-green-500" : "text-red-500",
                       privacyMode && "blur-sm"
                     )}>
@@ -1417,14 +1417,14 @@ Return ONLY raw JSON object.`;
                       {isSmsImportedTransaction(transaction) && (
                         <span
                           data-sms-badge
-                          className="ml-2 inline-flex items-center rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
+                          className="ms-2 inline-flex items-center rounded-full bg-primary/12 px-1.5 py-0.5 text-[10px] font-semibold text-primary"
                         >
                           SMS
                         </span>
                       )}
                       <LedgerBadge transaction={transaction} />
                       {transaction.is_recurring && (
-                        <span className="ml-2 text-xs bg-secondary px-1.5 py-0.5 rounded">Recurring</span>
+                        <span className="ms-2 text-xs bg-secondary px-1.5 py-0.5 rounded">Recurring</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -1438,7 +1438,7 @@ Return ONLY raw JSON object.`;
                         {categoryLabel}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-end">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => handleOpenModal(transaction)}
@@ -1514,7 +1514,7 @@ Return ONLY raw JSON object.`;
                 </div>
 
                 {/* Amount + date */}
-                <div className="text-right flex-shrink-0">
+                <div className="text-end flex-shrink-0">
                   <p
                     className={cn(
                       'text-sm font-bold tabular-nums',
@@ -1530,7 +1530,7 @@ Return ONLY raw JSON object.`;
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-col gap-1 ml-1">
+                <div className="flex flex-col gap-1 ms-1">
                   <button
                     onClick={() => handleOpenModal(transaction)}
                     className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
@@ -2044,7 +2044,7 @@ Return ONLY raw JSON object.`;
                               {format(new Date(tx.date), 'MMM d')} · {account?.name ?? '—'}
                             </div>
                           </div>
-                          <div className="text-right flex items-center gap-2">
+                          <div className="text-end flex items-center gap-2">
                             <span className={cn(
                               "font-medium tabular-nums",
                               tx.type === 'income' ? "text-green-500" : "text-red-500",

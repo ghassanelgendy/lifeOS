@@ -220,11 +220,11 @@ export default function Health({ embedded = false }: { embedded?: boolean }) {
         </div>
         <ul className="sm:hidden divide-y divide-border">
           {scans.map((scan) => (
-            <li key={scan.id} className="flex items-center gap-2 pl-4 pr-1 py-3">
+            <li key={scan.id} className="flex items-center gap-2 ps-4 pe-1 py-3">
               <button
                 type="button"
                 onClick={() => handleOpenModal(scan)}
-                className="min-w-0 flex-1 text-left"
+                className="min-w-0 flex-1 text-start"
               >
                 <p className="text-[17px] font-medium">{format(new Date(scan.date), 'MMM d, yyyy')}</p>
                 <p className={cn("text-[13px] text-muted-foreground tabular-nums", privacyMode && "blur-sm")}>
@@ -248,13 +248,13 @@ export default function Health({ embedded = false }: { embedded?: boolean }) {
           <table className="w-full text-sm">
             <thead className="bg-secondary/50 text-muted-foreground text-xs uppercase tracking-wider">
               <tr>
-                <th className="px-4 py-3 text-left font-medium">Date</th>
-                <th className="px-4 py-3 text-right font-medium">Weight</th>
-                <th className="px-4 py-3 text-right font-medium">SMM</th>
-                <th className="px-4 py-3 text-right font-medium">PBF</th>
-                <th className="px-4 py-3 text-right font-medium">Visceral</th>
-                <th className="px-4 py-3 text-right font-medium">BMR</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
+                <th className="px-4 py-3 text-start font-medium">Date</th>
+                <th className="px-4 py-3 text-end font-medium">Weight</th>
+                <th className="px-4 py-3 text-end font-medium">SMM</th>
+                <th className="px-4 py-3 text-end font-medium">PBF</th>
+                <th className="px-4 py-3 text-end font-medium">Visceral</th>
+                <th className="px-4 py-3 text-end font-medium">BMR</th>
+                <th className="px-4 py-3 text-end font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -265,19 +265,19 @@ export default function Health({ embedded = false }: { embedded?: boolean }) {
                     <td className="px-4 py-3 font-medium">
                       {format(new Date(scan.date), 'MMM d, yyyy')}
                     </td>
-                    <td className={cn("px-4 py-3 text-right tabular-nums", privacyMode && "blur-sm")}>
+                    <td className={cn("px-4 py-3 text-end tabular-nums", privacyMode && "blur-sm")}>
                       {scan.weight} kg
                       {prevScan && (
                         <DiffBadge current={scan.weight} previous={prevScan.weight} />
                       )}
                     </td>
-                    <td className={cn("px-4 py-3 text-right tabular-nums", privacyMode && "blur-sm")}>
+                    <td className={cn("px-4 py-3 text-end tabular-nums", privacyMode && "blur-sm")}>
                       {scan.skeletal_muscle_mass} kg
                       {prevScan && (
                         <DiffBadge current={scan.skeletal_muscle_mass} previous={prevScan.skeletal_muscle_mass} positive />
                       )}
                     </td>
-                    <td className={cn("px-4 py-3 text-right tabular-nums", privacyMode && "blur-sm",
+                    <td className={cn("px-4 py-3 text-end tabular-nums", privacyMode && "blur-sm",
                       scan.body_fat_percent < 15 ? "text-green-500" :
                         scan.body_fat_percent > 25 ? "text-red-500" : "text-amber-500"
                     )}>
@@ -286,13 +286,13 @@ export default function Health({ embedded = false }: { embedded?: boolean }) {
                         <DiffBadge current={scan.body_fat_percent} previous={prevScan.body_fat_percent} positive={false} />
                       )}
                     </td>
-                    <td className={cn("px-4 py-3 text-right tabular-nums", privacyMode && "blur-sm")}>
+                    <td className={cn("px-4 py-3 text-end tabular-nums", privacyMode && "blur-sm")}>
                       {scan.visceral_fat_level}
                     </td>
-                    <td className={cn("px-4 py-3 text-right tabular-nums", privacyMode && "blur-sm")}>
+                    <td className={cn("px-4 py-3 text-end tabular-nums", privacyMode && "blur-sm")}>
                       {scan.bmr_kcal}
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-end">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => handleOpenModal(scan)}
@@ -421,7 +421,7 @@ function DiffBadge({ current, previous, positive = true }: { current: number; pr
 
   return (
     <span className={cn(
-      "ml-1 text-[10px] px-1 py-0.5 rounded",
+      "ms-1 text-[10px] px-1 py-0.5 rounded",
       isGood ? "bg-green-500/20 text-green-400" : "bg-red-500/20 text-red-400"
     )}>
       {diff > 0 ? '+' : ''}{diff}

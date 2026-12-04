@@ -632,19 +632,19 @@ export default function SettingsPage({
         {!isApk && <aside className="lg:w-64 shrink-0 lg:sticky lg:top-4 z-20 space-y-3">
           {/* Quick Search Field */}
           <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search settings..."
-              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-secondary/50 border border-border focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-muted-foreground"
+              className="w-full ps-9 pe-8 py-2 text-xs rounded-xl bg-secondary/50 border border-border focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-muted-foreground"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground"
               >
                 <X size={13} />
               </button>
@@ -668,7 +668,7 @@ export default function SettingsPage({
                       setActiveSection(id);
                     }}
                     className={cn(
-                      "flex items-center gap-2.5 text-left text-xs px-3 py-2 rounded-lg whitespace-nowrap transition-all shrink-0 lg:shrink w-full",
+                      "flex items-center gap-2.5 text-start text-xs px-3 py-2 rounded-lg whitespace-nowrap transition-all shrink-0 lg:shrink w-full",
                       activeSection === id
                         ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                         : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 font-medium"
@@ -706,7 +706,7 @@ export default function SettingsPage({
                             setActiveSection(id);
                           }}
                           className={cn(
-                            "flex items-center gap-2.5 text-left text-xs px-3 py-2 rounded-lg whitespace-nowrap transition-all shrink-0 lg:shrink w-full",
+                            "flex items-center gap-2.5 text-start text-xs px-3 py-2 rounded-lg whitespace-nowrap transition-all shrink-0 lg:shrink w-full",
                             isActive
                               ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                               : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 font-medium"
@@ -1097,7 +1097,7 @@ export default function SettingsPage({
                   )}
                 >
                   <item.icon size={16} />
-                  <span className="flex-1 text-left">{item.label}</span>
+                  <span className="flex-1 text-start">{item.label}</span>
                   {isSelected && <Check size={14} className="text-green-500" />}
                 </button>
               );
@@ -1242,7 +1242,7 @@ export default function SettingsPage({
               <Button type="button" onClick={handlePrayerDeviceLocation} disabled={prayerGeoLoading}>
                 {prayerGeoLoading ? (
                   <>
-                    <Spinner size="sm" decorative className="mr-2 inline" />
+                    <Spinner size="sm" decorative className="me-2 inline" />
                     Getting location…
                   </>
                 ) : (
@@ -1275,7 +1275,7 @@ export default function SettingsPage({
                     <li key={`${hit.lat}-${hit.lng}-${i}`}>
                       <button
                         type="button"
-                        className="w-full text-left px-3 py-2.5 text-sm hover:bg-secondary/80 transition-colors"
+                        className="w-full text-start px-3 py-2.5 text-sm hover:bg-secondary/80 transition-colors"
                         onClick={() => {
                           setPrayerLocation(hit.lat, hit.lng, hit.label);
                           setPrayerCityQuery('');
@@ -1330,7 +1330,7 @@ export default function SettingsPage({
                   </Button>
                 )
               ) : (
-                <p className="text-sm text-muted-foreground text-right max-w-[12rem]">Enable push in Notifications first.</p>
+                <p className="text-sm text-muted-foreground text-end max-w-[12rem]">Enable push in Notifications first.</p>
               )
             }
           />
@@ -1450,7 +1450,7 @@ export default function SettingsPage({
           {/* Save / discard bar for the drafted numbers above — only shown once something changed */}
           {targetsDirty ? (
             <div className="flex items-center justify-end gap-2 pt-3 border-t border-border animate-in fade-in slide-in-from-bottom-1 duration-200">
-              <span className="text-xs text-muted-foreground mr-auto">Unsaved changes</span>
+              <span className="text-xs text-muted-foreground me-auto">Unsaved changes</span>
               <Button variant="outline" size="sm" onClick={handleDiscardTargets}>
                 Discard
               </Button>

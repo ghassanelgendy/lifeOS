@@ -130,7 +130,7 @@ Return ONLY a JSON array of strings, for example:
         <button
           type="button"
           onClick={() => openDayDetails((daily.sleep.data ?? []).slice(-1)[0]?.date ?? daily.bounds.end, 'Sleep')}
-          className="w-full text-left transition-transform hover:scale-[1.02] active:scale-95"
+          className="w-full text-start transition-transform hover:scale-[1.02] active:scale-95"
         >
           <DataCard
             title={`Sleep (${rangeLabel})`}
@@ -146,7 +146,7 @@ Return ONLY a JSON array of strings, for example:
             const lastDate = rows.length ? rows[rows.length - 1]?.date : null;
             openDayDetails(lastDate ?? daily.bounds.end, 'Screen time');
           }}
-          className="w-full text-left transition-transform hover:scale-[1.02] active:scale-95"
+          className="w-full text-start transition-transform hover:scale-[1.02] active:scale-95"
         >
           <DataCard
             title={`Screen time (${rangeLabel})`}
@@ -167,7 +167,7 @@ Return ONLY a JSON array of strings, for example:
         <button
           type="button"
           onClick={() => openDayDetails((daily.tasks.data ?? []).slice(-1)[0]?.date ?? daily.bounds.end, 'Tasks')}
-          className="w-full text-left transition-transform hover:scale-[1.02] active:scale-95"
+          className="w-full text-start transition-transform hover:scale-[1.02] active:scale-95"
         >
           <DataCard
             title={`Task adherence (${rangeLabel})`}
@@ -179,7 +179,7 @@ Return ONLY a JSON array of strings, for example:
         <button
           type="button"
           onClick={() => openDayDetails((daily.habits.data ?? []).slice(-1)[0]?.date ?? daily.bounds.end, 'Habits')}
-          className="w-full text-left transition-transform hover:scale-[1.02] active:scale-95"
+          className="w-full text-start transition-transform hover:scale-[1.02] active:scale-95"
         >
           <DataCard
             title={`Habits (${rangeLabel})`}
@@ -191,7 +191,7 @@ Return ONLY a JSON array of strings, for example:
         <button
           type="button"
           onClick={() => openDayDetails((daily.finance.data ?? []).slice(-1)[0]?.date ?? daily.bounds.end, 'Finance')}
-          className="w-full text-left transition-transform hover:scale-[1.02] active:scale-95"
+          className="w-full text-start transition-transform hover:scale-[1.02] active:scale-95"
         >
           <DataCard
             title={`Finance (${rangeLabel})`}

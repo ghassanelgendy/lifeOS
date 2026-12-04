@@ -659,7 +659,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                             ? 'Last 30 Days'
                             : 'Custom Range'}
               </span>
-              <ChevronDown className="text-muted-foreground ml-1 transition-transform duration-200 relative z-10" size={14} style={{ transform: dropdownOpen ? 'rotate(180deg)' : 'none' }} />
+              <ChevronDown className="text-muted-foreground ms-1 transition-transform duration-200 relative z-10" size={14} style={{ transform: dropdownOpen ? 'rotate(180deg)' : 'none' }} />
             </button>
 
             <button
@@ -709,7 +709,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                           setDropdownOpen(false);
                         }}
                         className={cn(
-                          "w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-colors text-left relative z-10 cursor-pointer bg-transparent border-0",
+                          "w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-colors text-start relative z-10 cursor-pointer bg-transparent border-0",
                           isSelected 
                             ? "text-primary bg-primary/5" 
                             : "text-foreground hover:bg-black/5 dark:hover:bg-foreground/5",
@@ -1152,8 +1152,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                               className={cn(
                                 'h-full absolute top-0 transition-all duration-500',
                                 meta[p].colorClass,
-                                sIdx === 0 && 'rounded-l-full',
-                                sIdx === activePlatforms.length - 1 && 'rounded-r-full'
+                                sIdx === 0 && 'rounded-s-full',
+                                sIdx === activePlatforms.length - 1 && 'rounded-e-full'
                               )}
                               style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                             />
@@ -1307,22 +1307,22 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               </div>
               {/* App search */}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" size={18} />
+                <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" size={18} />
                 <input
                   type="search"
                   placeholder="Search apps or category..."
                   value={appSearchQuery}
                   onChange={(e) => setAppSearchQuery(e.target.value)}
                   className={cn(
-                    'w-full pl-9 py-2 rounded-lg border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary',
-                    appSearchQuery ? 'pr-9' : 'pr-4'
+                    'w-full ps-9 py-2 rounded-lg border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary',
+                    appSearchQuery ? 'pe-9' : 'pe-4'
                   )}
                 />
                 {appSearchQuery && (
                   <button
                     type="button"
                     onClick={() => setAppSearchQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground rounded"
+                    className="absolute end-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground rounded"
                     aria-label="Clear search"
                   >
                     ×
@@ -1356,7 +1356,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                           {screentimeUiPlatform(app.platform) !== 'ios' && ` · ${app.session_count} sessions`}
                         </p>
                       </div>
-                      <div className="text-right flex-shrink-0 ml-4">
+                      <div className="text-end flex-shrink-0 ms-4">
                         <p className={cn('font-bold tabular-nums text-[15px]', privacyMode && 'blur-sm')}>
                           {app.hours > 0 ? `${app.hours}h ${app.remainingMinutes}m` : `${app.minutes}m`}
                         </p>
@@ -1416,7 +1416,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                         </div>
                         <p className="text-sm text-muted-foreground">{site.session_count} sessions</p>
                       </div>
-                      <div className="text-right flex-shrink-0 ml-4">
+                      <div className="text-end flex-shrink-0 ms-4">
                         <p className={cn('font-bold tabular-nums text-[15px]', privacyMode && 'blur-sm')}>
                           {site.hours > 0 ? `${site.hours}h ${site.remainingMinutes}m` : `${site.minutes}m`}
                         </p>
@@ -1465,7 +1465,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                 <li>
                   <span className="font-medium text-foreground">Top app</span>: {topApps[0].app_name}
                   {activePlatforms.length > 1 && topApps[0].platformLabel && (
-                    <span className="ml-1 inline-flex items-center rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                    <span className="ms-1 inline-flex items-center rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
                       {topApps[0].platformLabel}
                     </span>
                   )}{' '}

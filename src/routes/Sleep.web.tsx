@@ -547,7 +547,7 @@ export default function Sleep() {
                   <h2 className="text-sm font-bold text-foreground">30-Day Sleep Duration Trends</h2>
                   <p className="text-xs text-muted-foreground mt-0.5">Daily hours slept over past 30 sessions</p>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <p className="text-caption text-muted-foreground">30-Day Avg</p>
                   <p className={cn("text-xl font-bold text-foreground", privacyMode && "blur-sm")}>
                     {monthly.length > 0
@@ -661,13 +661,13 @@ export default function Sleep() {
                 </div>
               </div>
 
-              <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-56 overflow-y-auto pe-1">
                 {sessions.slice(0, sessionLimit).map((s) => (
                   <button
                     key={s.key}
                     onClick={() => setSelectedSession(s)}
                     className={cn(
-                      "w-full text-left rounded-xl border border-border/60 bg-secondary/30 p-3 transition-all hover:bg-secondary/70",
+                      "w-full text-start rounded-xl border border-border/60 bg-secondary/30 p-3 transition-all hover:bg-secondary/70",
                       s.key === active?.key && "ring-1 ring-primary bg-primary/5 border-primary/30"
                     )}
                   >
@@ -678,7 +678,7 @@ export default function Sleep() {
                           {format(s.bedtime, 'h:mm a')} → {format(s.waketime, 'h:mm a')}
                         </p>
                       </div>
-                      <div className="text-right">
+                      <div className="text-end">
                         <p className="text-xs font-bold text-foreground">{formatDuration(s.sleepMinutes)}</p>
                         <p className="text-caption text-muted-foreground">Eff: {pct(s.sleepMinutes, s.totalMinutes)}%</p>
                       </div>

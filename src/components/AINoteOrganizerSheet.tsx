@@ -389,7 +389,7 @@ ${customPrompt.trim() ? `### User Custom Instructions:\n${customPrompt.trim()}` 
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="AI Note Organizer & Smart Action Extractor">
-      <div className="flex flex-col gap-4 max-h-[80vh] overflow-y-auto pr-1">
+      <div className="flex flex-col gap-4 max-h-[80vh] overflow-y-auto pe-1">
         {/* Header Controls */}
         <div className="rounded-xl border border-border/80 bg-card p-4 space-y-3">
           <div className="flex items-center justify-between gap-2">
@@ -613,7 +613,7 @@ ${customPrompt.trim() ? `### User Custom Instructions:\n${customPrompt.trim()}` 
                         </select>
 
                         {task.reason && (
-                          <span className="text-[10px] text-muted-foreground italic ml-auto truncate max-w-xs">
+                          <span className="text-[10px] text-muted-foreground italic ms-auto truncate max-w-xs">
                             💡 {task.reason}
                           </span>
                         )}

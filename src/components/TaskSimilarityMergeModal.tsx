@@ -84,7 +84,7 @@ export function TaskSimilarityMergeModal({
 
   return (
     <Modal isOpen={isOpen} onClose={onClose} title="AI Task Similarity & Merge Assistant">
-      <div className="flex flex-col gap-4 max-h-[82vh] overflow-y-auto pr-1">
+      <div className="flex flex-col gap-4 max-h-[82vh] overflow-y-auto pe-1">
         {/* Banner */}
         <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-amber-500 dark:text-amber-400 flex items-start gap-2.5">
           <AlertTriangle size={18} className="shrink-0 mt-0.5" />

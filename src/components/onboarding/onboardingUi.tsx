@@ -46,12 +46,12 @@ export function OnboardingShell({
         {/* Quiet ambient light in the accent colour. Two slow blobs, no grid, no noise. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <motion.div
-            className="absolute -top-40 -left-32 size-[34rem] rounded-full bg-primary/15 blur-3xl"
+            className="absolute -top-40 -start-32 size-[34rem] rounded-full bg-primary/15 blur-3xl"
             animate={{ x: [0, 60, 0], y: [0, 40, 0] }}
             transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.div
-            className="absolute -bottom-48 -right-32 size-[30rem] rounded-full bg-primary/10 blur-3xl"
+            className="absolute -bottom-48 -end-32 size-[30rem] rounded-full bg-primary/10 blur-3xl"
             animate={{ x: [0, -50, 0], y: [0, -30, 0] }}
             transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
           />
@@ -192,7 +192,7 @@ export function ChoiceTile({
       whileHover={disabled ? undefined : { y: -2 }}
       whileTap={disabled ? undefined : { scale: 0.98 }}
       className={cn(
-        'group flex min-h-16 w-full items-center gap-3.5 rounded-2xl border px-4 py-3 text-left',
+        'group flex min-h-16 w-full items-center gap-3.5 rounded-2xl border px-4 py-3 text-start',
         'transition-[background-color,border-color,box-shadow] duration-200',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
         selected
@@ -376,7 +376,7 @@ export function PrimaryButton({
       {/* light sweep on hover */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/20 opacity-0 transition-all duration-700 group-hover:left-full group-hover:opacity-100"
+        className="pointer-events-none absolute inset-y-0 -start-1/3 w-1/3 -skew-x-12 bg-white/20 opacity-0 transition-all duration-700 group-hover:start-full group-hover:opacity-100"
       />
       {loading && <Loader2 className="size-4 animate-spin" />}
       <span className="relative">{children}</span>

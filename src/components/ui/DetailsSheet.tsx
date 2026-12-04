@@ -241,7 +241,7 @@ export function DetailsSheet({
             type="button"
             onClick={onClose}
             className={cn(
-              "sm:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors touch-manipulation -ml-1 active:scale-95",
+              "sm:hidden min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors touch-manipulation -ms-1 active:scale-95",
               isIOS ? "text-muted-foreground active:opacity-60" : "hover:bg-secondary text-foreground"
             )}
             aria-label="Close"

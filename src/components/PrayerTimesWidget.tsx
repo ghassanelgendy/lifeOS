@@ -39,7 +39,7 @@ export function PrayerTimesWidget() {
           </div>
         </div>
         {nextPrayer && (
-          <div className="text-right ml-4">
+          <div className="text-end ms-4">
             <div className="text-xs text-muted-foreground uppercase tracking-wider font-medium">Next: {nextPrayer}</div>
             <div className="text-xl font-bold font-mono text-primary">{timeToNext}</div>
           </div>

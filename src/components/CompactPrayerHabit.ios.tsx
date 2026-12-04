@@ -80,7 +80,7 @@ export function CompactPrayerHabit({ embedded = false }: CompactPrayerHabitProps
             </div>
           </div>
           <div className="flex items-center gap-2 flex-shrink-0">
-            <div className="text-right">
+            <div className="text-end">
               <div className="text-lg font-bold">{percentage}%</div>
               <div className="text-xs text-muted-foreground">completion</div>
             </div>

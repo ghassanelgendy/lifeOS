@@ -143,7 +143,7 @@ export function CompactPrayerHabit({ embedded = false }: CompactPrayerHabitProps
             </div>
           </div>
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="text-right">
+            <div className="text-end">
               <div className="text-base font-bold tabular-nums text-foreground">{percentage}%</div>
               <div className="text-caption text-muted-foreground">الإنجاز</div>
             </div>

@@ -390,7 +390,7 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
               href={DESKTOP_RELEASES_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline ml-auto"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline ms-auto"
             >
               Get Desktop / Chronos <ExternalLink className="size-3" />
             </a>

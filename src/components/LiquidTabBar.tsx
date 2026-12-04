@@ -208,7 +208,7 @@ export default function LiquidTabBar({
               >
                 <Icon size={22} strokeWidth={isActive ? 2.4 : 2} />
                 {showDot && (
-                  <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                  <span className="absolute -top-1 -end-1 flex h-2 w-2">
                     <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                   </span>
                 )}

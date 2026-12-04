@@ -177,7 +177,7 @@ export function ZekrCard({
       <div className="my-2 py-2">
         <p
           className={cn(
-            'font-arabic-quran text-foreground text-right tracking-wide whitespace-pre-line',
+            'font-arabic-quran text-foreground text-end tracking-wide whitespace-pre-line',
             fontSizeClass
           )}
           dir="rtl"
@@ -279,7 +279,7 @@ export function ZekrCard({
       </div>
 
       {/* Progress line at bottom of card */}
-      <div className="absolute bottom-0 left-0 right-0 h-1 bg-secondary/40 rounded-b-2xl overflow-hidden">
+      <div className="absolute bottom-0 start-0 end-0 h-1 bg-secondary/40 rounded-b-2xl overflow-hidden">
         <div
           className={cn(
             'h-full transition-all duration-200',

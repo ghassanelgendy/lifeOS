@@ -116,7 +116,7 @@ export default function Points() {
       {/* Balance Card & Stats */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
         <div className="relative overflow-hidden rounded-2xl border border-border bg-card p-6 shadow-sm flex flex-col justify-between md:col-span-1 min-h-[160px]">
-          <div className="absolute top-0 right-0 p-6 opacity-10">
+          <div className="absolute top-0 end-0 p-6 opacity-10">
             <Coins className="size-24 text-amber-700 dark:text-amber-400" />
           </div>
           <div>
@@ -301,7 +301,7 @@ export default function Points() {
                   const isPositive = tx.amount > 0;
                   return (
                     <div key={tx.id} className="flex items-center justify-between p-3.5 hover:bg-secondary/20 transition-colors">
-                      <div className="min-w-0 pr-2">
+                      <div className="min-w-0 pe-2">
                         <p className="font-semibold text-xs text-foreground truncate">{tx.description}</p>
                         <p className="text-[10px] text-muted-foreground mt-0.5">
                           {format(new Date(tx.created_at), 'MMM d, h:mm a')}

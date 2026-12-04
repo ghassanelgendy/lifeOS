@@ -268,14 +268,14 @@ export function AnalyticsHabits({
                       </div>
                     )}
 
-                    <div className="text-right shrink-0 w-32">
+                    <div className="text-end shrink-0 w-32">
                       <p className={cn('text-xl font-bold tabular-nums', isDetox ? (relapses > 0 ? 'text-red-500' : 'text-green-500') : '')}>
                         {isDetox ? (relapses === 0 ? 'Clean' : `${relapses} relapses`) : `${pct}%`}
                       </p>
                       {insight && (
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {insight.successDays}/{insight.scheduledDays} {isDetox ? 'clean' : 'days'}
-                          {!isDetox && insight.extraCompletions > 0 && <span className="text-green-500 ml-1">+{insight.extraCompletions}</span>}
+                          {!isDetox && insight.extraCompletions > 0 && <span className="text-green-500 ms-1">+{insight.extraCompletions}</span>}
                         </p>
                       )}
                     </div>
@@ -283,7 +283,7 @@ export function AnalyticsHabits({
                 </div>
 
                 <div className="mt-4 relative h-2.5 rounded-full bg-secondary/50 overflow-hidden shadow-inner">
-                  <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-1000 ease-out" style={{ width: `${barWidth}%`, backgroundColor: barFill }} />
+                  <div className="absolute inset-y-0 start-0 rounded-full transition-all duration-1000 ease-out" style={{ width: `${barWidth}%`, backgroundColor: barFill }} />
                 </div>
               </div>
             );

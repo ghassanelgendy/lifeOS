@@ -804,7 +804,7 @@ export default function CalendarPage() {
             type="button"
             onClick={goToPrevious}
             aria-label="Previous"
-            className="size-11 -ml-2 flex items-center justify-center rounded-full text-primary active:opacity-60"
+            className="size-11 -ms-2 flex items-center justify-center rounded-full text-primary active:opacity-60"
           >
             <ChevronLeft size={22} />
           </button>
@@ -819,7 +819,7 @@ export default function CalendarPage() {
             type="button"
             onClick={goToNext}
             aria-label="Next"
-            className="size-11 -mr-2 flex items-center justify-center rounded-full text-primary active:opacity-60"
+            className="size-11 -me-2 flex items-center justify-center rounded-full text-primary active:opacity-60"
           >
             <ChevronRight size={22} />
           </button>
@@ -857,18 +857,18 @@ export default function CalendarPage() {
               <div className="relative h-[72vh] overflow-y-auto rounded-xl border border-border bg-black/5 dark:bg-foreground/2">
                 <div className="relative min-h-[1440px]">
                   {Array.from({ length: 24 }).map((_, hour) => (
-                    <div key={hour} className="absolute left-0 right-0 border-t border-border" style={{ top: `${hour * 60}px` }}>
-                      <span className="absolute -top-2 left-2 bg-transparent text-[11px] text-muted-foreground px-1">
+                    <div key={hour} className="absolute start-0 end-0 border-t border-border" style={{ top: `${hour * 60}px` }}>
+                      <span className="absolute -top-2 start-2 bg-transparent text-[11px] text-muted-foreground px-1">
                         {format(new Date(2026, 0, 1, hour, 0), 'h a')}
                       </span>
                     </div>
                   ))}
                   {isActiveDayToday && (
                     <div
-                      className="absolute left-14 right-2 z-20 border-t border-red-500"
+                      className="absolute start-14 end-2 z-20 border-t border-red-500"
                       style={{ top: `${currentMinute}px` }}
                     >
-                      <span className="absolute -top-2 -left-12 text-[10px] text-red-500">Now</span>
+                      <span className="absolute -top-2 -start-12 text-[10px] text-red-500">Now</span>
                     </div>
                   )}
                   {dayTimedItems.map((item) => {
@@ -887,7 +887,7 @@ export default function CalendarPage() {
                           if (item.type === 'task' && item.task) handleOpenTaskModal(item.task);
                           if (item.type === 'event' && item.event && !item.isIcal) void handleOpenModal(item.event);
                         }}
-                        className="absolute left-14 right-2 rounded-md border px-2 py-1 text-left text-xs"
+                        className="absolute start-14 end-2 rounded-md border px-2 py-1 text-start text-xs"
                         style={{ top: `${top}px`, height: `${height}px`, borderColor: `${item.color}80`, backgroundColor: `${item.color}22`, color: item.color }}
                       >
                         <div className="flex items-center gap-1">
@@ -936,7 +936,7 @@ export default function CalendarPage() {
                     key={index}
                     onClick={() => setSelectedDate(day)}
                     className={cn(
-                      "p-1 sm:border-b sm:border-r sm:border-border cursor-pointer transition-colors active:bg-secondary",
+                      "p-1 sm:border-b sm:border-e sm:border-border cursor-pointer transition-colors active:bg-secondary",
                       view === 'week' ? "min-h-[200px]" : "min-h-[56px] sm:min-h-[100px]",
                       !isCurrentMonth && "sm:bg-foreground/5",
                       isSelected && "sm:bg-foreground/10"
@@ -977,7 +977,7 @@ export default function CalendarPage() {
                             style={{ backgroundColor: `${color}30`, color }}
                           >
                             {'type' in event && event.type === 'Shift' && 'Shift · '}
-                            {isIcalTask ? <CheckSquare size={8} className="inline mr-0.5 text-yellow-500" /> : isIcal && <Link2 size={8} className="inline mr-0.5 opacity-70" />}
+                            {isIcalTask ? <CheckSquare size={8} className="inline me-0.5 text-yellow-500" /> : isIcal && <Link2 size={8} className="inline me-0.5 opacity-70" />}
                             {event.title}
                           </div>
                         );
@@ -1105,7 +1105,7 @@ export default function CalendarPage() {
                           <button
                             onClick={() => handleDelete(event as ExtendedCalendarEvent)}
                             aria-label="Delete event"
-                            className="size-10 -mr-2 flex items-center justify-center rounded-full active:bg-destructive/10 text-destructive transition-colors"
+                            className="size-10 -me-2 flex items-center justify-center rounded-full active:bg-destructive/10 text-destructive transition-colors"
                           >
                             <Trash2 size={16} />
                           </button>
@@ -1151,7 +1151,7 @@ export default function CalendarPage() {
                           <CheckSquare size={12} className="text-yellow-500 flex-shrink-0" />
                           <p dir="auto" className="text-sm font-medium truncate">{task.title}</p>
                         </div>
-                        <p className="text-xs text-muted-foreground mt-1.5 ml-7">
+                        <p className="text-xs text-muted-foreground mt-1.5 ms-7">
                           {task.due_time
                             ? (() => {
                                 const start = getTaskStartDateTime(task);
@@ -1163,7 +1163,7 @@ export default function CalendarPage() {
                       <button
                         type="button"
                         onClick={() => handleOpenTaskModal(task)}
-                        className="size-10 -mr-2 flex items-center justify-center rounded-full active:bg-secondary transition-colors text-muted-foreground"
+                        className="size-10 -me-2 flex items-center justify-center rounded-full active:bg-secondary transition-colors text-muted-foreground"
                         title="Edit task" aria-label="Edit task"
                       >
                         <Edit2 size={16} />
@@ -1244,7 +1244,7 @@ export default function CalendarPage() {
                               onClick={() => void handleCopyFeed(cfg.type)}
                               disabled={!feedUrl}
                             >
-                              <Copy size={10} className="mr-1" />
+                              <Copy size={10} className="me-1" />
                               {isCopied ? 'Copied' : 'Copy'}
                             </Button>
                             {feedUrl && (
@@ -1253,7 +1253,7 @@ export default function CalendarPage() {
                                 className="inline-flex items-center justify-center gap-1 font-medium rounded border border-border bg-transparent hover:bg-foreground/5 h-7 px-2 text-[10px] min-h-[30px] md:min-h-0"
                                 title="Subscribe directly in Apple Calendar / iOS Calendar"
                               >
-                                <CalendarPlus size={10} className="mr-1" />
+                                <CalendarPlus size={10} className="me-1" />
                                 Subscribe
                                 </a>
                               )}
@@ -1265,7 +1265,7 @@ export default function CalendarPage() {
                                 onClick={() => handleShowTaskCalendarFeed(cfg.type, cfg.name, cfg.color)}
                                 disabled={!feedUrl || isVisible}
                               >
-                                <Link2 size={10} className="mr-1" />
+                                <Link2 size={10} className="me-1" />
                                 {isVisible ? 'Shown here' : 'Show here'}
                               </Button>
                             </div>
@@ -1284,7 +1284,7 @@ export default function CalendarPage() {
                         disabled={resetTaskCalendarFeedToken.isPending || !taskCalendarFeedUrl}
                         title="Create a new subscription link and disable the old one"
                       >
-                        <RefreshCw size={12} className="mr-1" />
+                        <RefreshCw size={12} className="me-1" />
                         Reset All Feeds
                       </Button>
                       <span className="text-[10px] text-muted-foreground italic">
@@ -1353,7 +1353,7 @@ export default function CalendarPage() {
                         className="w-28 sm:w-36 rounded-lg border border-border bg-black/20 dark:bg-foreground/5 px-2 py-1 text-xs text-foreground focus:outline-none"
                         title="Calendar name"
                       />
-                      <span className="flex-1 truncate text-muted-foreground text-[10px] pl-1" title={sub.url}>
+                      <span className="flex-1 truncate text-muted-foreground text-[10px] ps-1" title={sub.url}>
                         {sub.url.replace(/^https?:\/\//, '').slice(0, 20)}
                         {(sub.url.replace(/^https?:\/\//, '').length > 20) ? '...' : ''}
                       </span>

@@ -146,7 +146,7 @@ export default function Wiki() {
           <div className="flex items-center gap-3">
             <button
               onClick={() => setMobileMenuOpen(true)}
-              className="p-2 -ml-2 hover:bg-secondary rounded-lg active:scale-95 transition-transform md:hidden"
+              className="p-2 -ms-2 hover:bg-secondary rounded-lg active:scale-95 transition-transform md:hidden"
               aria-label="Open documentation menu"
             >
               <Menu size={22} />
@@ -163,7 +163,7 @@ export default function Wiki() {
             {/* Search Bar Button */}
             <button
               onClick={() => setSearchOpen(true)}
-              className="flex items-center gap-2 rounded-lg border border-border bg-secondary/30 px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary/70 transition-colors mr-2 hidden sm:flex cursor-pointer"
+              className="flex items-center gap-2 rounded-lg border border-border bg-secondary/30 px-3 py-1.5 text-xs text-muted-foreground hover:bg-secondary/70 transition-colors me-2 hidden sm:flex cursor-pointer"
             >
               <Search size={14} /> 
               <span>Search docs...</span>
@@ -182,7 +182,7 @@ export default function Wiki() {
             {/* Theme Toggle */}
             <button
               onClick={toggleTheme}
-              className="p-2 hover:bg-secondary rounded-lg active:scale-95 transition-transform cursor-pointer mr-1"
+              className="p-2 hover:bg-secondary rounded-lg active:scale-95 transition-transform cursor-pointer me-1"
               title={effectiveTheme === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'}
             >
               {effectiveTheme === 'dark' ? <Sun size={18} /> : <Moon size={18} />}
@@ -215,14 +215,14 @@ export default function Wiki() {
       <div className="flex-1 flex w-full max-w-7xl mx-auto px-3 sm:px-6 gap-8 min-h-0 relative">
         
         {/* Left Sidebar (Desktop Navigation) */}
-        <aside className="hidden md:block w-64 shrink-0 py-8 sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto pr-2 border-r border-border/30 scrollbar-thin">
+        <aside className="hidden md:block w-64 shrink-0 py-8 sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto pe-2 border-e border-border/30 scrollbar-thin">
           <div className="space-y-6">
             {Object.entries(groupedPages).map(([cat, pages]) => (
               <div key={cat} className="space-y-2">
                 <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider px-2">
                   {cat}
                 </h4>
-                <ul className="space-y-1 border-l border-border/40 ml-2">
+                <ul className="space-y-1 border-s border-border/40 ms-2">
                   {pages.map((page) => {
                     const isActive = page.title === currentPage.title && !isGraphView;
                     return (
@@ -230,7 +230,7 @@ export default function Wiki() {
                         <button
                           onClick={() => navigateTo(page.title)}
                           className={cn(
-                            'w-full text-left text-sm py-1.5 px-3 transition-all rounded-r-md block truncate border-l -ml-px',
+                            'w-full text-start text-sm py-1.5 px-3 transition-all rounded-e-md block truncate border-s -ms-px',
                             isActive
                               ? 'font-medium text-primary border-primary bg-primary/5'
                               : 'text-muted-foreground hover:text-foreground border-transparent hover:border-border/60 hover:bg-secondary/20'
@@ -254,7 +254,7 @@ export default function Wiki() {
               className="fixed inset-0 bg-black/60 backdrop-blur-xs transition-opacity" 
               onClick={() => setMobileMenuOpen(false)} 
             />
-            <div className="relative w-80 max-w-[85vw] bg-card border-r border-border h-full flex flex-col shadow-2xl p-6 overflow-y-auto animate-in slide-in-from-left duration-200">
+            <div className="relative w-80 max-w-[85vw] bg-card border-e border-border h-full flex flex-col shadow-2xl p-6 overflow-y-auto animate-in slide-in-from-left duration-200">
               <div className="flex items-center justify-between pb-6 border-b border-border">
                 <span className="font-bold text-lg">Documentation</span>
                 <button
@@ -270,7 +270,7 @@ export default function Wiki() {
                     <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                       {cat}
                     </h4>
-                    <ul className="space-y-1 border-l border-border/40 ml-1">
+                    <ul className="space-y-1 border-s border-border/40 ms-1">
                       {pages.map((page) => {
                         const isActive = page.title === currentPage.title && !isGraphView;
                         return (
@@ -278,7 +278,7 @@ export default function Wiki() {
                             <button
                               onClick={() => navigateTo(page.title)}
                               className={cn(
-                                'w-full text-left text-sm py-2 px-3 transition-colors rounded-r-md block truncate border-l -ml-px',
+                                'w-full text-start text-sm py-2 px-3 transition-colors rounded-e-md block truncate border-s -ms-px',
                                 isActive
                                   ? 'font-medium text-primary border-primary bg-primary/5'
                                   : 'text-muted-foreground hover:text-foreground border-transparent'
@@ -385,7 +385,7 @@ export default function Wiki() {
                             key={link}
                             onClick={() => navigateTo(link)}
                             className={cn(
-                              'text-sm p-3 rounded-lg border text-left truncate flex items-center justify-between',
+                              'text-sm p-3 rounded-lg border text-start truncate flex items-center justify-between',
                               exists 
                                 ? 'bg-card border-border hover:border-primary/50 text-foreground' 
                                 : 'bg-secondary/10 border-border/50 text-muted-foreground italic'
@@ -408,7 +408,7 @@ export default function Wiki() {
                         <button
                           key={page.id}
                           onClick={() => navigateTo(page.title)}
-                          className="text-sm p-3 rounded-lg border bg-card border-border hover:border-primary/50 text-left truncate flex items-center justify-between"
+                          className="text-sm p-3 rounded-lg border bg-card border-border hover:border-primary/50 text-start truncate flex items-center justify-between"
                         >
                           <span>{page.title}</span>
                           <ChevronRight size={14} className="text-muted-foreground/60 shrink-0" />
@@ -423,7 +423,7 @@ export default function Wiki() {
         </main>
 
         {/* Right Sidebar (Table of Contents & Meta Links - Desktop Only) */}
-        <aside className="hidden lg:block w-60 shrink-0 py-8 sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto pl-2 border-l border-border/30 scrollbar-thin space-y-6">
+        <aside className="hidden lg:block w-60 shrink-0 py-8 sticky top-16 max-h-[calc(100vh-4rem)] overflow-y-auto ps-2 border-s border-border/30 scrollbar-thin space-y-6">
           
           {/* Graph View Toggle */}
           <div>
@@ -447,16 +447,16 @@ export default function Wiki() {
               <h4 className="text-xs font-bold text-muted-foreground uppercase tracking-wider">
                 On This Page
               </h4>
-              <ul className="space-y-2 text-xs border-l border-border/60">
+              <ul className="space-y-2 text-xs border-s border-border/60">
                 {outline.map((item) => (
                   <li 
                     key={item.id}
                     style={{ paddingLeft: `${(item.level - 2) * 8 + 12}px` }}
-                    className="-ml-px border-l border-transparent hover:border-muted-foreground/30"
+                    className="-ms-px border-s border-transparent hover:border-muted-foreground/30"
                   >
                     <button
                       onClick={() => scrollToHeading(item.id)}
-                      className="text-muted-foreground hover:text-foreground text-left transition-colors leading-relaxed block max-w-full truncate"
+                      className="text-muted-foreground hover:text-foreground text-start transition-colors leading-relaxed block max-w-full truncate"
                     >
                       {item.text}
                     </button>
@@ -480,7 +480,7 @@ export default function Wiki() {
                       <button
                         onClick={() => navigateTo(link)}
                         className={cn(
-                          'text-xs text-left w-full truncate block hover:underline transition-colors',
+                          'text-xs text-start w-full truncate block hover:underline transition-colors',
                           exists ? 'text-primary' : 'text-muted-foreground italic'
                         )}
                       >
@@ -504,7 +504,7 @@ export default function Wiki() {
                   <li key={page.id}>
                     <button
                       onClick={() => navigateTo(page.title)}
-                      className="text-xs text-primary hover:underline text-left w-full truncate block"
+                      className="text-xs text-primary hover:underline text-start w-full truncate block"
                     >
                       {page.title}
                     </button>
@@ -566,7 +566,7 @@ export default function Wiki() {
                     setSearchQuery('');
                     navigateTo(page.title);
                   }}
-                  className="w-full text-left p-3 hover:bg-secondary/60 transition-colors border border-transparent hover:border-border rounded-lg flex items-center justify-between mb-1 last:mb-0"
+                  className="w-full text-start p-3 hover:bg-secondary/60 transition-colors border border-transparent hover:border-border rounded-lg flex items-center justify-between mb-1 last:mb-0"
                 >
                   <div>
                     <div className="flex items-center gap-2 text-[10px] text-primary font-semibold uppercase tracking-wider mb-0.5">

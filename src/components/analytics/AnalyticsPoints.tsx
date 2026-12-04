@@ -250,13 +250,13 @@ export function AnalyticsPoints({
                 </li>
               ))}
             </ul>
-            <table className="hidden sm:table w-full text-left border-collapse text-sm">
+            <table className="hidden sm:table w-full text-start border-collapse text-sm">
               <thead>
                 <tr className="border-b border-border bg-secondary/20 font-sans">
                   <th className="p-4 font-semibold">Date</th>
                   <th className="p-4 font-semibold">Description</th>
                   <th className="p-4 font-semibold">Type</th>
-                  <th className="p-4 font-semibold text-right">Amount</th>
+                  <th className="p-4 font-semibold text-end">Amount</th>
                 </tr>
               </thead>
               <tbody>
@@ -279,7 +279,7 @@ export function AnalyticsPoints({
                       </span>
                     </td>
                     <td className={cn(
-                      "p-4 text-right font-bold tabular-nums whitespace-nowrap",
+                      "p-4 text-end font-bold tabular-nums whitespace-nowrap",
                       tx.amount > 0 ? "text-emerald-700 dark:text-emerald-500" : "text-rose-700 dark:text-rose-500"
                     )}>
                       {tx.amount > 0 ? '+' : ''}{tx.amount}p

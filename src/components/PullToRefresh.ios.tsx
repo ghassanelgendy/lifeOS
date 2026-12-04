@@ -145,7 +145,7 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
         >
             {/* Playful Floating Spinner Container */}
             <div
-                className="absolute top-0 left-0 right-0 flex justify-center items-center pointer-events-none z-50"
+                className="absolute top-0 start-0 end-0 flex justify-center items-center pointer-events-none z-50"
                 style={{ 
                     height: '52px',
                     opacity: pullRatio,

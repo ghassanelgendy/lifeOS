@@ -30,7 +30,7 @@ export function DataCard({ title, value, trend, data, unit, invertTrend = false 
           <h3 className="text-xs font-medium text-muted-foreground">{title}</h3>
           <div className={cn("mt-2 text-2xl font-bold tabular-nums", privacyMode && "blur-sm")}>
             {value}
-            {unit && <span className="text-sm text-muted-foreground ml-1">{unit}</span>}
+            {unit && <span className="text-sm text-muted-foreground ms-1">{unit}</span>}
           </div>
         </div>
         {trend !== undefined && trend !== 0 && (

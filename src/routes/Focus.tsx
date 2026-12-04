@@ -142,7 +142,7 @@ export default function Focus() {
                   {formatDuration(secondsLeft)}
                 </p>
               </div>
-              <div className="text-right shrink-0">
+              <div className="text-end shrink-0">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground">Progress</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(progressPercent)}%</p>
               </div>
@@ -160,7 +160,7 @@ export default function Focus() {
                   {((cycleCount % 4) + 1)}/4 focus sessions
                 </p>
               </div>
-              <div className="text-right">
+              <div className="text-end">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Task</p>
                 <p className="mt-1 text-sm font-semibold truncate max-w-[16rem]">
                   {selectedTask?.title ?? 'No task selected'}

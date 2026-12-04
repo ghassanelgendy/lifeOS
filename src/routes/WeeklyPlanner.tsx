@@ -707,7 +707,7 @@ Provide a brief, encouraging paragraph highlighting any correlations or trends. 
         </div>
 
         {/* Weekly Load indicator */}
-        <div className="flex items-center justify-end flex-1 min-w-0 pr-1">
+        <div className="flex items-center justify-end flex-1 min-w-0 pe-1">
           <span className={cn("text-xs font-bold px-2.5 py-1 rounded-full border leading-none shrink-0 w-fit whitespace-nowrap", loadRating.color)}>
             {loadRating.text}
           </span>
@@ -944,7 +944,7 @@ Provide a brief, encouraging paragraph highlighting any correlations or trends. 
                           <Clock className="w-3 h-3 text-muted-foreground" />
                           <span className="text-[11px]">{candidate.durationMinutes}m</span>
                           {candidate.targetTime && (
-                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold ml-1">
+                            <span className="text-[11px] text-emerald-600 dark:text-emerald-400 font-semibold ms-1">
                               @{formatTimeAmPm(candidate.targetTime)}
                             </span>
                           )}
@@ -1090,7 +1090,7 @@ function MustDoList({
           <Plus className="w-3.5 h-3.5" />
         </button>
       </div>
-      <div data-planner-list className="space-y-1.5 max-h-[85px] overflow-y-auto pr-0.5">
+      <div data-planner-list className="space-y-1.5 max-h-[85px] overflow-y-auto pe-0.5">
         {sortedTasks.length > 0 ? (
           sortedTasks.map((task) => {
             const style = getPriorityStyle(task.priority);
@@ -1130,7 +1130,7 @@ function MustDoList({
                   data-haptic="complete"
                   data-haptic-checked={!!task.is_completed}
                   onClick={() => toggleTask.mutate({ id: task.id, is_completed: !task.is_completed })}
-                  className="flex items-center gap-1.5 text-xs text-left flex-1 min-w-0"
+                  className="flex items-center gap-1.5 text-xs text-start flex-1 min-w-0"
                 >
                   <div
                     className={cn(
@@ -1163,7 +1163,7 @@ function MustDoList({
         ) : (
           <button
             onClick={onRedirect}
-            className="text-[10px] text-muted-foreground/60 italic hover:text-muted-foreground text-left py-0.5"
+            className="text-[10px] text-muted-foreground/60 italic hover:text-muted-foreground text-start py-0.5"
           >
             No tasks due today. Add one...
           </button>
@@ -1217,14 +1217,14 @@ function AppointmentsList({
               {showAllPopover && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowAllPopover(false)} />
-                  <div className="absolute right-0 bottom-6 bg-card border border-border rounded-xl p-3 w-56 shadow-2xl z-50 space-y-2">
+                  <div className="absolute end-0 bottom-6 bg-card border border-border rounded-xl p-3 w-56 shadow-2xl z-50 space-y-2">
                     <h4 className="text-[11px] font-semibold text-foreground border-b border-border pb-1 flex items-center justify-between">
                       <span>Meetings List</span>
                       <button className="text-muted-foreground hover:text-foreground" onClick={() => setShowAllPopover(false)}>
                         ✕
                       </button>
                     </h4>
-                    <div className="space-y-1.5 max-h-40 overflow-y-auto pr-0.5">
+                    <div className="space-y-1.5 max-h-40 overflow-y-auto pe-0.5">
                       {dayEvents.map((e) => {
                         const timeStr = format(new Date(e.start_time), 'h:mm a');
                         return (
@@ -1258,7 +1258,7 @@ function AppointmentsList({
         </div>
       </div>
 
-      <div data-planner-list className="space-y-1 max-h-[85px] overflow-y-auto pr-0.5">
+      <div data-planner-list className="space-y-1 max-h-[85px] overflow-y-auto pe-0.5">
         {visibleEvents.length > 0 ? (
           visibleEvents.map((event) => {
             const timeStr = format(new Date(event.start_time), 'h:mm a');
@@ -1314,7 +1314,7 @@ function AppointmentsList({
         ) : (
           <button
             onClick={onRedirect}
-            className="text-[10px] text-muted-foreground/60 italic hover:text-muted-foreground text-left py-0.5"
+            className="text-[10px] text-muted-foreground/60 italic hover:text-muted-foreground text-start py-0.5"
           >
             No events scheduled. Add one...
           </button>
@@ -1343,7 +1343,7 @@ function DailyHabitsList({
       <label className="text-[10px] font-bold uppercase tracking-wider text-muted-foreground dark:text-zinc-500 block">
         Habits:
       </label>
-      <div data-planner-list className="space-y-2 max-h-[140px] overflow-y-auto pr-0.5 custom-scrollbar">
+      <div data-planner-list className="space-y-2 max-h-[140px] overflow-y-auto pe-0.5 custom-scrollbar">
         {dayHabits.length > 0 ? (
           dayHabits.map((habit) => {
             const isCompleted = isHabitLoggedOn(habit.id, dateStr);
@@ -1356,7 +1356,7 @@ function DailyHabitsList({
                     data-haptic="complete"
                     data-haptic-checked={!!isCompleted}
                     onClick={() => handleToggleHabitLog(habit.id, dateStr)}
-                    className="flex items-center gap-1.5 text-xs text-left flex-1 min-w-0"
+                    className="flex items-center gap-1.5 text-xs text-start flex-1 min-w-0"
                   >
                     <div
                       className={cn(
@@ -1390,7 +1390,7 @@ function DailyHabitsList({
                         navigate('/quran');
                       }
                     }}
-                    className="ml-5 flex flex-wrap items-center gap-1 font-arabic-title text-[10px] cursor-pointer"
+                    className="ms-5 flex flex-wrap items-center gap-1 font-arabic-title text-[10px] cursor-pointer"
                     dir="rtl"
                     title="انقر لفتح موضع الورد في المصحف"
                   >

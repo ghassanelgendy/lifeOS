@@ -448,7 +448,7 @@ function DueTodayRow({
                 onRescue();
               }}
               className={cn(
-                "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all shrink-0 self-center ml-2",
+                "inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-xs font-bold transition-all shrink-0 self-center ms-2",
                 balance >= rescueCost
                   ? "bg-amber-500/10 border-amber-500/20 text-amber-500 hover:bg-amber-500 hover:text-white active:scale-95"
                   : "bg-secondary border-border text-muted-foreground cursor-not-allowed opacity-60"
@@ -472,7 +472,7 @@ function DueTodayRow({
             className="overflow-hidden w-full"
           >
             <div 
-              className="mt-1 pl-16 pr-2 space-y-2.5 pb-2"
+              className="mt-1 ps-16 pe-2 space-y-2.5 pb-2"
               onClick={(e) => e.stopPropagation()}
               onMouseDown={(e) => e.stopPropagation()}
               onMouseUp={(e) => e.stopPropagation()}
@@ -1961,7 +1961,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
             <Coins className="size-4 text-amber-400" />
             <span className={cn(privacyMode && 'blur-sm')}>
               {pointsBalance} pts
-              <span className="text-[10px] text-muted-foreground font-normal ml-1">
+              <span className="text-[10px] text-muted-foreground font-normal ms-1">
                 (+{pointsEarnedThisWeek} this week)
               </span>
             </span>
@@ -1979,7 +1979,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
               <Flame className="size-5 text-orange-500 mb-1 shrink-0" />
               <p className="text-2xl sm:text-3xl font-black tabular-nums tracking-tight">
                 {todayHabitCompleted}
-                <span className="text-muted-foreground/60 text-xs sm:text-sm font-normal ml-0.5">/ {todayHabitTotal}</span>
+                <span className="text-muted-foreground/60 text-xs sm:text-sm font-normal ms-0.5">/ {todayHabitTotal}</span>
               </p>
             </Link>
           </div>
@@ -2077,7 +2077,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
                           <span className={cn('text-[11px] font-medium text-muted-foreground tabular-nums', privacyMode && 'blur-sm')}>
                             {activeSeg.text}
                           </span>
-                          <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-border/50 bg-popover/95" />
+                          <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-e border-border/50 bg-popover/95" />
                         </div>
                       </div>
                     )}
@@ -2127,7 +2127,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
                         <div className="relative flex flex-col items-center justify-center rounded-md border border-border/50 bg-popover/95 backdrop-blur-sm px-2.5 py-1.5 text-xs text-popover-foreground shadow-lg whitespace-nowrap ring-1 ring-black/5">
                           <span className="font-semibold">{marker.name}</span>
                           <span className="text-[10px] text-muted-foreground/80 font-medium tracking-wide uppercase mt-0.5">{marker.timeStr}</span>
-                          <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-border/50 bg-popover/95 backdrop-blur-sm" />
+                          <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-e border-border/50 bg-popover/95 backdrop-blur-sm" />
                         </div>
                       </div>
                     </div>
@@ -2142,12 +2142,12 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
               />
 
               {/* Time Indicators */}
-              <div className="pointer-events-none absolute -bottom-5 left-0 right-0 h-4">
-                <span className="absolute left-[0%] text-[9px] font-bold text-muted-foreground/40 uppercase tracking-wider">12am</span>
+              <div className="pointer-events-none absolute -bottom-5 start-0 end-0 h-4">
+                <span className="absolute start-[0%] text-[9px] font-bold text-muted-foreground/40 uppercase tracking-wider">12am</span>
                 <span className="absolute left-[25%] -translate-x-1/2 text-[9px] font-bold text-muted-foreground/40 uppercase tracking-wider">6am</span>
                 <span className="absolute left-[50%] -translate-x-1/2 text-[9px] font-bold text-muted-foreground/40 uppercase tracking-wider">12pm</span>
                 <span className="absolute left-[75%] -translate-x-1/2 text-[9px] font-bold text-muted-foreground/40 uppercase tracking-wider">6pm</span>
-                <span className="absolute right-[0%] text-[9px] font-bold text-muted-foreground/40 uppercase tracking-wider">12am</span>
+                <span className="absolute end-[0%] text-[9px] font-bold text-muted-foreground/40 uppercase tracking-wider">12am</span>
               </div>
             </div>
             <div data-tour="weekly-habits" className="mt-6 flex items-center justify-between gap-2 text-[11px] font-medium text-muted-foreground">
@@ -2240,7 +2240,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
                 transition={{ type: 'spring', stiffness: 380, damping: 30 }}
                 className="relative z-10 w-full max-w-[290px] flex flex-col items-center select-none touch-none"
               >
-                <div className="w-full bg-[#f9f9f9]/85 dark:bg-[#1c1c1e]/85 border border-border dark:border-border backdrop-blur-2xl rounded-2xl p-4  text-left space-y-3">
+                <div className="w-full bg-[#f9f9f9]/85 dark:bg-[#1c1c1e]/85 border border-border dark:border-border backdrop-blur-2xl rounded-2xl p-4  text-start space-y-3">
                   <div className="flex items-start gap-3">
                     <div className={cn(
                       "w-5 h-5 rounded-full border-2 flex items-center justify-center flex-shrink-0 mt-0.5",
@@ -2268,7 +2268,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
 
                 {/* Options Menu (iOS styled rounded stack) */}
                 <div className="relative w-full z-10 mt-3">
-                  <div className="w-full bg-[#f9f9f9]/85 dark:bg-[#1c1c1e]/85 border border-border dark:border-border backdrop-blur-2xl rounded-2xl divide-y divide-black/5 dark:divide-white/10 overflow-hidden  text-left">
+                  <div className="w-full bg-[#f9f9f9]/85 dark:bg-[#1c1c1e]/85 border border-border dark:border-border backdrop-blur-2xl rounded-2xl divide-y divide-black/5 dark:divide-white/10 overflow-hidden  text-start">
                     {/* Complete / Reopen Action */}
                     <button
                       type="button"

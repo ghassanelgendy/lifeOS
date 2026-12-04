@@ -590,7 +590,7 @@ export function AnalyticsReport({ onDismiss, isWeeklyWrapDay, isMonthlyWrapDay, 
                 <div
                   key={i}
                   className={cn(
-                    'rounded-lg p-3 border-0 border-l-4 bg-secondary/20',
+                    'rounded-lg p-3 border-0 border-s-4 bg-secondary/20',
                     Math.abs(o.z) > 2 ? 'border-red-500' : 'border-amber-500'
                   )}
                 >
@@ -650,7 +650,7 @@ export function AnalyticsReport({ onDismiss, isWeeklyWrapDay, isMonthlyWrapDay, 
                 return (
                   <div key={i}>
                     <div className="flex items-center justify-between text-sm mb-0.5">
-                      <span className="font-medium truncate mr-2">{app.app_name}</span>
+                      <span className="font-medium truncate me-2">{app.app_name}</span>
                       <span className={cn('text-xs text-muted-foreground tabular-nums whitespace-nowrap', privacyMode && 'blur-sm')}>
                         {fmtSec(app.total_time_seconds)}
                       </span>
@@ -844,7 +844,7 @@ export function AnalyticsReport({ onDismiss, isWeeklyWrapDay, isMonthlyWrapDay, 
           {data.prevWeekScore > 0 && (
             <p className="text-xs text-muted-foreground mb-2">
               Previous: {data.prevWeekScore}/100
-              <span className={cn('ml-1.5 font-semibold', data.weekScore >= data.prevWeekScore ? 'text-green-700 dark:text-green-500' : 'text-red-700 dark:text-red-400')}>
+              <span className={cn('ms-1.5 font-semibold', data.weekScore >= data.prevWeekScore ? 'text-green-700 dark:text-green-500' : 'text-red-700 dark:text-red-400')}>
                 ({data.weekScore >= data.prevWeekScore ? '+' : ''}{data.weekScore - data.prevWeekScore})
               </span>
             </p>

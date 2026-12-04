@@ -500,7 +500,7 @@ export function AppShell() {
                   <div className="relative">
                     <item.icon size={19} className="shrink-0" />
                     {showDot && (
-                      <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                      <span className="absolute -top-1 -end-1 flex h-2 w-2">
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                       </span>
                     )}
@@ -533,7 +533,7 @@ export function AppShell() {
                 <span className="min-w-0 break-words font-semibold">
                   {isMonthlyWrapDay && !isWeeklyWrapDay ? 'Monthly Wrap' : 'Weekly Wrap'}
                 </span>
-                <span className="absolute top-2.5 right-3 flex h-2 w-2">
+                <span className="absolute top-2.5 end-3 flex h-2 w-2">
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                 </span>
               </NavLink>
@@ -561,7 +561,7 @@ export function AppShell() {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden md:flex flex-col border-r border-border bg-[#f9f9f9]/40 dark:bg-[#1c1c1e]/60 backdrop-blur-xl transition-all duration-300 ease-in-out",
+          "hidden md:flex flex-col border-e border-border bg-[#f9f9f9]/40 dark:bg-[#1c1c1e]/60 backdrop-blur-xl transition-all duration-300 ease-in-out",
           isSidebarCollapsed ? "w-16" : "w-64"
         )}
       >
@@ -593,7 +593,7 @@ export function AppShell() {
                 <div className="relative">
                   <item.icon size={20} />
                   {showDot && (
-                    <span className="absolute -top-1 -right-1 flex h-2 w-2">
+                    <span className="absolute -top-1 -end-1 flex h-2 w-2">
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
                     </span>
                   )}
@@ -620,7 +620,7 @@ export function AppShell() {
                   {isMonthlyWrapDay && !isWeeklyWrapDay ? 'Monthly Wrap' : 'Weekly Wrap'}
                 </span>
               )}
-              <span className="absolute top-1.5 right-1.5 flex h-2 w-2">
+              <span className="absolute top-1.5 end-1.5 flex h-2 w-2">
                 <span className="relative inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
               </span>
             </NavLink>
@@ -669,7 +669,7 @@ export function AppShell() {
           <button
             data-tour="mobile-menu"
             onClick={() => setMobileSidebarOpen(true)}
-            className="absolute left-3 p-1.5 hover:bg-secondary/60 rounded-full active:scale-95 transition-transform touch-manipulation text-muted-foreground"
+            className="absolute start-3 p-1.5 hover:bg-secondary/60 rounded-full active:scale-95 transition-transform touch-manipulation text-muted-foreground"
             aria-label="Open menu"
           >
             <Menu size={22} />
@@ -686,7 +686,7 @@ export function AppShell() {
             {getActiveTitle()}
           </motion.span>
 
-          <div className="absolute right-3 flex items-center gap-1.5">
+          <div className="absolute end-3 flex items-center gap-1.5">
             {online ? (
               <button
                 data-tour="mobile-brain-dump"
@@ -789,12 +789,12 @@ export function AppShell() {
                     setShowQuickPlusMenu(false);
                     setIsBrainDumpOpen(true);
                   }}
-                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-start"
                 >
                   <Brain size={22} className="text-primary" />
                   <span>Cognitive Brain Dump</span>
                 </button>
-                <div className="h-px bg-border ml-14" />
+                <div className="h-px bg-border ms-14" />
                 <button
                   type="button"
                   onClick={() => {
@@ -802,12 +802,12 @@ export function AppShell() {
                     navigate('/tasks?quickadd=true');
                     setTimeout(() => window.dispatchEvent(new CustomEvent('app-trigger-add-task')), 100);
                   }}
-                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-start"
                 >
                   <Plus size={22} className="text-primary" />
                   <span>New Task</span>
                 </button>
-                <div className="h-px bg-border ml-14" />
+                <div className="h-px bg-border ms-14" />
                 <button
                   type="button"
                   onClick={() => {
@@ -815,12 +815,12 @@ export function AppShell() {
                     navigate('/habits');
                     setTimeout(() => window.dispatchEvent(new CustomEvent('app-trigger-add-habit')), 100);
                   }}
-                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-start"
                 >
                   <Flame size={22} className="text-orange-500" />
                   <span>Log Habit</span>
                 </button>
-                <div className="h-px bg-border ml-14" />
+                <div className="h-px bg-border ms-14" />
                 <button
                   type="button"
                   onClick={() => {
@@ -828,12 +828,12 @@ export function AppShell() {
                     navigate('/finance');
                     setTimeout(() => window.dispatchEvent(new CustomEvent('app-trigger-add-finance')), 100);
                   }}
-                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-start"
                 >
                   <Wallet size={22} className="text-emerald-500" />
                   <span>Add Transaction</span>
                 </button>
-                <div className="h-px bg-border ml-14" />
+                <div className="h-px bg-border ms-14" />
                 <button
                   type="button"
                   onClick={() => {
@@ -841,7 +841,7 @@ export function AppShell() {
                     navigate('/calendar');
                     setTimeout(() => window.dispatchEvent(new CustomEvent('app-trigger-add-calendar')), 100);
                   }}
-                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-left"
+                  className="w-full flex items-center gap-3 px-4 min-h-[44px] text-[17px] text-foreground active:bg-foreground/10 transition-colors text-start"
                 >
                   <Calendar size={22} className="text-blue-500" />
                   <span>New Event</span>

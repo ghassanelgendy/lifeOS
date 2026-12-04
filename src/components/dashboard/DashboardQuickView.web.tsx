@@ -388,7 +388,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
             {subtitle ? <p className="mt-0.5 text-caption text-ink-3 tabular-nums font-medium">{subtitle}</p> : null}
           </div>
 
-          <div className="flex items-center gap-1 shrink-0 ml-1">
+          <div className="flex items-center gap-1 shrink-0 ms-1">
             <button
               type="button"
               onClick={(e) => {
@@ -443,7 +443,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
             className="overflow-hidden w-full"
           >
             <div 
-              className="mt-3 pl-14 pr-2 space-y-2 border-t border-border/30 pt-3"
+              className="mt-3 ps-14 pe-2 space-y-2 border-t border-border/30 pt-3"
               onClick={(e) => e.stopPropagation()}
             >
               {subtasks.map((subtask) => (
@@ -1634,7 +1634,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
                         <span className={cn('text-caption font-medium text-ink-2 tabular-nums', privacyMode && 'blur-sm')}>
                           {activeSeg.text}
                         </span>
-                        <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-separator bg-raised" />
+                        <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-e border-separator bg-raised" />
                       </div>
                     </div>
                   )}
@@ -1684,7 +1684,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
                       <div className="relative flex flex-col items-center justify-center rounded-control border border-separator bg-raised px-2.5 py-1.5 text-caption text-ink shadow-overlay whitespace-nowrap">
                         <span className="font-semibold">{marker.name}</span>
                         <span className="text-caption text-ink-3 font-medium mt-0.5">{marker.timeStr}</span>
-                        <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-r border-separator bg-raised" />
+                        <div className="absolute -bottom-1 left-1/2 h-2 w-2 -translate-x-1/2 rotate-45 border-b border-e border-separator bg-raised" />
                       </div>
                     </div>
                   </div>
@@ -1699,12 +1699,12 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
             />
 
             {/* Time Indicators */}
-            <div className="pointer-events-none absolute -bottom-5 left-0 right-0 h-4">
-              <span className="absolute left-[0%] text-caption font-bold text-ink-3">12am</span>
+            <div className="pointer-events-none absolute -bottom-5 start-0 end-0 h-4">
+              <span className="absolute start-[0%] text-caption font-bold text-ink-3">12am</span>
               <span className="absolute left-[25%] -translate-x-1/2 text-caption font-bold text-ink-3">6am</span>
               <span className="absolute left-[50%] -translate-x-1/2 text-caption font-bold text-ink-3">12pm</span>
               <span className="absolute left-[75%] -translate-x-1/2 text-caption font-bold text-ink-3">6pm</span>
-              <span className="absolute right-[0%] text-caption font-bold text-ink-3">12am</span>
+              <span className="absolute end-[0%] text-caption font-bold text-ink-3">12am</span>
             </div>
           </div>
           <div className="mt-7 flex items-center justify-between gap-2 text-[13px] font-semibold text-ink-3">
@@ -1901,7 +1901,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
           <div className="py-1">
             <button
               type="button"
-              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-foreground hover:bg-accent/60 transition-colors text-left"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-foreground hover:bg-accent/60 transition-colors text-start"
               onClick={() => {
                 onSelectEntry(contextMenu.entry);
                 setContextMenu(null);
@@ -1913,7 +1913,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
 
             <button
               type="button"
-              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-foreground hover:bg-accent/60 transition-colors text-left"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-foreground hover:bg-accent/60 transition-colors text-start"
               onClick={() => {
                 const { entry, kind, isDone } = contextMenu;
                 if (kind === 'task') {
@@ -1944,7 +1944,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
 
             <button
               type="button"
-              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors text-left"
+              className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors text-start"
               onClick={() => {
                 const title = contextMenu.entry?.title || contextMenu.entry?.name || contextMenu.entry?.label || '';
                 if (title && navigator.clipboard) {
@@ -1960,7 +1960,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
             {contextMenu.kind === 'task' && !contextMenu.isDone && !contextMenu.isWontDo && (
               <button
                 type="button"
-                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors text-left"
+                className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-muted-foreground hover:text-foreground hover:bg-accent/60 transition-colors text-start"
                 onClick={() => {
                   const taskId = contextMenu.entry.id || contextMenu.entry.entityId;
                   if (taskId) {
@@ -1982,7 +1982,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
                 <div className="h-px bg-border/40 my-1" />
                 <button
                   type="button"
-                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-rose-500 hover:bg-rose-500/10 transition-colors text-left"
+                  className="w-full flex items-center gap-2.5 px-3.5 py-2 text-sm text-rose-500 hover:bg-rose-500/10 transition-colors text-start"
                   onClick={() => {
                     const taskId = contextMenu.entry.id || contextMenu.entry.entityId;
                     const taskTitle = contextMenu.entry.title || 'Task';

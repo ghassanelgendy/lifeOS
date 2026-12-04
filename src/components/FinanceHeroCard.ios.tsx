@@ -36,11 +36,11 @@ export function FinanceHeroCard({ income, expenses, balance, openingBalance, pri
       )}
 
       <div className="mt-4 grid grid-cols-2 divide-x divide-border">
-        <div className="pr-4">
+        <div className="pe-4">
           <p className="text-[13px] text-muted-foreground">Income</p>
           <p className={cn('text-[17px] font-semibold tabular-nums', blur)}>{formatCurrency(income)}</p>
         </div>
-        <div className="pl-4">
+        <div className="ps-4">
           <p className="text-[13px] text-muted-foreground">Expenses</p>
           <p className={cn('text-[17px] font-semibold tabular-nums', blur)}>{formatCurrency(expenses)}</p>
         </div>

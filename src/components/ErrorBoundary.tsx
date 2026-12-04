@@ -51,7 +51,7 @@ export class ErrorBoundary extends Component<Props, State> {
               An unexpected error occurred. Your data is safe.
             </p>
             {this.state.message ? (
-              <div className="text-left bg-muted/60 border border-border/80 rounded-lg p-3 text-xs font-mono text-destructive break-all max-h-36 overflow-y-auto">
+              <div className="text-start bg-muted/60 border border-border/80 rounded-lg p-3 text-xs font-mono text-destructive break-all max-h-36 overflow-y-auto">
                 {this.state.message}
               </div>
             ) : null}

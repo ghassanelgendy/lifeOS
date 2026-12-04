@@ -299,7 +299,7 @@ export default function AzkarRoute() {
 
         {/* Search Bar */}
         <div className="relative">
-          <Search className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
+          <Search className="pointer-events-none absolute end-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" size={18} />
           <input
             type="text"
             value={searchQuery}
@@ -309,7 +309,7 @@ export default function AzkarRoute() {
             }}
             placeholder="ابحث بالاسم أو النص (مثال: آية الكرسي، سيد الاستغفار، السفر)..."
             aria-label="البحث في الأذكار"
-            className="w-full rounded-xl border border-border bg-card py-3 pr-11 pl-10 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+            className="w-full rounded-xl border border-border bg-card py-3 pe-11 ps-10 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
             dir="rtl"
           />
           {searchQuery && (
@@ -317,7 +317,7 @@ export default function AzkarRoute() {
               type="button"
               onClick={() => setSearchQuery('')}
               aria-label="مسح البحث"
-              className="absolute left-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+              className="absolute start-3 top-1/2 flex h-6 w-6 -translate-y-1/2 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
             >
               <X size={14} />
             </button>

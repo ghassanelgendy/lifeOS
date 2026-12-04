@@ -354,12 +354,12 @@ export default function NotesIOS() {
 
               {/* LifeOS Theme Search Bar */}
               <div className="relative px-0">
-                <Search size={15} className="absolute left-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Search size={15} className="absolute start-4 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Search notes..."
-                  className="w-full rounded-xl border border-border bg-card pl-9 pr-4 py-2 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/40 transition-all"
+                  className="w-full rounded-xl border border-border bg-card ps-9 pe-4 py-2 text-xs text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/40 transition-all"
                 />
               </div>
 
@@ -626,7 +626,7 @@ export default function NotesIOS() {
                   <select
                     value={draftFolderId}
                     onChange={(e) => setDraftFolderId(e.target.value)}
-                    className="bg-transparent border-none outline-none text-xs font-medium text-foreground cursor-pointer pr-1"
+                    className="bg-transparent border-none outline-none text-xs font-medium text-foreground cursor-pointer pe-1"
                   >
                     {folderOptions.map((opt) => (
                       <option key={opt.value} value={opt.value} className="bg-popover text-popover-foreground">

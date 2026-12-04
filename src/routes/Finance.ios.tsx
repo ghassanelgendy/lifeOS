@@ -1046,7 +1046,7 @@ Return ONLY raw JSON object.`;
               <span className="relative z-10 whitespace-nowrap truncate max-w-[100px]">
                 {selectedBank === '' ? 'Consolidated' : selectedBank}
               </span>
-              <ChevronDown className="text-muted-foreground ml-0.5 transition-transform duration-200 relative z-10 shrink-0" size={12} style={{ transform: bankDropdownOpen ? 'rotate(180deg)' : 'none' }} />
+              <ChevronDown className="text-muted-foreground ms-0.5 transition-transform duration-200 relative z-10 shrink-0" size={12} style={{ transform: bankDropdownOpen ? 'rotate(180deg)' : 'none' }} />
             </button>
 
             {selectedBankAccounts.length > 1 && (
@@ -1062,7 +1062,7 @@ Return ONLY raw JSON object.`;
                 <span className="relative z-10 whitespace-nowrap">
                   {selectedAccount === '' ? 'All accounts' : `••${selectedAccount.split('|')[1]}`}
                 </span>
-                <ChevronDown className="text-muted-foreground ml-0.5 transition-transform duration-200 relative z-10 shrink-0" size={12} style={{ transform: qnbDropdownOpen ? 'rotate(180deg)' : 'none' }} />
+                <ChevronDown className="text-muted-foreground ms-0.5 transition-transform duration-200 relative z-10 shrink-0" size={12} style={{ transform: qnbDropdownOpen ? 'rotate(180deg)' : 'none' }} />
               </button>
             )}
           </div>
@@ -1085,7 +1085,7 @@ Return ONLY raw JSON object.`;
                       setBankDropdownOpen(false);
                     }}
                     className={cn(
-                      "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-left relative z-10 cursor-pointer bg-transparent border-0",
+                      "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-start relative z-10 cursor-pointer bg-transparent border-0",
                       selectedBank === '' 
                         ? "text-primary bg-primary/5" 
                         : "text-foreground hover:bg-black/5 dark:hover:bg-foreground/5",
@@ -1108,7 +1108,7 @@ Return ONLY raw JSON object.`;
                           setBankDropdownOpen(false);
                         }}
                         className={cn(
-                          "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-left relative z-10 cursor-pointer bg-transparent border-0",
+                          "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-start relative z-10 cursor-pointer bg-transparent border-0",
                           isSelected 
                             ? "text-primary bg-primary/5" 
                             : "text-foreground hover:bg-black/5 dark:hover:bg-foreground/5",
@@ -1149,7 +1149,7 @@ Return ONLY raw JSON object.`;
                           setQnbDropdownOpen(false);
                         }}
                         className={cn(
-                          "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-left relative z-10 cursor-pointer bg-transparent border-0",
+                          "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-start relative z-10 cursor-pointer bg-transparent border-0",
                           isSelected 
                             ? "text-primary bg-primary/5" 
                             : "text-foreground hover:bg-black/5 dark:hover:bg-foreground/5",
@@ -1479,16 +1479,16 @@ Return ONLY raw JSON object.`;
           <table className="w-full text-sm">
             <thead className="bg-secondary/50 text-muted-foreground text-xs uppercase tracking-wider">
               <tr>
-                <th className="px-4 py-3 text-left font-medium">Date</th>
-                <th className="px-4 py-3 text-right font-medium">Amount</th>
-                <th className="px-4 py-3 text-left font-medium">Bank</th>
-                <th className="px-4 py-3 text-left font-medium">Type</th>
-                <th className="px-4 py-3 text-left font-medium">Entity</th>
-                <th className="px-4 py-3 text-left font-medium">Direction</th>
-                <th className="px-4 py-3 text-left font-medium">Account</th>
-                <th className="px-4 py-3 text-left font-medium">Details</th>
-                <th className="px-4 py-3 text-left font-medium">Category</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
+                <th className="px-4 py-3 text-start font-medium">Date</th>
+                <th className="px-4 py-3 text-end font-medium">Amount</th>
+                <th className="px-4 py-3 text-start font-medium">Bank</th>
+                <th className="px-4 py-3 text-start font-medium">Type</th>
+                <th className="px-4 py-3 text-start font-medium">Entity</th>
+                <th className="px-4 py-3 text-start font-medium">Direction</th>
+                <th className="px-4 py-3 text-start font-medium">Account</th>
+                <th className="px-4 py-3 text-start font-medium">Details</th>
+                <th className="px-4 py-3 text-start font-medium">Category</th>
+                <th className="px-4 py-3 text-end font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -1521,7 +1521,7 @@ Return ONLY raw JSON object.`;
                       {timeStr && <span className="block text-xs">{timeStr}</span>}
                     </td>
                     <td className={cn(
-                      "px-4 py-3 text-right font-medium tabular-nums whitespace-nowrap",
+                      "px-4 py-3 text-end font-medium tabular-nums whitespace-nowrap",
                       transaction.type === 'income' ? "text-green-500" : "text-red-500",
                       privacyMode && "blur-sm"
                     )}>
@@ -1536,7 +1536,7 @@ Return ONLY raw JSON object.`;
                       {transaction.description || '-'}
                       <LedgerBadge transaction={transaction} />
                       {transaction.is_recurring && (
-                        <span className="ml-2 text-xs bg-secondary px-1.5 py-0.5 rounded">Recurring</span>
+                        <span className="ms-2 text-xs bg-secondary px-1.5 py-0.5 rounded">Recurring</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -1550,7 +1550,7 @@ Return ONLY raw JSON object.`;
                         {categoryLabel}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-end">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => handleOpenModal(transaction)}
@@ -1616,7 +1616,7 @@ Return ONLY raw JSON object.`;
                 </div>
 
                 {/* Amount + date */}
-                <div className="text-right flex-shrink-0">
+                <div className="text-end flex-shrink-0">
                   <p
                     className={cn(
                       'text-sm font-bold tabular-nums',
@@ -1632,7 +1632,7 @@ Return ONLY raw JSON object.`;
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-col gap-1 ml-1">
+                <div className="flex flex-col gap-1 ms-1">
                   <button
                     onClick={() => handleOpenModal(transaction)}
                     className="size-9 flex items-center justify-center rounded-full active:bg-secondary text-muted-foreground transition-colors"
@@ -1941,7 +1941,7 @@ Return ONLY raw JSON object.`;
               return (
                 <div key={bankName} className="flex flex-col sm:flex-row sm:items-center gap-3 py-3.5 px-4 rounded-xl bg-black/10 dark:bg-foreground/5 border border-border">
                   <span className="font-semibold text-sm shrink-0 w-24">{bankName}</span>
-                  <div className="flex flex-wrap gap-4 sm:ml-auto">
+                  <div className="flex flex-wrap gap-4 sm:ms-auto">
                     <div>
                       <span className="text-[10px] text-muted-foreground">Cash In</span>
                       <p className={cn("font-semibold tabular-nums text-green-500 text-sm", privacyMode && "blur-sm")}>
@@ -2143,7 +2143,7 @@ Return ONLY raw JSON object.`;
                               {format(new Date(tx.date), 'MMM d')} · {account?.name ?? '—'}
                             </div>
                           </div>
-                          <div className="text-right flex items-center gap-2">
+                          <div className="text-end flex items-center gap-2">
                             <span className={cn(
                               "font-semibold text-sm tabular-nums",
                               tx.type === 'income' ? "text-green-500" : "text-red-500",

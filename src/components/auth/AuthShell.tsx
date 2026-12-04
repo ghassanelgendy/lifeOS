@@ -169,7 +169,7 @@ export function PasswordField({ value, onChange, disabled, autoComplete, describ
         onClick={() => setShow((s) => !s)}
         aria-label={show ? t.auth.hide : t.auth.show}
         aria-pressed={show}
-        className="absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+        className="absolute bottom-0 end-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
       >
         {show ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>

@@ -125,7 +125,7 @@ export function HadithWidget({ className, isIOS = false, compact = false }: Hadi
             dir="rtl"
             lang="ar"
             className={cn(
-              'flex-1 text-right font-semibold text-ink',
+              'flex-1 text-end font-semibold text-ink',
               compact ? 'text-body leading-relaxed' : 'text-title leading-loose sm:text-xl sm:leading-loose'
             )}
           >

@@ -796,7 +796,7 @@ ${knowledgeContext}`;
                   type="button"
                   disabled={isGenerating}
                   onClick={() => { inputRef.current?.blur(); void handleSendMessage('Review my active tasks and scheduled events today. Help me plan my day with a realistic schedule.'); }}
-                  className="text-left p-3.5 rounded-xl border border-border/60 bg-card hover:bg-secondary/40 text-xs font-medium transition-all group shadow-sm flex items-center gap-3 min-h-[48px]"
+                  className="text-start p-3.5 rounded-xl border border-border/60 bg-card hover:bg-secondary/40 text-xs font-medium transition-all group shadow-sm flex items-center gap-3 min-h-[48px]"
                 >
                   <Calendar size={16} className="text-primary shrink-0 group-hover:scale-110 transition-transform" />
                   <span className="line-clamp-2">📅 Plan my day & priorities</span>
@@ -806,7 +806,7 @@ ${knowledgeContext}`;
                   type="button"
                   disabled={isGenerating}
                   onClick={() => { inputRef.current?.blur(); void handleSendMessage('نظّملي يومي ومهام بكرة واكتبلي قائمة بالخطوات القادمة'); }}
-                  className="text-left p-3.5 rounded-xl border border-border/60 bg-card hover:bg-secondary/40 text-xs font-medium transition-all group shadow-sm flex items-center gap-3 min-h-[48px]">
+                  className="text-start p-3.5 rounded-xl border border-border/60 bg-card hover:bg-secondary/40 text-xs font-medium transition-all group shadow-sm flex items-center gap-3 min-h-[48px]">
                   <Sparkles size={16} className="text-emerald-500 shrink-0 group-hover:scale-110 transition-transform" />
                   <span className="line-clamp-2">🇪🇬 نظّملي يومي ومهام بكرة</span>
                 </button>
@@ -815,7 +815,7 @@ ${knowledgeContext}`;
                   type="button"
                   disabled={isGenerating}
                   onClick={() => { inputRef.current?.blur(); void handleSendMessage('Perform a holistic check of my habits, sleep patterns, and screentime stats from the past week.'); }}
-                  className="text-left p-3.5 rounded-xl border border-border/60 bg-card hover:bg-secondary/40 text-xs font-medium transition-all group shadow-sm flex items-center gap-3 min-h-[48px]">
+                  className="text-start p-3.5 rounded-xl border border-border/60 bg-card hover:bg-secondary/40 text-xs font-medium transition-all group shadow-sm flex items-center gap-3 min-h-[48px]">
                   <Activity size={16} className="text-blue-500 shrink-0 group-hover:scale-110 transition-transform" />
                   <span className="line-clamp-2">📊 Health & Habit review</span>
                 </button>
@@ -824,7 +824,7 @@ ${knowledgeContext}`;
                   type="button"
                   disabled={isGenerating}
                   onClick={() => { inputRef.current?.blur(); void handleSendMessage('Review my recent transactions, income, and expenses. Audit my current spending.'); }}
-                  className="text-left p-3.5 rounded-xl border border-border/60 bg-card hover:bg-secondary/40 text-xs font-medium transition-all group shadow-sm flex items-center gap-3 min-h-[48px]">
+                  className="text-start p-3.5 rounded-xl border border-border/60 bg-card hover:bg-secondary/40 text-xs font-medium transition-all group shadow-sm flex items-center gap-3 min-h-[48px]">
                   <Wallet size={16} className="text-amber-500 shrink-0 group-hover:scale-110 transition-transform" />
                   <span className="line-clamp-2">💰 Budget & Spending audit</span>
                 </button>
@@ -850,7 +850,7 @@ ${knowledgeContext}`;
                     className={cn(
                       'text-sm leading-relaxed max-w-full sm:max-w-[90%] break-words overflow-x-auto',
                       isUser
-                        ? 'bg-primary text-primary-foreground rounded-2xl rounded-tr-none px-4 py-3 shadow-sm'
+                        ? 'bg-primary text-primary-foreground rounded-2xl rounded-se-none px-4 py-3 shadow-sm'
                         : 'text-foreground prose prose-zinc dark:prose-invert max-w-none'
                     )}
                   >
@@ -1184,7 +1184,7 @@ ${knowledgeContext}`;
                 </p>
                 <p className="text-[11px]">
                   Active: <span className="font-mono text-primary font-semibold">{aiActiveModel || 'MiniMaxAI/MiniMax-M2.7'}</span>
-                  {aiFallbackEnabled && <span className="ml-1 text-[10px] text-emerald-400 font-sans">(Fallbacks ON)</span>}
+                  {aiFallbackEnabled && <span className="ms-1 text-[10px] text-emerald-400 font-sans">(Fallbacks ON)</span>}
                 </p>
               </div>
               <Link to="/settings" className="inline-flex items-center gap-1.5 text-primary hover:underline text-xs font-semibold">
