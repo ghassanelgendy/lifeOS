@@ -1,0 +1,570 @@
+{
+  "Is ••{0} the same money as another {1} number?": [
+    "هل ••{0} هو نفس حساب رقم {1} آخر؟",
+    "هل ••{0} نفس فلوس رقم تاني في {1}؟"
+  ],
+  "Same account as…": [
+    "نفس حساب…",
+    "تبع حساب…"
+  ],
+  "is a different account": [
+    "حساب مختلف",
+    "حساب تاني"
+  ],
+  "Bill reminder": [
+    "تذكير فاتورة",
+    "تنبيه فاتورة"
+  ],
+  "Not counted as income or spending": [
+    "لا يُحتسب كدخل أو مصروف",
+    "مش محسوب كدخل ولا مصروف"
+  ],
+  "Not counted as income or spending.": [
+    "لا يُحتسب كدخل أو مصروف.",
+    "مش محسوب كدخل ولا مصروف."
+  ],
+  "Own transfer": [
+    "تحويل شخصي",
+    "تحويل لنفسي"
+  ],
+  "Transfer between my accounts": [
+    "تحويل بين حساباتي",
+    "تحويل ما بين حساباتي"
+  ],
+  "Add a calendar URL to show its events here (e.g. Google Calendar, Apple Calendar).": [
+    "أضف رابط تقويم لعرض مواعيده هنا (مثل Google Calendar وApple Calendar).",
+    "ضيف لينك تقويم عشان مواعيده تظهر هنا (زي Google Calendar أو Apple Calendar)."
+  ],
+  "Add description...": [
+    "أضف وصفًا...",
+    "اكتب تفاصيل..."
+  ],
+  "Add location": [
+    "إضافة موقع",
+    "ضيف مكان"
+  ],
+  "All Day": [
+    "طوال اليوم",
+    "طول اليوم"
+  ],
+  "All day event": [
+    "موعد طوال اليوم",
+    "معاد طول اليوم"
+  ],
+  "Calendar feed link unavailable.": [
+    "رابط خلاصة التقويم غير متاح.",
+    "لينك التقويم مش متاح دلوقتي."
+  ],
+  "Calendar name": [
+    "اسم التقويم",
+    "اسم التقويم"
+  ],
+  "Calendar name (optional)": [
+    "اسم التقويم (اختياري)",
+    "اسم التقويم (اختياري)"
+  ],
+  "Change color": [
+    "تغيير اللون",
+    "غيّر اللون"
+  ],
+  "Color for this calendar": [
+    "لون هذا التقويم",
+    "لون التقويم ده"
+  ],
+  "Create a new subscription link and disable the old one": [
+    "إنشاء رابط اشتراك جديد وتعطيل الرابط القديم",
+    "اعمل لينك اشتراك جديد ووقّف القديم"
+  ],
+  "Delete Event": [
+    "حذف الموعد",
+    "امسح المعاد"
+  ],
+  "Delete event": [
+    "حذف الموعد",
+    "امسح المعاد"
+  ],
+  "Does not repeat": [
+    "لا يتكرر",
+    "مبيتكررش"
+  ],
+  "Duration (minutes)": [
+    "المدة (بالدقائق)",
+    "المدة (بالدقايق)"
+  ],
+  "Edit Task": [
+    "تعديل المهمة",
+    "عدّل المهمة"
+  ],
+  "Edit event": [
+    "تعديل الموعد",
+    "عدّل المعاد"
+  ],
+  "Edit task": [
+    "تعديل المهمة",
+    "عدّل المهمة"
+  ],
+  "Enable as task": [
+    "تفعيل كمهمة",
+    "شغّله كمهمة"
+  ],
+  "Event title": [
+    "عنوان الموعد",
+    "اسم المعاد"
+  ],
+  "Events": [
+    "المواعيد",
+    "المواعيد"
+  ],
+  "Everything": [
+    "الكل",
+    "كل حاجة"
+  ],
+  "Export events as .ics to add to Apple Calendar, Google Calendar, etc.": [
+    "تصدير المواعيد بصيغة .ics لإضافتها إلى Apple Calendar وGoogle Calendar وغيرها.",
+    "نزّل المواعيد بملف .ics عشان تضيفها على Apple Calendar أو Google Calendar وغيرهم."
+  ],
+  "Habit / Reminder": [
+    "عادة / تذكير",
+    "عادة / تنبيه"
+  ],
+  "Include completed items": [
+    "تضمين العناصر المكتملة",
+    "اعرض الحاجات اللي خلصت"
+  ],
+  "Legend": [
+    "مفتاح الألوان",
+    "دليل الألوان"
+  ],
+  "LifeOS Calendar Feed": [
+    "خلاصة تقويم LifeOS",
+    "لينك تقويم LifeOS"
+  ],
+  "Linked events appear in Tasks with the": [
+    "تظهر المواعيد المرتبطة في المهام مع",
+    "المواعيد المرتبطة بتظهر في المهام ومعاها"
+  ],
+  "No events scheduled": [
+    "لا توجد مواعيد مجدولة",
+    "مفيش مواعيد متسجلة"
+  ],
+  "Now": [
+    "الآن",
+    "دلوقتي"
+  ],
+  "Person": [
+    "الشخص",
+    "الشخص"
+  ],
+  "Reminder": [
+    "تذكير",
+    "تنبيه"
+  ],
+  "Repeat on": [
+    "التكرار في",
+    "يتكرر يوم"
+  ],
+  "Reset All Feeds": [
+    "إعادة تعيين كل الروابط",
+    "جدّد كل اللينكات"
+  ],
+  "Shift ·": [
+    "وردية ·",
+    "شيفت ·"
+  ],
+  "Show here": [
+    "عرض هنا",
+    "اعرضه هنا"
+  ],
+  "Show in Tasks": [
+    "عرض في المهام",
+    "اعرضه في المهام"
+  ],
+  "Shown here": [
+    "معروض هنا",
+    "ظاهر هنا"
+  ],
+  "Subscribe": [
+    "اشتراك",
+    "اشترك"
+  ],
+  "Subscribe directly in Apple Calendar / iOS Calendar": [
+    "اشترك مباشرةً في Apple Calendar / iOS Calendar",
+    "اشترك على طول في Apple Calendar / iOS Calendar"
+  ],
+  "Subscribe from Apple Calendar (iOS/macOS), Google Calendar, or Outlook. This feed dynamically includes your tasks (with due dates), active habits, and calendar events. Edits you make in LifeOS sync automatically.": [
+    "اشترك من Apple Calendar (iOS/macOS) أو Google Calendar أو Outlook. تشمل هذه الخلاصة تلقائيًا مهامك (ذات المواعيد) وعاداتك النشطة ومواعيد التقويم، وتتزامن أي تعديلات تجريها في LifeOS تلقائيًا.",
+    "اشترك من Apple Calendar (iOS/macOS) أو Google Calendar أو Outlook. اللينك ده بيجيبلك تلقائيًا مهامك اللي ليها ميعاد وعاداتك الشغالة ومواعيد التقويم، وأي تعديل تعمله في LifeOS بيتحدّث لوحده."
+  ],
+  "Task details": [
+    "تفاصيل المهمة",
+    "تفاصيل المهمة"
+  ],
+  "Tip: Add 4 feeds to iOS to set custom colors": [
+    "نصيحة: أضف 4 خلاصات في iOS لتعيين ألوان مخصصة",
+    "فكرة: ضيف الـ 4 لينكات على iOS عشان تختار ألوان مختلفة"
+  ],
+  "Toggle task chips on calendar": [
+    "إظهار أو إخفاء المهام على التقويم",
+    "اظهر أو اخفي المهام في التقويم"
+  ],
+  "Until": [
+    "حتى",
+    "لحد"
+  ],
+  "calendar": [
+    "التقويم",
+    "التقويم"
+  ],
+  "e.g., Ghassan": [
+    "مثال: غسان",
+    "مثلًا: غسان"
+  ],
+  "iCal link": [
+    "رابط iCal",
+    "لينك iCal"
+  ],
+  "tag.": [
+    "كوسم.",
+    "كتاج."
+  ],
+  "Active habits (excluding prayers & detox)": [
+    "العادات النشطة (باستثناء الصلوات والإقلاع)",
+    "العادات الشغالة (من غير الصلوات والتبطيل)"
+  ],
+  "Add to Tasks": [
+    "إضافة إلى المهام",
+    "ضيفها للمهام"
+  ],
+  "Calendar events": [
+    "مواعيد التقويم",
+    "مواعيد التقويم"
+  ],
+  "Calendar feeds": [
+    "خلاصات التقويم",
+    "لينكات التقويم"
+  ],
+  "Combined tasks, habits, prayers, and events": [
+    "المهام والعادات والصلوات والمواعيد معًا",
+    "المهام والعادات والصلوات والمواعيد مع بعض"
+  ],
+  "Prayer timings": [
+    "مواقيت الصلاة",
+    "مواعيد الصلاة"
+  ],
+  "Your due tasks": [
+    "مهامك المستحقة",
+    "مهامك اللي ليها ميعاد"
+  ],
+  "A Correction transaction will be added to match the platform's real balance.": [
+    "ستُضاف معاملة تصحيح لمطابقة الرصيد الفعلي للمنصة.",
+    "هتتضاف حركة تصحيح عشان الرصيد يطابق رصيدك الحقيقي على المنصة."
+  ],
+  "A dummy adjustment transaction will be added to match your real balance.": [
+    "ستُضاف معاملة تسوية لمطابقة رصيدك الفعلي.",
+    "هتتضاف حركة تعديل عشان الرصيد يطابق رصيدك الحقيقي."
+  ],
+  "Add investment platform": [
+    "إضافة منصة استثمار",
+    "ضيف منصة استثمار"
+  ],
+  "Add investment transaction": [
+    "إضافة معاملة استثمار",
+    "سجّل حركة استثمار"
+  ],
+  "Add, rename, or remove the platforms you track (not limited to Thndr/Fawry).": [
+    "أضف أو أعد تسمية أو أزل المنصات التي تتابعها (غير مقتصر على Thndr/Fawry).",
+    "ضيف أو غيّر اسم أو امسح المنصات اللي بتتابعها (مش بس Thndr/Fawry)."
+  ],
+  "Adjustment": [
+    "التسوية",
+    "التعديل"
+  ],
+  "All Transactions": [
+    "جميع المعاملات",
+    "كل الحركات"
+  ],
+  "All accounts": [
+    "جميع الحسابات",
+    "كل الحسابات"
+  ],
+  "All banks combined": [
+    "جميع البنوك معًا",
+    "كل البنوك مع بعض"
+  ],
+  "By Account": [
+    "حسب الحساب",
+    "حسب الحساب"
+  ],
+  "By Category": [
+    "حسب الفئة",
+    "حسب النوع"
+  ],
+  "Card": [
+    "البطاقة",
+    "الكارت"
+  ],
+  "Cash In": [
+    "الوارد",
+    "اللي دخل"
+  ],
+  "Cash In, Cash Out, and Cashflow per bank (current month).": [
+    "الوارد والصادر والتدفق النقدي لكل بنك (الشهر الحالي).",
+    "اللي دخل واللي خرج والصافي لكل بنك (الشهر ده)."
+  ],
+  "Cash Out": [
+    "الصادر",
+    "اللي خرج"
+  ],
+  "Cashflow": [
+    "التدفق النقدي",
+    "الصافي"
+  ],
+  "Chart": [
+    "رسم بياني",
+    "رسم بياني"
+  ],
+  "Consolidated": [
+    "موحّد",
+    "الكل مع بعض"
+  ],
+  "Correct investment platform balance": [
+    "تصحيح رصيد منصة الاستثمار",
+    "ظبّط رصيد منصة الاستثمار"
+  ],
+  "Correction Transaction": [
+    "معاملة تصحيح",
+    "حركة تصحيح"
+  ],
+  "Counterparty": [
+    "الطرف المقابل",
+    "المكان أو الشخص"
+  ],
+  "Credit (****1473)": [
+    "ائتمان (****1473)",
+    "كريدت (****1473)"
+  ],
+  "Debit (0050/**7893)": [
+    "خصم (0050/**7893)",
+    "ديبت (0050/**7893)"
+  ],
+  "Delete Investment Transaction": [
+    "حذف معاملة الاستثمار",
+    "امسح حركة الاستثمار"
+  ],
+  "Delete Transaction": [
+    "حذف المعاملة",
+    "امسح الحركة"
+  ],
+  "Detected balance": [
+    "الرصيد المكتشف",
+    "الرصيد المحسوب"
+  ],
+  "Education": [
+    "التعليم",
+    "تعليم"
+  ],
+  "Filter:": [
+    "تصفية:",
+    "فلتر:"
+  ],
+  "Food & Dining": [
+    "الطعام والمطاعم",
+    "أكل ومطاعم"
+  ],
+  "Freelance": [
+    "عمل حر",
+    "فريلانس"
+  ],
+  "Hide": [
+    "إخفاء",
+    "اخفي"
+  ],
+  "IPN": [
+    "تحويل فوري (IPN)",
+    "تحويل لحظي (IPN)"
+  ],
+  "In": [
+    "وارد",
+    "داخل"
+  ],
+  "Investment": [
+    "استثمار",
+    "استثمار"
+  ],
+  "Investment Transactions": [
+    "معاملات الاستثمار",
+    "حركات الاستثمار"
+  ],
+  "Investment account": [
+    "حساب الاستثمار",
+    "حساب الاستثمار"
+  ],
+  "Investment platforms": [
+    "منصات الاستثمار",
+    "منصات الاستثمار"
+  ],
+  "Manage investment platforms": [
+    "إدارة منصات الاستثمار",
+    "نظّم منصات الاستثمار"
+  ],
+  "No account data": [
+    "لا توجد بيانات للحسابات",
+    "مفيش بيانات للحسابات"
+  ],
+  "No banks detected yet. Banks appear automatically when bank SMS alerts arrive or when you log a transaction with a bank.": [
+    "لم تُكتشف بنوك بعد. تظهر البنوك تلقائيًا عند وصول رسائل البنوك أو عند تسجيل معاملة مع بنك.",
+    "لسه مفيش بنوك اتعرفت. البنوك بتظهر لوحدها أول ما توصل رسايل البنك أو لما تسجّل حركة لبنك."
+  ],
+  "No data in the last 6 months": [
+    "لا توجد بيانات في آخر 6 أشهر",
+    "مفيش بيانات في آخر 6 شهور"
+  ],
+  "No expenses recorded": [
+    "لا توجد مصروفات مسجّلة",
+    "مفيش مصاريف متسجلة"
+  ],
+  "No expenses this month": [
+    "لا توجد مصروفات هذا الشهر",
+    "مفيش مصاريف الشهر ده"
+  ],
+  "No investment transactions yet.": [
+    "لا توجد معاملات استثمار بعد.",
+    "مفيش حركات استثمار لسه."
+  ],
+  "No platforms yet. Add one above.": [
+    "لا توجد منصات بعد. أضف واحدة أعلاه.",
+    "مفيش منصات لسه. ضيف واحدة فوق."
+  ],
+  "No transactions logged yet": [
+    "لم تُسجَّل أي معاملات بعد",
+    "مفيش حركات متسجلة لسه"
+  ],
+  "Out": [
+    "صادر",
+    "خارج"
+  ],
+  "Over Time": [
+    "بمرور الوقت",
+    "مع الوقت"
+  ],
+  "Parse Bank SMS / Receipt text": [
+    "تحليل رسالة بنكية / نص إيصال",
+    "اقرأ رسالة بنك أو إيصال"
+  ],
+  "Parse Text": [
+    "تحليل النص",
+    "اقرأ النص"
+  ],
+  "Parsing...": [
+    "جارٍ التحليل...",
+    "بنحلّل النص..."
+  ],
+  "Paste bank notification SMS or receipt text here...": [
+    "الصق رسالة الإشعار البنكي أو نص الإيصال هنا...",
+    "انسخ رسالة البنك أو نص الإيصال هنا..."
+  ],
+  "Platform": [
+    "المنصة",
+    "المنصة"
+  ],
+  "Platforms": [
+    "المنصات",
+    "المنصات"
+  ],
+  "Real amount": [
+    "المبلغ الفعلي",
+    "المبلغ الحقيقي"
+  ],
+  "Real balance": [
+    "الرصيد الفعلي",
+    "الرصيد الحقيقي"
+  ],
+  "Recent Transactions": [
+    "أحدث المعاملات",
+    "آخر الحركات"
+  ],
+  "Recurring transaction": [
+    "معاملة متكررة",
+    "حركة متكررة"
+  ],
+  "Search...": [
+    "بحث...",
+    "دوّر..."
+  ],
+  "Set real current amount": [
+    "حدد المبلغ الفعلي الحالي",
+    "اكتب المبلغ الحقيقي دلوقتي"
+  ],
+  "Set real current balance": [
+    "حدد الرصيد الفعلي الحالي",
+    "اكتب الرصيد الحقيقي دلوقتي"
+  ],
+  "Show": [
+    "إظهار",
+    "اظهر"
+  ],
+  "Track spending cleanly or paste a bank SMS notification to parse it automatically.": [
+    "تتبّع إنفاقك بوضوح أو الصق رسالة إشعار بنكي لتحليلها تلقائيًا.",
+    "تابع مصاريفك بسهولة أو انسخ رسالة البنك عشان تتسجّل لوحدها."
+  ],
+  "Transportation": [
+    "المواصلات",
+    "مواصلات"
+  ],
+  "What was this for?": [
+    "فيمَ كان هذا؟",
+    "ده كان عشان إيه؟"
+  ],
+  "Your investment platforms — separate from your main finances": [
+    "منصات استثمارك — منفصلة عن ماليتك الرئيسية",
+    "منصات استثمارك — لوحدها بعيد عن فلوسك الأساسية"
+  ],
+  "e.g. Cash, CIB, NBE…": [
+    "مثال: نقدًا، CIB، NBE…",
+    "زي: كاش، CIB، NBE…"
+  ],
+  "e.g. IPN Transfer": [
+    "مثال: تحويل IPN",
+    "زي: تحويل IPN"
+  ],
+  "e.g. Thndr, Fawry, Beltone…": [
+    "مثال: Thndr، Fawry، Beltone…",
+    "زي: Thndr، Fawry، Beltone…"
+  ],
+  "show recent": [
+    "عرض الأحدث",
+    "اعرض الأخير"
+  ],
+  "tx": [
+    "معاملة",
+    "حركة"
+  ],
+  "view all": [
+    "عرض الكل",
+    "اعرض الكل"
+  ],
+  "· Recurring": [
+    "· متكررة",
+    "· متكررة"
+  ],
+  "Bank or consolidated view": [
+    "عرض بنك معيّن أو موحّد",
+    "بنك معين ولا الكل مع بعض"
+  ],
+  "By account": [
+    "حسب الحساب",
+    "حسب الحساب"
+  ],
+  "Over time": [
+    "بمرور الوقت",
+    "مع الوقت"
+  ],
+  "SMS": [
+    "رسالة",
+    "رسالة"
+  ],
+  "Track where your money goes or paste a bank SMS notification to parse it automatically.": [
+    "تتبّع أين تذهب أموالك أو الصق رسالة إشعار بنكي لتحليلها تلقائيًا.",
+    "اعرف فلوسك بتروح فين أو انسخ رسالة البنك عشان تتسجّل لوحدها."
+  ]
+}
