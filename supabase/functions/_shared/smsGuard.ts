@@ -12,6 +12,10 @@ const DECLINED_PATTERNS: RegExp[] = [
   /\b(declined|rejected|unsuccessful)\b/,
   /\binvalid pin\b/,
   /\binsufficient (funds|balance)\b/,
+  /\b(was|is|has been) not accepted\b/,
+  /\bcould(n't| not) (complete|process) your\b/,
+  /\bunable to be (completed|processed)\b/,
+  /\b[\d,.]+ decline\b|\bdecline at\b/,
   /\b(was|is|has|could) not (be )?(been )?(completed|successful|processed|charged|approved)\b/,
   /\b(transaction|payment|transfer|purchase)\b[^.]{0,60}\bfailed\b/,
   /\bfailed (transaction|payment|transfer)\b/,
@@ -19,6 +23,13 @@ const DECLINED_PATTERNS: RegExp[] = [
   /تم رفض/,
   /رفض (العمليه|عمليه|المعامله)/,
   /رفضت/,
+  /تم الرفض/,
+  /غير مقبول/,
+  /لم تنجح/,
+  /فشل تنفيذ/,
+  /تعذر خصم/,
+  /لا يمكن (اتمام|تنفيذ)/,
+  /لعدم وجود رصيد/,
   /لم تتم/,
   /لم يتم (خصم|تنفيذ|اتمام|قبول|تحويل|الدفع|دفع)/,
   /تعذر (اتمام|تنفيذ)/,
@@ -32,7 +43,8 @@ const DECLINED_PATTERNS: RegExp[] = [
 const REVERSAL_PATTERNS: RegExp[] = [
   /\b(has been|was|been) (reversed|cancell?ed|voided)\b/,
   /^reversal\b/,
-  /\breversal of\b/,
+  /\breversal (of|for)\b/,
+  /\b(egp|usd|eur|sar|aed) ?[\d,.]+ reversal\b/,
   /\btransaction reversed\b/,
   /تم عكس/,
   /عكس (العمليه|عمليه|المعامله)/,
@@ -42,7 +54,7 @@ const REVERSAL_PATTERNS: RegExp[] = [
 const REFUND_PATTERNS: RegExp[] = [
   /\b(has been|was|been) refunded\b/,
   /\brefund of\b/,
-  /تم (استرداد|رد|ارجاع) (مبلغ|المبلغ)/,
+  /تم (استرداد|رد|ارجاع) (مبلغ|المبلغ|قيمه)/,
 ];
 
 const REVERSED_MARKERS = ['جنيه', 'مبلغ', 'بطاقه'] as const;
@@ -73,15 +85,40 @@ function matchesAny(patterns: RegExp[], text: string): boolean {
  */
 function dropConditions(normalized: string): string {
   return normalized
-    .replace(/\bif\b[^.!;,]*/g, ' ')
-    .replace(/(^|[\s.،,!:؛(-])(?:اذا|لو|في حال(?:ه)?|ان لم)(?=\s)[^.!،,؛]*/g, '$1 ');
+    .replace(/\b(if|unless|in case|should)\b[^.!;,:]*/g, ' ')
+    .replace(/(^|[\s.،,!:؛(-])(?:اذا|لو|في حال(?:ه)?|ان لم)(?=\s)[^.!،,؛:]*/g, '$1 ');
 }
 
+/** Fee, policy and shop-name wording that holds a decline word without declining anything. */
+function dropNonVerdicts(text: string): string {
+  return text
+    // A question ("Transactions declined abroad?") asks; it does not report.
+    .replace(/[^.!?؟,،:]*[?؟]/g, ' ')
+    .replace(/لم يتم خصم (اي )?(ال)?(رسوم|مصاريف|مصروفات|عمول\S*)/g, ' ')
+    .replace(/(ال)?(عمليات|معاملات) (ال)?مرفوضه/g, ' ')
+    .replace(/(تجنبا|لتجنب|غرامه|رسوم|مصاريف)[^.،]{0,30}?(عدم كفايه الرصيد|رصيد(ك)? غير كاف\S*)/g, ' ')
+    .replace(/\b(declined|rejected|failed|unsuccessful) (transactions|payments)\b/g, ' ')
+    .replace(/\binsufficient (funds|balance) (fee|charge|penalty)\b/g, ' ')
+    .replace(/(\bat |@ ?)(declined|rejected|unsuccessful)\b/g, '$1merchant');
+}
+
+const SUCCESS = /تم خصم|تم اضافه|تم ايداع|\b(was charged|debited|credited)\b/;
+const OTHER_ITEM = /\b(earlier|previous(ly)?|cheque|check)\b|سابق|شيك/;
+
+/** A later sentence about an older item or a cheque does not undo a receipt that reports success. */
+function dropOtherItems(text: string): string {
+  const sentences = text.split(/(?<=[.!؟?])\s+/);
+  if (!sentences.some((x) => SUCCESS.test(x) && !OTHER_ITEM.test(x))) return text;
+  return sentences.filter((x) => !OTHER_ITEM.test(x)).join(' ');
+}
+
+const prepared = (normalized: string) => dropOtherItems(dropNonVerdicts(dropConditions(normalized)));
+
 export function classifySms(text: string): SmsVerdict {
-  const n = dropConditions(normalizeSms(text));
+  const n = prepared(normalizeSms(text));
   if (matchesAny(DECLINED_PATTERNS, n)) return 'declined';
 
-  const u = dropConditions(unreverseWords(normalizeSms(text)));
+  const u = prepared(unreverseWords(normalizeSms(text)));
   if (matchesAny(DECLINED_PATTERNS, u)) return 'declined';
 
   if (matchesAny(REVERSAL_PATTERNS, n) || matchesAny(REVERSAL_PATTERNS, u)) return 'reversal';

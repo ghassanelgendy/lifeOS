@@ -596,7 +596,7 @@ export const DYNAMIC_PATTERNS: DynamicPattern[] = [
  * Translates an exact English UI string or known dynamic pattern into `ar` (MSA) or `ar-EG`
  * (Egyptian Arabic). Returns `null` when no match exists (so user-entered data is never touched).
  */
-export function translateUiPhrase(raw: string, lang: AppLanguage): string | null {
+export function translateUiPhrase(raw: string, lang: AppLanguage, freeCaptures = false): string | null {
   if (lang === 'en') return null;
   const trimmed = raw.trim();
   if (!trimmed || trimmed.length > 600) return null;
@@ -616,7 +616,7 @@ export function translateUiPhrase(raw: string, lang: AppLanguage): string | null
     }
   }
 
-  const extra = lookupExtraPhrase(collapsed, lang);
+  const extra = lookupExtraPhrase(collapsed, lang, freeCaptures);
   if (extra) return raw.replace(trimmed, () => extra);
   const date = translateDateText(collapsed);
   if (date) return raw.replace(trimmed, () => date);

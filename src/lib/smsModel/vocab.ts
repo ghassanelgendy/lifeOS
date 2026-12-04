@@ -5,7 +5,7 @@
  */
 const ENGLISH = `a an and are as at be been by can cannot could do for from has have if in is it its no not of on or our
 please the this to was we were with you your
-account acc amount atm authorized available balance bank banking bill bonus branch bought buy call cancelled canceled card
+account acc amount atm authorized available balance bank banking bonus branch bought buy call cancelled canceled card
 cash charge charged charges code completed contact could credit credited currency current customer date dear debit debited
 declined deducted deposit deposited detail details due enjoy exceeded expired failed fee fees fraud funds incorrect
 insufficient installment instant invalid ipn limit loan merchant message minimum mobile money month monthly new now offer

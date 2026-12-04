@@ -711,49 +711,49 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
             {deviceLastPush.windowsLast && (
               <span title="Windows last synced at this time">
                 <span className="font-medium text-foreground/80">Windows</span>
-                <span> · {(() => {
+                <span> · <bdi>{(() => {
                   try {
                     return format(new Date(deviceLastPush.windowsLast as string), 'd MMM, h:mm a');
                   } catch {
                     return 'Recent';
                   }
-                })()}</span>
+                })()}</bdi></span>
               </span>
             )}
             {deviceLastPush.iosLast && (
               <span title="iOS last synced at this time">
                 <span className="font-medium text-foreground/80">iOS</span>
-                <span> · {(() => {
+                <span> · <bdi>{(() => {
                   try {
                     return format(new Date(deviceLastPush.iosLast as string), 'd MMM, h:mm a');
                   } catch {
                     return 'Recent';
                   }
-                })()}</span>
+                })()}</bdi></span>
               </span>
             )}
             {deviceLastPush.androidLast && (
               <span title="Android last synced at this time">
                 <span className="font-medium text-foreground/80">Android</span>
-                <span> · {(() => {
+                <span> · <bdi>{(() => {
                   try {
                     return format(new Date(deviceLastPush.androidLast as string), 'd MMM, h:mm a');
                   } catch {
                     return 'Recent';
                   }
-                })()}</span>
+                })()}</bdi></span>
               </span>
             )}
             {deviceLastPush.linuxLast && (
               <span title="Linux last synced at this time">
                 <span className="font-medium text-foreground/80">Linux</span>
-                <span> · {(() => {
+                <span> · <bdi>{(() => {
                   try {
                     return format(new Date(deviceLastPush.linuxLast as string), 'd MMM, h:mm a');
                   } catch {
                     return 'Recent';
                   }
-                })()}</span>
+                })()}</bdi></span>
               </span>
             )}
           </div>
@@ -1113,7 +1113,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               </p>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={weeklyPattern}>
-                  <XAxis dataKey="day" />
+                  <XAxis dataKey="day" interval={0} angle={-35} textAnchor="end" height={56} tick={{ fontSize: 11 }} />
                   <YAxis width="auto" />
                   <Tooltip 
                     contentStyle={{ 

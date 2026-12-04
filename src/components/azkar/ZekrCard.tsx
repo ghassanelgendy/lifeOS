@@ -177,7 +177,7 @@ export function ZekrCard({
       <div className="my-2 py-2">
         <p
           className={cn(
-            'font-arabic-quran text-foreground text-end tracking-wide whitespace-pre-line',
+            'font-arabic-quran text-foreground text-right tracking-wide whitespace-pre-line',
             fontSizeClass
           )}
           dir="rtl"

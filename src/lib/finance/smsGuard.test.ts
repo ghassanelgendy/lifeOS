@@ -243,3 +243,58 @@ describe('conditional warning footers', () => {
     expect(classifySms('Transaction of EGP 9.00 declined, if this was not you call 19000')).toBe('declined');
   });
 });
+
+describe('verifier cases: genuine receipts that mention a decline', () => {
+  it.each([
+    'تم خصم مبلغ 250 جنيه من حسابك. لم يتم خصم أي رسوم',
+    'تم تحويل 500 جنيه بنجاح. لم يتم خصم مصاريف على هذه العملية',
+    'Your card was charged EGP 250.00 at TEST MART. Declined transactions are not charged.',
+    'تم خصم 250 جنيه من بطاقتك. العمليات المرفوضة لا يتم خصمها',
+    'Your card was charged EGP 20. Should the payment have failed, contact us',
+    'Your card was charged EGP 20. In case of rejected transactions call 19000',
+    'Your card had a purchase of EGP 75 at REJECTED CAFE',
+    'تم خصم قسط 900 جنيه. تجنبا لغرامة عدم كفاية الرصيد برجاء الإيداع',
+    'EGP 25 debited: insufficient balance fee',
+    'Purchase of EGP 100.00 at TEST MART. Transactions declined abroad? Enable international use in the app.',
+    'Your account was debited EGP 300. Unless this transaction was declined by you, no action needed.',
+    'تم سحب 500 جنيه من ماكينة الصراف. رفضت المشاركة؟',
+    'Salary of EGP 9000 credited. A cheque that was rejected earlier has been returned to the branch.',
+  ])('stays counted: %s', (text) => {
+    expect(classifySms(text)).toBe('ok');
+  });
+
+  it.each([
+    'Your payment of EGP 50 was not accepted',
+    "We couldn't complete your payment of EGP 50",
+    'Your payment of EGP 50 was unable to be completed',
+    'EGP 500 DECLINE at TESTSHOP',
+    'عملية شراء بمبلغ 50 جنيه غير مقبولة',
+    'تم الرفض لعملية بمبلغ 50 جنيه',
+    'لم تنجح عملية الدفع بمبلغ 50 جنيه',
+    'فشل تنفيذ العملية بمبلغ 50 جنيه',
+    'تعذر خصم مبلغ 50 جنيه',
+    'لا يمكن إتمام العملية بمبلغ 50 جنيه لعدم وجود رصيد',
+    'If this was you: your transaction of EGP 50 was declined',
+  ])('is declined: %s', (text) => {
+    expect(classifySms(text)).toBe('declined');
+  });
+
+  it.each([
+    ['تم رد قيمة العملية 500 جنيه', 'refund'],
+    ['تم استرداد قيمة 500 جنيه', 'refund'],
+    ['EGP 500 reversal for your purchase', 'reversal'],
+  ])('is money back: %s', (text, verdict) => {
+    expect(classifySms(text)).toBe(verdict);
+  });
+
+  it.each([
+    ['another shop', { entity: 'SHOP A' }, { entity: 'SHOP B' }],
+    ['another card', { account: '****9999' }, { account: '****1234' }],
+    ['a transfer when the reversal is a cash machine', { entity: 'Landlord' }, { entity: 'ATM' }],
+    ['a later purchase the same day', { time: '18:00', date: '2026-11-20' }, { time: '09:00' }],
+  ])('a reversal does not void %s', (_name, purchase, back) => {
+    const out = tx({ date: '2026-11-19', ...purchase });
+    const rev = tx({ direction: 'In', transaction_type: 'Reversal', ...back });
+    expect(analyzeLedger([out, rev]).transactions.every((t) => !t.void_reason)).toBe(true);
+  });
+});

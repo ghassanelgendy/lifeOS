@@ -363,7 +363,7 @@ export function PageWidgetsSection({ variant = 'web' }: { variant?: 'web' | 'ios
                     <span
                       className={cn(
                         'pointer-events-none block h-5 w-5 rounded-full bg-background shadow-sm transition-transform',
-                        visible ? 'translate-x-5' : 'translate-x-0'
+                        visible ? 'translate-x-5 rtl:-translate-x-5' : 'translate-x-0'
                       )}
                     />
                   </button>

@@ -9,3 +9,8 @@ Command (user runs it): `supabase db push` from the repo after merging, or paste
 ## A2: apply migration `supabase/migrations/20261205020000_biometrics_meal_history.sql` (after A1)
 Why: keeps past totals when a meal or food is edited by hand. Adds two functions only. Until applied,
 edits behave as before. Tested on PGlite, not on Supabase.
+
+## Waiting (added 2026-12-04)
+- Apply migrations in order: 20261204000000, 20261205000000, 20261205010000, 20261205020000.
+- Deploy edge functions process-sms and upload-screentime.
+- Push, pull request, app release.

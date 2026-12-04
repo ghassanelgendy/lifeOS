@@ -38,3 +38,14 @@ describe('redactSms (synthetic messages)', () => {
     for (const bad of ['will', 'total', 'home', 'علي', 'العزيز', 'كريم', 'نور', 'امل']) expect(VOCABULARY).not.toContain(bad);
   });
 });
+
+describe('greetings', () => {
+  it.each([
+    ['Dear Can Offer your card was charged EGP 5 at X', ['can offer']],
+    ['عزيزي على حسن تم خصم مبلغ 5 جنيه من بطاقتك', ['على', 'حسن']],
+  ])('masks the greeted name: %s', (body, names) => {
+    const template = redactSms('NBE', body)?.template ?? '';
+    for (const name of names) expect(template).not.toContain(name);
+    expect(template).toContain('{PARTY}');
+  });
+});

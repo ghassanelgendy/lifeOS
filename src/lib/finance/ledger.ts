@@ -6,7 +6,7 @@
  * Pure: no I/O, and nothing here is written back to the database.
  */
 import { bankFromSender, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
-import { classifySms } from '../../../supabase/functions/_shared/smsGuard.ts';
+import { classifySms, normalizeSms } from '../../../supabase/functions/_shared/smsGuard.ts';
 import { normalizeBankName } from '../bankDetection';
 import type { Transaction } from '../../types/schema';
 
@@ -287,6 +287,25 @@ function smsTextOf(t: Transaction): string {
   return (t.original_message || t.raw_sms || '').trim();
 }
 
+const plainName = (name: string | undefined) => {
+  const plain = normalizeSms(name ?? '').replace(/[^\p{L}\p{N}]/gu, '');
+  return plain === 'unknown' ? '' : plain;
+};
+
+/** Whether `cand` can be the purchase that `rev` takes back. A missing detail rules nothing out. */
+function couldBeReversed(rev: Transaction, cand: Transaction): boolean {
+  const revIds = accountIds(rev.account);
+  const candIds = accountIds(cand.account);
+  if (revIds.length && candIds.length && !revIds.some((id) => candIds.includes(id))) return false;
+  const a = plainName(rev.entity);
+  const b = plainName(cand.entity);
+  if (a && b && !a.includes(b) && !b.includes(a)) return false;
+  if (cand.date?.slice(0, 10) === rev.date?.slice(0, 10) && cand.time && rev.time) {
+    return cand.time.slice(0, 5) <= rev.time.slice(0, 5);
+  }
+  return true;
+}
+
 function dayEpoch(date: string | undefined): number {
   if (!date) return NaN;
   return Date.parse(`${date.slice(0, 10)}T00:00:00Z`);
@@ -350,6 +369,7 @@ function applyGuards(
 
     let bestIdx = -1;
     let bestKey = '';
+    const names = new Set<string>();
     for (let i = 0; i < result.length; i++) {
       if (i === rIdx || used.has(i)) continue;
       const cand = result[i];
@@ -359,6 +379,8 @@ function applyGuards(
       if (Number(cand.amount).toFixed(2) !== revAmount) continue;
       const candDay = dayEpoch(cand.date);
       if (Number.isNaN(candDay) || candDay < earliestDay || candDay > revDay) continue;
+      if (!couldBeReversed(rev, cand)) continue;
+      names.add(plainName(cand.entity));
       const key = rowChronoKey(cand);
       if (bestIdx === -1 || key.localeCompare(bestKey) >= 0) {
         bestIdx = i;
@@ -366,7 +388,8 @@ function applyGuards(
       }
     }
 
-    if (bestIdx >= 0) {
+    // A reversal that names no shop cannot choose between different ones: leave everything counted.
+    if (bestIdx >= 0 && (plainName(rev.entity) || names.size === 1)) {
       used.add(rIdx);
       used.add(bestIdx);
       result[rIdx].is_notice = true;

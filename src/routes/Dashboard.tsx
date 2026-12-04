@@ -356,7 +356,7 @@ function DashboardEntryDetails({ entry, onUpdateEntry }: { entry: any; onUpdateE
           </div>
         )}
 
-        <div className={cn(cardClassName, 'text-end')} dir="rtl">
+        <div className={cn(cardClassName, 'text-right')} dir="rtl">
           <p className="text-base leading-8 font-semibold whitespace-pre-wrap">
             {prayerHadith?.text || 'لا توجد ملاحظة إضافية متاحة لهذه الصلاة الآن.'}
           </p>

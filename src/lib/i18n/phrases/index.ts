@@ -3,10 +3,11 @@
  * A key may hold placeholders (`"{0} of {1} done"`) for strings built at runtime.
  * Loaded only when the app is not in English.
  */
+import { translateDateText } from '../dateText';
 import type { AppLanguage } from '../types';
 
 type Pair = [string, string];
-type Template = { regex: RegExp; order: number[]; pair: Pair };
+type Template = { regex: RegExp; order: number[]; pair: Pair; weight: number };
 
 const modules = import.meta.glob<{ default: Record<string, Pair> }>('./*.json');
 
@@ -31,13 +32,16 @@ export function registerPhrases(set: Record<string, Pair>): void {
           return '(.+?)';
         })
         .join('');
-      templates.push({ regex: new RegExp(`^${source}$`), order, pair });
+      const weight = key.replace(/\{\d\}/g, '').length;
+      templates.push({ regex: new RegExp(`^${source}$`), order, pair, weight });
       continue;
     }
     exact.set(key, pair);
     // Single words are matched only as written: "workout" may well be the user's own habit.
     if (key.includes(' ')) folded.set(key.toLowerCase(), pair);
   }
+  // The most specific wording wins: "Delete list {0}" before "Delete {0}".
+  templates.sort((a, b) => b.weight - a.weight);
 }
 
 export function loadExtraPhrases(): Promise<void> {
@@ -49,12 +53,18 @@ export function loadExtraPhrases(): Promise<void> {
 
 const pick = (pair: Pair, lang: AppLanguage) => (lang === 'ar-EG' ? pair[1] : pair[0]);
 
-export function lookupExtraPhrase(text: string, lang: AppLanguage): string | null {
+/** Counts, amounts and measures: safe to carry into a translated sentence. */
+const MEASURE = /^(?=.*\d)(?:[\d\s.,:;%+\-–/×()]|\b(?:kg|g|ml|kcal|km|min|h|m|s|x|EGP|USD)\b)+$/i;
+
+export function lookupExtraPhrase(text: string, lang: AppLanguage, freeCaptures = false): string | null {
   const pair = exact.get(text) ?? (text.includes(' ') ? folded.get(text.toLowerCase()) : undefined);
   if (pair) return pick(pair, lang);
   for (const t of templates) {
     const match = t.regex.exec(text);
     if (!match) continue;
+    // In page text a free capture is likely the user's own sentence ("Delete old files").
+    const safe = (v: string) => MEASURE.test(v) || exact.has(v) || translateDateText(v) !== null;
+    if (!freeCaptures && !match.slice(1).every(safe)) continue;
     return t.order.reduce((out, n, i) => {
       const value = match[i + 1];
       const known = exact.get(value);

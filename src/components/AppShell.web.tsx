@@ -426,11 +426,11 @@ export function AppShell() {
           className={cn(
             "md:hidden fixed z-[280] w-[min(20rem,85vw)] min-w-[16rem] flex flex-col transition-transform duration-250 ease-out will-change-transform transform-gpu rounded-[24px]",
             "bg-[#F9F9F9]/90 dark:bg-[#1C1C1E]/90 backdrop-blur-xl border border-white/20 dark:border-white/10",
-            isMobileSidebarOpen ? "translate-x-0 shadow-overlay" : "-translate-x-[calc(100%+24px)] shadow-none pointer-events-none"
+            isMobileSidebarOpen ? "translate-x-0 shadow-overlay" : "-translate-x-[calc(100%+24px)] rtl:translate-x-[calc(100%+24px)] shadow-none pointer-events-none"
           )}
           style={{ 
             top: 'calc(12px + env(safe-area-inset-top))', 
-            left: '12px',
+            insetInlineStart: '12px',
             height: 'calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))'
           }}
         >

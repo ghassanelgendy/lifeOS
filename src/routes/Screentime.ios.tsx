@@ -1197,7 +1197,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={weeklyPattern}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
-                  <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
+                  <XAxis dataKey="day" interval={0} angle={-35} textAnchor="end" height={56} tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
                   <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
                   <Tooltip 
                     contentStyle={{ 

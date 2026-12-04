@@ -20,10 +20,13 @@ words.delete(normalizeWord('على'));
 const set = (list: string) => new Set(list.split(' ').map(normalizeWord));
 /** What follows these is who or where. */
 const PARTY_CUES = set('from to at @ من الى إلى لدى عند');
+const GREETINGS = set('dear عزيزي عزيزتي');
+/** Greeted words that are not a person's name. */
+const GREETED_ROLES = set('customer client valued العميل عميلنا');
 /** These end (or prevent) a masked name. */
 const PARTY_STOPS = set(
   'on with for your the our a an has was is date balance ref reference card account acc amount egp ' +
-    'يوم بتاريخ الساعة رقم رصيد رصيدك رصيدكم بطاقة بطاقتك بطاقتكم حساب حسابك حسابكم لحسابك مبلغ بمبلغ جنيه جنية جم',
+    'تم يوم بتاريخ الساعة رقم رصيد رصيدك رصيدكم بطاقة بطاقتك بطاقتكم حساب حسابك حسابكم لحسابك مبلغ بمبلغ جنيه جنية جم',
 );
 const CURRENCY = set('egp usd eur sar aed le جنيه جنية جم');
 const BALANCE = set('balance bal رصيد الرصيد رصيدك رصيدكم المتاح');
@@ -78,6 +81,10 @@ export function redactSms(sender: string, body: string): SharedTemplate | null {
       push('§');
     } else if (PUNCTUATION.has(raw[i])) {
       out.push(raw[i]);
+    } else if (GREETINGS.has(norm[i])) {
+      if (words.has(norm[i])) known++;
+      push(words.has(norm[i]) ? raw[i].toLowerCase() : '§');
+      inParty = !GREETED_ROLES.has(norm[i + 1] ?? '');
     } else if (PARTY_CUES.has(norm[i])) {
       if (raw[i] !== '@') known++;
       out.push(raw[i] === '@' ? 'at' : raw[i].toLowerCase());

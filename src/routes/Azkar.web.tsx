@@ -309,7 +309,7 @@ export default function AzkarRoute() {
             }}
             placeholder="ابحث بالاسم أو النص (مثال: آية الكرسي، سيد الاستغفار، السفر)..."
             aria-label="البحث في الأذكار"
-            className="w-full rounded-xl border border-border bg-card py-3 pe-11 ps-10 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
+            className="w-full rounded-xl border border-border bg-card px-11 py-3 text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring transition-all"
             dir="rtl"
           />
           {searchQuery && (

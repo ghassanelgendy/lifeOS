@@ -271,7 +271,7 @@ export class TransactionParser {
     }
 
     const lower = text.toLowerCase();
-    if (/declined|invalid pin/i.test(lower)) {
+    if (classifySms(text) === 'declined') {
       data.type = 'Declined';
       data.direction = 'None';
       return data;
@@ -336,7 +336,7 @@ export class TransactionParser {
     }
 
     const lower = text.toLowerCase();
-    if (/declined|ناسف لعدم إتمام/i.test(text)) {
+    if (classifySms(text) === 'declined') {
       data.type = 'Declined';
       data.direction = 'None';
       return data;
@@ -436,7 +436,7 @@ export class TransactionParser {
     let m = /رقم\s*(\d{4})|بطاقة.*?(\d{4})\s*By/.exec(text);
     if (m) data.account = `****${m[1] || m[2]}`;
 
-    if (/ناسف لعدم إتمام|declined/i.test(text)) {
+    if (classifySms(text) === 'declined') {
       data.type = 'Declined';
       data.direction = 'None';
       return data;
@@ -516,7 +516,7 @@ export class TransactionParser {
       originalMessage: message,
     };
 
-    if (this.shouldSkipInsert(message, { ...data, amount })) {
+    if (out.type === 'Declined' || this.shouldSkipInsert(message, { ...data, amount })) {
       out.skipInsert = true;
     }
 

@@ -94,12 +94,7 @@ serve(async (req: Request) => {
 
     const body = await parseIncoming(req);
     const message = getMessageFromBody(body);
-    const url = new URL(req.url);
-    const queryUserId =
-      url.searchParams.get('user_id')?.trim() ||
-      url.searchParams.get('userId')?.trim() ||
-      undefined;
-    const userId = getUserIdFromBody(body) ?? queryUserId;
+    const userId = getUserIdFromBody(body);
     const sender = typeof body.sender === 'string' ? body.sender : undefined;
     const rawSms = typeof body.rawSms === 'string' ? body.rawSms : undefined;
     const deviceInfo = body.deviceInfo;

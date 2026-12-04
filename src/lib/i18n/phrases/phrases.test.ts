@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { loadExtraPhrases, registerPhrases } from '.';
+import { loadExtraPhrases, lookupExtraPhrase, registerPhrases } from '.';
 import { translateUiPhrase } from '../phraseMap';
 
 const sets = import.meta.glob<{ default: Record<string, [string, string]> }>('./*.json', { eager: true });
@@ -25,5 +25,17 @@ describe('extra phrases', () => {
       }
     }
     expect(bad).toEqual([]);
+  });
+});
+
+describe('templates and user text', () => {
+  it('carry free text only into labels, and prefer the most specific wording', () => {
+    registerPhrases({
+      'Shred {0}': ['مزق {0}', 'مزق {0}'],
+      'Shred folder {0}': ['مزق المجلد {0}', 'مزق المجلد {0}'],
+    });
+    expect(lookupExtraPhrase('Shred my letters', 'ar')).toBeNull();
+    expect(lookupExtraPhrase('Shred 12', 'ar')).toBe('مزق 12');
+    expect(lookupExtraPhrase('Shred folder Taxes', 'ar', true)).toBe('مزق المجلد Taxes');
   });
 });

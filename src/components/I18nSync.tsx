@@ -7,8 +7,12 @@ const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA', 'SVG', 
 const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'] as const;
 
 /** True when `current` is `source` as written, or one of its translations. */
-function isRenderingOf(current: string, source: string): boolean {
-  return current === source || current === translateUiPhrase(source, 'ar') || current === translateUiPhrase(source, 'ar-EG');
+function isRenderingOf(current: string, source: string, freeCaptures = false): boolean {
+  return (
+    current === source ||
+    current === translateUiPhrase(source, 'ar', freeCaptures) ||
+    current === translateUiPhrase(source, 'ar-EG', freeCaptures)
+  );
 }
 
 const originalTextNodes = new WeakMap<Text, string>();
@@ -64,7 +68,7 @@ function processElementAttrs(el: Element, lang: AppLanguage): void {
 
     let map = originalAttrs.get(el);
     let source = map?.get(attr);
-    if (source !== undefined && !isRenderingOf(val, source)) {
+    if (source !== undefined && !isRenderingOf(val, source, true)) {
       map?.delete(attr);
       source = undefined;
     }
@@ -74,7 +78,8 @@ function processElementAttrs(el: Element, lang: AppLanguage): void {
     }
 
     if (source === undefined) {
-      if (!translateUiPhrase(val, lang)) continue;
+      // Labels are app wording around a name, so a template may carry the name through.
+      if (!translateUiPhrase(val, lang, true)) continue;
       if (!map) {
         map = new Map();
         originalAttrs.set(el, map);
@@ -83,7 +88,7 @@ function processElementAttrs(el: Element, lang: AppLanguage): void {
       source = val;
     }
 
-    const next = translateUiPhrase(source, lang);
+    const next = translateUiPhrase(source, lang, true);
     if (next && val !== next) {
       el.setAttribute(attr, next);
     }

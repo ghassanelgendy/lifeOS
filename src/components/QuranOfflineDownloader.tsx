@@ -56,7 +56,7 @@ export function QuranOfflineDownloader() {
   const percentage = cachedCount !== null ? Math.round((cachedCount / 604) * 100) : 0;
 
   return (
-    <div className="p-4 rounded-2xl bg-card border border-border/70 shadow-sm space-y-3.5 text-end font-arabic-body" dir="rtl">
+    <div className="p-4 rounded-2xl bg-card border border-border/70 shadow-sm space-y-3.5 text-right font-arabic-body" dir="rtl">
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
