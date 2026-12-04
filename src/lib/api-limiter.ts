@@ -24,6 +24,10 @@ const DEDUPE_MS = 4_000;
 /** Extra delay (ms) added to heavy-table reads during non-emergency. */
 const HEAVY_TABLE_THROTTLE_MS = 800;
 
+/** Hosts that serve only static media (exercise demo photos). */
+const STATIC_MEDIA_PREFIXES = ['https://raw.githubusercontent.com/'];
+const isStaticMedia = (url: string) => STATIC_MEDIA_PREFIXES.some((prefix) => url.startsWith(prefix));
+
 /** Tables whose *reads* are allowed even in emergency mode. */
 const CRITICAL_READS = new Set([
   'tasks',
@@ -222,6 +226,9 @@ export function installApiLimiter() {
   ): Promise<Response> => {
     const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url;
     const method = (init?.method ?? 'GET').toUpperCase();
+
+    // Static media from other hosts costs no Supabase egress: never count, delay or block it.
+    if (isStaticMedia(url)) return _originalFetch!(input, init);
 
     /* ---- 1. Budget gate ---- */
     checkEmergency();

@@ -10,3 +10,4 @@
 | T06 | Meal swap UI | done |
 | T07 | i18n + product docs | done |
 | T08 | Independent verification + browser check, then fixes | doing |
+| T09 | Fix verifier findings (B2, S1-S5, nits); B1+B3 fixed by supervisor | doing |

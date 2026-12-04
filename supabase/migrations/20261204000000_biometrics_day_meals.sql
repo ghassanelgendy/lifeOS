@@ -80,9 +80,14 @@ begin
   where l.meal_id = p_meal_id and l.date <= p_today
   on conflict (user_id, date, meal_id) do nothing;
 
-  -- The new planned meal is what today shows.
-  delete from public.day_meals
-    where meal_id = p_meal_id and date = p_today and source = 'swap';
+  -- Today, if already ticked, keeps what was eaten: its swap (or the snapshot above) stays as history.
+  update public.day_meals d set source = 'snapshot'
+    where d.meal_id = p_meal_id and d.date = p_today and d.source = 'swap'
+      and exists (select 1 from public.meal_logs l where l.meal_id = p_meal_id and l.date = p_today);
+  -- Not ticked yet: today shows the new planned meal.
+  delete from public.day_meals d
+    where d.meal_id = p_meal_id and d.date = p_today
+      and not exists (select 1 from public.meal_logs l where l.meal_id = p_meal_id and l.date = p_today);
 
   update public.plan_meals
     set items = p_items, kcal = p_kcal, protein_g = p_protein_g, carbs_g = p_carbs_g, fat_g = p_fat_g,
