@@ -8,5 +8,5 @@
 | T04 | Meal templates + mealGen engine | done |
 | T05 | day_meals migration (file only), hooks, overlay, grocery | done |
 | T06 | Meal swap UI | done |
-| T07 | i18n + product docs | doing |
+| T07 | i18n + product docs | done |
 | T08 | Independent verification + browser check, then fixes | doing |
