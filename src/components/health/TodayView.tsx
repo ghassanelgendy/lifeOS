@@ -19,6 +19,7 @@ import { ChoiceField } from './ChoiceField';
 import { workoutChoices } from './choices';
 import { FormActions } from './FormActions';
 import { MealList } from './MealList';
+import { MealSwapModal } from './MealSwapModal';
 import { WorkoutSection } from './WorkoutSection';
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd');
@@ -28,6 +29,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const [today] = useState(() => new Date());
   const [selected, setSelected] = useState(() => iso(today));
   const [editing, setEditing] = useState(false);
+  const [swapMealId, setSwapMealId] = useState<string | null>(null);
 
   const date = parseISO(selected);
   const weekStart = startOfWeek(date, { weekStartsOn: 6 });
@@ -40,6 +42,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const day = resolveDay(date, plan, override);
   const dayMealRows = dayMeals.data?.rows ?? [];
   const meals = applyDayMeals(selected, day.meals, dayMealRows);
+  const swapMeal = swapMealId ? meals.find((m) => m.id === swapMealId) ?? null : null;
   const swapped = selected >= iso(today)
     ? meals
         .filter((m) => dayMealRows.some((r) => r.date === selected && r.meal_id === m.id && r.source === 'swap'))
@@ -157,6 +160,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
             ? (m) => toggleMeal.mutate({ date: selected, meal_id: m.id, eaten: !eatenIds.includes(m.id) })
             : undefined}
           overlaid={swapped}
+          onSwap={meals.length > 0 ? (m) => setSwapMealId(m.id) : undefined}
           onReset={isOnline()
             ? (m) => { if (!resetDayMeal.isPending) resetDayMeal.mutate({ date: selected, meal_id: m.id }); }
             : undefined}
@@ -174,6 +178,9 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
 
       {editing && (
         <OverrideForm date={selected} plan={plan} override={override} onClose={() => setEditing(false)} />
+      )}
+      {swapMeal && (
+        <MealSwapModal meal={swapMeal} date={selected} onClose={() => setSwapMealId(null)} />
       )}
     </div>
   );
