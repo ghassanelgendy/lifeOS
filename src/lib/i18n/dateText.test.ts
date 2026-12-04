@@ -15,6 +15,8 @@ describe('translateDateText', () => {
     ['Nov 22 → Nov 28', '22 نوفمبر → 28 نوفمبر'],
     ['6h 50m', '6 س 50 د'],
     ['45m', '45 د'],
+    ['0s', '0\u00a0ث'],
+    ['24m 58s', '24\u00a0د 58\u00a0ث'],
   ])('%s', (input, expected) => expect(translateDateText(input)).toBe(expected));
 
   it.each(['Mayor 4', 'Buy milk at 7', 'May be', '5G', 'Room 12 March plan'])('leaves %s alone', (input) =>

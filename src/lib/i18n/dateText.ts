@@ -16,7 +16,9 @@ const TIME = '(\\d{1,2}:\\d{2}) ?([AP]M)';
 
 const month = (m: string) => MONTHS[m.slice(0, 3).toLowerCase()];
 const time = (clock: string, half: string) => `${clock} ${half === 'AM' ? 'ص' : 'م'}`;
-const duration = (n: string, unit: string) => `${n} ${unit === 'h' ? 'س' : 'د'}`;
+const UNITS: Record<string, string> = { h: 'س', m: 'د', s: 'ث' };
+const duration = (n: string, unit: string) => `${n} ${UNITS[unit]}`;
+const glued = (n: string, unit: string) => duration(n, unit).replace(' ', '\u00a0');
 
 type Rule = [RegExp, (...parts: string[]) => string];
 const rule = (source: string, format: Rule[1]): Rule => [new RegExp(`^${source}$`), format];
@@ -32,6 +34,9 @@ const RULES: Rule[] = [
   rule(`${MONTH} (\\d{1,2}) ?(→|–|-) ?${MONTH} (\\d{1,2})`, (m, n, dash, m2, n2) => `${n} ${month(m)} ${dash} ${n2} ${month(m2)}`),
   rule('(\\d{1,3})([hm])', duration),
   rule('(\\d{1,3})(h) (\\d{1,2})(m)', (a, au, b, bu) => `${duration(a, au)} ${duration(b, bu)}`),
+  // Timer readings (`formatDuration`): each number is glued to its unit, so a narrow card wraps between parts.
+  rule('(\\d{1,2})(s)', (n, u) => glued(n, u)),
+  rule('(\\d{1,2})(m) (\\d{1,2})(s)', (a, au, b, bu) => `${glued(a, au)} ${glued(b, bu)}`),
 ];
 
 export function translateDateText(text: string): string | null {

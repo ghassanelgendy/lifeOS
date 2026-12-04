@@ -27,7 +27,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
         disabled={disabled}
         onClick={handleClick}
         className={cn(
-          'm3-ripple inline-flex items-center justify-center gap-2 font-semibold rounded-full select-none touch-manipulation',
+          'm3-ripple inline-flex items-center justify-center gap-2 text-center font-semibold rounded-full select-none touch-manipulation',
           'transition-[transform,background-color,box-shadow,opacity] duration-150 ease-m3-standard',
           'focus-visible:outline-none',
           'disabled:opacity-45 disabled:pointer-events-none active:scale-[0.96]',
@@ -42,10 +42,11 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
               variant === 'outline',
             'bg-m3-surface-container-high text-m3-on-surface border border-m3-outline-variant/60 active:bg-m3-surface-container-highest':
               variant === 'glass',
-            // Touch-friendly Material 3 sizes
-            'min-h-[40px] h-9 px-4 text-xs': size === 'sm',
-            'min-h-[44px] h-11 px-5 text-sm': size === 'md',
-            'min-h-[48px] h-12 px-6 text-base': size === 'lg',
+            // Touch-friendly Material 3 sizes. Heights are minimums: a label that wraps at a large
+            // system font size grows the button instead of spilling out of it.
+            'min-h-[40px] h-fit px-4 py-1.5 text-xs': size === 'sm',
+            'min-h-[44px] h-fit px-5 py-2 text-sm': size === 'md',
+            'min-h-[48px] h-fit px-6 py-2.5 text-base': size === 'lg',
             'min-h-[48px] min-w-[48px] h-12 w-12 p-0': size === 'icon',
           },
           className
