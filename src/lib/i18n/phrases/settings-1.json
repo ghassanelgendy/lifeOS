@@ -1,0 +1,388 @@
+{
+  "ACTIVE": ["نشط", "شغال"],
+  "AI Assistant & Model Fallbacks": ["المساعد الذكي والنماذج البديلة", "المساعد الذكي والموديلات البديلة"],
+  "AI Model Selection": ["اختيار نموذج الذكاء الاصطناعي", "اختار موديل الذكاء الاصطناعي"],
+  "Auto-organize Brain Dump notes": ["تنظيم ملاحظات تفريغ الأفكار تلقائيًا", "رتّب نوتس الفضفضة السريعة تلقائيًا"],
+  "Automatic Fallback": ["التبديل التلقائي للبديل", "بديل تلقائي عند العطل"],
+  "Automations": ["الأتمتة", "مهام تلقائية"],
+  "Bynara API Router (19 Models)": ["Bynara API Router (19 نموذجًا)", "Bynara API Router (19 موديل)"],
+  "Bynara Router API Key": ["مفتاح Bynara Router API", "مفتاح Bynara Router API"],
+  "Cooldown": ["تهدئة", "انتظار"],
+  "Cooldown (": ["تهدئة (", "انتظار ("],
+  "Current Active Model:": ["النموذج النشط حاليًا:", "الموديل الشغال دلوقتي:"],
+  "Custom / Default Key Override": ["تجاوز المفتاح الافتراضي / مخصص", "مفتاح مخصص بدل الافتراضي"],
+  "Custom Base URL": ["رابط أساسي مخصص", "رابط مخصص (Base URL)"],
+  "Custom Endpoint Override (Optional)": ["تخصيص نقطة النهاية (اختياري)", "تخصيص الرابط (اختياري)"],
+  "Dahl Inference API (Fast & Reliable)": ["Dahl Inference API (سريع وموثوق)", "Dahl Inference API (سريع ومضمون)"],
+  "Dahl Inference API Key": ["مفتاح Dahl Inference API", "مفتاح Dahl Inference API"],
+  "Enable AI features": ["تفعيل ميزات الذكاء الاصطناعي", "شغّل مميزات الذكاء الاصطناعي"],
+  "Groq Cloud API (LPU Ultra-Fast Inference)": ["Groq Cloud API (استدلال LPU فائق السرعة)", "Groq Cloud API (سريع جدًا بـ LPU)"],
+  "Groq Cloud API Key": ["مفتاح Groq Cloud API", "مفتاح Groq Cloud API"],
+  "Manual model override selected ({0}). Cascades on failure if fallback enabled.": [
+    "تم اختيار النموذج يدويًا ({0}). ينتقل للبديل عند الفشل إذا كان التبديل التلقائي مفعّلًا.",
+    "اخترت الموديل بنفسك ({0}). لو وقع هينقل للبديل لو التبديل التلقائي شغال."
+  ],
+  "Model Health & Cooldown Inspector (": ["فاحص حالة النماذج والتهدئة (", "حالة الموديلات وفترات الانتظار ("],
+  "Models)": ["نموذج)", "موديل)"],
+  "Multi-provider AI completion engine with intelligent fallbacks across Dahl Inference API and Bynara Router. Automatically skips rate-limited (429) or failing models, caches the fastest working model, and guarantees high availability.": [
+    "محرك ذكاء اصطناعي متعدد المزوّدين مع تبديل ذكي بين Dahl Inference API وBynara Router. يتجاوز تلقائيًا النماذج المحدودة (429) أو المتعطلة، ويحفظ أسرع نموذج يعمل لضمان استمرارية عالية.",
+    "نظام ذكاء اصطناعي بيشتغل بأكتر من مزوّد وبيبدّل بذكاء بين Dahl Inference API وBynara Router. لو موديل وقع أو وصل للحد (429) بيعدّيه لوحده وبيحفظ أسرع موديل شغال عشان يفضل دايمًا معاك."
+  ],
+  "Off by default. When enabled, a scheduled job sends your own Brain Dump notes to your configured AI provider to summarize them and suggest tasks. No one else's data is ever included, and this never runs unless you turn it on here.": [
+    "معطّل افتراضيًا. عند التفعيل، تُرسل مهمة مجدولة ملاحظات تفريغ الأفكار الخاصة بك إلى مزوّد الذكاء الاصطناعي الذي أعددته لتلخيصها واقتراح مهام. لا تُضمَّن بيانات أي شخص آخر أبدًا، ولا يعمل هذا إلا إذا فعّلته هنا.",
+    "مقفول في الطبيعي. لو شغلته، البرنامج هيبعت نوتس الفضفضة بتاعتك لمزوّد الذكاء الاصطناعي اللي مختاره عشان يلخصها ويقترحلك مهام. مفيش بيانات حد تاني بتتبعت، ومش بيشتغل غير لو شغلته بنفسك هنا."
+  ],
+  "Provider API Keys": ["مفاتيح API للمزوّدين", "مفاتيح API للمزوّدين"],
+  "Ready": ["جاهز", "جاهز"],
+  "Reset all health statistics and clear active cooldowns": [
+    "إعادة تعيين إحصاءات الحالة ومسح فترات التهدئة النشطة",
+    "صفّر إحصائيات الحالة وامسح فترات الانتظار الشغالة"
+  ],
+  "Saved": ["تم الحفظ", "اتحفظ"],
+  "Smart Auto-Routing active. Fallbacks automatically route to the highest health score candidate.": [
+    "التوجيه الذكي التلقائي نشط. تنتقل البدائل تلقائيًا إلى النموذج الأعلى تقييمًا في الحالة.",
+    "الاختيار الذكي شغال. لو حاجة وقعت هيحوّل لوحده على أحسن موديل شغال دلوقتي."
+  ],
+  "Test Models": ["اختبار النماذج", "جرّب الموديلات"],
+  "Testing ({0}/{1})...": ["جارٍ الاختبار ({0}/{1})...", "بنختبر ({0}/{1})..."],
+  "ms": ["م.ث", "م.ث"],
+  "🤖 Auto / Smart Routing (Highest Health & Fallbacks)": [
+    "🤖 تلقائي / توجيه ذكي (الأعلى كفاءة مع التبديل التلقائي)",
+    "🤖 تلقائي / اختيار ذكي (أحسن موديل شغال مع بديل تلقائي)"
+  ],
+  "6-digit code": ["رمز من 6 أرقام", "كود من 6 أرقام"],
+  "A code from an authenticator app, asked for after your password.": [
+    "رمز من تطبيق المصادقة يُطلب بعد كلمة المرور.",
+    "كود من تطبيق المصادقة بنطلبه منك بعد الباسورد."
+  ],
+  "About account deletion": ["حول حذف الحساب", "عن مسح الحساب"],
+  "Add a second method before removing this one.": [
+    "أضف طريقة ثانية قبل إزالة هذه الطريقة.",
+    "ضيف طريقة تانية الأول قبل ما تشيل دي."
+  ],
+  "Authenticator QR code": ["رمز QR لتطبيق المصادقة", "كود QR لتطبيق المصادقة"],
+  "Cannot scan? Enter this key:": ["يتعذّر المسح؟ أدخل هذا المفتاح:", "مش عارف تعمل سكان؟ اكتب المفتاح ده:"],
+  "Change": ["تغيير", "غيّر"],
+  "Change password": ["تغيير كلمة المرور", "غيّر الباسورد"],
+  "Check your new inbox to confirm the change": [
+    "تحقّق من بريدك الجديد لتأكيد التغيير",
+    "افتح إيميلك الجديد عشان تأكد التغيير"
+  ],
+  "Choose one you do not use anywhere else.": [
+    "اختر كلمة مرور لا تستخدمها في أي مكان آخر.",
+    "اختار باسورد مش بتستخدمه في أي حتة تانية."
+  ],
+  "Delete account": ["حذف الحساب", "امسح الحساب"],
+  "Delete forever": ["حذف نهائي", "امسح نهائيًا"],
+  "Delete my account": ["حذف حسابي", "امسح حسابي"],
+  "Delete your account?": ["حذف حسابك؟", "عايز تمسح حسابك؟"],
+  "Email": ["البريد الإلكتروني", "الإيميل"],
+  "Email and password": ["البريد الإلكتروني وكلمة المرور", "الإيميل والباسورد"],
+  "How lifeOS greets you.": ["كيف يرحّب بك lifeOS.", "الاسم اللي lifeOS هيسلّم بيه عليك."],
+  "Keep my account": ["الاحتفاظ بحسابي", "خلّي حسابي"],
+  "Link Google": ["ربط Google", "اربط حساب Google"],
+  "Name": ["الاسم", "الاسم"],
+  "Name saved": ["تم حفظ الاسم", "الاسم اتحفظ"],
+  "New email": ["البريد الجديد", "الإيميل الجديد"],
+  "Offline workspace": ["مساحة عمل دون اتصال", "وضع أوفلاين"],
+  "Password": ["كلمة المرور", "الباسورد"],
+  "Privacy policy": ["سياسة الخصوصية", "سياسة الخصوصية"],
+  "Removes your account and everything in it: tasks, habits, notes, finance, health and settings. This cannot be undone.": [
+    "يزيل حسابك وكل ما فيه: المهام والعادات والملاحظات والمالية والصحة والإعدادات. لا يمكن التراجع عن هذا الإجراء.",
+    "هيمسح حسابك وكل اللي فيه: مهامك وعاداتك ونوتسك وفلوسك وصحتك وإعداداتك. ومش هتقدر ترجع في الخطوة دي."
+  ],
+  "Scan this with your authenticator app, then enter the 6-digit code it shows.": [
+    "امسح هذا الرمز بتطبيق المصادقة، ثم أدخل الرمز المكوّن من 6 أرقام الذي يظهر لك.",
+    "اعمل سكان للكود ده بتطبيق المصادقة، وبعدين اكتب الكود الـ 6 أرقام اللي هيظهرلك."
+  ],
+  "Sessions": ["الجلسات", "الأجهزة المتسجلة"],
+  "Set a password": ["تعيين كلمة مرور", "اعمل باسورد"],
+  "Set up": ["إعداد", "ظبّطها"],
+  "Sign out other devices": ["تسجيل الخروج من الأجهزة الأخرى", "اخرج من باقي الأجهزة"],
+  "Sign-in method removed": ["تمت إزالة طريقة تسجيل الدخول", "طريقة الدخول اتشالت"],
+  "Sign-in methods": ["طرق تسجيل الدخول", "طرق الدخول للحساب"],
+  "Signed in": ["تم تسجيل الدخول", "متسجّل دخول"],
+  "Signed out everywhere else": ["تم تسجيل الخروج من كل الأجهزة الأخرى", "خرجت من كل الأجهزة التانية"],
+  "Terms of service": ["شروط الخدمة", "شروط الاستخدام"],
+  "That code is not right. Try the next one.": [
+    "هذا الرمز غير صحيح. جرّب الرمز التالي.",
+    "الكود ده غلط. جرّب الكود اللي بعده."
+  ],
+  "This permanently deletes": ["سيؤدي هذا إلى الحذف النهائي لحساب", "ده هيمسح نهائيًا حساب"],
+  "Turn off": ["إيقاف", "اقفل"],
+  "Turn on": ["تشغيل", "شغّل"],
+  "Two-step verification": ["التحقق بخطوتين", "التحقق بخطوتين"],
+  "Two-step verification is off": ["التحقق بخطوتين معطّل", "التحقق بخطوتين مقفول"],
+  "Two-step verification is on": ["التحقق بخطوتين مفعّل", "التحقق بخطوتين شغال"],
+  "Type your email": ["اكتب بريدك الإلكتروني", "اكتب إيميلك"],
+  "Type {0} to confirm": ["اكتب {0} للتأكيد", "اكتب {0} عشان تأكد"],
+  "Ways to get into this account.": ["طرق الدخول إلى هذا الحساب.", "الطرق اللي تقدر تدخل بيها على الحساب ده."],
+  "You are in the offline workspace. Sign in online to manage your password, sign-in methods and two-step verification.": [
+    "أنت في مساحة العمل دون اتصال. سجّل الدخول بالإنترنت لإدارة كلمة المرور وطرق الدخول والتحقق بخطوتين.",
+    "إنت دلوقتي في الوضع الأوفلاين. سجّل دخول بالنت عشان تتحكم في الباسورد وطرق الدخول والتحقق بخطوتين."
+  ],
+  "Your name": ["اسمك", "اسمك"],
+  "and all of its data. There is no way to get it back.": [
+    "وجميع بياناته. ولا يمكن استعادته لاحقًا.",
+    "وكل بياناته. ومفيش أي طريقة ترجّعه تاني."
+  ],
+  "Add bank account": ["إضافة حساب بنكي", "ضيف حساب بنك"],
+  "Banks are detected automatically from incoming bank SMS and transactions. You can also add, rename, or remove accounts here — renaming keeps all past transactions linked under the new name.": [
+    "تُكتشف البنوك تلقائيًا من رسائل البنوك الواردة والمعاملات. يمكنك أيضًا إضافة الحسابات أو إعادة تسميتها أو إزالتها هنا — إعادة التسمية تُبقي جميع المعاملات السابقة مرتبطة بالاسم الجديد.",
+    "البنوك بتتعرف لوحدها من رسايل البنوك والحركات بتاعتك. وتقدر برضه تضيف أو تغيّر اسم أو تشيل أي حساب هنا — لو غيّرت الاسم كل حركاتك القديمة هتفضل مربوطة بالاسم الجديد."
+  ],
+  "Loading accounts…": ["جارٍ تحميل الحسابات…", "بنحمّل الحسابات…"],
+  "No bank accounts detected yet. Banks are added automatically when bank SMS alerts arrive or when you log a transaction.": [
+    "لم تُكتشف حسابات بنكية بعد. تُضاف البنوك تلقائيًا عند وصول تنبيهات رسائل البنوك أو عند تسجيل معاملة.",
+    "لسه مفيش حسابات بنوك اتسجلت. البنوك بتتضاف لوحدها أول ما تجيلك رسالة بنك أو لما تسجّل حركة."
+  ],
+  "Optional: add an account manually (e.g. Cash, CIB)…": [
+    "اختياري: أضف حسابًا يدويًا (مثل: نقدي، CIB)…",
+    "اختياري: ضيف حساب بإيدك (زي: كاش، CIB)…"
+  ],
+  "Remove {0}?": ["إزالة {0}؟", "تشيل {0}؟"],
+  ". Enter it to finish.": [". أدخله لإتمام العملية.", ". اكتبه عشان تكمّل."],
+  "Code": ["الرمز", "الكود"],
+  "Current password": ["كلمة المرور الحالية", "الباسورد الحالي"],
+  "For your safety we emailed a 6-digit code to": [
+    "لحمايتك، أرسلنا رمزًا من 6 أرقام إلى",
+    "عشان أمانك، بعتنالك كود من 6 أرقام على"
+  ],
+  "Forgot it? Email me a reset link": [
+    "نسيتها؟ أرسل لي رابط إعادة تعيين",
+    "نسيته؟ ابعتلي لينك تغيير على الإيميل"
+  ],
+  "New password": ["كلمة المرور الجديدة", "الباسورد الجديد"],
+  "Password updated": ["تم تحديث كلمة المرور", "الباسورد اتغيّر"],
+  "Saving": ["جارٍ الحفظ", "بيتحفظ"],
+  "Set password": ["تعيين كلمة المرور", "حط باسورد"],
+  "Sign out my other devices": ["تسجيل الخروج من أجهزتي الأخرى", "اخرج من باقي أجهزتي"],
+  "The new password must be different from the current one.": [
+    "يجب أن تكون كلمة المرور الجديدة مختلفة عن الحالية.",
+    "الباسورد الجديد لازم يكون مختلف عن الحالي."
+  ],
+  "Your other devices stay signed in.": [
+    "تبقى أجهزتك الأخرى مسجّلة الدخول.",
+    "باقي أجهزتك هتفضل مسجلة دخول عادي."
+  ],
+  "Your other devices were signed out.": [
+    "تم تسجيل الخروج من أجهزتك الأخرى.",
+    "تم الخروج من كل أجهزتك التانية."
+  ],
+  "Allow Bank SMS first to import past messages.": [
+    "اسمح برسائل البنوك أولًا لاستيراد الرسائل السابقة.",
+    "اسمح برسايل البنوك الأول عشان نقدر نجيب الرسايل القديمة."
+  ],
+  "Bank SMS are read on this phone. Only the transaction details are uploaded, never the message text.": [
+    "تُقرأ رسائل البنوك على هذا الهاتف. تُرفع تفاصيل المعاملة فقط، ولا يُرفع نص الرسالة أبدًا.",
+    "رسايل البنوك بتتقري على الموبايل ده بس. اللي بيترفع هو تفاصيل العملية بس، نص الرسالة عمره ما بيترفع."
+  ],
+  "Import last {0} days of bank SMS": [
+    "استيراد رسائل البنوك لآخر {0} يومًا",
+    "هات رسايل البنوك لآخر {0} يوم"
+  ],
+  "Last {0} days imported": ["تم استيراد آخر {0} يومًا", "اتسحبت آخر {0} يوم"],
+  "(ideal for Back Tap).": ["(مثالي لميزة الضغط الخلفي Back Tap).", "(تحفة مع الضغط على ضهر الموبايل Back Tap)."],
+  "(your bank sender) → POST": ["(مرسل البنك) ← إرسال POST", "(اسم البنك المرسل) ← ابعت POST"],
+  ", and click": ["، وانقر على", "، ودوس على"],
+  ", turn on": ["، وفعّل", "، وشغّل"],
+  "1-Click Browser Extension (Web Screen Time & Clipper)": [
+    "إضافة المتصفح بضغطة واحدة (وقت شاشة الويب وحفظ الروابط)",
+    "إضافة المتصفح بضغطة واحدة (وقت الشاشة وحفظ الصفحات)"
+  ],
+  "1-Click Connect Extension": ["ربط الإضافة بضغطة واحدة", "اربط الإضافة بضغطة واحدة"],
+  "1-Tap Quick Expense": ["مصروف سريع بضغطة واحدة", "سجّل مصروف بضغطة"],
+  "1. Allow Usage Access": ["1. منح إذن بيانات الاستخدام", "1. اسمح بحساب وقت الشاشة"],
+  "1. Install & Sign In": ["1. التثبيت وتسجيل الدخول", "1. نزّل البرنامج وسجّل دخول"],
+  "2. Allow Bank SMS Auto-Log": ["2. تفعيل تسجيل رسائل البنوك تلقائيًا", "2. اسمح بتسجيل رسايل البنوك لوحدها"],
+  "2. Tap Allow Once": ["2. اضغط سماح مرة واحدة", "2. دوس سماح مرة واحدة"],
+  "Advanced: Manual IDs & Endpoints": ["متقدّم: المعرّفات ونقاط النهاية يدويًا", "متقدّم: المعرّفات واللينكات اليدوية"],
+  "Allow Bank SMS": ["السماح برسائل البنوك", "اسمح برسايل البنوك"],
+  "Android Automatic Screen Time & Bank SMS": [
+    "وقت الشاشة ورسائل البنوك تلقائيًا على Android",
+    "وقت الشاشة ورسايل البنوك لوحدهم على Android"
+  ],
+  "Apple Health Sleep Sync": ["مزامنة النوم من Apple Health", "مزامنة النوم من Apple Health"],
+  "Automatically sees which websites take your time—no Project ID or User ID typing needed.": [
+    "يتعرّف تلقائيًا على المواقع التي تستهلك وقتك—دون الحاجة لكتابة Project ID أو User ID.",
+    "بيعرف لوحده المواقع اللي بتقضي عليها وقتك—من غير ما تكتب Project ID ولا User ID."
+  ],
+  "Bank SMS Auto-Log": ["التسجيل التلقائي لرسائل البنوك", "تسجيل رسايل البنوك تلقائيًا"],
+  "Bank SMS Enabled": ["رسائل البنوك مفعّلة", "رسايل البنوك شغالة"],
+  "Browser": ["المتصفح", "المتصفح"],
+  "Click": ["انقر على", "دوس على"],
+  "Command Copied!": ["تم نسخ الأمر!", "الأمر اتنسخ!"],
+  "Connecting...": ["جارٍ الاتصال...", "بنوصل..."],
+  "Copy 1-Line PowerShell Setup": ["نسخ أمر إعداد PowerShell", "انسخ سطر إعداد PowerShell"],
+  "Copy 1-Line Terminal Setup": ["نسخ أمر إعداد الطرفية", "انسخ سطر إعداد التيرمنال"],
+  "Copy Link": ["نسخ الرابط", "انسخ اللينك"],
+  "Copy Personalized URL": ["نسخ الرابط المخصص", "انسخ اللينك بتاعك"],
+  "Copy URL": ["نسخ الرابط", "انسخ اللينك"],
+  "Developer mode": ["وضع المطوّر", "وضع المطوّر"],
+  "Device sync platforms": ["منصات مزامنة الأجهزة", "الأجهزة اللي تقدر تربطها"],
+  "Download & unzip the extension folder above.": [
+    "نزّل مجلد الإضافة أعلاه وفك ضغطه.",
+    "نزّل ملف الإضافة اللي فوق وفك ضغطه."
+  ],
+  "Download Extension (.zip)": ["تنزيل الإضافة (.zip)", "نزّل الإضافة (.zip)"],
+  "Download Pre-Filled Config": ["تنزيل الإعدادات الجاهزة", "نزّل ملف الإعدادات الجاهز"],
+  "Download the Android APK from Releases (or install PWA) and sign in—your User ID configures automatically.": [
+    "نزّل ملف Android APK من الإصدارات (أو ثبّت PWA) وسجّل الدخول—يُضبط معرّف المستخدم تلقائيًا.",
+    "نزّل ملف Android APK من الإصدارات (أو ثبّت PWA) وسجّل دخول—معرّفك بيتظبط لوحده."
+  ],
+  "Every link below already includes your account ID—just copy and paste into Apple Shortcuts.": [
+    "كل رابط أدناه يتضمن معرّف حسابك مسبقًا—فقط انسخه والصقه في Apple Shortcuts.",
+    "كل لينك تحت فيه معرّف حسابك جاهز—انسخه بس وحطه في Apple Shortcuts."
+  ],
+  "Get Desktop / Chronos": ["تنزيل Desktop / Chronos", "نزّل Desktop / Chronos"],
+  "Install the lifeOS Android app and sign in. Once allowed, Screen Time syncs in the background and Bank SMS are imported when you open the app.": [
+    "ثبّت تطبيق lifeOS على Android وسجّل الدخول. بعد منح الإذن، يتزامن وقت الشاشة في الخلفية وتُستورد رسائل البنوك عند فتح التطبيق.",
+    "نزّل برنامج lifeOS على Android وسجّل دخول. أول ما تسمح بالإذن، وقت الشاشة هيتزامن في الخلفية ورسايل البنوك هتتسحب أول ما تفتح البرنامج."
+  ],
+  "Installed · Ready to connect": ["مثبّتة · جاهزة للربط", "متثبّتة · جاهزة للربط"],
+  "Launch Chronos—it automatically uploads active PC app usage every 5 minutes to your lifeOS account.": [
+    "شغّل Chronos—يرفع تلقائيًا استخدام تطبيقات الحاسوب النشطة كل 5 دقائق إلى حسابك في lifeOS.",
+    "شغّل Chronos—هيبعت لوحده استخدامك لبرامج الكمبيوتر كل 5 دقايق لحسابك على lifeOS."
+  ],
+  "Load unpacked": ["تحميل إضافة غير مضغوطة", "تحميل إضافة غير مضغوطة"],
+  "Message": ["رسالة", "رسالة"],
+  "Needs Permission": ["يتطلب إذنًا", "محتاج إذن"],
+  "Not detected on this tab": ["غير مكتشفة في هذا التبويب", "مش ظاهرة في الصفحة دي"],
+  "Not signed in": ["غير مسجّل الدخول", "مش مسجّل دخول"],
+  "Open": ["افتح", "افتح"],
+  "Open URLs": ["فتح الروابط", "فتح الروابط"],
+  "Open this screen on your Android device and tap": [
+    "افتح هذه الشاشة على جهاز Android واضغط على",
+    "افتح الشاشة دي على موبايلك الـ Android ودوس على"
+  ],
+  "Re-sync Extension Session": ["إعادة مزامنة جلسة الإضافة", "حدّث ربط الإضافة"],
+  "Return to this tab and click": ["عُد إلى هذا التبويب وانقر على", "ارجع للصفحة دي ودوس على"],
+  "Screen Time Active": ["وقت الشاشة نشط", "وقت الشاشة شغال"],
+  "Screen time:": ["وقت الشاشة:", "وقت الشاشة:"],
+  "Screentime Endpoint:": ["نقطة نهاية وقت الشاشة:", "لينك وقت الشاشة:"],
+  "Shortcuts →": ["Shortcuts ←", "Shortcuts ←"],
+  "Shortcuts → Automation →": ["Shortcuts ← الأتمتة ←", "Shortcuts ← الأتمتة ←"],
+  "Supabase URL:": ["رابط Supabase:", "لينك Supabase:"],
+  "Tap below to grant Usage Access and Bank SMS permissions—no manual IDs or external apps needed.": [
+    "اضغط أدناه لمنح أذونات بيانات الاستخدام ورسائل البنوك—دون معرّفات يدوية أو تطبيقات خارجية.",
+    "دوس تحت عشان تدي إذن وقت الشاشة ورسايل البنوك—من غير أكواد يدوية ولا برامج خارجية."
+  ],
+  "Usage Access Granted": ["تم منح إذن الاستخدام", "إذن وقت الشاشة شغال"],
+  "User ID:": ["معرّف المستخدم:", "معرّف المستخدم:"],
+  "Voice Brain Dump": ["تفريغ الأفكار بالصوت", "فضفضة سريعة بالصوت"],
+  "We pre-filled your account and server URL below so you never have to edit Chronos parameters manually.": [
+    "عبّأنا بيانات حسابك ورابط الخادم أدناه مسبقًا حتى لا تضطر لتعديل إعدادات Chronos يدويًا.",
+    "جهّزنالك بيانات حسابك ولينك السيرفر تحت عشان متحتاجش تعدّل إعدادات Chronos بإيدك."
+  ],
+  "When Waking Up": ["عند الاستيقاظ", "لما تصحى"],
+  "Windows & Linux Desktop Screen Time (Chronos)": [
+    "وقت الشاشة لحواسيب Windows وLinux (Chronos)",
+    "وقت الشاشة على كمبيوتر Windows وLinux (Chronos)"
+  ],
+  "Windows / Linux PC": ["حاسوب Windows / Linux", "كمبيوتر Windows / Linux"],
+  "and paste it into your terminal (or download": [
+    "والصقه في الطرفية (أو نزّل ملف",
+    "واعمله لصق في التيرمنال (أو نزّل ملف"
+  ],
+  "iPhone & Apple Watch (Pre-Configured Shortcuts)": [
+    "iPhone وApple Watch (اختصارات جاهزة)",
+    "iPhone وApple Watch (اختصارات متجهّزة)"
+  ],
+  "iPhone / Watch": ["iPhone / الساعة", "iPhone / الساعة"],
+  "into your Chronos folder).": ["في مجلد Chronos).", "جوه فولدر Chronos)."],
+  "to capture thoughts hands-free.": [
+    "لتسجيل أفكارك دون استخدام اليدين.",
+    "عشان تسجّل أفكارك من غير ما تمسك الموبايل."
+  ],
+  "to your pre-filled URL.": ["إلى رابطك المُعدّ مسبقًا.", "على اللينك المتجهّز بتاعك."],
+  "—your account pairs automatically.": ["—وسيرتبط حسابك تلقائيًا.", "—وحسابك هيتوصل لوحده."],
+  "→ Find Health Samples (Sleep) → POST JSON to URL.": [
+    "← البحث عن عينات الصحة (النوم) ← إرسال POST JSON إلى الرابط.",
+    "← دوّر على بيانات الصحة (النوم) ← ابعت POST JSON للينك."
+  ],
+  "Bottom bar": ["الشريط السفلي", "الشريط اللي تحت"],
+  "Move position {0} down": ["تحريك الموضع {0} لأسفل", "نزّل المكان {0} لتحت"],
+  "Move position {0} up": ["تحريك الموضع {0} لأعلى", "طلّع المكان {0} لفوق"],
+  "Pick four pages and their order. More stays last and holds everything else.": [
+    "اختر أربع صفحات وترتيبها. يبقى \"المزيد\" أخيرًا ويضم باقي الصفحات.",
+    "اختار أربع صفحات ورتّبهم. \"المزيد\" بيفضل في الآخر وفيه باقي الصفحات."
+  ],
+  "Position {0}": ["الموضع {0}", "المكان {0}"],
+  "Reset to default": ["إعادة للافتراضي", "رجّعه للأصل"],
+  "Font": ["الخط", "الخط"],
+  "Text size": ["حجم النص", "حجم الكلام"],
+  "Notification categories": ["تصنيفات الإشعارات", "أقسام الإشعارات"],
+  "Prayer reminders": ["تذكيرات الصلاة", "تنبيهات الصلاة"],
+  "Reminders are set for the next 7 days each time you open lifeOS.": [
+    "تُضبط التذكيرات للأيام السبعة القادمة في كل مرة تفتح فيها lifeOS.",
+    "التنبيهات بتتظبط لـ 7 أيام قدام كل مرة تفتح فيها lifeOS."
+  ],
+  "Clear search": ["مسح البحث", "امسح البحث"],
+  "No matching settings": ["لا توجد إعدادات مطابقة", "مفيش إعدادات بالاسم ده"],
+  "Search settings": ["البحث في الإعدادات", "دوّر في الإعدادات"],
+  "Settings sections": ["أقسام الإعدادات", "أقسام الإعدادات"],
+  "Background sync status": ["حالة المزامنة في الخلفية", "حالة المزامنة في الخلفية"],
+  "Applies to Sleep cards and charts on every device": [
+    "ينطبق على بطاقات النوم والرسوم البيانية على كل جهاز",
+    "بيطبّق على كروت النوم والرسومات على كل أجهزتك"
+  ],
+  "Average duration, deep continuity score, and Deep/REM percentages": [
+    "متوسط المدة ودرجة استمرارية النوم العميق ونِسب Deep/REM",
+    "متوسط مدة النوم وتماسك النوم العميق ونِسب Deep وREM"
+  ],
+  "Check-off list of your Jannah, Detox, and daily routines": [
+    "قائمة متابعة عادات الجنة والإقلاع وروتينك اليومي",
+    "قايمة تتابع فيها عادات الجنة والتبطيل وروتينك اليومي"
+  ],
+  "Compact": ["مضغوط", "مختصر"],
+  "Continuous Deep, Core, REM, and Awake timeline through the night": [
+    "خط زمني متصل لمراحل العميق والأساسي وREM والاستيقاظ طوال الليل",
+    "جدول متواصل لمراحل النوم العميق والعادي وREM والصحو طول الليل"
+  ],
+  "Daily 5 prayers status, Qadaa counter, and missed prayer backlog": [
+    "حالة الصلوات الخمس اليومية وعدّاد القضاء وسجل الصلوات الفائتة",
+    "حالة الـ 5 صلوات اليومية وعدّاد القضاء والصلوات اللي فاتتك"
+  ],
+  "Drag to reorder": ["اسحب لإعادة الترتيب", "اسحب عشان ترتّب"],
+  "Keep only core action widgets visible": [
+    "إظهار العناصر الأساسية فقط",
+    "خلّي الويدجتس المهمة بس هي اللي ظاهرة"
+  ],
+  "Last night summary": ["ملخص الليلة الماضية", "ملخص نوم إمبارح"],
+  "Layout page": ["صفحة التخطيط", "صفحة الترتيب"],
+  "Move Prayer tracking down": ["تحريك متابعة الصلاة لأسفل", "نزّل متابعة الصلاة لتحت"],
+  "Move Prayer tracking up": ["تحريك متابعة الصلاة لأعلى", "طلّع متابعة الصلاة لفوق"],
+  "Move Stats cards down": ["تحريك بطاقات الإحصاءات لأسفل", "نزّل كروت الإحصائيات لتحت"],
+  "Move Stats cards up": ["تحريك بطاقات الإحصاءات لأعلى", "طلّع كروت الإحصائيات لفوق"],
+  "Move This week grid down": ["تحريك شبكة هذا الأسبوع لأسفل", "نزّل جدول الأسبوع ده لتحت"],
+  "Move This week grid up": ["تحريك شبكة هذا الأسبوع لأعلى", "طلّع جدول الأسبوع ده لفوق"],
+  "Move Today's habits down": ["تحريك عادات اليوم لأسفل", "نزّل عادات النهاردة لتحت"],
+  "Move Today's habits up": ["تحريك عادات اليوم لأعلى", "طلّع عادات النهاردة لفوق"],
+  "Move down": ["تحريك لأسفل", "نزّل لتحت"],
+  "Move up": ["تحريك لأعلى", "طلّع لفوق"],
+  "Move {0} down": ["تحريك {0} لأسفل", "نزّل {0} لتحت"],
+  "Move {0} up": ["تحريك {0} لأعلى", "طلّع {0} لفوق"],
+  "Night-by-night bar chart against your 30-day average line": [
+    "رسم أعمدة لكل ليلة مقارنةً بخط متوسط آخر 30 يومًا",
+    "رسم بياني لكل ليلة قصاد خط متوسط آخر 30 يوم"
+  ],
+  "Page Widgets": ["عناصر الصفحة", "ويدجتس الصفحة"],
+  "Prayer tracking": ["متابعة الصلاة", "متابعة الصلاة"],
+  "Recent sessions list": ["قائمة الجلسات الأخيرة", "قايمة آخر الجلسات"],
+  "Show All": ["عرض الكل", "اظهر الكل"],
+  "Show, hide, or drag to reorder sections inside Habits and Sleep.": [
+    "أظهر الأقسام أو أخفها أو اسحبها لإعادة ترتيبها داخل العادات والنوم.",
+    "اظهر أو اخفي أو اسحب الأقسام عشان ترتّبها جوه العادات والنوم."
+  ],
+  "Sleep stages hypnogram": ["مخطط مراحل النوم", "رسم مراحل النوم"],
+  "Stats cards": ["بطاقات الإحصاءات", "كروت الإحصائيات"],
+  "Tap any logged night (7d or 30d) to inspect individual stage details": [
+    "اضغط على أي ليلة مسجّلة (7 أو 30 يومًا) لعرض تفاصيل كل مرحلة",
+    "دوس على أي ليلة متسجلة (7 أو 30 يوم) عشان تشوف تفاصيل كل مرحلة"
+  ],
+  "This week grid": ["شبكة هذا الأسبوع", "جدول الأسبوع ده"],
+  "Today on-track count, weekly adherence %, best streak, and active count": [
+    "عدد الملتزم بها اليوم، نسبة الالتزام الأسبوعي، أفضل سلسلة، وعدد النشطة",
+    "عدد العادات الماشية تمام النهاردة، نسبة التزام الأسبوع، أطول سلسلة، وعدد الشغالين"
+  ]
+}

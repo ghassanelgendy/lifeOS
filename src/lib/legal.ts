@@ -8,7 +8,7 @@ export const APP_DEVELOPER = 'Ghassan Elgendy';
 /** Public address for privacy, terms and deletion requests. */
 export const PRIVACY_CONTACT_EMAIL = 'privacy@life-os.social';
 
-export const POLICY_UPDATED = '1 December 2026';
+export const POLICY_UPDATED = '4 December 2026';
 export const TERMS_UPDATED = '1 December 2026';
 
 export interface LegalSection {
@@ -45,7 +45,8 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: 'Bank SMS (Android)',
     paragraphs: [
       'Only if you allow it. lifeOS reads new incoming SMS, including while closed, and the last 60 days of the inbox if you ask it to import them. It keeps only messages from a named sender (not a phone number) that mention an amount of money, and processes them on your phone.',
-      'The Android app uploads transaction details only: amount, date and time, bank and sender name, merchant or person named, account or card digits, direction and category. It does not upload the message text.',
+      'The Android app uploads transaction details only: amount, date and time, bank and sender name, merchant or person named, account or card digits, direction and category. It does not upload the message text unless you turn on sharing, which sends only redacted wording.',
+      'Sharing is off unless you turn it on. When you correct an SMS transaction, lifeOS then sends the bank name, your correction and the wording with names, numbers, links and unknown words removed. It never sends amounts, account or card numbers, names, merchants or the original message. Samples are stored under your account, so they are redacted, not anonymous. Turning sharing off deletes what you shared.',
       'SMS data is used only to provide budgeting features. It is not sold, used for ads, or used for credit decisions.',
     ],
   },

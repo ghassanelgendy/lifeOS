@@ -103,7 +103,7 @@ export function AttachmentManager({
                   type="button"
                   onClick={(e) => handleRemove(att.id, e)}
                   aria-label="Remove image"
-                  className="absolute top-1.5 right-1.5 size-5 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-destructive transition-colors shadow-sm"
+                  className="absolute top-1.5 end-1.5 size-5 rounded-full bg-black/60 text-white flex items-center justify-center hover:bg-destructive transition-colors shadow-sm"
                 >
                   <X size={12} />
                 </button>

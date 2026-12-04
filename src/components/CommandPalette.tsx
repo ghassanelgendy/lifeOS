@@ -87,14 +87,14 @@ export function CommandPalette() {
               onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent('lifeos:openAIChat')))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground font-semibold text-primary"
             >
-              <Sparkles className="mr-2 h-4 w-4 text-primary animate-pulse" />
+              <Sparkles className="me-2 h-4 w-4 text-primary animate-pulse" />
               <span>AI Assistant (Ctrl + A)</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => window.dispatchEvent(new CustomEvent('lifeos:openBrainDump')))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground font-semibold text-purple-600 dark:text-purple-400"
             >
-              <Brain className="mr-2 h-4 w-4 text-purple-500 animate-pulse" />
+              <Brain className="me-2 h-4 w-4 text-purple-500 animate-pulse" />
               <span>Cognitive Brain Dump (Ctrl + B)</span>
             </Command.Item>
             <Command.Item
@@ -106,7 +106,7 @@ export function CommandPalette() {
               })}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="me-2 h-4 w-4" />
               <span>Add Task</span>
             </Command.Item>
             <Command.Item
@@ -116,35 +116,35 @@ export function CommandPalette() {
               })}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Plus className="mr-2 h-4 w-4" />
+              <Plus className="me-2 h-4 w-4" />
               <span>Add InBody Scan</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/habits'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <CheckCircle className="mr-2 h-4 w-4" />
+              <CheckCircle className="me-2 h-4 w-4" />
               <span>Log Habit</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/finance'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Wallet className="mr-2 h-4 w-4" />
+              <Wallet className="me-2 h-4 w-4" />
               <span>Add Transaction</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/azkar'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground font-semibold text-emerald-600 dark:text-emerald-400"
             >
-              <Sparkles className="mr-2 h-4 w-4 text-emerald-500" />
+              <Sparkles className="me-2 h-4 w-4 text-emerald-500" />
               <span>الأذكار والأدعية (Azkar & Supplications)</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/calendar'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Calendar className="mr-2 h-4 w-4" />
+              <Calendar className="me-2 h-4 w-4" />
               <span>New Event</span>
             </Command.Item>
           </Command.Group>
@@ -156,77 +156,77 @@ export function CommandPalette() {
               onSelect={() => runCommand(() => navigate('/dashboard'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <LayoutDashboard className="mr-2 h-4 w-4" />
+              <LayoutDashboard className="me-2 h-4 w-4" />
               <span>Dashboard</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/azkar'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Sparkles className="mr-2 h-4 w-4" />
+              <Sparkles className="me-2 h-4 w-4" />
               <span>Azkar (الأذكار)</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/qadaa'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Compass className="mr-2 h-4 w-4" />
+              <Compass className="me-2 h-4 w-4" />
               <span>قضاء الصلوات (Qadaa Prayers)</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/health'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Dumbbell className="mr-2 h-4 w-4" />
+              <Dumbbell className="me-2 h-4 w-4" />
               <span>Health & Bio-Metrics</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/habits'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Target className="mr-2 h-4 w-4" />
+              <Target className="me-2 h-4 w-4" />
               <span>Habits</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/academics'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <FileText className="mr-2 h-4 w-4" />
+              <FileText className="me-2 h-4 w-4" />
               <span>Academics</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/notes'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <FileText className="mr-2 h-4 w-4" />
+              <FileText className="me-2 h-4 w-4" />
               <span>Notes</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/calendar'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Calendar className="mr-2 h-4 w-4" />
+              <Calendar className="me-2 h-4 w-4" />
               <span>Calendar</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/finance'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Wallet className="mr-2 h-4 w-4" />
+              <Wallet className="me-2 h-4 w-4" />
               <span>Finance</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/analytics'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <BarChart3 className="mr-2 h-4 w-4" />
+              <BarChart3 className="me-2 h-4 w-4" />
               <span>Analytics</span>
             </Command.Item>
             <Command.Item
               onSelect={() => runCommand(() => navigate('/settings'))}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Settings className="mr-2 h-4 w-4" />
+              <Settings className="me-2 h-4 w-4" />
               <span>Settings</span>
             </Command.Item>
           </Command.Group>
@@ -238,7 +238,7 @@ export function CommandPalette() {
               onSelect={() => runCommand(togglePrivacyMode)}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              <Shield className="mr-2 h-4 w-4" />
+              <Shield className="me-2 h-4 w-4" />
               <span>{privacyMode ? 'Disable' : 'Enable'} Privacy Mode</span>
             </Command.Item>
             <Command.Item
@@ -248,7 +248,7 @@ export function CommandPalette() {
               })}
               className="group relative flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-sm outline-none aria-selected:bg-accent aria-selected:text-accent-foreground"
             >
-              {resolveEffectiveTheme(theme) === 'dark' ? <Sun className="mr-2 h-4 w-4" /> : <Moon className="mr-2 h-4 w-4" />}
+              {resolveEffectiveTheme(theme) === 'dark' ? <Sun className="me-2 h-4 w-4" /> : <Moon className="me-2 h-4 w-4" />}
               <span>Switch to {resolveEffectiveTheme(theme) === 'dark' ? 'Light' : 'Dark'} Mode</span>
             </Command.Item>
           </Command.Group>
@@ -265,7 +265,7 @@ export function CommandPalette() {
             <button
               type="button"
               onClick={openShortcutsPanel}
-              className="text-left underline underline-offset-2 hover:text-foreground"
+              className="text-start underline underline-offset-2 hover:text-foreground"
               aria-label="Open keyboard shortcuts"
             >
               Press <kbd className="px-1.5 py-0.5 bg-secondary rounded text-[10px]">?</kbd> for shortcuts

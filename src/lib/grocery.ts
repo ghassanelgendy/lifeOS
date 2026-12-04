@@ -1,7 +1,8 @@
 /** Pure rules for the grocery list. The database creates the task; these drive the preview and "fill from meals". */
 import { addDays, addMonths, differenceInCalendarDays, format } from 'date-fns';
 import { resolveDay } from './bioPlan';
-import type { DayOverride, TrainingPlan } from '../types/bioPlan';
+import { applyDayMeals } from './nutrition';
+import type { DayMeal, DayOverride, TrainingPlan } from '../types/bioPlan';
 import type { GroceryItem, GroceryItemInput, GroceryPeriod } from '../types/grocery';
 
 const round2 = (n: number) => Math.round(n * 100) / 100;
@@ -30,12 +31,19 @@ export function totalPrice(items: GroceryItem[], factor: number): number | null 
 }
 
 /** Foods eaten by the meals of the seven days from `start`, following fasting rules and day changes. */
-export function weeklyNeeds(plan: TrainingPlan, start: Date, overrides: DayOverride[] = []) {
+export function weeklyNeeds(
+  plan: TrainingPlan,
+  start: Date,
+  overrides: DayOverride[] = [],
+  dayMeals: DayMeal[] = [],
+) {
   const needs = new Map<string, { name: string; unit: string; quantity: number }>();
   for (let i = 0; i < 7; i++) {
     const date = addDays(start, i);
-    const override = overrides.find((o) => o.date === format(date, 'yyyy-MM-dd'));
-    for (const meal of resolveDay(date, plan, override).meals) {
+    const isoDate = format(date, 'yyyy-MM-dd');
+    const override = overrides.find((o) => o.date === isoDate);
+    const meals = applyDayMeals(isoDate, resolveDay(date, plan, override).meals, dayMeals);
+    for (const meal of meals) {
       for (const { food, amount } of meal.meal_items ?? []) {
         const need = needs.get(food.id) ?? { name: food.name, unit: food.unit, quantity: 0 };
         need.quantity = round2(need.quantity + amount);

@@ -2166,12 +2166,12 @@ export default function Tasks() {
       {/* Sidebar - Fixed overlay on mobile; rendered cleanly above bottom bar */}
       <aside
         className={cn(
-          "flex flex-col border-r border-border bg-card transition-all duration-300 shrink-0",
-          "fixed md:relative inset-y-0 left-0 z-[280] md:z-auto md:min-h-0",
+          "flex flex-col border-e border-border bg-card transition-all duration-300 shrink-0",
+          "fixed md:relative inset-y-0 start-0 z-[280] md:z-auto md:min-h-0",
           "h-[100dvh] md:h-full md:min-h-full",
           "overflow-hidden",
           "pt-[env(safe-area-inset-top)] pb-[calc(16px+env(safe-area-inset-bottom))] md:pb-4",
-          showListsSidebar ? "w-[min(20rem,85vw)] md:w-80 translate-x-0" : "-translate-x-full md:translate-x-0 md:w-0 md:min-w-0 md:overflow-hidden"
+          showListsSidebar ? "w-[min(20rem,85vw)] md:w-80 translate-x-0" : "-translate-x-full rtl:translate-x-full md:translate-x-0 md:rtl:translate-x-0 md:w-0 md:min-w-0 md:overflow-hidden"
         )}
       >
         <div className="p-4 space-y-0.5 shrink-0">
@@ -2187,7 +2187,7 @@ export default function Tasks() {
               )}
             >
               <list.icon size={22} className="shrink-0 md:w-[18px] md:h-[18px]" />
-              <span className="flex-1 min-w-0 text-left">{list.label}</span>
+              <span className="flex-1 min-w-0 text-start">{list.label}</span>
               <span className="text-sm md:text-xs shrink-0">
                 {list.id === 'today' && list.getCount(todayTasks, overdueTasks)}
                 {list.id === 'week' && list.getCount(weekTasks)}
@@ -2223,7 +2223,7 @@ export default function Tasks() {
               <div
                 key={list.id}
                 className={cn(
-                  "w-full flex items-center gap-1 rounded-xl pr-1 transition-colors",
+                  "w-full flex items-center gap-1 rounded-xl pe-1 transition-colors",
                   activeView === 'list' && activeListId === list.id ? "bg-secondary text-foreground" : "hover:bg-secondary text-muted-foreground"
                 )}
                 onTouchStart={() => {
@@ -2259,7 +2259,7 @@ export default function Tasks() {
                   className="flex-1 min-w-0 flex items-center gap-3 px-3 py-3 text-base md:text-sm font-medium"
                 >
                   <div className="w-4 h-4 rounded shrink-0" style={{ backgroundColor: list.color }} />
-                  <span className="flex-1 min-w-0 text-left break-words flex items-center gap-1.5">
+                  <span className="flex-1 min-w-0 text-start break-words flex items-center gap-1.5">
                     {list.name}
                     {list.is_shared && <span title="Shared list" className="inline-flex shrink-0"><Users size={12} className="text-indigo-400" /></span>}
                   </span>
@@ -2331,7 +2331,7 @@ export default function Tasks() {
               <div
                 key={tag.id}
                 className={cn(
-                  "w-full flex items-center gap-1 rounded-xl pr-1 transition-colors",
+                  "w-full flex items-center gap-1 rounded-xl pe-1 transition-colors",
                   activeView === 'tag' && activeTagId === tag.id ? "bg-secondary text-foreground" : "hover:bg-secondary text-muted-foreground"
                 )}
                 onTouchStart={() => {
@@ -2367,7 +2367,7 @@ export default function Tasks() {
                   className="flex-1 min-w-0 flex items-center gap-3 px-3 py-3 text-base md:text-sm font-medium"
                 >
                   <TagIcon size={18} className="shrink-0 md:w-[14px] md:h-[14px]" style={{ color: tag.color }} />
-                  <span className="flex-1 min-w-0 text-left break-words">{tag.name}</span>
+                  <span className="flex-1 min-w-0 text-start break-words">{tag.name}</span>
                   <span className="text-sm md:text-xs shrink-0">{activeTagCounts.get(tag.id) ?? 0}</span>
                 </button>
                 {activeTagActionsId === tag.id && (
@@ -2434,7 +2434,7 @@ export default function Tasks() {
                     setShareListTarget(currentList);
                     setShareListModalOpen(true);
                   }}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary text-xs font-semibold text-foreground transition-all cursor-pointer shadow-xs ml-2"
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-border bg-card hover:bg-secondary text-xs font-semibold text-foreground transition-all cursor-pointer shadow-xs ms-2"
                 >
                   <Users className="size-3.5 text-indigo-400" />
                   <span>{currentList.is_shared ? `Shared (${currentList.shared_with?.length || 0})` : 'Share List'}</span>
@@ -2449,7 +2449,7 @@ export default function Tasks() {
           </div>
           <div className="flex items-center gap-2">
             {isSearchOpen ? (
-              <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/70 pl-3 pr-1.5 h-9 w-[160px] sm:w-[220px] transition-all">
+              <div className="flex items-center gap-1.5 rounded-full border border-border bg-card/70 ps-3 pe-1.5 h-9 w-[160px] sm:w-[220px] transition-all">
                 <Search size={14} className="text-muted-foreground shrink-0" />
                 <input
                   ref={searchInputRef}
@@ -2704,7 +2704,7 @@ export default function Tasks() {
                   value={newTaskTitle}
                   onChange={(e) => handleQuickAddTitleChange(e.target.value)}
                   placeholder=""
-                  className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground pr-8"
+                  className="w-full bg-transparent text-sm outline-none placeholder:text-muted-foreground pe-8"
                   onKeyDown={(e) => {
                     if (e.key === 'Escape') {
                       setSuggestionTrigger(null);
@@ -2909,7 +2909,7 @@ Return ONLY raw JSON.`;
 
               {/* Smart suggestions: ~ list, ! priority, # tag */}
               {suggestionTrigger === 'list' && (
-                <div className="absolute left-0 right-0 mt-1 p-2 bg-popover border border-border rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                <div className="absolute start-0 end-0 mt-1 p-2 bg-popover border border-border rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
                   <p className="text-xs text-muted-foreground mb-2">Choose list</p>
                   {taskLists
                     .filter((list) => !suggestionQuery || list.name.toLowerCase().includes(suggestionQuery.toLowerCase()))
@@ -2921,7 +2921,7 @@ Return ONLY raw JSON.`;
                         setNewTaskListId(list.id);
                         stripTriggerFromTitle();
                       }}
-                      className="w-full text-left text-sm px-2 py-1.5 rounded hover:bg-secondary flex items-center gap-2"
+                      className="w-full text-start text-sm px-2 py-1.5 rounded hover:bg-secondary flex items-center gap-2"
                     >
                       <div className="w-3 h-3 rounded" style={{ backgroundColor: list.color }} />
                       {list.name}
@@ -2930,7 +2930,7 @@ Return ONLY raw JSON.`;
                 </div>
               )}
               {suggestionTrigger === 'priority' && (
-                <div className="absolute left-0 right-0 mt-1 p-2 bg-popover border border-border rounded-lg shadow-lg z-50 flex gap-2 flex-wrap">
+                <div className="absolute start-0 end-0 mt-1 p-2 bg-popover border border-border rounded-lg shadow-lg z-50 flex gap-2 flex-wrap">
                   <p className="text-xs text-muted-foreground w-full mb-1">Priority</p>
                   {(['high', 'medium', 'low', 'none'] as const)
                     .filter((p) => {
@@ -2952,14 +2952,14 @@ Return ONLY raw JSON.`;
                       }}
                       className={cn("px-3 py-1.5 rounded text-sm font-medium", PRIORITY_CONFIG[p].color, "bg-secondary")}
                     >
-                      <Flag size={14} className="inline mr-1" fill="currentColor" />
+                      <Flag size={14} className="inline me-1" fill="currentColor" />
                       {PRIORITY_CONFIG[p].label}
                     </button>
                   ))}
                 </div>
               )}
               {suggestionTrigger === 'tag' && (
-                <div className="absolute left-0 right-0 mt-1 p-2 bg-popover border border-border rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
+                <div className="absolute start-0 end-0 mt-1 p-2 bg-popover border border-border rounded-lg shadow-lg z-50 max-h-48 overflow-y-auto">
                   <p className="text-xs text-muted-foreground mb-2">Add tag</p>
                   {tags
                     .filter((tag) => !suggestionQuery || tag.name.toLowerCase().includes(suggestionQuery.toLowerCase()))
@@ -2978,7 +2978,7 @@ Return ONLY raw JSON.`;
                         if (lid) setNewTaskListId(lid);
                         stripTriggerFromTitle();
                       }}
-                      className="w-full text-left text-sm px-2 py-1.5 rounded hover:bg-secondary flex items-center gap-2"
+                      className="w-full text-start text-sm px-2 py-1.5 rounded hover:bg-secondary flex items-center gap-2"
                     >
                       <div className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color }} />
                       {tag.name}
@@ -3205,7 +3205,7 @@ Return ONLY raw JSON.`;
                     </button>
 
                     {isTagSelectorOpen && (
-                      <div className="absolute top-full left-0 mt-2 w-48 p-2 bg-popover border border-border rounded-lg shadow-lg z-50 flex flex-col gap-1 max-h-48 overflow-y-auto">
+                      <div className="absolute top-full start-0 mt-2 w-48 p-2 bg-popover border border-border rounded-lg shadow-lg z-50 flex flex-col gap-1 max-h-48 overflow-y-auto">
                         {tags.length === 0 ? (
                           <span className="text-xs text-muted-foreground p-2">No tags available</span>
                         ) : (
@@ -3222,13 +3222,13 @@ Return ONLY raw JSON.`;
                                 if (lid) setNewTaskListId(lid);
                               }}
                               className={cn(
-                                "text-xs text-left px-2 py-1.5 rounded hover:bg-secondary transition-colors flex items-center gap-2",
+                                "text-xs text-start px-2 py-1.5 rounded hover:bg-secondary transition-colors flex items-center gap-2",
                                 newTaskTagIds.includes(tag.id) && "bg-secondary font-medium"
                               )}
                             >
                               <div className="w-2 h-2 rounded-full" style={{ backgroundColor: tag.color }} />
                               {tag.name}
-                              {newTaskTagIds.includes(tag.id) && <Check size={12} className="ml-auto" />}
+                              {newTaskTagIds.includes(tag.id) && <Check size={12} className="ms-auto" />}
                             </button>
                           ))
                         )}
@@ -3831,7 +3831,7 @@ Return ONLY raw JSON.`;
               )}
             </div>
           ) : (
-            <div className="space-y-2 max-h-[45vh] overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-[45vh] overflow-y-auto pe-1">
               <span className="text-caption font-bold text-muted-foreground block">
                 Proposed Schedule Distribution ({smartSchedulePlan.length})
               </span>
@@ -3900,7 +3900,7 @@ Return ONLY raw JSON.`;
             <button
               type="button"
               onClick={() => handleBatchMoveList(null)}
-              className="w-full text-left px-3 py-2 rounded-lg hover:bg-secondary flex items-center gap-2 text-sm"
+              className="w-full text-start px-3 py-2 rounded-lg hover:bg-secondary flex items-center gap-2 text-sm"
             >
               <div className="w-3 h-3 rounded bg-zinc-400" />
               <span>No List (Inbox)</span>
@@ -3910,7 +3910,7 @@ Return ONLY raw JSON.`;
                 key={list.id}
                 type="button"
                 onClick={() => handleBatchMoveList(list.id)}
-                className="w-full text-left px-3 py-2 rounded-lg hover:bg-secondary flex items-center gap-2 text-sm"
+                className="w-full text-start px-3 py-2 rounded-lg hover:bg-secondary flex items-center gap-2 text-sm"
               >
                 <div className="w-3 h-3 rounded" style={{ backgroundColor: list.color }} />
                 <span>{list.name}</span>
@@ -4145,7 +4145,7 @@ function TaskItem({ task, tags, onToggle, onEdit, onDelete, onWontDo, formatDueD
                 const titleStr = `Created ${format(d, 'yyyy-MM-dd HH:mm')}`;
                 return (
                   <span
-                    className="text-caption text-muted-foreground/80 flex items-center gap-1 shrink-0 ml-auto"
+                    className="text-caption text-muted-foreground/80 flex items-center gap-1 shrink-0 ms-auto"
                     title={titleStr}
                   >
                     <Clock size={11} className="opacity-70" />
@@ -4212,7 +4212,7 @@ function TaskItem({ task, tags, onToggle, onEdit, onDelete, onWontDo, formatDueD
             className="overflow-hidden w-full"
           >
             <div 
-              className="mt-3 pl-14 pr-2 space-y-2 border-t border-border/30 pt-3"
+              className="mt-3 ps-14 pe-2 space-y-2 border-t border-border/30 pt-3"
               onClick={(e) => e.stopPropagation()}
             >
               {subtasks.map((subtask) => (
@@ -4386,7 +4386,7 @@ function TaskKanbanBoard({ tasks, taskLists, tags, formatDueDate, onToggle, onEd
   return (
     <div>
       <div className="flex items-center gap-1 mb-3">
-        <span className="text-xs text-muted-foreground mr-1">Group by:</span>
+        <span className="text-xs text-muted-foreground me-1">Group by:</span>
         <div className="flex items-center rounded-full border border-border bg-card/70 p-0.5">
           {KANBAN_GROUP_OPTIONS.map((opt) => (
             <button
@@ -4426,7 +4426,7 @@ function TaskKanbanBoard({ tasks, taskLists, tags, formatDueDate, onToggle, onEd
               <span className="size-2 rounded-full shrink-0" style={{ backgroundColor: col.color }} />
             )}
             <span className="text-sm font-semibold truncate">{col.title}</span>
-            <span className="ml-auto text-xs text-muted-foreground bg-secondary/60 rounded-full px-1.5 py-0.5">
+            <span className="ms-auto text-xs text-muted-foreground bg-secondary/60 rounded-full px-1.5 py-0.5">
               {col.tasks.length}
             </span>
           </div>
@@ -4591,7 +4591,7 @@ function TaskGanttChart({ tasks, taskLists, onEdit }: TaskGanttChartProps) {
           </button>
         )}
         {undatedCount > 0 && (
-          <span className="text-xs text-muted-foreground ml-auto">
+          <span className="text-xs text-muted-foreground ms-auto">
             {undatedCount} task{undatedCount > 1 ? 's' : ''} without a due date not shown
           </span>
         )}
@@ -4608,7 +4608,7 @@ function TaskGanttChart({ tasks, taskLists, onEdit }: TaskGanttChartProps) {
                 key={dayStrs[i]}
                 style={{ width: dayColWidth }}
                 className={cn(
-                  "shrink-0 px-1 py-2 text-center text-caption border-l border-border/30",
+                  "shrink-0 px-1 py-2 text-center text-caption border-s border-border/30",
                   dayStrs[i] === todayStr && "bg-primary/10 text-primary font-semibold"
                 )}
               >
@@ -4630,7 +4630,7 @@ function TaskGanttChart({ tasks, taskLists, onEdit }: TaskGanttChartProps) {
                     key={dayStrs[i]}
                     style={{ width: dayColWidth }}
                     className={cn(
-                      "shrink-0 border-l border-border/20 py-1.5 px-0.5 min-h-[34px]",
+                      "shrink-0 border-s border-border/20 py-1.5 px-0.5 min-h-[34px]",
                       dayStrs[i] === todayStr && "bg-primary/[0.04]"
                     )}
                   >
@@ -4645,7 +4645,7 @@ function TaskGanttChart({ tasks, taskLists, onEdit }: TaskGanttChartProps) {
                             onClick={() => onEdit(t)}
                             title={t.title}
                             className={cn(
-                              "block w-full mb-1 truncate text-left text-caption px-1.5 py-1 rounded transition-colors",
+                              "block w-full mb-1 truncate text-start text-caption px-1.5 py-1 rounded transition-colors",
                               "bg-primary/15 text-primary hover:bg-primary/25",
                               t.priority !== 'none' && priorityConfig?.color
                             )}

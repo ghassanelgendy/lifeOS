@@ -138,7 +138,7 @@ html[data-accent="blue"] {
   --color-popover: hsl(217 32% 7%);
   --color-popover-foreground: hsl(0 0% 98%);
   --color-primary: hsl(217 91% 60%);
-  --color-primary-foreground: hsl(0 0% 100%);
+  --color-primary-foreground: hsl(240 10% 4%);
   --color-secondary: hsl(217 28% 14%);
   --color-secondary-foreground: hsl(0 0% 98%);
   --color-muted: hsl(217 28% 14%);
@@ -158,7 +158,7 @@ html[data-accent="green"] {
   --color-popover: hsl(142 32% 7%);
   --color-popover-foreground: hsl(0 0% 98%);
   --color-primary: hsl(142 71% 45%);
-  --color-primary-foreground: hsl(0 0% 100%);
+  --color-primary-foreground: hsl(240 10% 4%);
   --color-secondary: hsl(142 28% 14%);
   --color-secondary-foreground: hsl(0 0% 98%);
   --color-muted: hsl(142 28% 14%);
@@ -178,7 +178,7 @@ html[data-accent="violet"] {
   --color-popover: hsl(258 32% 7%);
   --color-popover-foreground: hsl(0 0% 98%);
   --color-primary: hsl(258 90% 66%);
-  --color-primary-foreground: hsl(0 0% 100%);
+  --color-primary-foreground: hsl(240 10% 4%);
   --color-secondary: hsl(258 28% 14%);
   --color-secondary-foreground: hsl(0 0% 98%);
   --color-muted: hsl(258 28% 14%);
@@ -198,7 +198,7 @@ html[data-accent="rose"] {
   --color-popover: hsl(350 32% 7%);
   --color-popover-foreground: hsl(0 0% 98%);
   --color-primary: hsl(350 89% 60%);
-  --color-primary-foreground: hsl(0 0% 100%);
+  --color-primary-foreground: hsl(240 10% 4%);
   --color-secondary: hsl(350 28% 14%);
   --color-secondary-foreground: hsl(0 0% 98%);
   --color-muted: hsl(350 28% 14%);
@@ -218,7 +218,7 @@ html[data-accent="amber"] {
   --color-popover: hsl(38 32% 7%);
   --color-popover-foreground: hsl(0 0% 98%);
   --color-primary: hsl(38 92% 50%);
-  --color-primary-foreground: hsl(0 0% 100%);
+  --color-primary-foreground: hsl(240 10% 4%);
   --color-secondary: hsl(38 28% 14%);
   --color-secondary-foreground: hsl(0 0% 98%);
   --color-muted: hsl(38 28% 14%);
@@ -259,12 +259,12 @@ html.light[data-accent="green"] {
   --color-card-foreground: hsl(142 30% 12%);
   --color-popover: hsl(0 0% 100%);
   --color-popover-foreground: hsl(142 30% 12%);
-  --color-primary: hsl(142 71% 35%);
+  --color-primary: hsl(142 71% 28%);
   --color-primary-foreground: hsl(0 0% 100%);
   --color-secondary: hsl(142 20% 94%);
   --color-secondary-foreground: hsl(142 30% 12%);
   --color-muted: hsl(142 20% 94%);
-  --color-muted-foreground: hsl(142 15% 42%);
+  --color-muted-foreground: hsl(142 15% 36%);
   --color-accent: hsl(142 71% 94%);
   --color-accent-foreground: hsl(142 71% 28%);
   --color-border: hsl(142 18% 88%);
@@ -319,12 +319,12 @@ html.light[data-accent="amber"] {
   --color-card-foreground: hsl(38 30% 12%);
   --color-popover: hsl(0 0% 100%);
   --color-popover-foreground: hsl(38 30% 12%);
-  --color-primary: hsl(38 92% 40%);
+  --color-primary: hsl(38 92% 30%);
   --color-primary-foreground: hsl(0 0% 100%);
   --color-secondary: hsl(38 20% 94%);
   --color-secondary-foreground: hsl(38 30% 12%);
   --color-muted: hsl(38 20% 94%);
-  --color-muted-foreground: hsl(38 15% 42%);
+  --color-muted-foreground: hsl(38 15% 36%);
   --color-accent: hsl(38 92% 94%);
   --color-accent-foreground: hsl(38 92% 32%);
   --color-border: hsl(38 18% 88%);
@@ -808,3 +808,9 @@ div[data-joyride="overlay"] {
   outline: 2px solid var(--color-primary);
   outline-offset: -2px;
 }
+
+/* Recharts draws left-to-right; an inherited rtl direction flips label anchors onto the bars. */
+.recharts-wrapper { direction: ltr; }
+html[dir="rtl"] .recharts-tooltip-wrapper { direction: rtl; }
+.recharts-cartesian-axis-tick-value, .recharts-cartesian-axis-tick-value tspan, .recharts-label { fill: var(--color-muted-foreground) !important; }
+.recharts-legend-item-text { color: var(--color-foreground) !important; }

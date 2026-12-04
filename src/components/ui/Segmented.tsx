@@ -24,7 +24,7 @@ export function Segmented<T extends string>({ value, onChange, options, label, c
   };
 
   return (
-    <div role="radiogroup" aria-label={label} className={cn('inline-flex rounded-control bg-sunken p-0.5', className)}>
+    <div role="radiogroup" aria-label={label} className={cn('inline-flex max-w-full flex-wrap rounded-control bg-sunken p-0.5', className)}>
       {options.map((o, i) => {
         const on = o.value === value;
         return (

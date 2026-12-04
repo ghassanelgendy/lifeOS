@@ -252,12 +252,12 @@ export function BrainDumpGraphView({ onSelectNote, className }: BrainDumpGraphVi
           </button>
 
           <div className="relative flex-1 min-w-[130px] sm:min-w-[160px] sm:w-44">
-            <Search size={13} className="absolute left-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Search size={13} className="absolute start-2.5 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search thoughts..."
-              className="w-full pl-7 pr-3 py-1.5 text-xs rounded-xl border border-border bg-background text-foreground outline-none focus:ring-1 focus:ring-primary h-8"
+              className="w-full ps-7 pe-3 py-1.5 text-xs rounded-xl border border-border bg-background text-foreground outline-none focus:ring-1 focus:ring-primary h-8"
             />
           </div>
 
@@ -422,7 +422,7 @@ export function BrainDumpGraphView({ onSelectNote, className }: BrainDumpGraphVi
             <button
               type="button"
               onClick={() => setSelectedNote(null)}
-              className="absolute top-3 right-3 p-1 rounded-full text-muted-foreground hover:bg-secondary"
+              className="absolute top-3 end-3 p-1 rounded-full text-muted-foreground hover:bg-secondary"
             >
               <X size={16} />
             </button>
@@ -456,7 +456,7 @@ export function BrainDumpGraphView({ onSelectNote, className }: BrainDumpGraphVi
                   onClick={() => {
                     if (onSelectNote) onSelectNote(selectedNote.id);
                   }}
-                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-left"
+                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-start"
                 >
                   <FileText size={15} className="text-blue-500 shrink-0" />
                   <span>Convert to Note</span>
@@ -465,7 +465,7 @@ export function BrainDumpGraphView({ onSelectNote, className }: BrainDumpGraphVi
                 <button
                   type="button"
                   onClick={() => void handleActionTaskImmediate(selectedNote)}
-                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-left"
+                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-start"
                 >
                   <CheckCircle2 size={15} className="text-emerald-500 shrink-0" />
                   <span>Add Task Today</span>
@@ -474,7 +474,7 @@ export function BrainDumpGraphView({ onSelectNote, className }: BrainDumpGraphVi
                 <button
                   type="button"
                   onClick={() => void handleActionTaskInOneWeek(selectedNote)}
-                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-left"
+                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-start"
                 >
                   <Clock size={15} className="text-amber-500 shrink-0" />
                   <span>Task in 1 Week</span>
@@ -483,7 +483,7 @@ export function BrainDumpGraphView({ onSelectNote, className }: BrainDumpGraphVi
                 <button
                   type="button"
                   onClick={() => void handleActionShoppingList(selectedNote)}
-                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-left"
+                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-start"
                 >
                   <ShoppingCart size={15} className="text-pink-500 shrink-0" />
                   <span>Shopping Item</span>
@@ -492,7 +492,7 @@ export function BrainDumpGraphView({ onSelectNote, className }: BrainDumpGraphVi
                 <button
                   type="button"
                   onClick={() => void handleActionCreateHabit(selectedNote)}
-                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-left"
+                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-start"
                 >
                   <Flame size={15} className="text-orange-500 shrink-0" />
                   <span>Build Habit</span>
@@ -501,7 +501,7 @@ export function BrainDumpGraphView({ onSelectNote, className }: BrainDumpGraphVi
                 <button
                   type="button"
                   onClick={() => void handleActionCreateEvent(selectedNote)}
-                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-left"
+                  className="flex items-center gap-2 p-2.5 rounded-lg border border-border bg-background hover:bg-secondary/70 text-xs text-foreground font-medium transition-colors text-start"
                 >
                   <Calendar size={15} className="text-cyan-500 shrink-0" />
                   <span>Schedule Event</span>

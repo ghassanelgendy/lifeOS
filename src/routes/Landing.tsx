@@ -229,7 +229,7 @@ export default function Landing() {
     <button
       type="button"
       onClick={toggle}
-      lang={lang === 'ar' ? 'en' : 'ar'}
+      lang={lang.startsWith('ar') ? 'en' : 'ar'}
       aria-label={t.switchLabel}
       className="lp-btn inline-flex h-11 items-center gap-1.5 rounded-[10px] px-2.5 text-[14px] font-semibold text-[var(--lp-ink-2)] hover:text-[var(--lp-ink)]"
     >
@@ -295,7 +295,7 @@ export default function Landing() {
           <div aria-hidden className="lp-dots pointer-events-none absolute inset-x-0 top-[-72px] h-[620px]" />
           <div className="relative mx-auto max-w-6xl">
             <div className="grid items-end gap-8 lg:grid-cols-[minmax(0,6fr)_minmax(0,5fr)] lg:gap-12">
-              <h1 className={cn('font-bold tracking-[-0.03em]', lang === 'ar' ? 'text-[42px] leading-[1.3] sm:text-[60px] lg:text-[68px]' : 'text-[46px] leading-[1.02] sm:text-[68px] lg:text-[80px]')}>
+              <h1 className={cn('font-bold tracking-[-0.03em]', lang.startsWith('ar') ? 'text-[42px] leading-[1.3] sm:text-[60px] lg:text-[68px]' : 'text-[46px] leading-[1.02] sm:text-[68px] lg:text-[80px]')}>
                 <span className="-mt-[0.12em] block overflow-hidden pb-[0.14em] pt-[0.12em]">
                   <motion.span className="block" {...riseLine(0)}>{t.hero.stay} <RotatingWord words={t.hero.words} /></motion.span>
                 </span>
@@ -420,7 +420,7 @@ export default function Landing() {
         {/* Close */}
         <section className="border-t border-[var(--lp-line)] px-5 py-24 sm:px-8 sm:py-32">
           <div className="mx-auto flex max-w-6xl flex-col items-start gap-10 lg:flex-row lg:items-end lg:justify-between">
-            <h2 className={cn('text-[40px] font-bold tracking-[-0.03em] sm:text-[64px]', lang === 'ar' ? 'leading-[1.3]' : 'leading-[1.04]')}>
+            <h2 className={cn('text-[40px] font-bold tracking-[-0.03em] sm:text-[64px]', lang.startsWith('ar') ? 'leading-[1.3]' : 'leading-[1.04]')}>
               {t.close.line1}
               <br />
               {t.close.line2}

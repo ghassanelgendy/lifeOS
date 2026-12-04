@@ -5,6 +5,7 @@ import { useAuth } from './useAuth';
 import { usePlanWrite } from './useBioPlan';
 import { addToOfflineQueue, isOnline, writeSetSession, type SetSession } from '../lib/offlineSync';
 import { sameWorkout } from '../lib/workout';
+import type { CatalogExercise } from '../data/exerciseCatalog';
 import type { Exercise, PlanExercise, SetLog } from '../types/workout';
 
 // Shared prefix: deleting an exercise also removes its workout slots.
@@ -101,6 +102,43 @@ export const useSaveExercise = () =>
     id
       ? supabase.from('exercises').update(exercise).eq('id', id)
       : supabase.from('exercises').insert({ ...exercise, user_id }));
+
+/** Finds a library exercise by name or inserts it from the catalog, returning its id. */
+export function useEnsureExercise() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (item: CatalogExercise): Promise<string> => {
+      if (!user?.id) throw new Error('Not signed in');
+      const { data: existing, error: selectError } = await supabase
+        .from('exercises')
+        .select('id, name')
+        .eq('user_id', user.id);
+      if (selectError) throw selectError;
+      const wanted = item.name.trim().toLowerCase();
+      const match = (existing ?? []).find((row) => String(row.name).trim().toLowerCase() === wanted);
+      if (match) return match.id as string;
+
+      const { data: inserted, error: insertError } = await supabase
+        .from('exercises')
+        .insert({
+          name: item.name,
+          muscle_group: item.muscle_group,
+          increment_kg: item.increment_kg,
+          image_urls: item.image_urls,
+          instructions: item.instructions,
+          primary_muscles: item.primary_muscles,
+          secondary_muscles: item.secondary_muscles,
+          user_id: user.id,
+        })
+        .select('id')
+        .single();
+      if (insertError) throw insertError;
+      return inserted.id as string;
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: LIBRARY_KEY }),
+  });
+}
 
 export const useDeleteExercise = () =>
   usePlanWrite<string>([EXERCISE_KEY], (id) => supabase.from('exercises').delete().eq('id', id));

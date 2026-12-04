@@ -640,7 +640,7 @@ export default function Habits() {
           <button
             type="button"
             onClick={() => setPrayerSectionExpanded((v) => !v)}
-            className="flex items-center gap-2 text-left font-semibold hover:opacity-80 transition"
+            className="flex items-center gap-2 text-start font-semibold hover:opacity-80 transition"
           >
             <span>Prayer & Spiritual tracking</span>
             {prayerSectionExpanded ? (
@@ -751,7 +751,7 @@ export default function Habits() {
                             <button
                               type="button"
                               onClick={() => setSelectedHabitForStats(habit)}
-                              className="text-[17px] font-semibold truncate text-left active:opacity-70 transition-colors"
+                              className="text-[17px] font-semibold truncate text-start active:opacity-70 transition-colors"
                               title="View habit stats" aria-label="View habit stats"
                             >
                               {habit.title}
@@ -807,7 +807,7 @@ export default function Habits() {
                             >
                               <Trash2 size={17} />
                             </button>
-                            <span className="flex items-center gap-0.5 font-bold ml-0.5">
+                            <span className="flex items-center gap-0.5 font-bold ms-0.5">
                               {getStreakNode(stats.streak, 14)}
                               <span className={stats.streak >= 14 ? "text-red-500" : stats.streak >= 7 ? "text-orange-500" : stats.streak > 0 ? "text-amber-500" : "text-muted-foreground"}>{stats.streak}</span>
                             </span>
@@ -892,7 +892,7 @@ export default function Habits() {
               <table className="w-full border-collapse">
                 <thead>
                   <tr>
-                    <th className="text-left p-2 min-w-[150px]">Habit</th>
+                    <th className="text-start p-2 min-w-[150px]">Habit</th>
                     {weekDays.map((day: Date) => (
                       <th
                         key={day.toISOString()}
@@ -935,13 +935,13 @@ export default function Habits() {
                         return (
                           <tr key={habit.id} className="group hover:bg-foreground/5 transition-colors">
                             <td className="p-3 border-b border-border relative">
-                              <div className="absolute left-0 top-2 bottom-2 w-1 rounded-full" style={{ backgroundColor: habit.color }} />
-                              <div className="flex items-center gap-3 pl-2">
+                              <div className="absolute start-0 top-2 bottom-2 w-1 rounded-full" style={{ backgroundColor: habit.color }} />
+                              <div className="flex items-center gap-3 ps-2">
                                 <div className="min-w-0">
                                   <button
                                     type="button"
                                     onClick={() => setSelectedHabitForStats(habit)}
-                                    className="font-medium truncate text-left hover:text-primary active:opacity-70 transition-colors block"
+                                    className="font-medium truncate text-start hover:text-primary active:opacity-70 transition-colors block"
                                     title="View habit stats" aria-label="View habit stats"
                                   >
                                     {habit.title}
@@ -967,7 +967,7 @@ export default function Habits() {
                                     </div>
                                   )}
                                 </div>
-                                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity ml-auto">
+                                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity ms-auto">
                                   <button
                                     onClick={() => handleOpenModal(habit)}
                                     className="p-1.5 rounded hover:bg-secondary transition-colors"
@@ -1148,7 +1148,7 @@ export default function Habits() {
                                               e.stopPropagation();
                                               handleOpenAzkarTarget(azkarCat);
                                             }}
-                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ms-1"
                                             title={`فتح ${azkarCat} في قسم الأذكار`}
                                           >
                                             <Sparkles size={11} />
@@ -1165,7 +1165,7 @@ export default function Habits() {
                                             e.stopPropagation();
                                             handleOpenQuranTarget(quranTarget);
                                           }}
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ms-1"
                                           title={`فتح ${quranTarget.surahName} في المصحف`}
                                         >
                                           <BookOpen size={11} />
@@ -1192,7 +1192,7 @@ export default function Habits() {
                                           handleRescueStreak(habit, rescuableStreaks[habit.id]);
                                         }}
                                         className={cn(
-                                          "text-[10px] px-1.5 py-0.5 rounded font-semibold transition-all shrink-0 active:scale-95 ml-2",
+                                          "text-[10px] px-1.5 py-0.5 rounded font-semibold transition-all shrink-0 active:scale-95 ms-2",
                                           pointsBalance >= getHabitRescueCost(rescuableStreaks[habit.id] ?? 0)
                                             ? "bg-amber-500/20 text-amber-400 hover:bg-amber-500/30"
                                             : "bg-zinc-800 text-zinc-500 cursor-not-allowed opacity-50"
@@ -1287,7 +1287,7 @@ export default function Habits() {
                                               e.stopPropagation();
                                               handleOpenAzkarTarget(azkarCat);
                                             }}
-                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+                                            className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ms-1"
                                             title={`فتح ${azkarCat} في قسم الأذكار`}
                                           >
                                             <Sparkles size={11} />
@@ -1304,7 +1304,7 @@ export default function Habits() {
                                             e.stopPropagation();
                                             handleOpenQuranTarget(quranTarget);
                                           }}
-                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ml-1"
+                                          className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-500/15 text-emerald-600 dark:text-emerald-400 hover:bg-emerald-500/25 transition-all shrink-0 cursor-pointer active:scale-95 ms-1"
                                           title={`فتح ${quranTarget.surahName} في المصحف`}
                                         >
                                           <BookOpen size={11} />

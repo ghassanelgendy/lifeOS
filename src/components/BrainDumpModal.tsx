@@ -907,7 +907,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
               <span className="sm:hidden">Inbox</span>
               <span className="hidden sm:inline">Thought Inbox</span>
               {unprocessedNotes.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold">
+                <span className="ms-1 px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold">
                   {unprocessedNotes.length}
                 </span>
               )}
@@ -927,7 +927,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
               <span className="sm:hidden">Organize</span>
               <span className="hidden sm:inline">AI Organizer</span>
               {analysis && (
-                <span className="ml-1 w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="ms-1 w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
               )}
             </button>
 
@@ -946,7 +946,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
               <span className="sm:hidden">Tasks</span>
               <span className="hidden sm:inline">All Tasks</span>
               {unaddedBrainDumpTasks.length > 0 && (
-                <span className="ml-1 px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold">
+                <span className="ms-1 px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold">
                   {unaddedBrainDumpTasks.length}
                 </span>
               )}
@@ -1071,7 +1071,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
                     </button>
                   </div>
                 </div>
-                <div className="max-h-[380px] overflow-y-auto pr-1">
+                <div className="max-h-[380px] overflow-y-auto pe-1">
                   <div className="flex items-center justify-between gap-2 mb-2">
                     <h3 className="text-sm font-bold text-foreground">{previewNote.title}</h3>
                     {previewNote.ai_analysis ? (
@@ -1094,13 +1094,13 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
                 {/* Search & Batch Actions Header */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="relative flex-1 min-w-[160px]">
-                    <Search size={14} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Search size={14} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                     <input
                       type="text"
                       placeholder="Search captured thoughts..."
                       value={inboxSearch}
                       onChange={(e) => setInboxSearch(e.target.value)}
-                      className="w-full pl-9 pr-3 py-1.5 bg-secondary/40 border border-border rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-primary"
+                      className="w-full ps-9 pe-3 py-1.5 bg-secondary/40 border border-border rounded-xl text-xs focus:outline-none focus:ring-1 focus:ring-primary"
                     />
                   </div>
 
@@ -1119,7 +1119,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
                 </div>
 
                 {/* Thoughts List */}
-                <div className="max-h-80 overflow-y-auto space-y-2 pr-1">
+                <div className="max-h-80 overflow-y-auto space-y-2 pe-1">
                   {filteredInboxNotes.length === 0 ? (
                     <div className="p-8 text-center text-xs text-muted-foreground border border-dashed border-border rounded-xl">
                       No brain dump thoughts found. Use Quick Dump to capture your first thought!
@@ -1366,7 +1366,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
 
                               {/* Priority Pill */}
                               <span className={cn(
-                                "uppercase px-1.5 py-0.5 rounded-lg text-[9px] font-bold border ml-auto",
+                                "uppercase px-1.5 py-0.5 rounded-lg text-[9px] font-bold border ms-auto",
                                 task.priority === 'urgent' || task.priority === 'high'
                                   ? "bg-red-500/10 text-red-400 border-red-500/30"
                                   : "bg-secondary text-muted-foreground border-border"
@@ -1524,7 +1524,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
                 <p>Organize a note in the <strong>AI Organizer</strong> tab first to extract tasks here.</p>
               </div>
             ) : (
-              <div className="space-y-2 max-h-[440px] overflow-y-auto pr-1">
+              <div className="space-y-2 max-h-[440px] overflow-y-auto pe-1">
                 {allBrainDumpTasks.map(({ note, task, taskIndex, linkedTask }) => {
                   const status = !linkedTask ? 'unadded' : linkedTask.is_completed ? 'done' : 'pending';
                   return (
@@ -1549,7 +1549,7 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
                             setPreviewNote(note);
                             setActiveTab('inbox');
                           }}
-                          className="text-[10px] text-muted-foreground hover:text-primary hover:underline truncate max-w-[220px] text-left"
+                          className="text-[10px] text-muted-foreground hover:text-primary hover:underline truncate max-w-[220px] text-start"
                           title="Open source note"
                         >
                           from "{note.title}"

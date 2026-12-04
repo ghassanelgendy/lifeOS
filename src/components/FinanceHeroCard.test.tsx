@@ -18,7 +18,7 @@ describe('FinanceHeroCard Component', () => {
     
     // Check text color class (green for positive)
     const balanceElement = screen.getByText(`${CURRENCY_SYMBOL}3,000`);
-    expect(balanceElement).toHaveClass('text-green-400');
+    expect(balanceElement).toHaveClass('text-green-700', 'dark:text-green-400');
   });
 
   it('renders negative balance correctly with minus sign', () => {
@@ -34,7 +34,7 @@ describe('FinanceHeroCard Component', () => {
     
     // Check text color class (red for negative)
     const balanceElement = screen.getByText(`−${CURRENCY_SYMBOL}3,000`);
-    expect(balanceElement).toHaveClass('text-red-400');
+    expect(balanceElement).toHaveClass('text-red-700', 'dark:text-red-400');
   });
 
   it('applies blur when privacyMode is true', () => {

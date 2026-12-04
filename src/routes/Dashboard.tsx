@@ -1120,7 +1120,7 @@ export default function Dashboard() {
                   exit={{ opacity: 0, scale: 0.92, y: 12 }}
                   transition={{ type: 'spring', stiffness: 420, damping: 30, mass: 0.7 }}
                   className={cn(
-                    "absolute bottom-full mb-3 right-0 w-48 overflow-hidden p-1.5 flex flex-col gap-0.5 origin-bottom-right",
+                    "absolute bottom-full mb-3 end-0 w-48 overflow-hidden p-1.5 flex flex-col gap-0.5 origin-bottom-right",
                     androidNative
                       ? "rounded-m3-large bg-m3-surface-container-high border border-m3-outline-variant shadow-lg"
                       : "rounded-2xl bg-raised border border-separator shadow-overlay"
@@ -1140,7 +1140,7 @@ export default function Dashboard() {
                         data-fab-item-index={idx}
                         onClick={() => handleQuickAdd(item.type)}
                         className={cn(
-                          "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-left transition-colors text-sm font-medium touch-none select-none",
+                          "w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-start transition-colors text-sm font-medium touch-none select-none",
                           isActive
                             ? "bg-primary text-primary-foreground"
                             : "hover:bg-secondary/60 text-foreground"

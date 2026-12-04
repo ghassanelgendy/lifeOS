@@ -320,7 +320,7 @@ export default function Sleep() {
 
                   {/* Stage Metrics Grid */}
                   <div className="grid grid-cols-4 gap-2 pt-2 border-t border-border">
-                    <div className="text-left">
+                    <div className="text-start">
                       <div className="flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
                         <span className="w-2 h-2 rounded-full" style={{ background: STAGE_COLORS.Deep }} />
                         <span>Deep</span>
@@ -329,7 +329,7 @@ export default function Sleep() {
                       <p className="text-[10px] text-muted-foreground">{pct(active.deepMinutes, active.sleepMinutes)}%</p>
                     </div>
 
-                    <div className="text-left">
+                    <div className="text-start">
                       <div className="flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
                         <span className="w-2 h-2 rounded-full" style={{ background: STAGE_COLORS.Core }} />
                         <span>Core</span>
@@ -338,7 +338,7 @@ export default function Sleep() {
                       <p className="text-[10px] text-muted-foreground">{pct(active.coreMinutes, active.sleepMinutes)}%</p>
                     </div>
 
-                    <div className="text-left">
+                    <div className="text-start">
                       <div className="flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
                         <span className="w-2 h-2 rounded-full" style={{ background: STAGE_COLORS.REM }} />
                         <span>REM</span>
@@ -347,7 +347,7 @@ export default function Sleep() {
                       <p className="text-[10px] text-muted-foreground">{pct(active.remMinutes, active.sleepMinutes)}%</p>
                     </div>
 
-                    <div className="text-left">
+                    <div className="text-start">
                       <div className="flex items-center gap-1 text-[11px] text-muted-foreground font-medium">
                         <span className="w-2 h-2 rounded-full" style={{ background: STAGE_COLORS.Awake }} />
                         <span>Awake</span>
@@ -375,7 +375,7 @@ export default function Sleep() {
                     <h2 className="text-sm font-semibold text-foreground">30-Day Trends</h2>
                     <p className="text-xs text-muted-foreground mt-0.5">Average sleep per night</p>
                   </div>
-                  <div className="text-right">
+                  <div className="text-end">
                     <p className="text-[10px] text-muted-foreground uppercase tracking-wider">30d Avg</p>
                     <p className={cn("text-lg font-bold text-foreground tracking-tight mt-0.5", privacyMode && "blur-sm")}>
                       {monthly.length > 0 ? formatDuration(Math.round(thirtyDayAvg * 60)) : '0h 0m'}
@@ -400,7 +400,6 @@ export default function Sleep() {
                         stroke="var(--color-border)"
                         tickLine={false}
                         axisLine={false}
-                        dx={-5}
                       />
                       <Tooltip 
                         cursor={{ fill: 'var(--color-secondary)', opacity: 0.5, radius: 6 }}
@@ -545,14 +544,14 @@ export default function Sleep() {
                     </button>
                   </div>
                 </div>
-                <div className="space-y-2 max-h-[600px] overflow-y-auto pr-2 -mr-2">
+                <div className="space-y-2 max-h-[600px] overflow-y-auto pe-2 -me-2">
                   {sessions.slice(0, sessionLimit).map((s) => (
                     <button
                       type="button"
                       key={s.key}
                       onClick={() => setSelectedSession(s)}
                       className={cn(
-                        "w-full text-left rounded-xl border border-border bg-black/10 dark:bg-foreground/5 p-4 transition-all hover:bg-black/20 dark:hover:bg-foreground/10",
+                        "w-full text-start rounded-xl border border-border bg-black/10 dark:bg-foreground/5 p-4 transition-all hover:bg-black/20 dark:hover:bg-foreground/10",
                         s.key === active?.key && "ring-1 ring-inset ring-primary/45 bg-primary/10 border-transparent"
                       )}
                     >
@@ -563,7 +562,7 @@ export default function Sleep() {
                             {format(s.bedtime, 'h:mm a')} → {format(s.waketime, 'h:mm a')}
                           </p>
                         </div>
-                        <div className="text-right">
+                        <div className="text-end">
                           <p className="text-sm font-bold text-foreground">{formatDuration(s.sleepMinutes)}</p>
                           <p className="text-[10px] text-muted-foreground mt-0.5">Efficiency: {pct(s.sleepMinutes, s.totalMinutes)}%</p>
                         </div>

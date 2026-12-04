@@ -15,6 +15,9 @@ import { FormActions } from './FormActions';
 const num = (s: string) => (s.trim() === '' ? null : Math.max(0, Math.round(Number(s))));
 const str = (n: number | null | undefined) => (n == null ? '' : String(n));
 
+const sameFoods = (a: { food_id: string; amount: number }[], b: { food_id: string; amount: number }[]) =>
+  a.length === b.length && a.every((x) => b.some((y) => y.food_id === x.food_id && y.amount === x.amount));
+
 /** A meal is either built from foods (macros calculated) or typed by hand. */
 export function MealForm({ plan, kind, meal, onClose }: {
   plan: TrainingPlan;
@@ -57,22 +60,30 @@ export function MealForm({ plan, kind, meal, onClose }: {
           e.preventDefault();
           const typed = items.trim();
           if (!built && !typed) return;
+          const content = built
+            ? { items: describePortions(portions), ...total }
+            : {
+                items: typed,
+                kcal: num(macros.kcal),
+                protein_g: num(macros.protein_g),
+                carbs_g: num(macros.carbs_g),
+                fat_g: num(macros.fat_g),
+              };
+          const next = rows.map((r) => ({ food_id: r.food_id, amount: Number(r.amount) }));
+          // A new meal has no history; a new time or order leaves totals alone.
+          const sameNutrition = !meal || (
+            sameFoods(meal.meal_items ?? [], next) &&
+            (['items', 'kcal', 'protein_g', 'carbs_g', 'fat_g'] as const).every(
+              (key) => (content[key] ?? null) === (meal[key] ?? null)));
           save.mutate({
             id,
             plan_id: plan.id,
             day_kind: kind,
             sort_order: num(order) ?? 0,
             time_label: timeLabel.trim(),
-            ...(built
-              ? { items: describePortions(portions), ...total }
-              : {
-                  items: typed,
-                  kcal: num(macros.kcal),
-                  protein_g: num(macros.protein_g),
-                  carbs_g: num(macros.carbs_g),
-                  fat_g: num(macros.fat_g),
-                }),
-            foods: rows.map((r) => ({ food_id: r.food_id, amount: Number(r.amount) })),
+            ...content,
+            foods: next,
+            sameNutrition,
           }, { onSuccess: onClose });
         }}
       >
@@ -121,6 +132,7 @@ export function MealForm({ plan, kind, meal, onClose }: {
             </div>
           </>
         )}
+        {meal && <p className="text-caption text-ink-3">Days that already ticked this meal keep their old totals</p>}
         <Input label="Order in the day" type="number" min={0} value={order} onChange={(e) => setOrder(e.target.value)} />
         <FormActions
           pending={save.isPending || remove.isPending}

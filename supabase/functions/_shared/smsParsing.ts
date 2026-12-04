@@ -5,6 +5,7 @@
 // runtimes can import it. Changing a rule here changes the edge function's behaviour too.
 
 import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from './banks.ts';
+import { classifySms, type SmsVerdict } from './smsGuard.ts';
 
 export interface ParsedTransaction {
   bank: string;
@@ -19,6 +20,7 @@ export interface ParsedTransaction {
   originalMessage: string;
   /** If true, do not insert (OTP, PIN update, request submitted, etc.) */
   skipInsert?: boolean;
+  verdict?: SmsVerdict;
 }
 
 export class TransactionParser {
@@ -170,7 +172,8 @@ export class TransactionParser {
 
   determineCashFlow(direction: string, type: string): string {
     const t = `${direction} ${type}`.toLowerCase();
-    if (/in|credit|deposit|received|added|إضافة|reversed|reversal|استقبلت|إستلام/.test(t)) return 'Cash In (+)';
+    if (type.toLowerCase() === 'declined') return 'Unknown';
+    if (/\bin\b|credit|deposit|received|added|إضافة|reversed|reversal|استقبلت|إستلام/.test(t)) return 'Cash In (+)';
     if (/out|debit|purchase|withdrawal|sent|deducted|charges|خصم|تنفيذ|declined/.test(t)) return 'Cash Out (-)';
     return 'Unknown';
   }
@@ -268,7 +271,7 @@ export class TransactionParser {
     }
 
     const lower = text.toLowerCase();
-    if (/declined|invalid pin/i.test(lower)) {
+    if (classifySms(text) === 'declined') {
       data.type = 'Declined';
       data.direction = 'None';
       return data;
@@ -333,7 +336,7 @@ export class TransactionParser {
     }
 
     const lower = text.toLowerCase();
-    if (/declined|ناسف لعدم إتمام/i.test(text)) {
+    if (classifySms(text) === 'declined') {
       data.type = 'Declined';
       data.direction = 'None';
       return data;
@@ -433,7 +436,7 @@ export class TransactionParser {
     let m = /رقم\s*(\d{4})|بطاقة.*?(\d{4})\s*By/.exec(text);
     if (m) data.account = `****${m[1] || m[2]}`;
 
-    if (/ناسف لعدم إتمام|declined/i.test(text)) {
+    if (classifySms(text) === 'declined') {
       data.type = 'Declined';
       data.direction = 'None';
       return data;
@@ -513,8 +516,27 @@ export class TransactionParser {
       originalMessage: message,
     };
 
-    if (this.shouldSkipInsert(message, { ...data, amount })) {
+    if (out.type === 'Declined' || this.shouldSkipInsert(message, { ...data, amount })) {
       out.skipInsert = true;
+    }
+
+    const verdict = classifySms(message);
+    out.verdict = verdict;
+    if (verdict === 'declined') {
+      out.type = 'Declined';
+      out.direction = 'None';
+      out.skipInsert = true;
+      out.cashFlow = this.determineCashFlow(out.direction, out.type);
+    } else if (verdict === 'unreadable') {
+      out.skipInsert = true;
+    } else if (verdict === 'reversal') {
+      out.type = 'Reversal';
+      out.direction = 'In';
+      out.cashFlow = this.determineCashFlow(out.direction, out.type);
+    } else if (verdict === 'refund') {
+      out.type = 'Refund';
+      out.direction = 'In';
+      out.cashFlow = this.determineCashFlow(out.direction, out.type);
     }
     return out;
   }
@@ -569,7 +591,7 @@ export function toSchemaCategory(cat: string): string {
 export function getDefaultCategory(transactionType: string, entity: string | null): string {
   const type = transactionType.toLowerCase();
   const ent = (entity || '').toLowerCase().trim();
-  const isIn = /in|credit|received|deposit|إضافة|reversal/.test(type) || /in|credit|received/.test(ent);
+  const isIn = /in|credit|received|deposit|إضافة|reversal|refund/.test(type) || /in|credit|received/.test(ent);
 
   if (isIn) {
     if (type.includes('salary') || type.includes('payroll')) return 'salary';
@@ -611,7 +633,8 @@ export interface CategorizedTransaction {
  */
 export function categorizeParsedTransaction(parsed: ParsedTransaction, rules: TransactionRule[]): CategorizedTransaction {
   let category = 'Uncategorized';
-  let type: 'income' | 'expense' = parsed.direction === 'In' ? 'income' : 'expense';
+  const isReversalOrRefund = parsed.type === 'Reversal' || parsed.type === 'Refund';
+  let type: 'income' | 'expense' = parsed.direction === 'In' || isReversalOrRefund ? 'income' : 'expense';
   if (parsed.direction === 'None' || parsed.type === 'Declined') type = 'expense';
 
   let matchedRule = false;
@@ -653,6 +676,13 @@ export function categorizeParsedTransaction(parsed: ParsedTransaction, rules: Tr
     category = getDefaultCategory(parsed.type, parsed.entity);
   }
   category = toSchemaCategory(category);
+
+  if (isReversalOrRefund) {
+    type = 'income';
+    if (!['salary', 'freelance', 'investment', 'other_income'].includes(category)) {
+      category = 'other_income';
+    }
+  }
 
   // Ensure category is never blank - default based on transaction type
   if (!category || category.trim() === '' || category === 'Uncategorized') {

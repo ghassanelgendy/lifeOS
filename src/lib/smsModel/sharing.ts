@@ -1,0 +1,125 @@
+/**
+ * Opt-in sharing of corrected bank messages, redacted on the phone (see redact.ts). Android only,
+ * only after consent, and only from the text this phone remembered at import. Free of model code.
+ */
+import { isAndroidNative } from '../androidAuth';
+import { hasConsent, revokeConsent, saveConsent } from '../consent';
+import { supabase } from '../supabase';
+import { readMemory, type LearnableTransaction } from './learning.ts';
+import { redactSms, type SharedTemplate } from './redact.ts';
+
+/** Version of the weights shipped with the app; bump when weights.json is retrained. */
+export const MODEL_VERSION = 1;
+const MAX_QUEUE = 50;
+
+export interface SampleLabel {
+  kind: 'transaction' | 'other' | 'declined';
+  direction: 'In' | 'Out' | null;
+}
+export type Sample = SharedTemplate & SampleLabel & { model_version: number };
+
+interface State {
+  queue: Sample[];
+  /** The user opted out and the server copy still has to be deleted. */
+  revokePending: boolean;
+}
+
+type Store = Pick<Storage, 'getItem' | 'setItem'>;
+type Client = Pick<typeof supabase, 'from'>;
+
+const keyFor = (userId: string) => `lifeos_sms_share_v1:${userId}`;
+const same = (a: Sample, b: Sample) => a.sender === b.sender && a.template === b.template;
+
+export function readShareState(userId: string, store: Store = window.localStorage): State {
+  try {
+    const saved = JSON.parse(store.getItem(keyFor(userId)) ?? '{}') as Partial<State>;
+    return { queue: saved.queue ?? [], revokePending: !!saved.revokePending };
+  } catch {
+    return { queue: [], revokePending: false };
+  }
+}
+
+function write(userId: string, state: State, store: Store): void {
+  try {
+    store.setItem(keyFor(userId), JSON.stringify(state));
+  } catch {
+    // Storage full or blocked: nothing is shared.
+  }
+}
+
+function redacted(userId: string, transaction: LearnableTransaction | undefined, store: Store): SharedTemplate | null {
+  const key = transaction?.processing_notes;
+  // Only text imported by this phone: never `raw_sms`, which may come from other paths.
+  const message = key ? readMemory(userId, store).messages[key] : undefined;
+  return message ? redactSms(message.sender, message.body) : null;
+}
+
+const allowed = (userId: string) => isAndroidNative() && hasConsent(userId, 'smsSharing');
+
+/** The exact wording that would be shared, to show the user; null when nothing would be. */
+export function previewSample(userId: string, transaction: LearnableTransaction | undefined, store: Store = window.localStorage): string | null {
+  return allowed(userId) ? (redacted(userId, transaction, store)?.template ?? null) : null;
+}
+
+export function queueSample(userId: string, transaction: LearnableTransaction | undefined, label: SampleLabel, store: Store = window.localStorage): boolean {
+  if (!allowed(userId)) return false;
+  const shared = redacted(userId, transaction, store);
+  if (!shared) return false;
+  const sample: Sample = { ...shared, ...label, model_version: MODEL_VERSION };
+  const state = readShareState(userId, store);
+  write(userId, { ...state, queue: [...state.queue.filter((s) => !same(s, sample)), sample].slice(-MAX_QUEUE) }, store);
+  return true;
+}
+
+export async function flushSamples(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<void> {
+  try {
+    for (const sample of readShareState(userId, store).queue) {
+      if (!allowed(userId)) return;
+      const { error } = await client.from('sms_training_samples').insert({ ...sample, user_id: userId });
+      // 23505: this wording was already shared.
+      if (error && error.code !== '23505') {
+        if (/limit reached/i.test(error.message)) return;
+        continue;
+      }
+      const state = readShareState(userId, store);
+      write(userId, { ...state, queue: state.queue.filter((s) => !same(s, sample)) }, store);
+    }
+  } catch {
+    // Offline: the queue is kept for next time.
+  }
+}
+
+export async function enableSharing(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<boolean> {
+  try {
+    // A pending opt-out must finish first, or its retry would undo this opt-in.
+    if (!(await retryPendingRevoke(userId, client, store))) throw new Error('opt-out pending');
+    const { error } = await client.from('sms_sharing_consent').insert({ user_id: userId });
+    if (error && error.code !== '23505') throw error;
+    saveConsent(userId, 'smsSharing');
+    return true;
+  } catch {
+    revokeConsent(userId, 'smsSharing');
+    return false;
+  }
+}
+
+export async function disableSharing(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<boolean> {
+  revokeConsent(userId, 'smsSharing');
+  write(userId, { queue: [], revokePending: true }, store);
+  return retryPendingRevoke(userId, client, store);
+}
+
+/** True when no opt-out is left to finish. */
+export async function retryPendingRevoke(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<boolean> {
+  if (!readShareState(userId, store).revokePending) return true;
+  try {
+    for (const table of ['sms_training_samples', 'sms_sharing_consent'] as const) {
+      const { error } = await client.from(table).delete().eq('user_id', userId);
+      if (error) return false;
+    }
+  } catch {
+    return false;
+  }
+  write(userId, { queue: [], revokePending: false }, store);
+  return true;
+}

@@ -128,7 +128,7 @@ export const QadaaSetupModal: React.FC<QadaaSetupModalProps> = ({
                   setMadhab(m.key as QadaaMadhab);
                   if (m.key === 'hanafi') setIncludeWitr(true);
                 }}
-                className={`p-3 rounded-xl border text-right transition-all flex flex-col justify-between ${
+                className={`p-3 rounded-xl border text-end transition-all flex flex-col justify-between ${
                   madhab === m.key
                     ? 'border-primary bg-primary/10 text-primary font-medium ring-1 ring-primary'
                     : 'border-border/60 hover:border-border hover:bg-muted/30 text-muted-foreground'

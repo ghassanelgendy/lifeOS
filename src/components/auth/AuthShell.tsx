@@ -47,7 +47,7 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
   const a = t.auth;
 
   return (
-    <div dir={dir} lang={lang} className={cn('keyboard-viewport grid h-dvh select-text overflow-y-auto bg-background text-foreground lg:grid-cols-2', lang === 'ar' && 'lang-ar')}>
+    <div dir={dir} lang={lang} className={cn('keyboard-viewport grid h-dvh select-text overflow-y-auto bg-background text-foreground lg:grid-cols-2', lang.startsWith('ar') && 'lang-ar')}>
       <div className="flex min-h-full flex-col px-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] pt-[calc(1rem+env(safe-area-inset-top))] sm:px-10">
         <div className="flex items-center justify-between gap-4">
           <Link to="/" className="flex items-center gap-2 rounded-lg" aria-label={a.home}>
@@ -57,7 +57,7 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
           <button
             type="button"
             onClick={toggle}
-            lang={lang === 'ar' ? 'en' : 'ar'}
+            lang={lang.startsWith('ar') ? 'en' : 'ar'}
             aria-label={t.switchLabel}
             className="inline-flex min-h-11 items-center gap-1.5 rounded-lg px-2 text-sm font-semibold text-muted-foreground hover:text-foreground"
           >
@@ -76,10 +76,10 @@ export function AuthShell({ title, lead, children }: { title: string; lead: stri
 
         <div className="flex flex-wrap items-center justify-center gap-x-5">
           <Link to="/privacy" className={quietLink}>
-            {lang === 'ar' ? 'سياسة الخصوصية' : 'Privacy policy'}
+            {lang.startsWith('ar') ? 'سياسة الخصوصية' : 'Privacy policy'}
           </Link>
           <Link to="/terms" className={quietLink}>
-            {lang === 'ar' ? 'شروط الخدمة' : 'Terms of service'}
+            {lang.startsWith('ar') ? 'شروط الخدمة' : 'Terms of service'}
           </Link>
         </div>
       </div>
@@ -169,7 +169,7 @@ export function PasswordField({ value, onChange, disabled, autoComplete, describ
         onClick={() => setShow((s) => !s)}
         aria-label={show ? t.auth.hide : t.auth.show}
         aria-pressed={show}
-        className="absolute bottom-0 right-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
+        className="absolute bottom-0 end-0 flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground"
       >
         {show ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>

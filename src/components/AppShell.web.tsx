@@ -67,7 +67,7 @@ function MobileNavLink({
       )}>
         <Icon size={20} strokeWidth={isActive ? 2.4 : 1.9} />
         {showDot && (
-          <span className="absolute top-1 right-2 inline-flex rounded-full h-2 w-2 bg-rose-500" />
+          <span className="absolute top-1 end-2 inline-flex rounded-full h-2 w-2 bg-rose-500" />
         )}
       </div>
       <span className={cn(
@@ -426,11 +426,11 @@ export function AppShell() {
           className={cn(
             "md:hidden fixed z-[280] w-[min(20rem,85vw)] min-w-[16rem] flex flex-col transition-transform duration-250 ease-out will-change-transform transform-gpu rounded-[24px]",
             "bg-[#F9F9F9]/90 dark:bg-[#1C1C1E]/90 backdrop-blur-xl border border-white/20 dark:border-white/10",
-            isMobileSidebarOpen ? "translate-x-0 shadow-overlay" : "-translate-x-[calc(100%+24px)] shadow-none pointer-events-none"
+            isMobileSidebarOpen ? "translate-x-0 shadow-overlay" : "-translate-x-[calc(100%+24px)] rtl:translate-x-[calc(100%+24px)] shadow-none pointer-events-none"
           )}
           style={{ 
             top: 'calc(12px + env(safe-area-inset-top))', 
-            left: '12px',
+            insetInlineStart: '12px',
             height: 'calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))'
           }}
         >
@@ -482,7 +482,7 @@ export function AppShell() {
                   <div className="relative">
                     <item.icon size={19} className="shrink-0" />
                     {showDot && (
-                      <span className="absolute -top-1 -right-1 inline-flex rounded-full h-2 w-2 bg-rose-500" />
+                      <span className="absolute -top-1 -end-1 inline-flex rounded-full h-2 w-2 bg-rose-500" />
                     )}
                   </div>
                   <span className="min-w-0 break-words">{item.label}</span>
@@ -504,7 +504,7 @@ export function AppShell() {
                 <span className="min-w-0 break-words font-semibold">
                   {isMonthlyWrapDay && !isWeeklyWrapDay ? 'Monthly wrap' : 'Weekly wrap'}
                 </span>
-                <span className="absolute top-2.5 right-3 inline-flex rounded-full h-2 w-2 bg-rose-500" />
+                <span className="absolute top-2.5 end-3 inline-flex rounded-full h-2 w-2 bg-rose-500" />
               </NavLink>
             ) : (
               <NavLink
@@ -530,7 +530,7 @@ export function AppShell() {
       {/* Desktop Sidebar */}
       <aside
         className={cn(
-          "hidden md:flex flex-col border-r border-separator bg-raised transition-[width] duration-200 ease-in-out select-none overflow-hidden motion-reduce:transition-none",
+          "hidden md:flex flex-col border-e border-separator bg-raised transition-[width] duration-200 ease-in-out select-none overflow-hidden motion-reduce:transition-none",
           isSidebarCollapsed ? "w-16" : "w-64"
         )}
       >
@@ -690,7 +690,7 @@ export function AppShell() {
             <button
               data-tour="mobile-menu"
               onClick={() => setMobileSidebarOpen(true)}
-              className="p-2 -ml-1 hover:bg-secondary/80 rounded-xl active:scale-95 transition-colors touch-manipulation text-foreground cursor-pointer"
+              className="p-2 -ms-1 hover:bg-secondary/80 rounded-xl active:scale-95 transition-colors touch-manipulation text-foreground cursor-pointer"
               aria-label="Open menu"
             >
               <Menu size={22} />
@@ -813,7 +813,7 @@ export function AppShell() {
         {location.pathname !== '/chat' && location.pathname !== '/quran' && (
           <nav 
             data-tour="mobile-nav"
-            className="md:hidden fixed bottom-0 left-0 right-0 border-t border-border/80 bg-background/90 backdrop-blur-2xl z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
+            className="md:hidden fixed bottom-0 start-0 end-0 border-t border-border/80 bg-background/90 backdrop-blur-2xl z-50 shadow-[0_-4px_20px_rgba(0,0,0,0.06)]"
             style={{
               paddingBottom: 'max(env(safe-area-inset-bottom), 6px)',
               height: 'calc(62px + env(safe-area-inset-bottom))'

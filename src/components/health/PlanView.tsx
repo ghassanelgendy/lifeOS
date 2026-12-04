@@ -13,6 +13,7 @@ import { workoutChoices } from './choices';
 import { FormActions } from './FormActions';
 import { MealList } from './MealList';
 import { MealForm } from './MealForm';
+import { MealSwapModal } from './MealSwapModal';
 
 type Editing =
   | { type: 'day'; weekday: number }
@@ -26,7 +27,9 @@ const str = (n: number | null | undefined) => (n == null ? '' : String(n));
 export function PlanView({ plan }: { plan: TrainingPlan }) {
   const privacy = useUIStore((s) => s.privacyMode);
   const [editing, setEditing] = useState<Editing>(null);
+  const [swapMealId, setSwapMealId] = useState<string | null>(null);
   const close = () => setEditing(null);
+  const swapMeal = swapMealId ? plan.plan_meals.find((m) => m.id === swapMealId) ?? null : null;
   const fastDays = WEEK_ORDER.filter((d) => plan.fasting_weekdays.includes(d)).map((d) => WEEKDAYS[d]);
 
   return (
@@ -72,7 +75,12 @@ export function PlanView({ plan }: { plan: TrainingPlan }) {
         {(['normal', 'fasting'] as const).map((kind) => (
           <section key={kind}>
             <SectionTitle>{kind === 'fasting' ? 'Meals when fasting' : 'Meals when not fasting'}</SectionTitle>
-            <MealList meals={mealsFor(plan, kind)} hidden={privacy} onPress={(meal) => setEditing({ type: 'meal', kind, meal })} />
+            <MealList
+              meals={mealsFor(plan, kind)}
+              hidden={privacy}
+              onPress={(meal) => setEditing({ type: 'meal', kind, meal })}
+              onSwap={(meal) => setSwapMealId(meal.id)}
+            />
             <Button variant="outline" className="mt-3" onClick={() => setEditing({ type: 'meal', kind })}>Add meal</Button>
           </section>
         ))}
@@ -81,6 +89,7 @@ export function PlanView({ plan }: { plan: TrainingPlan }) {
       {editing?.type === 'day' && <DayForm plan={plan} weekday={editing.weekday} onClose={close} />}
       {editing?.type === 'rules' && <RulesForm plan={plan} onClose={close} />}
       {editing?.type === 'meal' && <MealForm plan={plan} kind={editing.kind} meal={editing.meal} onClose={close} />}
+      {swapMeal && <MealSwapModal meal={swapMeal} onClose={() => setSwapMealId(null)} />}
     </div>
   );
 }

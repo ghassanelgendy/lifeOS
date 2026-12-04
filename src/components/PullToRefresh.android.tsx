@@ -156,7 +156,7 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
     >
       {/* Material 3 circular elevated refresh indicator */}
       <div
-        className="fixed left-0 right-0 flex justify-center pointer-events-none z-40"
+        className="fixed start-0 end-0 flex justify-center pointer-events-none z-40"
         style={{
           top: 'calc(3.5rem + var(--safe-area-inset-top))',
           opacity: showIndicator ? Math.min(1, progress * 1.25) : 0,

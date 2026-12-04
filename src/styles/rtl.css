@@ -17,11 +17,16 @@ html[dir="rtl"] .font-arabic-quran {
   font-family: 'Scheherazade New', 'Amiri', serif;
 }
 
-/* Keep emails, passwords, URLs, numbers, and code cleanly left-to-right inside RTL layouts. */
+/* Emails, URLs and numbers read left-to-right but sit like the rest of the form, so that the
+   padding left for an icon stays on the icon's side. Code stays left-to-right. */
 html[dir="rtl"] input[type="email"],
 html[dir="rtl"] input[type="url"],
 html[dir="rtl"] input[type="tel"],
-html[dir="rtl"] input[type="number"],
+html[dir="rtl"] input[type="number"] {
+  unicode-bidi: plaintext;
+  text-align: right;
+}
+
 html[dir="rtl"] code,
 html[dir="rtl"] pre {
   direction: ltr;
@@ -43,4 +48,14 @@ html[dir="rtl"] [data-fab-container] .origin-bottom-right {
   right: auto;
   left: 0;
   transform-origin: bottom left;
+}
+
+/* Directional icons mirror in RTL; ones that already rotate or handle RTL themselves are left alone. */
+html[dir="rtl"] :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right):not([class*="rotate-"], [class*="scale-x"], .rtl-flip):not([dir="ltr"] *) {
+  scale: -1 1;
+}
+
+/* Amounts and times read in their own direction: "E£-1,600" must not become "1,600-E£". */
+html[dir="rtl"] span.tabular-nums {
+  unicode-bidi: plaintext;
 }

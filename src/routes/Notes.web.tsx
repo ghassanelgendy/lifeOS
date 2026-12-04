@@ -406,12 +406,12 @@ export default function NotesWeb() {
         <aside className="lg:col-span-3 rounded-xl border border-border bg-card overflow-hidden flex flex-col min-h-0">
           <div className="p-3 border-b border-border space-y-2 shrink-0">
             <div className="relative">
-              <Search size={17} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Search size={17} className="absolute start-3.5 top-1/2 -translate-y-1/2 text-muted-foreground" />
               <input
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
                 placeholder="Search all notes (title & content)..."
-                className="w-full rounded-lg border border-border bg-background pl-10 pr-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
+                className="w-full rounded-lg border border-border bg-background ps-10 pe-3 py-2.5 text-sm outline-none focus:ring-2 focus:ring-ring"
               />
             </div>
           </div>
@@ -424,7 +424,7 @@ export default function NotesWeb() {
               type="button"
               onClick={() => setActiveFolderFilter(ALL_NOTES)}
               className={cn(
-                "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-left",
+                "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-start",
                 activeFolderFilter === ALL_NOTES ? "bg-primary/10 text-primary font-semibold" : "hover:bg-secondary text-muted-foreground hover:text-foreground"
               )}
             >
@@ -437,7 +437,7 @@ export default function NotesWeb() {
               type="button"
               onClick={() => setActiveFolderFilter(PINNED_NOTES)}
               className={cn(
-                "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-left",
+                "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-start",
                 activeFolderFilter === PINNED_NOTES ? "bg-amber-500/10 text-amber-600 dark:text-amber-400 font-semibold" : "hover:bg-secondary text-muted-foreground hover:text-foreground"
               )}
             >
@@ -450,7 +450,7 @@ export default function NotesWeb() {
               type="button"
               onClick={() => setActiveFolderFilter(BRAIN_DUMP_NOTES)}
               className={cn(
-                "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-left",
+                "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-start",
                 activeFolderFilter === BRAIN_DUMP_NOTES ? "bg-purple-500/10 text-purple-600 dark:text-purple-400 font-semibold" : "hover:bg-secondary text-muted-foreground hover:text-foreground"
               )}
             >
@@ -463,7 +463,7 @@ export default function NotesWeb() {
               type="button"
               onClick={() => setActiveFolderFilter(NO_FOLDER)}
               className={cn(
-                "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-left",
+                "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-start",
                 activeFolderFilter === NO_FOLDER ? "bg-primary/10 text-primary font-semibold" : "hover:bg-secondary text-muted-foreground hover:text-foreground"
               )}
             >
@@ -505,7 +505,7 @@ export default function NotesWeb() {
                       type="button"
                       onClick={() => setActiveFolderFilter(folder.id)}
                       className={cn(
-                        "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-left pr-12",
+                        "w-full flex items-center justify-between px-3 py-2 rounded-lg font-medium transition-colors text-start pe-12",
                         isSelected ? "bg-primary/10 text-primary font-semibold" : "hover:bg-secondary text-muted-foreground hover:text-foreground"
                       )}
                     >
@@ -518,7 +518,7 @@ export default function NotesWeb() {
                   )}
 
                   {!isEditingThis && (
-                    <div className="absolute right-1 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 bg-card/90 rounded px-1">
+                    <div className="absolute end-1 opacity-0 group-hover:opacity-100 flex items-center gap-0.5 bg-card/90 rounded px-1">
                       <button
                         type="button"
                         onClick={() => {
@@ -648,7 +648,7 @@ export default function NotesWeb() {
                       setSaveMessage('');
                     }}
                     className={cn(
-                      "w-full text-left p-3.5 rounded-xl border transition-all relative",
+                      "w-full text-start p-3.5 rounded-xl border transition-all relative",
                       isChecked
                         ? "border-primary/40 bg-primary/10 ring-1 ring-primary/30"
                         : isActive
@@ -743,7 +743,7 @@ export default function NotesWeb() {
                   aria-label="Folder"
                   value={draftFolderId}
                   onChange={(e) => setDraftFolderId(e.target.value)}
-                  className="bg-transparent border-none outline-none text-xs font-medium text-foreground cursor-pointer pr-1"
+                  className="bg-transparent border-none outline-none text-xs font-medium text-foreground cursor-pointer pe-1"
                 >
                   {folderOptions.map((opt) => (
                     <option key={opt.value} value={opt.value} className="bg-popover text-popover-foreground">
@@ -766,7 +766,7 @@ export default function NotesWeb() {
               </label>
 
               {/* Word & Char Counts */}
-              <div className="flex items-center gap-1.5 text-caption text-muted-foreground ml-auto">
+              <div className="flex items-center gap-1.5 text-caption text-muted-foreground ms-auto">
                 <span>{wordCount} words</span>
                 <span>•</span>
                 <span>{charCount} chars</span>
@@ -775,7 +775,7 @@ export default function NotesWeb() {
               <button
                 type="button"
                 onClick={() => setIsEditing((v) => !v)}
-                className="flex items-center gap-1 text-xs text-primary font-medium hover:underline ml-2"
+                className="flex items-center gap-1 text-xs text-primary font-medium hover:underline ms-2"
               >
                 {isEditing ? <Eye size={14} /> : <Pencil size={14} />}
                 {isEditing ? 'Preview' : 'Edit'}

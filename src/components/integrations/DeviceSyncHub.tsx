@@ -21,6 +21,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { ensureConsent } from '../../lib/consent';
 import { LifeOSAndroidBridge, syncAndroidNativeBridge } from '../../lib/nativeBridge';
 import { AndroidSmsBackfill } from './AndroidSmsBackfill';
+import { SmsSharingToggle } from './SmsSharingToggle';
 import { describeScreenTimeSync, type ScreenTimeSyncStatus } from '../../lib/screenTimeSyncStatus';
 import { useUIStore } from '../../stores/useUIStore';
 import { cn } from '../../lib/utils';
@@ -389,7 +390,7 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
               href={DESKTOP_RELEASES_URL}
               target="_blank"
               rel="noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline ml-auto"
+              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline ms-auto"
             >
               Get Desktop / Chronos <ExternalLink className="size-3" />
             </a>
@@ -556,6 +557,7 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
               </Button>
 
               <AndroidSmsBackfill hasSmsPermission={androidStatus.hasSmsPermission} />
+              <SmsSharingToggle />
 
               <Button
                 size="sm"

@@ -1,3 +1,5 @@
+import { translateDateText } from './dateText';
+import { lookupExtraPhrase } from './phrases';
 import type { AppLanguage } from './types';
 
 export interface BilingualEntry {
@@ -58,6 +60,63 @@ export const UI_PHRASES: Record<string, BilingualEntry> = {
   'Add to workout': { ar: 'إضافة إلى تمرين', 'ar-EG': 'ضيف على تمرينة' },
   'Offline: you can browse. Connect to add exercises.': { ar: 'دون اتصال: يمكنك التصفح. اتصل لإضافة التمارين.', 'ar-EG': 'مفيش نت: تقدر تتفرج. وصّل النت عشان تضيف.' },
   'Connect to the internet to change your plan.': { ar: 'اتصل بالإنترنت لتعديل خطتك.', 'ar-EG': 'وصّل النت عشان تعدّل خطتك.' },
+  'Find alternatives': { ar: 'البحث عن بدائل', 'ar-EG': 'دوّر على بدائل' },
+  'Alternatives': { ar: 'البدائل', 'ar-EG': 'البدائل' },
+  'Just this day': { ar: 'هذا اليوم فقط', 'ar-EG': 'اليوم ده بس' },
+  'Replace in plan': { ar: 'استبدال في الخطة', 'ar-EG': 'بدّله في الخطة' },
+  'Search exercises': { ar: 'ابحث في التمارين', 'ar-EG': 'دوّر في التمارين' },
+  'Muscle': { ar: 'العضلة', 'ar-EG': 'العضلة' },
+  'Loading exercises': { ar: 'جارٍ تحميل التمارين', 'ar-EG': 'بنحمّل التمارين' },
+  'Exercises did not load': { ar: 'تعذّر تحميل التمارين', 'ar-EG': 'التمارين محملتش' },
+  'No alternatives found': { ar: 'لا توجد بدائل', 'ar-EG': 'مفيش بدائل' },
+  'Not changed. Try again.': { ar: 'لم يتم التغيير. حاول مرة أخرى.', 'ar-EG': 'متغيّرش. جرّب تاني.' },
+  'Swap': { ar: 'تبديل', 'ar-EG': 'بدّل' },
+  'Reset to plan meal': { ar: 'إرجاع لوجبة الخطة', 'ar-EG': 'رجّع لوجبة الخطة' },
+  'Different meal for this day': { ar: 'وجبة مختلفة لهذا اليوم', 'ar-EG': 'وجبة مختلفة لليوم ده' },
+  'Day meals did not load.': { ar: 'تعذّر تحميل وجبات اليوم.', 'ar-EG': 'وجبات اليوم محمّلتش.' },
+  'Leave out': { ar: 'استبعاد', 'ar-EG': 'من غير' },
+  'Saved on this device': { ar: 'محفوظ على هذا الجهاز', 'ar-EG': 'متحفظ على الجهاز ده' },
+  'Dairy': { ar: 'الألبان', 'ar-EG': 'ألبان' },
+  'Eggs': { ar: 'البيض', 'ar-EG': 'بيض' },
+  'Fish': { ar: 'السمك', 'ar-EG': 'سمك' },
+  'Shellfish': { ar: 'المحار والقشريات', 'ar-EG': 'جمبري ومحار' },
+  'Nuts': { ar: 'المكسرات', 'ar-EG': 'مكسرات' },
+  'Peanuts': { ar: 'الفول السوداني', 'ar-EG': 'سوداني' },
+  'Gluten': { ar: 'الغلوتين', 'ar-EG': 'جلوتين' },
+  'Red meat': { ar: 'اللحوم الحمراء', 'ar-EG': 'لحمة حمرا' },
+  'Soy': { ar: 'الصويا', 'ar-EG': 'صويا' },
+  'Sesame': { ar: 'السمسم', 'ar-EG': 'سمسم' },
+  'Calorie target': { ar: 'هدف السعرات', 'ar-EG': 'السعرات المطلوبة' },
+  'New meal': { ar: 'وجبة جديدة', 'ar-EG': 'وجبة جديدة' },
+  'Swap a food': { ar: 'تبديل صنف', 'ar-EG': 'بدّل صنف' },
+  'More options': { ar: 'خيارات أكثر', 'ar-EG': 'خيارات تانية' },
+  'No options match. Remove an exclusion or try More options.': {
+    ar: 'لا توجد خيارات مطابقة. أزل أحد المستبعدات أو جرّب خيارات أكثر.',
+    'ar-EG': 'مفيش خيارات مناسبة. شيل حاجة من المستبعدات أو جرّب خيارات تانية.',
+  },
+  'No alternatives for this food': { ar: 'لا توجد بدائل لهذا الصنف', 'ar-EG': 'مفيش بدائل للصنف ده' },
+  'Change the plan': { ar: 'تغيير الخطة', 'ar-EG': 'غيّر الخطة' },
+  'Swapping needs a database update': {
+    ar: 'يحتاج التبديل إلى تحديث قاعدة البيانات',
+    'ar-EG': 'التبديل محتاج تحديث لقاعدة البيانات',
+  },
+  'Connect to the internet to apply': {
+    ar: 'اتصل بالإنترنت للتطبيق',
+    'ar-EG': 'وصّل النت عشان تطبّق التغيير',
+  },
+  'Past days that ticked this meal keep their old totals': {
+    ar: 'تحتفظ الأيام السابقة التي تم فيها تأشير هذه الوجبة بمجاميعها القديمة',
+    'ar-EG': 'الأيام اللي فاتت واتعلمت فيها الوجبة دي هتفضل بحسابها القديم',
+  },
+  'Today was already ticked and keeps the old meal': {
+    ar: 'تم تأشير اليوم بالفعل وسيحتفظ بالوجبة القديمة',
+    'ar-EG': 'النهاردة اتعلم عليه بالفعل وهيفضل بالوجبة القديمة',
+  },
+  'This meal still contains a food you left out': {
+    ar: 'ما زالت هذه الوجبة تحتوي على صنف قمت باستبعاده',
+    'ar-EG': 'الوجبة دي لسه فيها صنف إنت استبعدته',
+  },
+  'Difference:': { ar: 'الفرق:', 'ar-EG': 'الفرق:' },
 
   // Common buttons & status
   'Save': { ar: 'حفظ', 'ar-EG': 'احفظ' },
@@ -299,6 +358,17 @@ export const UI_PHRASES: Record<string, BilingualEntry> = {
   'Recurring': { ar: 'متكررة', 'ar-EG': 'متكررة' },
   'No transactions yet': { ar: 'لا توجد معاملات بعد', 'ar-EG': 'مفيش حركات لسه' },
   'Log a transaction or paste a bank SMS to start.': { ar: 'سجّل معاملة أو الصق رسالة بنكية للبدء.', 'ar-EG': 'سجّل مصروف أو انسخ رسالة بنك عشان تبدأ.' },
+  'Count it anyway': { ar: 'احتسبها رغم ذلك', 'ar-EG': 'احسبها برضه' },
+  'Declined: not counted': { ar: 'مرفوضة: غير محسوبة', 'ar-EG': 'مرفوضة: مش محسوبة' },
+  'Reversed: not counted': { ar: 'معكوسة: غير محسوبة', 'ar-EG': 'معكوسة: مش محسوبة' },
+  'This message was declined. Nothing to record.': {
+    ar: 'هذه العملية مرفوضة. لا يوجد ما يُسجَّل.',
+    'ar-EG': 'العملية دي اترفضت. مفيش حاجة تتسجّل.',
+  },
+  'This message is unreadable. Nothing to record.': {
+    ar: 'هذه الرسالة غير مقروءة. لا يوجد ما يُسجَّل.',
+    'ar-EG': 'الرسالة دي مش مقروءة. مفيش حاجة تتسجّل.',
+  },
   'Food': { ar: 'الطعام', 'ar-EG': 'أكل وشرب' },
   'Transport': { ar: 'المواصلات', 'ar-EG': 'مواصلات' },
   'Utilities': { ar: 'الفواتير', 'ar-EG': 'فواتير' },
@@ -526,12 +596,13 @@ export const DYNAMIC_PATTERNS: DynamicPattern[] = [
  * Translates an exact English UI string or known dynamic pattern into `ar` (MSA) or `ar-EG`
  * (Egyptian Arabic). Returns `null` when no match exists (so user-entered data is never touched).
  */
-export function translateUiPhrase(raw: string, lang: AppLanguage): string | null {
+export function translateUiPhrase(raw: string, lang: AppLanguage, freeCaptures = false): string | null {
   if (lang === 'en') return null;
   const trimmed = raw.trim();
-  if (!trimmed || trimmed.length > 220) return null;
+  if (!trimmed || trimmed.length > 600) return null;
+  const collapsed = trimmed.replace(/\s+/g, ' ');
 
-  const exact = UI_PHRASES[trimmed];
+  const exact = Object.hasOwn(UI_PHRASES, collapsed) ? UI_PHRASES[collapsed] : undefined;
   if (exact) {
     const translated = exact[lang] ?? exact.ar;
     return raw.replace(trimmed, translated);
@@ -544,6 +615,11 @@ export function translateUiPhrase(raw: string, lang: AppLanguage): string | null
       return raw.replace(trimmed, translated);
     }
   }
+
+  const extra = lookupExtraPhrase(collapsed, lang, freeCaptures);
+  if (extra) return raw.replace(trimmed, () => extra);
+  const date = translateDateText(collapsed);
+  if (date) return raw.replace(trimmed, () => date);
 
   return null;
 }

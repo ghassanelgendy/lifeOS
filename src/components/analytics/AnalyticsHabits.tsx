@@ -194,7 +194,7 @@ export function AnalyticsHabits({
               <ResponsiveContainer width="100%" height={250}>
                 <BarChart data={chartData} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="var(--color-border)" opacity={0.4} vertical={false} />
-                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} axisLine={false} tickLine={false} interval={Math.max(0, Math.floor(chartData.length / 8) - 1)} />
+                  <XAxis dataKey="date" tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} axisLine={false} tickLine={false} interval="preserveStartEnd" minTickGap={16} />
                   <YAxis width="auto" domain={[0, 100]} tick={{ fontSize: 11, fill: 'var(--color-muted-foreground)' }} axisLine={false} tickLine={false} tickFormatter={(v) => `${v}%`} />
                   <RechartsTooltip content={<CustomTooltip missedByDate={missedByDate} />} cursor={{ fill: 'var(--color-secondary)', opacity: 0.5 }} />
                   <ReferenceLine y={habitsAgg.avgAdherence} stroke="var(--color-primary)" strokeDasharray="4 2" strokeWidth={1.5} opacity={0.6} />
@@ -268,14 +268,14 @@ export function AnalyticsHabits({
                       </div>
                     )}
 
-                    <div className="text-right shrink-0 w-32">
+                    <div className="text-end shrink-0 w-32">
                       <p className={cn('text-xl font-bold tabular-nums', isDetox ? (relapses > 0 ? 'text-red-500' : 'text-green-500') : '')}>
                         {isDetox ? (relapses === 0 ? 'Clean' : `${relapses} relapses`) : `${pct}%`}
                       </p>
                       {insight && (
                         <p className="text-xs text-muted-foreground mt-0.5">
                           {insight.successDays}/{insight.scheduledDays} {isDetox ? 'clean' : 'days'}
-                          {!isDetox && insight.extraCompletions > 0 && <span className="text-green-500 ml-1">+{insight.extraCompletions}</span>}
+                          {!isDetox && insight.extraCompletions > 0 && <span className="text-green-500 ms-1">+{insight.extraCompletions}</span>}
                         </p>
                       )}
                     </div>
@@ -283,7 +283,7 @@ export function AnalyticsHabits({
                 </div>
 
                 <div className="mt-4 relative h-2.5 rounded-full bg-secondary/50 overflow-hidden shadow-inner">
-                  <div className="absolute inset-y-0 left-0 rounded-full transition-all duration-1000 ease-out" style={{ width: `${barWidth}%`, backgroundColor: barFill }} />
+                  <div className="absolute inset-y-0 start-0 rounded-full transition-all duration-1000 ease-out" style={{ width: `${barWidth}%`, backgroundColor: barFill }} />
                 </div>
               </div>
             );

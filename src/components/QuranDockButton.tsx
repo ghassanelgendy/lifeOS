@@ -67,7 +67,7 @@ export function QuranDockButton({ dock, className }: { dock: QuranDock; classNam
       {dock.isPlaying ? (
         <Pause size={24} className="fill-current" aria-hidden />
       ) : (
-        <Play size={24} className="ml-0.5 fill-current" aria-hidden />
+        <Play size={24} className="ms-0.5 fill-current" aria-hidden />
       )}
     </button>
   );

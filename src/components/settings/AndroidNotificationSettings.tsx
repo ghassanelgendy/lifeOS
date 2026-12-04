@@ -47,7 +47,7 @@ async function readStatus(): Promise<Status> {
   };
 }
 
-const ROW = 'flex min-h-14 w-full items-center gap-4 px-4 py-2 text-left';
+const ROW = 'flex min-h-14 w-full items-center gap-4 px-4 py-2 text-start';
 const BUTTON =
   'inline-flex min-h-12 shrink-0 items-center justify-center rounded-m3-full px-6 text-m3-label-large disabled:opacity-40';
 const FILLED = `${BUTTON} bg-m3-primary text-m3-on-primary`;

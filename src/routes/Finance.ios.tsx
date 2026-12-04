@@ -30,6 +30,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { askAI, extractJSON } from '../lib/ai';
+import { classifySms } from '../../supabase/functions/_shared/smsGuard.ts';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BarChart,
@@ -57,6 +58,7 @@ import { useUserBanks, useSyncDetectedBanks } from '../hooks/useUserBanks';
 import { useBankAccounts } from '../hooks/useFinance';
 import { cashFlowFilter } from '../lib/finance/ledger';
 import { LedgerBadge, TransferToggle } from '../components/finance/TransferControls';
+import { ReportSmsButtons } from '../components/finance/ReportSmsButtons';
 import { BankAccountList, accountLabel } from '../components/finance/BankAccountList';
 import { detectActiveBanks } from '../lib/bankDetection';
 import {
@@ -440,9 +442,20 @@ export default function Finance() {
   const [isPasteOpen, setIsPasteOpen] = useState(false);
   const [pastedText, setPastedText] = useState('');
   const [isParsingFinance, setIsParsingFinance] = useState(false);
+  const [parseNotice, setParseNotice] = useState<string | null>(null);
 
   const handleParseFinance = async () => {
     if (!pastedText.trim()) return;
+    setParseNotice(null);
+    const verdict = classifySms(pastedText);
+    if (verdict === 'declined') {
+      setParseNotice('This message was declined. Nothing to record.');
+      return;
+    }
+    if (verdict === 'unreadable') {
+      setParseNotice('This message is unreadable. Nothing to record.');
+      return;
+    }
     try {
       setIsParsingFinance(true);
       const systemPrompt = `You are a financial assistant. Parse the text from bank notification SMS alerts or receipt logs into a transaction model.
@@ -459,14 +472,17 @@ Extract:
 Return ONLY raw JSON object.`;
       const res = await askAI(systemPrompt, pastedText, true);
       const parsed = extractJSON(res);
-      
+      const isReversalOrRefund = verdict === 'reversal' || verdict === 'refund';
+
       setFormData((prev) => ({
         ...prev,
-        type: parsed.type || prev.type,
-        category: parsed.category || prev.category,
+        type: isReversalOrRefund ? 'income' : (parsed.type || prev.type),
+        category: isReversalOrRefund
+          ? (INCOME_CATEGORIES.some((c) => c.value === parsed.category) ? parsed.category : 'other_income')
+          : (parsed.category || prev.category),
         amount: parsed.amount || prev.amount,
         entity: parsed.entity || prev.entity || '',
-        direction: parsed.direction || prev.direction,
+        direction: isReversalOrRefund ? 'In' : (parsed.direction || prev.direction),
         bank: parsed.bank || prev.bank || '',
         date: parsed.date || prev.date,
       }));
@@ -703,6 +719,7 @@ Return ONLY raw JSON object.`;
         account: '',
       });
     }
+    setParseNotice(null);
     setIsModalOpen(true);
   };
 
@@ -1029,7 +1046,7 @@ Return ONLY raw JSON object.`;
               <span className="relative z-10 whitespace-nowrap truncate max-w-[100px]">
                 {selectedBank === '' ? 'Consolidated' : selectedBank}
               </span>
-              <ChevronDown className="text-muted-foreground ml-0.5 transition-transform duration-200 relative z-10 shrink-0" size={12} style={{ transform: bankDropdownOpen ? 'rotate(180deg)' : 'none' }} />
+              <ChevronDown className="text-muted-foreground ms-0.5 transition-transform duration-200 relative z-10 shrink-0" size={12} style={{ transform: bankDropdownOpen ? 'rotate(180deg)' : 'none' }} />
             </button>
 
             {selectedBankAccounts.length > 1 && (
@@ -1045,7 +1062,7 @@ Return ONLY raw JSON object.`;
                 <span className="relative z-10 whitespace-nowrap">
                   {selectedAccount === '' ? 'All accounts' : `••${selectedAccount.split('|')[1]}`}
                 </span>
-                <ChevronDown className="text-muted-foreground ml-0.5 transition-transform duration-200 relative z-10 shrink-0" size={12} style={{ transform: qnbDropdownOpen ? 'rotate(180deg)' : 'none' }} />
+                <ChevronDown className="text-muted-foreground ms-0.5 transition-transform duration-200 relative z-10 shrink-0" size={12} style={{ transform: qnbDropdownOpen ? 'rotate(180deg)' : 'none' }} />
               </button>
             )}
           </div>
@@ -1068,7 +1085,7 @@ Return ONLY raw JSON object.`;
                       setBankDropdownOpen(false);
                     }}
                     className={cn(
-                      "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-left relative z-10 cursor-pointer bg-transparent border-0",
+                      "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-start relative z-10 cursor-pointer bg-transparent border-0",
                       selectedBank === '' 
                         ? "text-primary bg-primary/5" 
                         : "text-foreground hover:bg-black/5 dark:hover:bg-foreground/5",
@@ -1091,7 +1108,7 @@ Return ONLY raw JSON object.`;
                           setBankDropdownOpen(false);
                         }}
                         className={cn(
-                          "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-left relative z-10 cursor-pointer bg-transparent border-0",
+                          "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-start relative z-10 cursor-pointer bg-transparent border-0",
                           isSelected 
                             ? "text-primary bg-primary/5" 
                             : "text-foreground hover:bg-black/5 dark:hover:bg-foreground/5",
@@ -1132,7 +1149,7 @@ Return ONLY raw JSON object.`;
                           setQnbDropdownOpen(false);
                         }}
                         className={cn(
-                          "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-left relative z-10 cursor-pointer bg-transparent border-0",
+                          "w-full flex items-center justify-between px-3 py-2 text-xs font-medium transition-colors text-start relative z-10 cursor-pointer bg-transparent border-0",
                           isSelected 
                             ? "text-primary bg-primary/5" 
                             : "text-foreground hover:bg-black/5 dark:hover:bg-foreground/5",
@@ -1462,16 +1479,16 @@ Return ONLY raw JSON object.`;
           <table className="w-full text-sm">
             <thead className="bg-secondary/50 text-muted-foreground text-xs uppercase tracking-wider">
               <tr>
-                <th className="px-4 py-3 text-left font-medium">Date</th>
-                <th className="px-4 py-3 text-right font-medium">Amount</th>
-                <th className="px-4 py-3 text-left font-medium">Bank</th>
-                <th className="px-4 py-3 text-left font-medium">Type</th>
-                <th className="px-4 py-3 text-left font-medium">Entity</th>
-                <th className="px-4 py-3 text-left font-medium">Direction</th>
-                <th className="px-4 py-3 text-left font-medium">Account</th>
-                <th className="px-4 py-3 text-left font-medium">Details</th>
-                <th className="px-4 py-3 text-left font-medium">Category</th>
-                <th className="px-4 py-3 text-right font-medium">Actions</th>
+                <th className="px-4 py-3 text-start font-medium">Date</th>
+                <th className="px-4 py-3 text-end font-medium">Amount</th>
+                <th className="px-4 py-3 text-start font-medium">Bank</th>
+                <th className="px-4 py-3 text-start font-medium">Type</th>
+                <th className="px-4 py-3 text-start font-medium">Entity</th>
+                <th className="px-4 py-3 text-start font-medium">Direction</th>
+                <th className="px-4 py-3 text-start font-medium">Account</th>
+                <th className="px-4 py-3 text-start font-medium">Details</th>
+                <th className="px-4 py-3 text-start font-medium">Category</th>
+                <th className="px-4 py-3 text-end font-medium">Actions</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-border">
@@ -1504,7 +1521,7 @@ Return ONLY raw JSON object.`;
                       {timeStr && <span className="block text-xs">{timeStr}</span>}
                     </td>
                     <td className={cn(
-                      "px-4 py-3 text-right font-medium tabular-nums whitespace-nowrap",
+                      "px-4 py-3 text-end font-medium tabular-nums whitespace-nowrap",
                       transaction.type === 'income' ? "text-green-500" : "text-red-500",
                       privacyMode && "blur-sm"
                     )}>
@@ -1519,7 +1536,7 @@ Return ONLY raw JSON object.`;
                       {transaction.description || '-'}
                       <LedgerBadge transaction={transaction} />
                       {transaction.is_recurring && (
-                        <span className="ml-2 text-xs bg-secondary px-1.5 py-0.5 rounded">Recurring</span>
+                        <span className="ms-2 text-xs bg-secondary px-1.5 py-0.5 rounded">Recurring</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -1533,7 +1550,7 @@ Return ONLY raw JSON object.`;
                         {categoryLabel}
                       </span>
                     </td>
-                    <td className="px-4 py-3 text-right">
+                    <td className="px-4 py-3 text-end">
                       <div className="flex justify-end gap-1">
                         <button
                           onClick={() => handleOpenModal(transaction)}
@@ -1599,7 +1616,7 @@ Return ONLY raw JSON object.`;
                 </div>
 
                 {/* Amount + date */}
-                <div className="text-right flex-shrink-0">
+                <div className="text-end flex-shrink-0">
                   <p
                     className={cn(
                       'text-sm font-bold tabular-nums',
@@ -1615,7 +1632,7 @@ Return ONLY raw JSON object.`;
                 </div>
 
                 {/* Actions */}
-                <div className="flex flex-col gap-1 ml-1">
+                <div className="flex flex-col gap-1 ms-1">
                   <button
                     onClick={() => handleOpenModal(transaction)}
                     className="size-9 flex items-center justify-center rounded-full active:bg-secondary text-muted-foreground transition-colors"
@@ -1725,7 +1742,10 @@ Return ONLY raw JSON object.`;
             <div className="border border-border bg-secondary/35 rounded-xl p-3 space-y-2">
               <button
                 type="button"
-                onClick={() => setIsPasteOpen(!isPasteOpen)}
+                onClick={() => {
+                  setIsPasteOpen(!isPasteOpen);
+                  setParseNotice(null);
+                }}
                 className="w-full flex items-center justify-between text-xs font-semibold text-primary hover:underline"
               >
                 <span className="flex items-center gap-1">
@@ -1738,10 +1758,18 @@ Return ONLY raw JSON object.`;
                 <div className="space-y-2 pt-1">
                   <textarea
                     value={pastedText}
-                    onChange={(e) => setPastedText(e.target.value)}
+                    onChange={(e) => {
+                      setPastedText(e.target.value);
+                      if (parseNotice) setParseNotice(null);
+                    }}
                     placeholder="Paste bank notification SMS or receipt text here..."
                     className="w-full h-20 bg-background text-xs rounded-lg border border-border p-2 outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
+                  {parseNotice && (
+                    <p role="alert" className="text-xs text-amber-500">
+                      {parseNotice}
+                    </p>
+                  )}
                   <div className="flex justify-end">
                     <Button
                       type="button"
@@ -1880,6 +1908,7 @@ Return ONLY raw JSON object.`;
           />
 
           <TransferToggle transaction={transactions.find((t) => t.id === editingTransaction?.id)} />
+          <ReportSmsButtons transaction={transactions.find((t) => t.id === editingTransaction?.id)} onDeleted={() => setIsModalOpen(false)} />
 
           <div className="flex items-center gap-2">
             <input
@@ -1912,7 +1941,7 @@ Return ONLY raw JSON object.`;
               return (
                 <div key={bankName} className="flex flex-col sm:flex-row sm:items-center gap-3 py-3.5 px-4 rounded-xl bg-black/10 dark:bg-foreground/5 border border-border">
                   <span className="font-semibold text-sm shrink-0 w-24">{bankName}</span>
-                  <div className="flex flex-wrap gap-4 sm:ml-auto">
+                  <div className="flex flex-wrap gap-4 sm:ms-auto">
                     <div>
                       <span className="text-[10px] text-muted-foreground">Cash In</span>
                       <p className={cn("font-semibold tabular-nums text-green-500 text-sm", privacyMode && "blur-sm")}>
@@ -2114,7 +2143,7 @@ Return ONLY raw JSON object.`;
                               {format(new Date(tx.date), 'MMM d')} · {account?.name ?? '—'}
                             </div>
                           </div>
-                          <div className="text-right flex items-center gap-2">
+                          <div className="text-end flex items-center gap-2">
                             <span className={cn(
                               "font-semibold text-sm tabular-nums",
                               tx.type === 'income' ? "text-green-500" : "text-red-500",

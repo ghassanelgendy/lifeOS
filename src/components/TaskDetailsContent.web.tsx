@@ -118,12 +118,12 @@ function Row({
         <Icon size={20} className="text-muted-foreground shrink-0" aria-hidden />
         <span className="text-sm font-medium text-foreground flex-1 min-w-0">{label}</span>
         {value != null && (
-          <span className="text-sm font-medium text-primary truncate max-w-[50%] text-right">{value}</span>
+          <span className="text-sm font-medium text-primary truncate max-w-[50%] text-end">{value}</span>
         )}
         {right != null && <div className="shrink-0">{right}</div>}
       </div>
       {helperText && (
-        <p className="text-xs text-muted-foreground px-4 pb-2 -mt-1 pl-11">{helperText}</p>
+        <p className="text-xs text-muted-foreground px-4 pb-2 -mt-1 ps-11">{helperText}</p>
       )}
     </div>
   );
@@ -338,13 +338,13 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
             aria-label="Notes"
           />
           <div className="relative">
-            <LinkIcon size={18} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <LinkIcon size={18} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
               type="url"
               placeholder="Add link"
               value={form.url ?? ''}
               onChange={(e) => setForm((prev) => ({ ...prev, url: e.target.value }))}
-              className="w-full pl-10 pr-3 py-2.5 rounded-lg border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
+              className="w-full ps-10 pe-3 py-2.5 rounded-lg border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-ring"
               aria-label="Link"
             />
           </div>
@@ -379,7 +379,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
               <span
                 className={cn(
                   'absolute top-1 w-4 h-4 bg-white rounded-full transition-all duration-200',
-                  dateEnabled ? 'left-6' : 'left-1'
+                  dateEnabled ? 'start-6' : 'start-1'
                 )}
               />
             </button>
@@ -430,7 +430,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
               <span
                 className={cn(
                   'absolute top-1 w-4 h-4 bg-white rounded-full transition-all duration-200',
-                  timeEnabled ? 'left-6' : 'left-1'
+                  timeEnabled ? 'start-6' : 'start-1'
                 )}
               />
             </button>
@@ -480,7 +480,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
               <span
                 className={cn(
                   'absolute top-1 w-4 h-4 bg-white rounded-full transition-all duration-200',
-                  form.is_urgent ? 'left-6' : 'left-1'
+                  form.is_urgent ? 'start-6' : 'start-1'
                 )}
               />
             </button>
@@ -495,7 +495,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
         <button
           type="button"
           onClick={() => setOpenPicker(openPicker === 'repeat' ? null : 'repeat')}
-          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-left hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
+          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-start hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
           aria-expanded={openPicker === 'repeat'}
         >
           <Repeat size={20} className="text-muted-foreground shrink-0" aria-hidden />
@@ -548,7 +548,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
         <button
           type="button"
           onClick={() => setOpenPicker(openPicker === 'repeatEnd' ? null : 'repeatEnd')}
-          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-left hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
+          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-start hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
           aria-expanded={openPicker === 'repeatEnd'}
         >
           <Repeat1 size={20} className="text-muted-foreground shrink-0" aria-hidden />
@@ -572,7 +572,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
                   if (opt.value === 'never') closePicker();
                 }}
                 className={cn(
-                  'block w-full text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                  'block w-full text-start px-3 py-2 rounded-lg text-sm font-medium transition-colors',
                   form.recurrence_end_type === opt.value ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-secondary/80'
                 )}
               >
@@ -628,13 +628,13 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
           <button
             type="button"
             onClick={() => setOpenPicker(openPicker === 'earlyReminder' ? null : 'earlyReminder')}
-            className="flex items-center gap-3 flex-1 text-left min-w-0"
+            className="flex items-center gap-3 flex-1 text-start min-w-0"
             aria-expanded={openPicker === 'earlyReminder'}
           >
             <Bell size={20} className="text-muted-foreground shrink-0" aria-hidden />
             <span className="text-sm font-medium text-foreground flex-1 truncate">Early Reminder</span>
-            <span className="text-sm font-medium text-primary shrink-0 mr-1">{earlyReminderLabel}</span>
-            <ChevronRight size={18} className="text-muted-foreground shrink-0 mr-2" aria-hidden />
+            <span className="text-sm font-medium text-primary shrink-0 me-1">{earlyReminderLabel}</span>
+            <ChevronRight size={18} className="text-muted-foreground shrink-0 me-2" aria-hidden />
           </button>
           <button
             type="button"
@@ -660,7 +660,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
             <span
               className={cn(
                 'absolute top-1 w-4 h-4 bg-white rounded-full transition-all duration-200',
-                form.reminders_enabled ? 'left-6' : 'left-1'
+                form.reminders_enabled ? 'start-6' : 'start-1'
               )}
             />
           </button>
@@ -674,7 +674,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
                 closePicker();
               }}
               className={cn(
-                'text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                'text-start px-3 py-2 rounded-lg text-sm font-medium transition-colors',
                 !form.reminders_enabled ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-secondary/80'
               )}
             >
@@ -693,7 +693,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
                   closePicker();
                 }}
                 className={cn(
-                  'text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                  'text-start px-3 py-2 rounded-lg text-sm font-medium transition-colors',
                   form.reminders_enabled && (form.early_reminder_minutes ?? 0) === opt.value ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-secondary/80'
                 )}
               >
@@ -710,7 +710,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
         <button
           type="button"
           onClick={() => setOpenPicker(openPicker === 'list' ? null : 'list')}
-          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-left hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
+          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-start hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
           aria-expanded={openPicker === 'list'}
         >
           <ListTodo size={20} className="text-muted-foreground shrink-0" aria-hidden />
@@ -727,7 +727,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
                 closePicker();
               }}
               className={cn(
-                'text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors',
+                'text-start px-3 py-2 rounded-lg text-sm font-medium transition-colors',
                 !form.list_id ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-secondary/80'
               )}
             >
@@ -742,7 +742,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
                   closePicker();
                 }}
                 className={cn(
-                  'text-left px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2',
+                  'text-start px-3 py-2 rounded-lg text-sm font-medium transition-colors flex items-center gap-2',
                   form.list_id === list.id ? 'bg-primary text-primary-foreground' : 'bg-secondary hover:bg-secondary/80'
                 )}
               >
@@ -756,7 +756,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
         <button
           type="button"
           onClick={() => setOpenPicker(openPicker === 'tags' ? null : 'tags')}
-          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-left hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
+          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-start hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
           aria-expanded={openPicker === 'tags'}
         >
           <TagIcon size={20} className="text-muted-foreground shrink-0" aria-hidden />
@@ -808,7 +808,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
         <button
           type="button"
           onClick={() => setIsSubtasksExpanded(!isSubtasksExpanded)}
-          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-left hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
+          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-start hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
           aria-expanded={isSubtasksExpanded}
         >
           <ListChecks size={20} className="text-muted-foreground shrink-0" aria-hidden />
@@ -826,7 +826,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
         {isSubtasksExpanded && (
           <div className="px-4 pb-4 pt-1 border-t border-border space-y-3">
             {/* Subtask list */}
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <div className="space-y-2 max-h-48 overflow-y-auto pe-1">
               {subtasks.map((sub) => (
                 <div key={sub.id} className="flex items-center justify-between gap-2 py-0.5">
                   <label className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer">
@@ -885,12 +885,12 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
                 >
                   {isBreakingDown ? (
                     <>
-                      <Spinner size="xs" decorative className="mr-1" />
+                      <Spinner size="xs" decorative className="me-1" />
                       Analyzing...
                     </>
                   ) : (
                     <>
-                      <Sparkles className="w-3 h-3 mr-1" fill="currentColor" />
+                      <Sparkles className="w-3 h-3 me-1" fill="currentColor" />
                       Breakdown with AI
                     </>
                   )}
@@ -922,7 +922,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
                   disabled={!newSubtaskTitle.trim()}
                   className="h-8 py-0 px-3 flex items-center justify-center shrink-0"
                 >
-                  <Plus size={14} className="mr-1" />
+                  <Plus size={14} className="me-1" />
                   Add
                 </Button>
               </form>
@@ -952,7 +952,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
               <span
                 className={cn(
                   'absolute top-1 w-4 h-4 bg-white rounded-full transition-all duration-200',
-                  form.ios_reminders_enabled ? 'left-6' : 'left-1'
+                  form.ios_reminders_enabled ? 'start-6' : 'start-1'
                 )}
               />
             </button>
@@ -981,7 +981,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
               <span
                 className={cn(
                   'absolute top-1 w-4 h-4 bg-white rounded-full transition-all duration-200',
-                  form.is_flagged ? 'left-6' : 'left-1'
+                  form.is_flagged ? 'start-6' : 'start-1'
                 )}
               />
             </button>
@@ -991,7 +991,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
         <button
           type="button"
           onClick={() => setOpenPicker(openPicker === 'priority' ? null : 'priority')}
-          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-left hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
+          className="flex items-center gap-3 min-h-[52px] px-4 py-3 w-full text-start hover:bg-secondary/30 active:bg-secondary/50 transition-colors"
           aria-expanded={openPicker === 'priority'}
         >
           <AlertCircle size={20} className="text-muted-foreground shrink-0" aria-hidden />
@@ -1052,7 +1052,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
               <span
                 className={cn(
                   'absolute top-1 w-4 h-4 bg-white rounded-full transition-all duration-200',
-                  form.location_enabled ? 'left-6' : 'left-1'
+                  form.location_enabled ? 'start-6' : 'start-1'
                 )}
               />
             </button>
@@ -1061,7 +1061,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
         {form.location_enabled && (
           <>
             <Divider />
-            <div className="px-4 py-2 pb-3 pl-11">
+            <div className="px-4 py-2 pb-3 ps-11">
               <input
                 type="text"
                 placeholder="Search or add location"
@@ -1092,7 +1092,7 @@ Response format: Return ONLY a raw JSON array of strings representing the subtas
               <span
                 className={cn(
                   'absolute top-1 w-4 h-4 bg-white rounded-full transition-all duration-200',
-                  form.when_messaging ? 'left-6' : 'left-1'
+                  form.when_messaging ? 'start-6' : 'start-1'
                 )}
               />
             </button>

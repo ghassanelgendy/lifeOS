@@ -170,7 +170,7 @@ export function AnalyticsHealthWealth({
         <section className="pt-2">
           <div className="mb-4 flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <div className="p-2 bg-amber-500/10 text-amber-500 rounded-xl">
+              <div className="p-2 bg-amber-500/10 text-amber-700 dark:text-amber-500 rounded-xl">
                 <Activity size={20} />
               </div>
               <div>
@@ -180,7 +180,7 @@ export function AnalyticsHealthWealth({
             </div>
             {correlationData.rScore !== null && (
               <span className="hidden sm:inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-secondary/80 text-foreground border border-border">
-                <Sparkles size={12} className="text-amber-500" />
+                <Sparkles size={12} className="text-amber-700 dark:text-amber-500" />
                 <span>Correlation (r): {correlationData.rScore}</span>
               </span>
             )}
@@ -201,7 +201,7 @@ export function AnalyticsHealthWealth({
               {correlationData.spendDiff != null && correlationData.spendDiff !== 0 && (
                 <p className={cn(
                   "text-xs font-medium mt-2 flex items-center gap-1",
-                  correlationData.spendDiff > 0 ? "text-rose-500" : "text-emerald-500"
+                  correlationData.spendDiff > 0 ? "text-rose-700 dark:text-rose-500" : "text-emerald-700 dark:text-emerald-500"
                 )}>
                   {correlationData.spendDiff > 0 ? <ArrowUpRight size={14} /> : <ArrowDownRight size={14} />}
                   <span>
@@ -217,7 +217,7 @@ export function AnalyticsHealthWealth({
                 Well-Rested Baseline
               </p>
               <div className="mt-2 flex items-baseline gap-3">
-                <p className={cn("text-2xl font-bold tabular-nums text-emerald-500", privacyMode && "blur-sm")}>
+                <p className={cn("text-2xl font-bold tabular-nums text-emerald-700 dark:text-emerald-500", privacyMode && "blur-sm")}>
                   {correlationData.avgSpendHighSleep != null ? formatCurrency(correlationData.avgSpendHighSleep) : '—'}
                 </p>
                 <span className="text-xs text-muted-foreground">avg / day after 7h+ sleep</span>
@@ -279,7 +279,7 @@ export function AnalyticsHealthWealth({
                       return (
                         <div className="rounded-xl border border-border bg-card p-3 shadow-lg text-xs space-y-1">
                           <p className="font-semibold text-foreground">{d.label}</p>
-                          <p className="text-rose-500">
+                          <p className="text-rose-700 dark:text-rose-500">
                             Daily Expense: <span className="font-bold tabular-nums">${d.expense}</span>
                           </p>
                           <p className="text-indigo-400">
@@ -320,7 +320,7 @@ export function AnalyticsHealthWealth({
       {/* --- Wealth (Finance) Section --- */}
       <section className="pt-2">
         <div className="mb-4 flex items-center gap-2">
-          <div className="p-2 bg-emerald-500/10 text-emerald-500 rounded-xl">
+          <div className="p-2 bg-emerald-500/10 text-emerald-700 dark:text-emerald-500 rounded-xl">
             <Wallet size={20} />
           </div>
           <h2 className="text-xl font-bold">Wealth & Spendings</h2>
@@ -345,13 +345,13 @@ export function AnalyticsHealthWealth({
           </div>
           <div className="rounded-xl border border-border bg-card p-5">
             <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Avg Income / Day</p>
-            <p className={cn("mt-2 text-3xl font-bold tabular-nums text-green-500", privacyMode && "blur-sm")}>
+            <p className={cn("mt-2 text-3xl font-bold tabular-nums text-green-700 dark:text-green-500", privacyMode && "blur-sm")}>
               {formatCurrency(financeAgg.avgIncome)}
             </p>
           </div>
           <div className="rounded-xl border border-border bg-card p-5">
             <p className="text-sm font-semibold text-muted-foreground uppercase tracking-wider">Avg Expense / Day</p>
-            <p className={cn("mt-2 text-3xl font-bold tabular-nums text-red-500", privacyMode && "blur-sm")}>
+            <p className={cn("mt-2 text-3xl font-bold tabular-nums text-red-700 dark:text-red-500", privacyMode && "blur-sm")}>
               {formatCurrency(financeAgg.avgExpense)}
             </p>
           </div>

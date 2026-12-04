@@ -39,7 +39,7 @@ export function AnalyticsDeepInsights({
               <Activity size={20} />
             </div>
             <h2 className="text-xl font-bold">Cross-Domain Analysis</h2>
-            <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground ml-2">experimental</span>
+            <span className="text-xs px-2 py-0.5 rounded bg-secondary text-muted-foreground ms-2">experimental</span>
           </div>
           
           <div className="flex p-1 bg-secondary/50 rounded-xl w-fit">
@@ -91,8 +91,8 @@ export function AnalyticsDeepInsights({
                       setSelectedRelId(x.id);
                     }}
                     className={cn(
-                      "w-full px-5 py-4 flex items-center justify-between gap-3 text-left hover:bg-secondary/10 transition-colors",
-                      selectedRelationship?.id === x.id && "bg-secondary/20 border-l-4 border-l-primary"
+                      "w-full px-5 py-4 flex items-center justify-between gap-3 text-start hover:bg-secondary/10 transition-colors",
+                      selectedRelationship?.id === x.id && "bg-secondary/20 border-s-4 border-s-primary"
                     )}
                   >
                     <div className="min-w-0">
@@ -100,7 +100,7 @@ export function AnalyticsDeepInsights({
                       <p className="text-[11px] text-muted-foreground truncate">{x.hint}</p>
                       <p className="text-[11px] text-muted-foreground mt-1">n={x.n} · slope {x.slope} ({x.slopeUnitHint})</p>
                     </div>
-                    <div className="text-right shrink-0">
+                    <div className="text-end shrink-0">
                       <p className="text-sm font-bold tabular-nums text-primary">r={x.r}</p>
                       <p className="text-[11px] text-muted-foreground">Pearson</p>
                     </div>
@@ -207,7 +207,7 @@ export function AnalyticsDeepInsights({
                             <p className="text-2xl font-bold tabular-nums mt-1">{Math.round(selectedRelationship.buckets.highMeanY * 100) / 100}</p>
                             <p className="text-xs text-muted-foreground mt-1">n={selectedRelationship.buckets.highN}</p>
                           </div>
-                          <div className="rounded-xl border border-border bg-card p-4 shadow-sm border-l-4 border-l-primary">
+                          <div className="rounded-xl border border-border bg-card p-4 shadow-sm border-s-4 border-s-primary">
                             <p className="text-xs text-muted-foreground uppercase tracking-wider font-semibold">Delta</p>
                             <p className="text-2xl font-bold tabular-nums mt-1 text-primary">{Math.round(selectedRelationship.buckets.delta * 100) / 100}</p>
                             <p className="text-xs text-muted-foreground mt-1">High − Low</p>
@@ -256,13 +256,13 @@ export function AnalyticsDeepInsights({
                 key={`${a.key}-${a.date}`}
                 type="button"
                 onClick={() => openDayDetails(a.date, `${a.key} anomaly`)}
-                className="rounded-xl border border-border bg-card p-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-secondary/20 transition-all hover:scale-[1.02] active:scale-95 text-left shadow-sm"
+                className="rounded-xl border border-border bg-card p-4 flex items-center justify-between gap-4 cursor-pointer hover:bg-secondary/20 transition-all hover:scale-[1.02] active:scale-95 text-start shadow-sm"
               >
                 <div className="min-w-0">
                   <p className="text-base font-semibold truncate">{a.key}</p>
                   <p className="text-sm text-muted-foreground">{a.date}</p>
                 </div>
-                <div className="text-right">
+                <div className="text-end">
                   <p className={cn('text-lg font-bold tabular-nums', (a.key === 'Spend' && privacyMode) && 'blur-sm')}>
                     {a.key === 'Sleep'
                       ? formatMinutes(a.value)

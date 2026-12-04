@@ -2,6 +2,7 @@ import { useEffect, useMemo } from 'react';
 import type { ChangeEvent } from 'react';
 import { Button } from '../components/ui';
 import { useTasks } from '../hooks/useTasks';
+import { useI18n } from '../lib/i18n';
 import { formatDuration } from '../lib/utils';
 import { requestFocusManualRecord } from '../lib/focusSessionEvents';
 import { useFocusSessionStore } from '../stores/useFocusSessionStore';
@@ -16,6 +17,7 @@ const PHASE_LABELS = {
 
 export default function Focus() {
   const { data: tasks = [] } = useTasks();
+  const { isRtl } = useI18n();
   const {
     currentPhase,
     secondsLeft,
@@ -88,6 +90,11 @@ export default function Focus() {
     }
   }, [tasks, selectedTask, setSelectedTask]);
 
+  // A closed select clips by its own direction: follow the title, or it cuts off the title's beginning.
+  const titleDir = selectedTask
+    ? /^[^A-Za-z\u0590-\u08FF]*[A-Za-z]/.test(selectedTask.title) ? 'ltr' : 'rtl'
+    : undefined;
+
   const handleTaskChange = (event: ChangeEvent<HTMLSelectElement>) => {
     const next = tasks.find((task) => task.id === event.target.value);
     if (next) {
@@ -132,17 +139,18 @@ export default function Focus() {
         )}
       </div>
 
-      <section className="rounded-xl border border-border bg-card p-5">
+      <section className="rounded-xl border border-border bg-card p-3 sm:p-5">
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 items-stretch">
-          <div className="rounded-xl border border-border bg-secondary/10 p-4 h-full">
-            <div className="flex items-end justify-between gap-3">
-              <div className="min-w-0">
+          <div className="rounded-xl border border-border bg-secondary/10 p-3 sm:p-4 h-full min-w-0">
+            {/* Wraps rather than squeezes: at large system font sizes the timer needs the whole row. */}
+            <div className="flex flex-wrap items-end justify-between gap-x-3 gap-y-2">
+              <div className="max-w-full">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground">{PHASE_LABELS[currentPhase]}</p>
-                <p className="mt-1 text-5xl font-bold tabular-nums tracking-tight">
+                <p className="mt-1 text-4xl sm:text-5xl font-bold tabular-nums tracking-tight">
                   {formatDuration(secondsLeft)}
                 </p>
               </div>
-              <div className="text-right shrink-0">
+              <div className="ms-auto text-end">
                 <p className="text-xs uppercase tracking-wider text-muted-foreground">Progress</p>
                 <p className="mt-1 text-sm font-semibold tabular-nums">{Math.round(progressPercent)}%</p>
               </div>
@@ -152,17 +160,18 @@ export default function Focus() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-border bg-secondary/10 p-4 h-full flex flex-col">
-            <div className="flex items-center justify-between gap-3">
-              <div className="min-w-0">
+          <div className="rounded-xl border border-border bg-secondary/10 p-3 sm:p-4 h-full min-w-0 flex flex-col">
+            <div className="flex flex-col gap-3">
+              <div>
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Current cycle</p>
                 <p className="mt-1 text-lg font-semibold">
                   {((cycleCount % 4) + 1)}/4 focus sessions
                 </p>
               </div>
-              <div className="text-right">
+              <div className="min-w-0">
                 <p className="text-xs text-muted-foreground uppercase tracking-wider">Task</p>
-                <p className="mt-1 text-sm font-semibold truncate max-w-[16rem]">
+                {/* The title is the user's own text: its direction follows it, its alignment the page. */}
+                <p dir="auto" className={cn('mt-1 text-sm font-semibold break-words', isRtl ? 'text-right' : 'text-left')}>
                   {selectedTask?.title ?? 'No task selected'}
                 </p>
               </div>
@@ -196,7 +205,7 @@ export default function Focus() {
             </div>
 
             {lastRecordedLabel && (
-              <p className={cn("text-xs mt-3", lastRecordedLabel.toLowerCase().includes('unable') ? "text-red-400" : "text-muted-foreground")}>
+              <p className={cn("text-xs mt-3 break-words", lastRecordedLabel.toLowerCase().includes('unable') ? "text-red-400" : "text-muted-foreground")}>
                 {lastRecordedLabel}
               </p>
             )}
@@ -204,10 +213,10 @@ export default function Focus() {
         </div>
       </section>
 
-      <div className="grid gap-4 lg:grid-cols-[1.1fr_1fr]">
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.1fr_1fr]">
         <section className="rounded-2xl border border-border bg-card p-4 space-y-4">
-          <div className="flex items-center justify-between">
-            <div>
+          <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <div className="flex-[1_1_11rem]">
               <p className="text-sm font-semibold">Pick a task</p>
               <p className="text-xs text-muted-foreground">The minutes you log attach to this task</p>
             </div>
@@ -216,9 +225,10 @@ export default function Focus() {
             </span>
           </div>
           <select
+            dir={titleDir}
             value={selectedTask?.id ?? ''}
             onChange={handleTaskChange}
-            className="w-full rounded-lg border border-border bg-secondary/60 px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
+            className="w-full min-w-0 text-ellipsis rounded-lg border border-border bg-secondary/60 px-3 py-2 text-sm text-foreground outline-none focus:ring-2 focus:ring-ring"
           >
             <option value="" disabled>
               {tasks.length ? 'Select a task...' : 'Create a task first'}
@@ -247,7 +257,7 @@ export default function Focus() {
             ].map((field) => (
               <label
                 key={field.name}
-                className="flex flex-col gap-1 text-[11px] uppercase tracking-[0.3em] text-muted-foreground"
+                className="flex flex-col gap-1 text-xs font-medium text-muted-foreground"
               >
                 {field.label} (min)
                 <input

@@ -1,9 +1,19 @@
 import { useEffect } from 'react';
 import { useUIStore } from '../stores/useUIStore';
 import { syncDocumentLanguage, translateUiPhrase, type AppLanguage } from '../lib/i18n';
+import { loadExtraPhrases } from '../lib/i18n/phrases';
 
 const SKIP_TAGS = new Set(['SCRIPT', 'STYLE', 'CODE', 'PRE', 'TEXTAREA', 'SVG', 'NOSCRIPT']);
-const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label'] as const;
+const TRANSLATABLE_ATTRS = ['placeholder', 'title', 'aria-label', 'alt'] as const;
+
+/** True when `current` is `source` as written, or one of its translations. */
+function isRenderingOf(current: string, source: string, freeCaptures = false): boolean {
+  return (
+    current === source ||
+    current === translateUiPhrase(source, 'ar', freeCaptures) ||
+    current === translateUiPhrase(source, 'ar-EG', freeCaptures)
+  );
+}
 
 const originalTextNodes = new WeakMap<Text, string>();
 const originalAttrs = new WeakMap<Element, Map<string, string>>();
@@ -23,28 +33,23 @@ function processTextNode(node: Text, lang: AppLanguage): void {
   const current = node.nodeValue ?? '';
   if (!current.trim()) return;
 
+  let source = originalTextNodes.get(node);
+  // React wrote something new into this node: the remembered original no longer applies.
+  if (source !== undefined && !isRenderingOf(current, source)) {
+    originalTextNodes.delete(node);
+    source = undefined;
+  }
+
   if (lang === 'en') {
-    const orig = originalTextNodes.get(node);
-    if (orig !== undefined && current !== orig) {
-      node.nodeValue = orig;
-    }
+    if (source !== undefined && current !== source) node.nodeValue = source;
     return;
   }
 
-  let source = originalTextNodes.get(node);
   if (source === undefined) {
     // Only record if this looks like an English UI phrase we know how to translate.
-    const candidate = translateUiPhrase(current, lang);
-    if (!candidate) return;
+    if (!translateUiPhrase(current, lang)) return;
     originalTextNodes.set(node, current);
     source = current;
-  } else {
-    // If React replaced the text node value with a brand-new English string, update source.
-    const maybeNew = translateUiPhrase(current, lang);
-    if (maybeNew && current !== translateUiPhrase(source, 'ar') && current !== translateUiPhrase(source, 'ar-EG')) {
-      originalTextNodes.set(node, current);
-      source = current;
-    }
   }
 
   const next = translateUiPhrase(source, lang);
@@ -54,24 +59,27 @@ function processTextNode(node: Text, lang: AppLanguage): void {
 }
 
 function processElementAttrs(el: Element, lang: AppLanguage): void {
-  if (shouldSkipElement(el)) return;
+  // A textarea's content is the user's, but its placeholder is ours.
+  const guarded = el.tagName === 'TEXTAREA' && !el.hasAttribute('data-no-translate') ? el.parentElement : el;
+  if (shouldSkipElement(guarded)) return;
   for (const attr of TRANSLATABLE_ATTRS) {
     const val = el.getAttribute(attr);
     if (!val) continue;
 
     let map = originalAttrs.get(el);
+    let source = map?.get(attr);
+    if (source !== undefined && !isRenderingOf(val, source, true)) {
+      map?.delete(attr);
+      source = undefined;
+    }
     if (lang === 'en') {
-      const orig = map?.get(attr);
-      if (orig !== undefined && val !== orig) {
-        el.setAttribute(attr, orig);
-      }
+      if (source !== undefined && val !== source) el.setAttribute(attr, source);
       continue;
     }
 
-    let source = map?.get(attr);
     if (source === undefined) {
-      const candidate = translateUiPhrase(val, lang);
-      if (!candidate) continue;
+      // Labels are app wording around a name, so a template may carry the name through.
+      if (!translateUiPhrase(val, lang, true)) continue;
       if (!map) {
         map = new Map();
         originalAttrs.set(el, map);
@@ -80,7 +88,7 @@ function processElementAttrs(el: Element, lang: AppLanguage): void {
       source = val;
     }
 
-    const next = translateUiPhrase(source, lang);
+    const next = translateUiPhrase(source, lang, true);
     if (next && val !== next) {
       el.setAttribute(attr, next);
     }
@@ -94,8 +102,8 @@ function walkTree(root: Node, lang: AppLanguage): void {
   }
   if (root.nodeType !== Node.ELEMENT_NODE) return;
   const el = root as Element;
-  if (shouldSkipElement(el)) return;
   processElementAttrs(el, lang);
+  if (shouldSkipElement(el)) return;
   const walker = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
   let node: Node | null = walker.nextNode();
   while (node) {
@@ -133,7 +141,7 @@ export function I18nSync() {
           subtree: true,
           characterData: true,
           attributes: true,
-          attributeFilter: ['placeholder', 'title', 'aria-label'],
+          attributeFilter: [...TRANSLATABLE_ATTRS],
         });
       }
     };
@@ -149,8 +157,15 @@ export function I18nSync() {
     });
 
     runPass();
+    let live = true;
+    if (language !== 'en') {
+      void loadExtraPhrases().then(() => {
+        if (live) schedule();
+      });
+    }
 
     return () => {
+      live = false;
       observer?.disconnect();
     };
   }, [language]);

@@ -3,6 +3,7 @@
  * saved as expenses), so a row is only used when today's rules also read it as a transaction, and
  * its direction only when both agree.
  */
+import { classifySms } from '../../../supabase/functions/_shared/smsGuard.ts';
 import { parseBankSms } from '../androidSms/bankSms.ts';
 import type { LearnedExample } from './personal.ts';
 
@@ -20,6 +21,10 @@ export function examplesFromHistory(rows: HistoryRow[]): LearnedExample[] {
     if (!body) continue;
     // History from the iOS Shortcut has no sender; a stored phone number is a forwarded copy.
     const sender = row.sender && !/^\s*\+?\d/.test(row.sender) ? row.sender : '';
+    if (classifySms(body) === 'declined') {
+      examples.push({ sender, body, kind: 'declined' });
+      continue;
+    }
     const parsed = parseBankSms(sender, body);
     if (parsed.kind !== 'transaction') continue;
     const agreed = parsed.parsed.direction === row.direction;

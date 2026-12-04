@@ -434,6 +434,12 @@ function isWebsiteItem(item: Record<string, unknown>): boolean {
   return firstString(item, ['domain', 'site', 'url']) !== null;
 }
 
+const TIKTOK_IDS = ['tiktok', 'tiktok lite', 'com.zhiliaoapp.musically', 'com.ss.android.ugc.trill', 'com.zhiliaoapp.musically.go'];
+
+function isTikTokApp(appName?: string | null, processPath?: string | null): boolean {
+  return [appName, processPath].some((v) => !!v && TIKTOK_IDS.includes(v.trim().toLowerCase()));
+}
+
 /**
  * Categorize app by name. Returns category string or 'Uncategorized' if no match.
  */
@@ -485,7 +491,6 @@ function categorizeApp(appName: string): string {
     'itunes': 'Entertainment',
     'music': 'Entertainment',
     'youtube': 'Entertainment',
-    'tiktok': 'Entertainment',
     'instagram': 'Entertainment',
     'netflix': 'Entertainment',
     'spotify': 'Entertainment',
@@ -516,6 +521,7 @@ function categorizeApp(appName: string): string {
     'web': 'Web Browsing',
     
     // Social Media
+    'tiktok': 'Social',
     'facebook': 'Social',
     'twitter': 'Social',
     'x': 'Social',
@@ -836,11 +842,14 @@ Deno.serve(async (req: Request) => {
         }
       }
 
+      const processPath = firstString(item, ['process_path', 'processPath', 'ProcessPath']);
       // Use provided category if available, otherwise categorize by app name
       const providedCategory = firstString(item, ['category', 'Category']);
-      const category = providedCategory && providedCategory !== 'Uncategorized' 
-        ? providedCategory 
-        : categorizeApp(appName);
+      const category = isTikTokApp(appName, processPath)
+        ? 'Social'
+        : providedCategory && providedCategory !== 'Uncategorized'
+          ? providedCategory
+          : categorizeApp(appName);
 
       appRows.push({
         user_id: payload.user_id,
@@ -850,7 +859,7 @@ Deno.serve(async (req: Request) => {
         platform,
         app_name: appName,
         category,
-        process_path: firstString(item, ['process_path', 'processPath', 'ProcessPath']),
+        process_path: processPath,
         total_time_seconds: durationSeconds,
         session_count: getItemSessionCount(item),
         first_seen_at: firstSeen ? parseTimestamp(firstSeen) : null,
@@ -960,10 +969,13 @@ Deno.serve(async (req: Request) => {
                   const app = day.Apps[appKey];
                   const appName = app.AppName || appKey;
                   if (isPcLockApp(appName, source, platform)) continue;
+                  const processPath = app.ProcessPath || null;
                   const providedCategory = app.Category;
-                  const category = providedCategory && providedCategory !== 'Uncategorized'
-                    ? providedCategory
-                    : categorizeApp(appName);
+                  const category = isTikTokApp(appName, processPath)
+                    ? 'Social'
+                    : providedCategory && providedCategory !== 'Uncategorized'
+                      ? providedCategory
+                      : categorizeApp(appName);
                   appRows.push({
                     user_id: payload.user_id,
                     date: dateStr,
@@ -972,7 +984,7 @@ Deno.serve(async (req: Request) => {
                     platform,
                     app_name: appName,
                     category,
-                    process_path: app.ProcessPath || null,
+                    process_path: processPath,
                     total_time_seconds: parseTimeToSeconds(app.TotalTime),
                     session_count: app.SessionCount || 0,
                     first_seen_at: app.FirstSeen ? parseTimestamp(app.FirstSeen) : null,

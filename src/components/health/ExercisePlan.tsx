@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { format } from 'date-fns';
 import { BookOpen, ListChecks, Search } from 'lucide-react';
 import { Input, Modal, Select } from '../ui';
 import { Button } from '../ui/Button';
@@ -9,11 +10,13 @@ import {
 } from '../../hooks/useWorkouts';
 import { describeSlot, sameWorkout, slotsFor } from '../../lib/workout';
 import { WEEK_ORDER } from '../../lib/bioPlan';
+import { useDaySwapStore } from '../../stores/useDaySwapStore';
 import type { TrainingPlan } from '../../types/bioPlan';
 import type { Exercise, PlanExercise } from '../../types/workout';
 import { ChoiceField } from './ChoiceField';
 import { DemoImage } from './DemoImage';
 import { MUSCLE_GROUPS } from './choices';
+import { ExerciseAlternatives } from './ExerciseAlternatives';
 import { ExerciseCatalogModal } from './ExerciseCatalogModal';
 import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
@@ -254,6 +257,8 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
 }) {
   const save = useSaveSlot();
   const remove = useDeleteSlot();
+  const clearSwapsFrom = useDaySwapStore((s) => s.clearSwapsFrom);
+  const [showAlternatives, setShowAlternatives] = useState(false);
   // An exercise can appear once per workout.
   const free = exercises.filter((e) => e.id === slot?.exercise_id || !slots.some((s) => s.exercise_id === e.id));
   const [exerciseId, setExerciseId] = useState(slot?.exercise_id ?? free[0]?.id ?? '');
@@ -269,6 +274,41 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
       onChange={(e) => setValues({ ...values, [key]: e.target.value })} />
   );
   const badRange = Number(values.rep_max) < Number(values.rep_min);
+  const within = (value: string, min: number, max = Infinity) =>
+    value.trim() !== '' && Number(value) >= min && Number(value) <= max;
+  // "Find alternatives" saves the form as it stands, so it needs the same checks as submitting it.
+  const savable = !badRange && within(values.sets, 1, 20) && within(values.rest_seconds, 0)
+    && within(values.rep_min, 1) && within(values.rep_max, 1) && within(values.sort_order, 0);
+  const targetExercise = slot
+    ? exercises.find((e) => e.id === exerciseId) ?? exercises.find((e) => e.id === slot.exercise_id)
+    : undefined;
+
+  if (showAlternatives && slot && targetExercise) {
+    return (
+      <ExerciseAlternatives
+        target={targetExercise}
+        library={exercises}
+        excludeIds={slots.map((s) => s.exercise_id)}
+        modes={['plan']}
+        onPick={async (id) => {
+          await save.mutateAsync({
+            ...slot,
+            exercise_id: id,
+            sets: Number(values.sets),
+            rep_min: Number(values.rep_min),
+            rep_max: Number(values.rep_max),
+            rest_seconds: Number(values.rest_seconds),
+            sort_order: Number(values.sort_order),
+            rep_targets: null,
+            note: null,
+          });
+          clearSwapsFrom(slot.id, format(new Date(), 'yyyy-MM-dd'));
+          onClose();
+        }}
+        onClose={() => setShowAlternatives(false)}
+      />
+    );
+  }
 
   return (
     <Modal isOpen onClose={onClose} title={slot ? `Edit ${workout} exercise` : `Add to ${workout}`}>
@@ -285,9 +325,11 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
             sets: Number(values.sets),
             rep_min: Number(values.rep_min),
             rep_max: Number(values.rep_max),
-            // Per-set targets no longer fit once the sets or range are changed.
-            rep_targets: slot && Number(values.sets) === slot.sets && Number(values.rep_min) === slot.rep_min
-              && Number(values.rep_max) === slot.rep_max ? slot.rep_targets ?? null : null,
+            // Per-set targets no longer fit once the exercise, sets or range are changed.
+            rep_targets: slot && exerciseId === slot.exercise_id && Number(values.sets) === slot.sets
+              && Number(values.rep_min) === slot.rep_min && Number(values.rep_max) === slot.rep_max
+              ? slot.rep_targets ?? null
+              : null,
             rest_seconds: Number(values.rest_seconds),
             sort_order: Number(values.sort_order),
           }, { onSuccess: onClose });
@@ -298,6 +340,11 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
         ) : (
           <Select label="Exercise" value={exerciseId} onChange={(e) => setExerciseId(e.target.value)}
             options={free.map((e) => ({ value: e.id, label: e.muscle_group ? `${e.name} (${e.muscle_group})` : e.name }))} />
+        )}
+        {slot && targetExercise && (
+          <Button type="button" variant="outline" disabled={!savable} onClick={() => setShowAlternatives(true)}>
+            Find alternatives
+          </Button>
         )}
         <div className="grid grid-cols-2 gap-3">
           {field('sets', 'Sets', 1, 20)}

@@ -87,7 +87,7 @@ function CustomJoyrideTooltip({
       <div className="p-4 sm:p-5 flex flex-col gap-3">
         {/* Header */}
         <div className="flex items-start justify-between gap-2">
-          <div className="space-y-1 min-w-0 pr-1">
+          <div className="space-y-1 min-w-0 pe-1">
             <div className="flex items-center gap-2">
               <span className="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium bg-sunken text-ink-2 border border-separator">
                 Step {currentStep} of {size}
@@ -107,7 +107,7 @@ function CustomJoyrideTooltip({
               closeTour();
               closeProps?.onClick?.(e);
             }}
-            className="p-1 rounded-lg text-muted-foreground/70 hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-colors shrink-0 -mr-1 -mt-1"
+            className="p-1 rounded-lg text-muted-foreground/70 hover:text-foreground hover:bg-black/5 dark:hover:bg-white/5 transition-colors shrink-0 -me-1 -mt-1"
             title="Close Guide"
             aria-label="Close Guide"
           >
@@ -200,7 +200,7 @@ export function AppJoyrideTour({ run }: AppJoyrideTourProps) {
         target: '[data-tour="spiritual-banners"]',
         title: 'Spiritual Anchor: Hadith & Azkar',
         content: (
-          <div className="space-y-1.5 text-left text-xs">
+          <div className="space-y-1.5 text-start text-xs">
             <p>
               Start every visit anchored in daily prophetic wisdom and contextual morning/evening Azkar.
             </p>
@@ -215,7 +215,7 @@ export function AppJoyrideTour({ run }: AppJoyrideTourProps) {
         target: '[data-tour="day-progress"]',
         title: '24-Hour Reality & Prayer Timeline',
         content: (
-          <div className="space-y-1.5 text-left text-xs">
+          <div className="space-y-1.5 text-start text-xs">
             <p>
               See where your 24 hours <strong>actually</strong> go—Sleep, PC, Phone, and Web—alongside your 5 prayer markers and scheduled habits.
             </p>
@@ -230,7 +230,7 @@ export function AppJoyrideTour({ run }: AppJoyrideTourProps) {
         target: '[data-tour="metric-cards"]',
         title: 'Daily Reality & Jannah Streaks',
         content: (
-          <div className="space-y-1.5 text-left text-xs">
+          <div className="space-y-1.5 text-start text-xs">
             <p>
               Compare your daily targets against real data: <strong>Tasks</strong>, <strong>Habits &amp; Detox</strong>, <strong>Sleep</strong>, and <strong>Screen Time</strong>. Tap any metric to dive deeper.
             </p>
@@ -245,7 +245,7 @@ export function AppJoyrideTour({ run }: AppJoyrideTourProps) {
         target: '[data-tour="due-today"]',
         title: 'Due Today: Salah, Habits & Tasks',
         content: (
-          <div className="space-y-1.5 text-left text-xs">
+          <div className="space-y-1.5 text-start text-xs">
             <p>
               Your chronological action stream places prayers, habits, and tasks side by side so you plan your day around Salah instead of letting tasks crowd it out.
             </p>
@@ -260,7 +260,7 @@ export function AppJoyrideTour({ run }: AppJoyrideTourProps) {
         target: brainDumpTarget,
         title: 'Cognitive Brain Dump (Alt+B)',
         content: (
-          <div className="space-y-1.5 text-left text-xs">
+          <div className="space-y-1.5 text-start text-xs">
             <p>
               Offload thoughts anytime with <strong>Alt+B</strong> or the Brain Dump icon. AI can turn messy notes into organized tasks and habits.
             </p>
@@ -275,7 +275,7 @@ export function AppJoyrideTour({ run }: AppJoyrideTourProps) {
         target: navTarget,
         title: 'Your Focused Modules & Settings',
         content: (
-          <div className="space-y-1.5 text-left text-xs">
+          <div className="space-y-1.5 text-start text-xs">
             <p>
               Switch between your active modules here, and open{' '}
               <span className="font-semibold">Settings</span> anytime to show more modules, adjust your prayer city, or replay this 30s tour.

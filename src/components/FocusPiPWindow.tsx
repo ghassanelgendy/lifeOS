@@ -167,7 +167,7 @@ export function FocusPiPWindow() {
         <div
           role="region"
           aria-label="Focus timer"
-          className="fixed right-3 z-[220] flex items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-2 text-foreground shadow-xl backdrop-blur-md"
+          className="fixed end-3 z-[220] flex items-center gap-2 rounded-full border border-border bg-card/95 px-3 py-2 text-foreground shadow-xl backdrop-blur-md"
           style={{ bottom: 'calc(92px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))' }}
         >
           <span className="size-2 rounded-full bg-primary shrink-0" />
@@ -205,7 +205,7 @@ export function FocusPiPWindow() {
       <div
         role="region"
         aria-label="Focus timer"
-        className="fixed right-3 z-[220] w-[230px] rounded-2xl border border-border bg-card/95 p-3.5 text-foreground shadow-2xl backdrop-blur-md"
+        className="fixed end-3 z-[220] w-[230px] rounded-2xl border border-border bg-card/95 p-3.5 text-foreground shadow-2xl backdrop-blur-md"
         style={{ bottom: 'calc(92px + var(--safe-area-inset-bottom, env(safe-area-inset-bottom, 0px)))' }}
       >
         <div className="flex items-start justify-between gap-2">

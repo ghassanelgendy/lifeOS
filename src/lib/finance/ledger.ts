@@ -6,6 +6,7 @@
  * Pure: no I/O, and nothing here is written back to the database.
  */
 import { bankFromSender, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
+import { classifySms, normalizeSms } from '../../../supabase/functions/_shared/smsGuard.ts';
 import { normalizeBankName } from '../bankDetection';
 import type { Transaction } from '../../types/schema';
 
@@ -277,6 +278,130 @@ function learnOwnerNames(pairs: Pair[]): string[] {
   );
 }
 
+// ----- SMS guards (declined & paired reversals) -----
+
+const DAY_MS = 86_400_000;
+const REVERSAL_LOOKBACK_DAYS = 14;
+
+function smsTextOf(t: Transaction): string {
+  return (t.original_message || t.raw_sms || '').trim();
+}
+
+const plainName = (name: string | undefined) => {
+  const plain = normalizeSms(name ?? '').replace(/[^\p{L}\p{N}]/gu, '');
+  return plain === 'unknown' ? '' : plain;
+};
+
+/** Whether `cand` can be the purchase that `rev` takes back. A missing detail rules nothing out. */
+function couldBeReversed(rev: Transaction, cand: Transaction): boolean {
+  const revIds = accountIds(rev.account);
+  const candIds = accountIds(cand.account);
+  if (revIds.length && candIds.length && !revIds.some((id) => candIds.includes(id))) return false;
+  const a = plainName(rev.entity);
+  const b = plainName(cand.entity);
+  if (a && b && !a.includes(b) && !b.includes(a)) return false;
+  if (cand.date?.slice(0, 10) === rev.date?.slice(0, 10) && cand.time && rev.time) {
+    return cand.time.slice(0, 5) <= rev.time.slice(0, 5);
+  }
+  return true;
+}
+
+function dayEpoch(date: string | undefined): number {
+  if (!date) return NaN;
+  return Date.parse(`${date.slice(0, 10)}T00:00:00Z`);
+}
+
+function rowChronoKey(t: Transaction): string {
+  const d = (t.date ?? '').slice(0, 10);
+  const rawTime = (t.time ?? '').trim();
+  const time = rawTime.length === 5 ? `${rawTime}:00` : rawTime;
+  return `${d}T${time}|${t.created_at ?? ''}`;
+}
+
+function applyGuards(
+  placed: Transaction[],
+  overrides: Record<string, TransferOverride>,
+): Transaction[] {
+  const result = placed.map((t) => {
+    const copy = { ...t };
+    delete copy.void_reason;
+    return copy;
+  });
+  const verdicts = result.map((t) => {
+    const text = smsTextOf(t);
+    return text ? classifySms(text) : null;
+  });
+
+  const declinedIdx = new Set<number>();
+  for (let i = 0; i < result.length; i++) {
+    const t = result[i];
+    if (overrides[t.id] === 'normal') {
+      t.is_notice = false;
+      continue;
+    }
+    const isDeclined =
+      /^declined$/i.test((t.transaction_type ?? '').trim()) || verdicts[i] === 'declined';
+    if (isDeclined) {
+      declinedIdx.add(i);
+      t.is_notice = true;
+      t.void_reason = 'declined';
+    }
+  }
+
+  const reversalIndices: number[] = [];
+  for (let i = 0; i < result.length; i++) {
+    const t = result[i];
+    if (declinedIdx.has(i) || overrides[t.id] === 'normal') continue;
+    const isReversal =
+      /reversal/i.test(t.transaction_type ?? '') || verdicts[i] === 'reversal';
+    if (isReversal) reversalIndices.push(i);
+  }
+  reversalIndices.sort((a, b) => rowChronoKey(result[a]).localeCompare(rowChronoKey(result[b])));
+
+  const used = new Set<number>();
+  for (const rIdx of reversalIndices) {
+    const rev = result[rIdx];
+    const revBank = (rev.bank ?? '').trim();
+    const revDay = dayEpoch(rev.date);
+    if (!revBank || Number.isNaN(revDay)) continue;
+    const revAmount = Number(rev.amount).toFixed(2);
+    const earliestDay = revDay - REVERSAL_LOOKBACK_DAYS * DAY_MS;
+
+    let bestIdx = -1;
+    let bestKey = '';
+    const names = new Set<string>();
+    for (let i = 0; i < result.length; i++) {
+      if (i === rIdx || used.has(i)) continue;
+      const cand = result[i];
+      if (cand.is_notice || overrides[cand.id] === 'normal') continue;
+      if (cashDirection(cand) !== 'Out') continue;
+      if ((cand.bank ?? '').trim() !== revBank) continue;
+      if (Number(cand.amount).toFixed(2) !== revAmount) continue;
+      const candDay = dayEpoch(cand.date);
+      if (Number.isNaN(candDay) || candDay < earliestDay || candDay > revDay) continue;
+      if (!couldBeReversed(rev, cand)) continue;
+      names.add(plainName(cand.entity));
+      const key = rowChronoKey(cand);
+      if (bestIdx === -1 || key.localeCompare(bestKey) >= 0) {
+        bestIdx = i;
+        bestKey = key;
+      }
+    }
+
+    // A reversal that names no shop cannot choose between different ones: leave everything counted.
+    if (bestIdx >= 0 && (plainName(rev.entity) || names.size === 1)) {
+      used.add(rIdx);
+      used.add(bestIdx);
+      result[rIdx].is_notice = true;
+      result[rIdx].void_reason = 'reversed';
+      result[bestIdx].is_notice = true;
+      result[bestIdx].void_reason = 'reversed';
+    }
+  }
+
+  return result;
+}
+
 // ----- Entry points -----
 
 function withBanks(rows: Transaction[]): Transaction[] {
@@ -302,8 +427,11 @@ export function analyzeLedger(
   rows: Transaction[],
   { links = {}, overrides = {}, ownerNames = [] }: LedgerOptions = {},
 ): { transactions: Transaction[]; accounts: BankAccount[] } {
-  const placed = withBanks(rows).map((t) =>
-    overrides[t.id] === 'normal' ? { ...t, is_notice: false } : t,
+  const placed = applyGuards(
+    withBanks(rows).map((t) =>
+      overrides[t.id] === 'normal' ? { ...t, is_notice: false } : t,
+    ),
+    overrides,
   );
   const index = indexAccounts(placed, links);
   const open = placed.filter((t) => !overrides[t.id]);

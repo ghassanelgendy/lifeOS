@@ -1,4 +1,4 @@
-import { useState, useMemo, useEffect } from 'react';
+import { useState, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { format, subDays, subMonths, subWeeks, addWeeks, startOfWeek, endOfWeek, startOfMonth, endOfMonth, getDay, parseISO, differenceInCalendarDays } from 'date-fns';
 import { Monitor, Globe, TrendingUp, TrendingDown, RefreshCw, Lightbulb, Calendar, ChevronLeft, ChevronRight, Search, ChevronDown, Check } from 'lucide-react';
@@ -15,6 +15,8 @@ import {
 } from '../lib/screentimePlatform';
 import { useTodayScreentime, useScreentimeMetrics, useScreentimeAppStats, useScreentimeWebsiteStats, useScreentimeDailySummaries } from '../hooks/useScreentime';
 import { useUIStore } from '../stores/useUIStore';
+import { useI18n } from '../lib/i18n';
+import { categoryLabel } from '../lib/screentimeCategory';
 import { useQueryClient } from '@tanstack/react-query';
 import { Button, SectionLoader } from '../components/ui';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
@@ -37,7 +39,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
   type ViewPeriod = 'today' | 'yesterday' | 'week' | 'month' | 'lastMonth' | '30days' | 'custom';
 
   export default function Screentime() {
-    const { privacyMode, accentTheme } = useUIStore();
+    const { privacyMode } = useUIStore();
+    const { lang } = useI18n();
     const today = new Date();
     const todayStr = format(today, 'yyyy-MM-dd');
   const [period, setPeriod] = useState<ViewPeriod>('today');
@@ -213,7 +216,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       ? allAppsSorted.filter(
           (app) =>
             (app.app_name || '').toLowerCase().includes(appSearchLower) ||
-            (app.category || '').toLowerCase().includes(appSearchLower)
+            (app.category || '').toLowerCase().includes(appSearchLower) ||
+            categoryLabel(app.category || 'Uncategorized', lang).toLowerCase().includes(appSearchLower)
         )
       : allAppsSorted;
     
@@ -292,7 +296,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
           const linuxForChart = allUseHours ? Math.round((times.linux / 3600) * 10) / 10 : linuxMinutes;
           
           return {
-            category,
+            category: categoryLabel(category, lang),
+            rawCategory: category,
             ios: iosForChart,
             android: androidForChart,
             windows: windowsForChart,
@@ -313,7 +318,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
         })
         .sort((a, b) => b.totalMinutes - a.totalMinutes)
         .filter(cat => cat.totalMinutes > 0);
-    }, [statsForDisplay, websitesForDisplay]);
+    }, [statsForDisplay, websitesForDisplay, lang]);
 
     // Only iOS and Windows — use websitesForDisplay for cards
     const aggregatedWebsites = websitesForDisplay.reduce((acc, stat) => {
@@ -621,74 +626,6 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
       });
     }, [appStats, websiteStats]);
 
-    // Accent-based shades for charts (one hue, different shades per entity)
-    const [accentShades, setAccentShades] = useState<{ base: string; light: string; lighter: string }>({
-      base: '#8b5cf6',
-      light: '#a78bfa',
-      lighter: '#c4b5fd',
-    });
-
-    useEffect(() => {
-      const root = document.documentElement;
-      const accentVar = getComputedStyle(root).getPropertyValue('--color-primary').trim();
-      const hex = accentVar && accentVar.startsWith('hsl') ? hslToHex(accentVar) : (accentVar || '#8b5cf6');
-      setAccentShades({
-        base: hex,
-        light: hexLighten(hex, 0.35),
-        lighter: hexLighten(hex, 0.55),
-      });
-    }, [accentTheme]);
-
-    function hexLighten(hex: string, mixWithWhite: number): string {
-      const n = hex.replace('#', '');
-      const r = parseInt(n.slice(0, 2), 16);
-      const g = parseInt(n.slice(2, 4), 16);
-      const b = parseInt(n.slice(4, 6), 16);
-      const wr = Math.round(r + (255 - r) * mixWithWhite);
-      const wg = Math.round(g + (255 - g) * mixWithWhite);
-      const wb = Math.round(b + (255 - b) * mixWithWhite);
-      return `#${wr.toString(16).padStart(2, '0')}${wg.toString(16).padStart(2, '0')}${wb.toString(16).padStart(2, '0')}`;
-    }
-
-    // Helper function to convert HSL to hex
-    function hslToHex(hsl: string): string {
-      try {
-        const matches = hsl.match(/hsl\((\d+)\s+(\d+)%\s+(\d+)%\)/);
-        if (!matches) return '#8b5cf6';
-        const h = parseInt(matches[1]);
-        const s = parseInt(matches[2]) / 100;
-        const l = parseInt(matches[3]) / 100;
-        
-        const c = (1 - Math.abs(2 * l - 1)) * s;
-        const x = c * (1 - Math.abs((h / 60) % 2 - 1));
-        const m = l - c / 2;
-        
-        let r = 0, g = 0, b = 0;
-        if (h >= 0 && h < 60) {
-          r = c; g = x; b = 0;
-        } else if (h >= 60 && h < 120) {
-          r = x; g = c; b = 0;
-        } else if (h >= 120 && h < 180) {
-          r = 0; g = c; b = x;
-        } else if (h >= 180 && h < 240) {
-          r = 0; g = x; b = c;
-        } else if (h >= 240 && h < 300) {
-          r = x; g = 0; b = c;
-        } else if (h >= 300 && h < 360) {
-          r = c; g = 0; b = x;
-        }
-        
-        const toHex = (n: number) => {
-          const hex = Math.round((n + m) * 255).toString(16);
-          return hex.length === 1 ? '0' + hex : hex;
-        };
-        
-        return `#${toHex(r)}${toHex(g)}${toHex(b)}`;
-      } catch {
-        return '#8b5cf6';
-      }
-    }
-
     return (
       <div className="space-y-6 w-full max-w-7xl mx-auto px-3 sm:px-6 pb-28 sm:pb-12">
         {/* Header - Desktop only (mobile header is handled by AppShell) */}
@@ -722,7 +659,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                             ? 'Last 30 Days'
                             : 'Custom Range'}
               </span>
-              <ChevronDown className="text-muted-foreground ml-1 transition-transform duration-200 relative z-10" size={14} style={{ transform: dropdownOpen ? 'rotate(180deg)' : 'none' }} />
+              <ChevronDown className="text-muted-foreground ms-1 transition-transform duration-200 relative z-10" size={14} style={{ transform: dropdownOpen ? 'rotate(180deg)' : 'none' }} />
             </button>
 
             <button
@@ -772,7 +709,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                           setDropdownOpen(false);
                         }}
                         className={cn(
-                          "w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-colors text-left relative z-10 cursor-pointer bg-transparent border-0",
+                          "w-full flex items-center justify-between px-4 py-2.5 text-sm font-medium transition-colors text-start relative z-10 cursor-pointer bg-transparent border-0",
                           isSelected 
                             ? "text-primary bg-primary/5" 
                             : "text-foreground hover:bg-black/5 dark:hover:bg-foreground/5",
@@ -1018,7 +955,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               <h2 className="text-lg font-semibold">7-Day Average</h2>
               {trend !== 0 && (
                 <div className={cn("flex items-center gap-1 text-sm font-medium",
-                  trend < 0 ? "text-green-500" : "text-red-500"
+                  trend < 0 ? "text-green-700 dark:text-green-500" : "text-red-700 dark:text-red-500"
                 )}>
                   {trend < 0 ? <TrendingDown size={16} /> : <TrendingUp size={16} />}
                   {Math.abs(trend)}% vs previous week
@@ -1081,8 +1018,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   />
                   {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
                   {hasPlatform('android') && <Bar dataKey="android" name="android" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
-                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" fill={accentShades.light} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
-                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" fill={accentShades.base} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" fill="#a78bfa" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" fill="#3b82f6" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
                   {hasPlatform('linux') && <Bar dataKey="linux" name="linux" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
                 </BarChart>
               </ResponsiveContainer>
@@ -1132,16 +1069,16 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                 <AreaChart data={chartData}>
                   <defs>
                     <linearGradient id="colorWindows" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={accentShades.base} stopOpacity={0.25}/>
-                      <stop offset="95%" stopColor={accentShades.base} stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.25}/>
+                      <stop offset="95%" stopColor="#3b82f6" stopOpacity={0}/>
                     </linearGradient>
                     <linearGradient id="colorAndroid" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#10b981" stopOpacity={0.25}/>
                       <stop offset="95%" stopColor="#10b981" stopOpacity={0}/>
                     </linearGradient>
                     <linearGradient id="colorIos" x1="0" y1="0" x2="0" y2="1">
-                      <stop offset="5%" stopColor={accentShades.light} stopOpacity={0.25}/>
-                      <stop offset="95%" stopColor={accentShades.light} stopOpacity={0}/>
+                      <stop offset="5%" stopColor="#a78bfa" stopOpacity={0.25}/>
+                      <stop offset="95%" stopColor="#a78bfa" stopOpacity={0}/>
                     </linearGradient>
                     <linearGradient id="colorLinux" x1="0" y1="0" x2="0" y2="1">
                       <stop offset="5%" stopColor="#f59e0b" stopOpacity={0.25}/>
@@ -1167,8 +1104,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   />
                   {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
                   {hasPlatform('android') && <Area type="monotone" dataKey="android" name="android" stroke="#10b981" strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorAndroid)" connectNulls isAnimationActive={false} />}
-                  {hasPlatform('ios') && <Area type="monotone" dataKey="ios" name="ios" stroke={accentShades.light} strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorIos)" connectNulls isAnimationActive={false} />}
-                  {hasPlatform('windows') && <Area type="monotone" dataKey="windows" name="windows" stroke={accentShades.base} strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorWindows)" connectNulls isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Area type="monotone" dataKey="ios" name="ios" stroke="#a78bfa" strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorIos)" connectNulls isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Area type="monotone" dataKey="windows" name="windows" stroke="#3b82f6" strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorWindows)" connectNulls isAnimationActive={false} />}
                   {hasPlatform('linux') && <Area type="monotone" dataKey="linux" name="linux" stroke="#f59e0b" strokeWidth={2} dot={{ r: 3 }} fillOpacity={1} fill="url(#colorLinux)" connectNulls isAnimationActive={false} />}
                 </AreaChart>
               </ResponsiveContainer>
@@ -1187,7 +1124,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   <div key={idx} className="space-y-1.5">
                     <div className="flex items-center justify-between text-sm">
                       <div className="flex items-center gap-2">
-                        <span className="font-semibold">{cat.category}</span>
+                        <span className="font-semibold" data-no-translate>{cat.category}</span>
                         <span className="text-xs text-muted-foreground">({cat.percentage}%)</span>
                       </div>
                       <span className="font-semibold tabular-nums text-muted-foreground">
@@ -1215,8 +1152,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                               className={cn(
                                 'h-full absolute top-0 transition-all duration-500',
                                 meta[p].colorClass,
-                                sIdx === 0 && 'rounded-l-full',
-                                sIdx === activePlatforms.length - 1 && 'rounded-r-full'
+                                sIdx === 0 && 'rounded-s-full',
+                                sIdx === activePlatforms.length - 1 && 'rounded-e-full'
                               )}
                               style={{ left: `${leftPct}%`, width: `${widthPct}%` }}
                             />
@@ -1260,7 +1197,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={weeklyPattern}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
-                  <XAxis dataKey="day" tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
+                  <XAxis dataKey="day" interval={0} angle={-35} textAnchor="end" height={56} tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
                   <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
                   <Tooltip 
                     contentStyle={{ 
@@ -1277,8 +1214,8 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                   />
                   {activePlatforms.length > 1 && <Legend formatter={(value) => platformLabel(value)} />}
                   {hasPlatform('android') && <Bar dataKey="android" name="android" fill="#10b981" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
-                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" fill={accentShades.light} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
-                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" fill={accentShades.base} radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('ios') && <Bar dataKey="ios" name="ios" fill="#a78bfa" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
+                  {hasPlatform('windows') && <Bar dataKey="windows" name="windows" fill="#3b82f6" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
                   {hasPlatform('linux') && <Bar dataKey="linux" name="linux" fill="#f59e0b" radius={[4, 4, 0, 0]} isAnimationActive={false} />}
                 </BarChart>
               </ResponsiveContainer>
@@ -1293,7 +1230,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={peakHoursData}>
                   <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="var(--color-border)" />
-                  <XAxis dataKey="label" interval={2} tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
+                  <XAxis dataKey="label" interval="preserveStartEnd" minTickGap={16} tickFormatter={(v: string) => v.replace(':00', '')} tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
                   <YAxis tickLine={false} axisLine={false} tick={{ fill: 'var(--color-muted-foreground)', fontSize: 11 }} />
                   <Tooltip 
                     contentStyle={{ 
@@ -1308,7 +1245,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                     itemStyle={{ color: 'var(--color-foreground)' }}
                     labelStyle={{ color: 'var(--color-muted-foreground)' }}
                   />
-                  <Bar dataKey="minutes" fill={accentShades.light} radius={[4, 4, 0, 0]} isAnimationActive={false} />
+                  <Bar dataKey="minutes" fill="#8b5cf6" radius={[4, 4, 0, 0]} isAnimationActive={false} />
                 </BarChart>
               </ResponsiveContainer>
               <p className="text-xs text-muted-foreground mt-2">
@@ -1370,22 +1307,22 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
               </div>
               {/* App search */}
               <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" size={18} />
+                <Search className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" size={18} />
                 <input
                   type="search"
                   placeholder="Search apps or category..."
                   value={appSearchQuery}
                   onChange={(e) => setAppSearchQuery(e.target.value)}
                   className={cn(
-                    'w-full pl-9 py-2 rounded-lg border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary',
-                    appSearchQuery ? 'pr-9' : 'pr-4'
+                    'w-full ps-9 py-2 rounded-lg border border-border bg-background text-sm placeholder:text-muted-foreground focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary',
+                    appSearchQuery ? 'pe-9' : 'pe-4'
                   )}
                 />
                 {appSearchQuery && (
                   <button
                     type="button"
                     onClick={() => setAppSearchQuery('')}
-                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground rounded"
+                    className="absolute end-2 top-1/2 -translate-y-1/2 p-1 text-muted-foreground hover:text-foreground rounded"
                     aria-label="Clear search"
                   >
                     ×
@@ -1415,11 +1352,11 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                           )}
                         </div>
                         <p className="text-sm text-muted-foreground">
-                          {app.category}
+                          <span data-no-translate>{categoryLabel(app.category, lang)}</span>
                           {screentimeUiPlatform(app.platform) !== 'ios' && ` · ${app.session_count} sessions`}
                         </p>
                       </div>
-                      <div className="text-right flex-shrink-0 ml-4">
+                      <div className="text-end flex-shrink-0 ms-4">
                         <p className={cn('font-bold tabular-nums text-[15px]', privacyMode && 'blur-sm')}>
                           {app.hours > 0 ? `${app.hours}h ${app.remainingMinutes}m` : `${app.minutes}m`}
                         </p>
@@ -1479,7 +1416,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                         </div>
                         <p className="text-sm text-muted-foreground">{site.session_count} sessions</p>
                       </div>
-                      <div className="text-right flex-shrink-0 ml-4">
+                      <div className="text-end flex-shrink-0 ms-4">
                         <p className={cn('font-bold tabular-nums text-[15px]', privacyMode && 'blur-sm')}>
                           {site.hours > 0 ? `${site.hours}h ${site.remainingMinutes}m` : `${site.minutes}m`}
                         </p>
@@ -1528,7 +1465,7 @@ import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
                 <li>
                   <span className="font-medium text-foreground">Top app</span>: {topApps[0].app_name}
                   {activePlatforms.length > 1 && topApps[0].platformLabel && (
-                    <span className="ml-1 inline-flex items-center rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
+                    <span className="ms-1 inline-flex items-center rounded-md bg-secondary px-1.5 py-0.5 text-xs font-medium text-secondary-foreground">
                       {topApps[0].platformLabel}
                     </span>
                   )}{' '}

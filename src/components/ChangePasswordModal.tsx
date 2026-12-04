@@ -14,9 +14,9 @@ function SecretInput({ label, value, onChange, autoComplete, error, autoFocus }:
   const [show, setShow] = useState(false);
   return (
     <div className="relative">
-      <Input label={label} type={show ? 'text' : 'password'} autoComplete={autoComplete} dir="ltr" className="h-11 pr-11" value={value} onChange={(e) => onChange(e.target.value)} error={error} autoFocus={autoFocus} />
+      <Input label={label} type={show ? 'text' : 'password'} autoComplete={autoComplete} dir="ltr" className="h-11 pe-11" value={value} onChange={(e) => onChange(e.target.value)} error={error} autoFocus={autoFocus} />
       <button type="button" onClick={() => setShow((v) => !v)} aria-label={show ? 'Hide password' : 'Show password'} aria-pressed={show}
-        className="absolute right-0 top-[22px] flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground">
+        className="absolute end-0 top-[22px] flex size-11 items-center justify-center rounded-lg text-muted-foreground hover:text-foreground">
         {show ? <EyeOff size={18} /> : <Eye size={18} />}
       </button>
     </div>

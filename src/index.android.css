@@ -153,9 +153,6 @@
 }
 
 /* Charts across Finance, Health, Sleep, Screentime adopt M3 text/grid tokens. */
-[data-m3-page] .recharts-cartesian-axis-tick-value {
-  fill: var(--md-sys-color-on-surface-variant);
-}
 [data-m3-page] .recharts-cartesian-grid line {
   stroke: var(--md-sys-color-outline-variant);
   stroke-opacity: 0.45;
@@ -647,4 +644,15 @@ body:has([data-nav-bar="visible"]) [data-fab-container] {
 html[data-app-font] body,
 html[data-app-font] body *:not(.font-arabic-quran, .font-arabic-quran *, .font-mono, code, pre, pre *) {
   font-family: var(--app-font) !important;
+}
+
+/* Recharts draws left-to-right; an inherited rtl direction flips label anchors onto the bars. */
+.recharts-wrapper { direction: ltr; }
+html[dir="rtl"] .recharts-tooltip-wrapper { direction: rtl; }
+.recharts-cartesian-axis-tick-value, .recharts-cartesian-axis-tick-value tspan, .recharts-label { fill: var(--color-muted-foreground) !important; }
+.recharts-legend-item-text { color: var(--color-foreground) !important; }
+
+[data-m3-page] .recharts-cartesian-axis-tick-value,
+[data-m3-page] .recharts-cartesian-axis-tick-value tspan {
+  fill: var(--md-sys-color-on-surface-variant) !important;
 }

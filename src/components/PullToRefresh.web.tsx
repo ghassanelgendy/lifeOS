@@ -106,7 +106,7 @@ export function PullToRefresh({ children }: PullToRefreshProps) {
         >
             {/* Refresh indicator in fixed top area - content does NOT move */}
             <div
-                className="absolute top-0 left-0 right-0 flex justify-center items-center pointer-events-none z-50 h-12"
+                className="absolute top-0 start-0 end-0 flex justify-center items-center pointer-events-none z-50 h-12"
                 style={{ transform: `translateY(${Math.min(pullDistance, 48) - 48}px)` }}
             >
                 <div className={cn(

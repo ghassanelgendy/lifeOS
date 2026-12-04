@@ -3661,6 +3661,14 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 ---
 
 <a name="src-lib-i18n"></a>
+### src/lib/smsModel/{redact,vocab,sharing,aggregate}.ts
+
+**File Purpose:** Opt-in shared SMS learning. `redact.ts` turns a message into an allow-listed template (`vocab.ts`); `sharing.ts` queues, uploads and deletes samples (`queueSample`, `previewSample`, `flushSamples`, `enableSharing`, `disableSharing`, `retryPendingRevoke`); `aggregate.ts` pools rows for review. UI: `SmsSharingToggle.tsx`, `ReportSmsButtons.tsx`. Owner scripts: `scripts/sms-model/{aggregate,expand,gate}.ts` and `train.ts --templates`.
+
+### src/lib/i18n/phrases/
+
+**File Purpose:** Per-area `{ "English": ["MSA", "Egyptian"] }` JSON files, loaded lazily by `loadExtraPhrases()` and consulted by `translateUiPhrase` after `UI_PHRASES`. Keys with `{0}` match strings built at runtime.
+
 ### src/lib/i18n/ & src/components/I18nSync.tsx & src/components/settings/LanguageSelector.tsx
 
 **File Purpose:** App-wide localization engine supporting English (`en`), Modern Standard Arabic (`ar` — العربية الفصحى), and Egyptian Arabic (`ar-EG` — العامية المصرية) with global RTL layout (`src/styles/rtl.css`).
@@ -6359,6 +6367,9 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="src-lib-hijri-ts"></a>
+- Hijri calendar: `src/lib/hijri.ts` (`hijriCell`, `hijriDay`, `hijriRange`, built on `toHijri` in `src/lib/bioPlan.ts`) and `src/components/calendar/HijriControls.tsx` (toggle and day adjustment) are used by both `Calendar.web.tsx` and `Calendar.ios.tsx`; settings are `calendarShowHijri` and `calendarHijriOffset` in `useUIStore`.
+
 <a name="src-routes-calendar-ios-tsx"></a>
 ### src/routes/Calendar.ios.tsx
 
@@ -6501,7 +6512,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="src-routes-focus-tsx"></a>
 ### src/routes/Focus.tsx
 
-**File Purpose:** Page-level route component for the Focus.tsx module. Renders the main view when navigating to this section.
+**File Purpose:** Page-level route component for the Focus.tsx module. Renders the main view when navigating to this section. Android renders this same file: its rows wrap (never a fixed width or `nowrap`) so large system font sizes cannot make text overlap or leave a card, and the focused task title is shown in full with `dir="auto"`.
 
 **Functions & Classes:**
 - `Focus` (React Component)
@@ -6607,6 +6618,15 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - `src/components/health/GroceryView.tsx`: Grocery tab; shopping-task form, current periods and item list.
 - `src/hooks/useGrocery.ts`, `src/lib/grocery.ts` (tests in `grocery.test.ts`), `src/types/grocery.ts`: queries, period scaling, fill from meals, types.
 - `supabase/migrations/20261126000000_biometrics_grocery.sql`: owner-only `grocery_items`, `grocery_runs`; `create_grocery_list` function; `repeat_grocery_list` trigger on `tasks`.
+- `src/data/muscles.ts`, `src/data/exerciseDb.ts`, `src/components/health/ExerciseAlternatives.tsx`: offline, non-AI exercise alternative ranking (`alternativesFor`, `resolveTarget`) returning all same-muscle movements (primary-muscle matches first, secondary-muscle matches second, scored by region, force, mechanic, shared secondary muscles, name words and demos) with search, equipment filter, pagination and manual muscle picker when unresolved. Opened from `WorkoutSection.tsx` ("Just this day" when unlogged, or "Replace in plan") and `ExercisePlan.tsx` ("Replace in plan").
+- `src/stores/useDaySwapStore.ts`: Zustand store persisted on this device (`lifeos-day-swaps`) holding one-day exercise swaps keyed by `date:slotId`, pruned after 30 days and cleared from today onward (`clearSwapsFrom`) when a planned slot is replaced.
+- `src/data/foodDb.ts`, `src/data/foodDb.json`, `scripts/build-food-db.mjs`: offline food pool (`FOOD_POOL`) combining 208 USDA FoodData Central SR Legacy (CC0) foods per 100 g (regenerated deterministically from `scripts/food-list.json`) plus eight staples from `FOOD_STARTER_CATALOG` (Ful Medames, Baladi Bread, Quraish Cheese, whey, garlic, tomato paste, mixed salad, black coffee). `drink` is a role of its own; garnishes and whey have their own portion bounds in `mealGen.ts`.
+- `src/data/mealTemplates.ts`, `src/lib/mealGen.ts`, `src/lib/foodMatch.ts`, `src/stores/useMealPrefsStore.ts`: offline, non-AI meal swap engine — `generateMeals` fits 90 dish templates (30 breakfast, 30 main, 30 snack) within 5% of target calories, `swapOptions`/`toPoolPortion` find same-role single-food swaps (within 15% kcal, or gram-matched for vegetables and drinks), `planFoods` matches/reuses or creates library foods on apply, and `useMealPrefsStore` persists per-user allergen exclusions (10 chips) on this device (`lifeos-meal-exclusions`).
+- `src/hooks/useDayMeals.ts`, `src/components/health/MealSwapModal.tsx`, `supabase/migrations/20261204000000_biometrics_day_meals.sql`: meal swap modal ("New meal" and "Swap a food") and `day_meals` persistence. Applying a swap ("Just this day" or "Change the plan") needs migration `20261204000000` (owner-only `day_meals` table and `replace_plan_meal` RPC) and an internet connection; `replace_plan_meal` snapshots the prior meal (`source = 'snapshot'`) for ticked dates up to today (a ticked meal today is kept; an unticked one shows the new meal) so past totals are preserved; past days cannot be swapped (`applyDayMeals` in `src/lib/nutrition.ts`).
+- `supabase/migrations/20261205020000_biometrics_meal_history.sql`, `src/lib/mealHistory.ts`: `keepHistory` calls `snapshot_meal_history` / `snapshot_food_history` from `useSaveMeal` and `useSaveFood` before an edit that can change totals, so ticked days keep their old figures. Without the migration the edit proceeds unprotected.
+- `src/lib/allergens.ts`: name-based allergen guess (English and Arabic) for foods not in the pool, used by the swap modal.
+- `src/lib/foodNames.ts`: Arabic names and units for bundled foods; user-typed names are left as typed. Phrases for the meal screens are in `src/lib/i18n/phrases/meal-swap.json`.
+- Workout day skip & schedule shift: `useUIStore.skippedWorkoutDays` (`skipWorkoutDay`, `unskipWorkoutDay`, `clearSkippedWorkoutDays`, persisted and synced via `src/lib/userAppSettings.ts`) feeds `resolveDay` in `src/lib/bioPlan.ts` (returning `skipped` and `shift`, sliding workout/rest weekdays via `subDays(date, shift)` while keeping fasting and meals on the calendar date, with skipped taking precedence over per-date workout overrides). `src/components/health/TodayView.tsx` renders "Skipped" / "Undo skip", "Not going today" / "Mark as skipped" (gated on `useDayLogs` and 7-day window), the shift line with confirmed "Reset schedule", and week-strip "Skipped" labels; Arabic phrases live in `src/lib/i18n/phrases/skip-day.json`.
 
 <a name="src-routes-health-tsx"></a>
 ### src/routes/Health.tsx
@@ -7985,4 +8005,22 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 ### scripts/desktop-update-manifest.mjs
 
 **File Purpose:** Writes `latest.json` for the release workflow `.github/workflows/build-desktop.yml`.
+
+---
+
+## Bank SMS Guardrails
+
+<a name="supabase-functions-shared-smsguard-ts"></a>
+### supabase/functions/_shared/smsGuard.ts
+
+**File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
+
+---
+
+## Screen Time Categories, Charts & Contrast
+
+<a name="src-lib-screentimecategory-ts"></a>
+### src/lib/screentimeCategory.ts
+
+**File Purpose:** Normalizes Screen Time app categories (`effectiveCategory`, mapping TikTok app names and Android package IDs to `Social`) and provides Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`. Used by `src/hooks/useScreentime.ts`, mirrored in `supabase/functions/upload-screentime/index.ts` and migration `supabase/migrations/20261205000000_tiktok_is_social.sql`, and unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
 

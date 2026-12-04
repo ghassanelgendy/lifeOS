@@ -46,12 +46,12 @@ export function OnboardingShell({
         {/* Quiet ambient light in the accent colour. Two slow blobs, no grid, no noise. */}
         <div aria-hidden className="pointer-events-none absolute inset-0 overflow-hidden">
           <motion.div
-            className="absolute -top-40 -left-32 size-[34rem] rounded-full bg-primary/15 blur-3xl"
+            className="absolute -top-40 -start-32 size-[34rem] rounded-full bg-primary/15 blur-3xl"
             animate={{ x: [0, 60, 0], y: [0, 40, 0] }}
             transition={{ duration: 22, repeat: Infinity, ease: 'easeInOut' }}
           />
           <motion.div
-            className="absolute -bottom-48 -right-32 size-[30rem] rounded-full bg-primary/10 blur-3xl"
+            className="absolute -bottom-48 -end-32 size-[30rem] rounded-full bg-primary/10 blur-3xl"
             animate={{ x: [0, -50, 0], y: [0, -30, 0] }}
             transition={{ duration: 26, repeat: Infinity, ease: 'easeInOut' }}
           />
@@ -192,7 +192,7 @@ export function ChoiceTile({
       whileHover={disabled ? undefined : { y: -2 }}
       whileTap={disabled ? undefined : { scale: 0.98 }}
       className={cn(
-        'group flex min-h-16 w-full items-center gap-3.5 rounded-2xl border px-4 py-3 text-left',
+        'group flex min-h-16 w-full items-center gap-3.5 rounded-2xl border px-4 py-3 text-start',
         'transition-[background-color,border-color,box-shadow] duration-200',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60',
         selected
@@ -365,7 +365,7 @@ export function PrimaryButton({
       whileHover={disabled || loading ? undefined : { y: -1 }}
       whileTap={disabled || loading ? undefined : { scale: 0.97 }}
       className={cn(
-        'group relative inline-flex h-12 items-center justify-center gap-2 overflow-hidden rounded-full px-7',
+        'group relative inline-flex min-h-12 items-center justify-center gap-2 overflow-hidden rounded-full px-5 py-2 text-center leading-tight sm:px-7',
         'bg-primary text-base font-semibold text-primary-foreground',
         'shadow-[0_10px_24px_-12px] shadow-primary transition-shadow duration-200 hover:shadow-[0_14px_28px_-12px]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 focus-visible:ring-offset-2 focus-visible:ring-offset-background',
@@ -376,12 +376,12 @@ export function PrimaryButton({
       {/* light sweep on hover */}
       <span
         aria-hidden
-        className="pointer-events-none absolute inset-y-0 -left-1/3 w-1/3 -skew-x-12 bg-white/20 opacity-0 transition-all duration-700 group-hover:left-full group-hover:opacity-100"
+        className="pointer-events-none absolute inset-y-0 -start-1/3 w-1/3 -skew-x-12 bg-white/20 opacity-0 transition-all duration-700 group-hover:start-full group-hover:opacity-100"
       />
       {loading && <Loader2 className="size-4 animate-spin" />}
       <span className="relative">{children}</span>
       {arrow && !loading && (
-        <ArrowRight className="relative size-4 transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
+        <ArrowRight className="relative size-4 shrink-0 transition-transform duration-200 group-hover:translate-x-1 rtl:rotate-180 rtl:group-hover:-translate-x-1" />
       )}
     </motion.button>
   );
@@ -402,7 +402,7 @@ export function SecondaryButton({
       onClick={onClick}
       disabled={disabled}
       whileTap={disabled ? undefined : { scale: 0.97 }}
-      className="inline-flex h-12 items-center justify-center rounded-full border border-separator bg-raised/70 px-6 text-base font-semibold text-ink transition-colors hover:border-ink-3/40 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-60"
+      className="inline-flex min-h-12 items-center justify-center rounded-full border border-separator bg-raised/70 px-4 py-2 text-center leading-tight sm:px-6 text-base font-semibold text-ink transition-colors hover:border-ink-3/40 hover:bg-raised focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60 disabled:opacity-60"
     >
       {children}
     </motion.button>
@@ -414,7 +414,7 @@ export function BackButton({ onClick, label = 'Back' }: { onClick: () => void; l
     <button
       type="button"
       onClick={onClick}
-      className="group inline-flex h-12 items-center gap-1.5 rounded-full px-4 text-base font-medium text-ink-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
+      className="group inline-flex min-h-12 shrink-0 items-center gap-1.5 rounded-full px-2 sm:px-4 text-base font-medium text-ink-2 transition-colors hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/60"
     >
       <ArrowLeft className="size-4 transition-transform duration-200 group-hover:-translate-x-1 rtl:rotate-180 rtl:group-hover:translate-x-1" />
       {label}

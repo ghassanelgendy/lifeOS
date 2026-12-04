@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { fillFromNeeds, periodFactor, scaled, totalPrice, weeklyNeeds } from './grocery';
-import type { Food, PlanMeal, TrainingPlan } from '../types/bioPlan';
+import type { DayMeal, Food, PlanMeal, TrainingPlan } from '../types/bioPlan';
 import type { GroceryItem } from '../types/grocery';
 
 const rice: Food = { id: 'r', name: 'Rice', per_amount: 100, unit: 'g', kcal: 130, protein_g: 3, carbs_g: 28, fat_g: 0 };
@@ -41,6 +41,28 @@ describe('grocery', () => {
     expect(weeklyNeeds(plan, start)).toEqual([{ name: 'Rice', unit: 'g', quantity: 850 }]);
     const override = { id: 'o', date: '2026-11-30', fasting: false, workout_type: null, gym_time: null };
     expect(weeklyNeeds(plan, start, [override])[0].quantity).toBe(700);
+  });
+
+  it('applies a day meal with other foods to that date only', () => {
+    const oats: Food = {
+      id: 'o', name: 'Oats', per_amount: 100, unit: 'g', kcal: 389, protein_g: 17, carbs_g: 66, fat_g: 7,
+    };
+    const swap: DayMeal = {
+      id: 'dm1',
+      date: '2026-11-29',
+      meal_id: 'normal',
+      source: 'swap',
+      items: '80 g Oats',
+      kcal: 311,
+      protein_g: 14,
+      carbs_g: 53,
+      fat_g: 6,
+      foods: [{ food_id: oats.id, amount: 80, food: oats }],
+    };
+    expect(weeklyNeeds(plan, start, [], [swap])).toEqual([
+      { name: 'Rice', unit: 'g', quantity: 750 },
+      { name: 'Oats', unit: 'g', quantity: 80 },
+    ]);
   });
 
   it('keeps the price per amount when refilling, and drops it when the unit changes', () => {

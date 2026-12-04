@@ -591,7 +591,7 @@ export default function SettingsPage() {
       {/* Phone: iOS Settings index / section detail */}
       <div className="lg:hidden">
         {mobileSection ? (
-          <div className="flex items-center gap-1 -ml-2">
+          <div className="flex items-center gap-1 -ms-2">
             <button
               type="button"
               onClick={() => {
@@ -602,26 +602,26 @@ export default function SettingsPage() {
                   setSearchParams(next, { replace: true });
                 }
               }}
-              className="flex items-center gap-0.5 min-h-[44px] pl-1 pr-3 text-[17px] text-primary active:opacity-60"
+              className="flex items-center gap-0.5 min-h-[44px] ps-1 pe-3 text-[17px] text-primary active:opacity-60"
               aria-label="Back to Settings"
             >
               <ChevronLeft size={24} />
               Settings
             </button>
-            <h2 className="flex-1 text-center text-[17px] font-semibold pr-16 truncate">
+            <h2 className="flex-1 text-center text-[17px] font-semibold pe-16 truncate">
               {SETTINGS_NAV.find((i) => i.id === mobileSection)?.label}
             </h2>
           </div>
         ) : (
           <div className="space-y-5">
             <div className="relative">
-              <Search size={16} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+              <Search size={16} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
               <input
                 type="search"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Search"
-                className="w-full h-10 pl-9 pr-3 rounded-[10px] bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none"
+                className="w-full h-10 ps-9 pe-3 rounded-[10px] bg-secondary text-foreground placeholder:text-muted-foreground focus:outline-none"
               />
             </div>
 
@@ -629,7 +629,7 @@ export default function SettingsPage() {
               <button
                 type="button"
                 onClick={() => setMobileSection('account')}
-                className="w-full flex items-center gap-3 rounded-[20px] bg-card p-4 text-left active:bg-secondary/60"
+                className="w-full flex items-center gap-3 rounded-[20px] bg-card p-4 text-start active:bg-secondary/60"
               >
                 <UserBlobatar identifier={user.email || user.id} size={52} />
                 <div className="min-w-0 flex-1">
@@ -660,7 +660,7 @@ export default function SettingsPage() {
                         setMobileSection(id);
                         document.querySelector('[data-lifeos-scroll-root]')?.scrollTo({ top: 0 });
                       }}
-                      className="w-full flex items-center gap-3 px-4 min-h-[52px] text-left active:bg-secondary/60"
+                      className="w-full flex items-center gap-3 px-4 min-h-[52px] text-start active:bg-secondary/60"
                     >
                       <span
                         className="size-8 rounded-lg flex items-center justify-center shrink-0 text-white"
@@ -681,7 +681,7 @@ export default function SettingsPage() {
                 <button
                   type="button"
                   onClick={() => setSettingsComplexityMode(settingsComplexityMode === 'simple' ? 'advanced' : 'simple')}
-                  className="w-full flex items-center justify-between px-4 min-h-[52px] text-left text-[15px] text-foreground active:bg-secondary/60"
+                  className="w-full flex items-center justify-between px-4 min-h-[52px] text-start text-[15px] text-foreground active:bg-secondary/60"
                 >
                   <span>{settingsComplexityMode === 'simple' ? 'Show All Settings (Advanced)' : 'Switch to Essentials Only'}</span>
                   <ChevronRight size={18} className="text-muted-foreground shrink-0" />
@@ -692,7 +692,7 @@ export default function SettingsPage() {
                     useUIStore.getState().restartTour();
                     navigate('/dashboard');
                   }}
-                  className="w-full flex items-center gap-3 px-4 min-h-[52px] text-left text-[17px] text-primary active:bg-secondary/60"
+                  className="w-full flex items-center gap-3 px-4 min-h-[52px] text-start text-[17px] text-primary active:bg-secondary/60"
                 >
                   <RotateCcw size={18} />
                   Take 30s tour
@@ -708,19 +708,19 @@ export default function SettingsPage() {
         <aside className="hidden lg:block lg:w-64 shrink-0 lg:sticky lg:top-4 z-20 space-y-3">
           {/* Quick Search Field */}
           <div className="relative">
-            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
+            <Search size={15} className="absolute start-3 top-1/2 -translate-y-1/2 text-muted-foreground pointer-events-none" />
             <input
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Search settings..."
-              className="w-full pl-9 pr-8 py-2 text-xs rounded-xl bg-secondary/50 border border-border focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-muted-foreground"
+              className="w-full ps-9 pe-8 py-2 text-xs rounded-xl bg-secondary/50 border border-border focus:outline-none focus:ring-1 focus:ring-primary focus:border-primary transition-all placeholder:text-muted-foreground"
             />
             {searchQuery && (
               <button
                 type="button"
                 onClick={() => setSearchQuery('')}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground"
+                className="absolute end-2.5 top-1/2 -translate-y-1/2 p-0.5 rounded-md hover:bg-secondary text-muted-foreground hover:text-foreground"
               >
                 <X size={13} />
               </button>
@@ -747,7 +747,7 @@ export default function SettingsPage() {
                       setActiveSection(id);
                     }}
                     className={cn(
-                      "flex items-center gap-2.5 text-left text-xs px-3 py-2 rounded-lg whitespace-nowrap transition-all shrink-0 lg:shrink w-full",
+                      "flex items-center gap-2.5 text-start text-xs px-3 py-2 rounded-lg whitespace-nowrap transition-all shrink-0 lg:shrink w-full",
                       activeSection === id
                         ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                         : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 font-medium"
@@ -785,7 +785,7 @@ export default function SettingsPage() {
                             setActiveSection(id);
                           }}
                           className={cn(
-                            "flex items-center gap-2.5 text-left text-xs px-3 py-2 rounded-lg whitespace-nowrap transition-all shrink-0 lg:shrink w-full",
+                            "flex items-center gap-2.5 text-start text-xs px-3 py-2 rounded-lg whitespace-nowrap transition-all shrink-0 lg:shrink w-full",
                             isActive
                               ? "bg-primary text-primary-foreground font-semibold shadow-xs"
                               : "text-muted-foreground hover:text-foreground hover:bg-secondary/70 font-medium"
@@ -1137,7 +1137,7 @@ export default function SettingsPage() {
                         )}
                       >
                         <item.icon size={16} />
-                        <span className="flex-1 text-left">{item.label}</span>
+                        <span className="flex-1 text-start">{item.label}</span>
                         {isSelected && <Check size={14} className="text-green-500" />}
                       </button>
                     );
@@ -1170,7 +1170,7 @@ export default function SettingsPage() {
                     type="button"
                     onClick={() => setPinnedNavItems([])}
                     className={cn(
-                      "p-3 rounded-lg border text-sm font-medium transition-all text-left",
+                      "p-3 rounded-lg border text-sm font-medium transition-all text-start",
                       pinnedNavItems.length === 0
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border text-muted-foreground hover:border-primary/50"
@@ -1186,7 +1186,7 @@ export default function SettingsPage() {
                       }
                     }}
                     className={cn(
-                      "p-3 rounded-lg border text-sm font-medium transition-all text-left",
+                      "p-3 rounded-lg border text-sm font-medium transition-all text-start",
                       pinnedNavItems.length > 0
                         ? "border-primary bg-primary/10 text-primary"
                         : "border-border text-muted-foreground hover:border-primary/50"
@@ -1218,7 +1218,7 @@ export default function SettingsPage() {
                             )}
                           >
                             <item.icon size={16} />
-                            <span className="flex-1 text-left">{item.label}</span>
+                            <span className="flex-1 text-start">{item.label}</span>
                             {isSelected && <Check size={14} className="text-green-500" />}
                           </button>
                         );
@@ -1398,7 +1398,7 @@ export default function SettingsPage() {
                   <Button type="button" onClick={handlePrayerDeviceLocation} disabled={prayerGeoLoading}>
                     {prayerGeoLoading ? (
                       <>
-                        <Spinner size="sm" decorative className="mr-2 inline" />
+                        <Spinner size="sm" decorative className="me-2 inline" />
                         Getting location…
                       </>
                     ) : (
@@ -1431,7 +1431,7 @@ export default function SettingsPage() {
                         <li key={`${hit.lat}-${hit.lng}-${i}`}>
                           <button
                             type="button"
-                            className="w-full text-left px-3 py-2.5 text-sm hover:bg-secondary/80 transition-colors"
+                            className="w-full text-start px-3 py-2.5 text-sm hover:bg-secondary/80 transition-colors"
                             onClick={() => {
                               setPrayerLocation(hit.lat, hit.lng, hit.label);
                               setPrayerCityQuery('');
@@ -1485,7 +1485,7 @@ export default function SettingsPage() {
                       </Button>
                     )
                   ) : (
-                    <p className="text-sm text-muted-foreground text-right max-w-[12rem]">Enable push in Notifications first.</p>
+                    <p className="text-sm text-muted-foreground text-end max-w-[12rem]">Enable push in Notifications first.</p>
                   )
                 }
               />
@@ -1600,7 +1600,7 @@ export default function SettingsPage() {
               {/* Save / discard bar for the drafted numbers above — only shown once something changed */}
               {targetsDirty ? (
                 <div className="flex items-center justify-end gap-2 pt-3 border-t border-border animate-in fade-in slide-in-from-bottom-1 duration-200">
-                  <span className="text-xs text-muted-foreground mr-auto">Unsaved changes</span>
+                  <span className="text-xs text-muted-foreground me-auto">Unsaved changes</span>
                   <Button variant="outline" size="sm" onClick={handleDiscardTargets}>
                     Discard
                   </Button>

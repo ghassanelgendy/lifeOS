@@ -19,6 +19,7 @@ import {
   type ParsedTransaction,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
 import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
+import { classifySms, type SmsVerdict } from '../../../supabase/functions/_shared/smsGuard.ts';
 import type { SmsModel, SmsPrediction } from '../smsModel/model.ts';
 
 /** Below this the model's opinion is not used. */
@@ -136,6 +137,9 @@ export function parseBankSms(sender: string, rawBody: string, model?: SmsModel):
   // a person (or a spoofing attempt) and must never create a transaction.
   if (isPhoneNumberSender(sender)) return { kind: 'ignored', reason: 'personal_sender' };
   if (!body || !CURRENCY_TOKEN.test(body)) return { kind: 'ignored', reason: 'not_financial' };
+  const verdict = classifySms(body);
+  if (verdict === 'declined') return { kind: 'ignored', reason: 'declined' };
+  if (verdict === 'unreadable') return { kind: 'ignored', reason: 'not_transaction' };
   if (isPaymentDueNotice(body)) return { kind: 'ignored', reason: 'not_transaction' };
 
   const prediction = model?.predict(sender, body);
@@ -149,7 +153,7 @@ export function parseBankSms(sender: string, rawBody: string, model?: SmsModel):
     return { kind: 'ignored', reason: reasons[kind] };
   }
   if (kind === 'transaction' && (result.reason === 'not_transaction' || result.reason === 'no_amount')) {
-    return fromModel(sender, body, prediction) ?? result;
+    return fromModel(sender, body, prediction, verdict) ?? result;
   }
   return result;
 }
@@ -159,9 +163,11 @@ function confident<T>(scored: { value: T; confidence: number } | null | undefine
 }
 
 /** A transaction built from the model alone, for wording the rules don't recognise. */
-function fromModel(sender: string, body: string, prediction: SmsPrediction): BankSmsResult | null {
+function fromModel(sender: string, body: string, prediction: SmsPrediction, verdict: SmsVerdict): BankSmsResult | null {
   const amount = confident(prediction.amount);
-  const direction = confident(prediction.direction);
+  const modelDirection = confident(prediction.direction);
+  const direction: 'In' | 'Out' | null =
+    verdict === 'reversal' || verdict === 'refund' ? 'In' : modelDirection;
   if (amount == null || amount <= 0 || !direction || detectCurrency(body) !== 'EGP') return null;
   if (OTP_WORDING.test(body) || PROMO_WORDING.test(body) || isPromotionQuickFilter(body)) return null;
 
@@ -170,7 +176,12 @@ function fromModel(sender: string, body: string, prediction: SmsPrediction): Ban
   // An unrecognised sender with no recognisable bank is not enough to record money.
   if (!bank || bank === 'unknown') return null;
   const heldAt = isPaymentNetwork(bank) ? 'Unknown' : bank;
-  const type = fallbackType(body, direction);
+  const type =
+    verdict === 'reversal'
+      ? 'Reversal'
+      : verdict === 'refund'
+        ? 'Refund'
+        : fallbackType(body, direction);
   return {
     kind: 'transaction',
     amount: Math.round(amount * 100) / 100,

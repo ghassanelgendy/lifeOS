@@ -1,0 +1,30 @@
+{"sender":"CIB","body":"Your CIB credit card ending with 1234 was charged for EGP 450.00 at CARREFOUR MAADI on 12/11/2026 14:32. Available limit EGP 20,550.00","kind":"transaction","direction":"Out","amount":450,"party":"CARREFOUR MAADI"}
+{"sender":"CIB","body":"Dear Customer, your account ****5678 has been credited with EGP 12,000.00 on 01/11/2026. Ref: TRX88231. Available balance EGP 32,100.00","kind":"transaction","direction":"In","amount":12000}
+{"sender":"CIB","body":"تم خصم مبلغ 300.00 جنيه من حسابك رقم ****5678 لدى VODAFONE EG يوم 14/11/2026 الساعة 09:10. الرصيد المتاح 4,200.00 جنيه","kind":"transaction","direction":"Out","amount":300,"party":"VODAFONE EG"}
+{"sender":"NBE","body":"تم خصم 250.00 جم من بطاقة رقم 7788 عند CARREFOUR يوم 12/11 الساعه 14:30 المتاح 5000.00 جم للمزيد إتصل 19623","kind":"transaction","direction":"Out","amount":250,"party":"CARREFOUR"}
+{"sender":"NBE","body":"تم إضافة تحويل لحظي لحسابكم بمبلغ 1500.00 جم من AHMED MOHAMED رقم مرجعي 55667788 للمزيد اتصل 19623","kind":"transaction","direction":"In","amount":1500,"party":"AHMED MOHAMED"}
+{"sender":"NBE","body":"تم تنفيذ تحويل لحظي من حسابكم بمبلغ 700.00 جم إلى MONA ALI رقم مرجعي 99001122","kind":"transaction","direction":"Out","amount":700,"party":"MONA ALI"}
+{"sender":"BanqueMisr","body":"بنك مصر: تم خصم مبلغ 1,250.00 جنيه من حسابكم رقم ****4321 بتاريخ 10/11/2026 لدى AMAZON EG. الرصيد المتاح 8,750.00 جنيه","kind":"transaction","direction":"Out","amount":1250,"party":"AMAZON EG"}
+{"sender":"BanqueMisr","body":"Banque Misr: Your account no. ****4321 was credited with EGP 5,000.00 on 15/11/2026 Ref 7781223. Available balance EGP 13,750.00","kind":"transaction","direction":"In","amount":5000}
+{"sender":"QNB","body":"Your Debit Card ****1473 had a Successful transaction of EGP 320.50 @ TALABAT , your available balance is EGP 4,100.00","kind":"transaction","direction":"Out","amount":320.5,"party":"TALABAT"}
+{"sender":"QNB","body":"IPN transfer sent with amount EGP 1,000.00 from 1473 on 12/11 at 10:15 Ref# AB12CD","kind":"transaction","direction":"Out","amount":1000}
+{"sender":"HSBC","body":"From HSBC: 13NOV26 CARREFOUR CITY STARS Purchase from card ending ****9876 for EGP 780.00 -","kind":"transaction","direction":"Out","amount":780,"party":"CARREFOUR CITY STARS"}
+{"sender":"HSBC","body":"From HSBC: Your account 025-123456-001 has been credited with IPN inward transfer of EGP 2,500.00 from AHMED ALI with reference 99812 on 14NOV26","kind":"transaction","direction":"In","amount":2500,"party":"AHMED ALI"}
+{"sender":"InstaPay","body":"InstaPay: You have sent EGP 600.00 to mohamed@instapay from your account ****2211 on 20/11/2026 11:05. Ref: 553311","kind":"transaction","direction":"Out","amount":600,"party":"mohamed@instapay"}
+{"sender":"InstaPay","body":"انستاباي: تم استلام تحويل بمبلغ 300.00 جنيه من sara@instapay على حسابك ****2211 رقم مرجعي 772211","kind":"transaction","direction":"In","amount":300,"party":"sara@instapay"}
+{"sender":"VF-Cash","body":"تم استلام مبلغ 150.00 جنيه من رقم 01001234567 رصيدك الحالي 420.00 جنيه. فودافون كاش","kind":"transaction","direction":"In","amount":150,"party":"01001234567"}
+{"sender":"VF-Cash","body":"تم تحويل مبلغ 80.00 جنيه إلى رقم 01111234567 بنجاح. رصيدك الحالي 340.00 جنيه. فودافون كاش","kind":"transaction","direction":"Out","amount":80,"party":"01111234567"}
+{"sender":"Orange Cash","body":"You received money transfer of EGP 200.00 from 01234567890 Your new balance is EGP 650.00. Transaction ID: 12345","kind":"transaction","direction":"In","amount":200,"party":"01234567890"}
+{"sender":"CIB","body":"Your OTP 482913 available for 5 minutes. Do not share it with anyone.","kind":"other","direction":null}
+{"sender":"CIB","body":"Your OTP for the transaction of EGP 450.00 at AMAZON is 739201. Never share this code.","kind":"otp","direction":null}
+{"sender":"BanqueMisr","body":"رمز التحقق الخاص بك هو 551234 لا تشاركه مع أحد","kind":"other","direction":null}
+{"sender":"NBE","body":"NBE OTP: 908172 for your online purchase. هذا الكود سرى","kind":"other","direction":null}
+{"sender":"CIB","body":"Enjoy 20% cashback on all purchases with your CIB card! Offer valid till 30/11. T&Cs apply","kind":"other","direction":null}
+{"sender":"BanqueMisr","body":"عرض خاص! احصل على خصم 30% على مشترياتك من نون باستخدام بطاقة بنك مصر حتى 31/12. تطبق الشروط والأحكام","kind":"other","direction":null}
+{"sender":"VF-Cash","body":"فرصتك تكسب 10,000 جنيه! حول بفودافون كاش واكسب جوايز كل يوم","kind":"promotion","direction":null}
+{"sender":"QNB","body":"Your Debit Card ****1473 transaction of EGP 99.00 @ NETFLIX was declined due to insufficient funds","kind":"declined","direction":null}
+{"sender":"+201001234567","body":"See you at 7, bring the 2 books","kind":"other","direction":null}
+{"sender":"NBE","body":"لم يتم خصم مبلغ 250.00 جنيه، العملية مرفوضة","kind":"declined","direction":null}
+{"sender":"NBE","body":"عملية مرفوضة: تم خصم 250.00 جم من بطاقة رقم 7788","kind":"declined","direction":null}
+{"sender":"NBE","body":"Your card ****1111 was charged EGP 99.00 at TESTSHOP. Transaction rejected","kind":"declined","direction":null}
+{"sender":"NBE","body":"Payment of EGP 99.00 at TESTSHOP failed. Your card was not charged","kind":"declined","direction":null}

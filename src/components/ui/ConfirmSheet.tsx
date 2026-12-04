@@ -195,7 +195,7 @@ export function ConfirmSheet({
             type="button"
             onClick={() => !isLoading && onCancel()}
             className={cn(
-              "min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors touch-manipulation -ml-1 active:scale-95",
+              "min-h-[44px] min-w-[44px] flex items-center justify-center rounded-lg transition-colors touch-manipulation -ms-1 active:scale-95",
               isIOS ? "text-muted-foreground hover:text-foreground hover:bg-white/10" : "hover:bg-secondary text-foreground"
             )}
             aria-label="Close"
