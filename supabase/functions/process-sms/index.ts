@@ -94,7 +94,12 @@ serve(async (req: Request) => {
 
     const body = await parseIncoming(req);
     const message = getMessageFromBody(body);
-    const userId = getUserIdFromBody(body);
+    const url = new URL(req.url);
+    const queryUserId =
+      url.searchParams.get('user_id')?.trim() ||
+      url.searchParams.get('userId')?.trim() ||
+      undefined;
+    const userId = getUserIdFromBody(body) ?? queryUserId;
     const sender = typeof body.sender === 'string' ? body.sender : undefined;
     const rawSms = typeof body.rawSms === 'string' ? body.rawSms : undefined;
     const deviceInfo = body.deviceInfo;
@@ -132,15 +137,21 @@ serve(async (req: Request) => {
     const parser = new TransactionParser();
     const parsed = parser.parse(message, sender);
 
-    console.log('Parsed transaction:', parsed);
+    console.log('Parsed transaction:', { bank: parsed.bank, type: parsed.type, verdict: parsed.verdict });
 
-    // Skip inserting OTP-only, PIN update, request submitted, etc.
+    // Skip inserting OTP-only, PIN update, declined, unreadable, request submitted, etc.
     if (parsed.skipInsert) {
+      const reason =
+        parsed.verdict === 'declined'
+          ? 'Declined transaction: not recorded.'
+          : parsed.verdict === 'unreadable'
+            ? 'Message text is unreadable (reversed): not recorded.'
+            : 'Message is not a transaction (e.g. OTP, PIN update).';
       return new Response(
         JSON.stringify({
           success: true,
           skipped: true,
-          reason: 'Message is not a transaction (e.g. OTP, PIN update).',
+          reason,
           parsed: { bank: parsed.bank, type: parsed.type },
         }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }

@@ -400,6 +400,8 @@ export interface Transaction {
   processing_notes?: string;
   statement_verified?: boolean;
   sender?: string;
+  original_message?: string | null;
+  raw_sms?: string | null;
   created_at: string;
   updated_at: string;
   // Derived on read by lib/finance/ledger.ts; never stored.
@@ -407,8 +409,10 @@ export interface Transaction {
   is_self_transfer?: boolean;
   /** The other side of that transfer, when its message was captured too. */
   transfer_partner_id?: string;
-  /** A card bill reminder that was recorded as a transaction by an older parser. */
+  /** A card bill reminder, declined SMS, or paired reversal excluded from totals. */
   is_notice?: boolean;
+  /** Why a row is excluded from totals as voided (declined SMS or paired reversal). */
+  void_reason?: 'declined' | 'reversed';
   /** `bank|digits` of the account this belongs to, after linked cards are folded in. */
   account_key?: string;
 }

@@ -356,6 +356,17 @@ export const UI_PHRASES: Record<string, BilingualEntry> = {
   'Recurring': { ar: 'متكررة', 'ar-EG': 'متكررة' },
   'No transactions yet': { ar: 'لا توجد معاملات بعد', 'ar-EG': 'مفيش حركات لسه' },
   'Log a transaction or paste a bank SMS to start.': { ar: 'سجّل معاملة أو الصق رسالة بنكية للبدء.', 'ar-EG': 'سجّل مصروف أو انسخ رسالة بنك عشان تبدأ.' },
+  'Count it anyway': { ar: 'احتسبها رغم ذلك', 'ar-EG': 'احسبها برضه' },
+  'Declined: not counted': { ar: 'مرفوضة: غير محسوبة', 'ar-EG': 'مرفوضة: مش محسوبة' },
+  'Reversed: not counted': { ar: 'معكوسة: غير محسوبة', 'ar-EG': 'معكوسة: مش محسوبة' },
+  'This message was declined. Nothing to record.': {
+    ar: 'هذه العملية مرفوضة. لا يوجد ما يُسجَّل.',
+    'ar-EG': 'العملية دي اترفضت. مفيش حاجة تتسجّل.',
+  },
+  'This message is unreadable. Nothing to record.': {
+    ar: 'هذه الرسالة غير مقروءة. لا يوجد ما يُسجَّل.',
+    'ar-EG': 'الرسالة دي مش مقروءة. مفيش حاجة تتسجّل.',
+  },
   'Food': { ar: 'الطعام', 'ar-EG': 'أكل وشرب' },
   'Transport': { ar: 'المواصلات', 'ar-EG': 'مواصلات' },
   'Utilities': { ar: 'الفواتير', 'ar-EG': 'فواتير' },

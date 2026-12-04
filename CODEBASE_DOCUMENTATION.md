@@ -7991,3 +7991,12 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 
 **File Purpose:** Writes `latest.json` for the release workflow `.github/workflows/build-desktop.yml`.
 
+---
+
+## Bank SMS Guardrails
+
+<a name="supabase-functions-shared-smsguard-ts"></a>
+### supabase/functions/_shared/smsGuard.ts
+
+**File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
+

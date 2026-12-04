@@ -6,6 +6,7 @@
  * Pure: no I/O, and nothing here is written back to the database.
  */
 import { bankFromSender, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
+import { classifySms } from '../../../supabase/functions/_shared/smsGuard.ts';
 import { normalizeBankName } from '../bankDetection';
 import type { Transaction } from '../../types/schema';
 
@@ -277,6 +278,107 @@ function learnOwnerNames(pairs: Pair[]): string[] {
   );
 }
 
+// ----- SMS guards (declined & paired reversals) -----
+
+const DAY_MS = 86_400_000;
+const REVERSAL_LOOKBACK_DAYS = 14;
+
+function smsTextOf(t: Transaction): string {
+  return (t.original_message || t.raw_sms || '').trim();
+}
+
+function dayEpoch(date: string | undefined): number {
+  if (!date) return NaN;
+  return Date.parse(`${date.slice(0, 10)}T00:00:00Z`);
+}
+
+function rowChronoKey(t: Transaction): string {
+  const d = (t.date ?? '').slice(0, 10);
+  const rawTime = (t.time ?? '').trim();
+  const time = rawTime.length === 5 ? `${rawTime}:00` : rawTime;
+  return `${d}T${time}|${t.created_at ?? ''}`;
+}
+
+function applyGuards(
+  placed: Transaction[],
+  overrides: Record<string, TransferOverride>,
+): Transaction[] {
+  const result = placed.map((t) => {
+    const copy = { ...t };
+    delete copy.void_reason;
+    return copy;
+  });
+  const verdicts = result.map((t) => {
+    const text = smsTextOf(t);
+    return text ? classifySms(text) : null;
+  });
+
+  const declinedIdx = new Set<number>();
+  for (let i = 0; i < result.length; i++) {
+    const t = result[i];
+    if (overrides[t.id] === 'normal') {
+      t.is_notice = false;
+      continue;
+    }
+    const isDeclined =
+      /^declined$/i.test((t.transaction_type ?? '').trim()) || verdicts[i] === 'declined';
+    if (isDeclined) {
+      declinedIdx.add(i);
+      t.is_notice = true;
+      t.void_reason = 'declined';
+    }
+  }
+
+  const reversalIndices: number[] = [];
+  for (let i = 0; i < result.length; i++) {
+    const t = result[i];
+    if (declinedIdx.has(i) || overrides[t.id] === 'normal') continue;
+    const isReversal =
+      /reversal/i.test(t.transaction_type ?? '') || verdicts[i] === 'reversal';
+    if (isReversal) reversalIndices.push(i);
+  }
+  reversalIndices.sort((a, b) => rowChronoKey(result[a]).localeCompare(rowChronoKey(result[b])));
+
+  const used = new Set<number>();
+  for (const rIdx of reversalIndices) {
+    const rev = result[rIdx];
+    const revBank = (rev.bank ?? '').trim();
+    const revDay = dayEpoch(rev.date);
+    if (!revBank || Number.isNaN(revDay)) continue;
+    const revAmount = Number(rev.amount).toFixed(2);
+    const earliestDay = revDay - REVERSAL_LOOKBACK_DAYS * DAY_MS;
+
+    let bestIdx = -1;
+    let bestKey = '';
+    for (let i = 0; i < result.length; i++) {
+      if (i === rIdx || used.has(i)) continue;
+      const cand = result[i];
+      if (cand.is_notice || overrides[cand.id] === 'normal') continue;
+      if (cashDirection(cand) !== 'Out') continue;
+      if ((cand.bank ?? '').trim() !== revBank) continue;
+      if (Number(cand.amount).toFixed(2) !== revAmount) continue;
+      const candDay = dayEpoch(cand.date);
+      if (Number.isNaN(candDay) || candDay < earliestDay || candDay > revDay) continue;
+      const key = rowChronoKey(cand);
+      if (bestIdx === -1 || key.localeCompare(bestKey) >= 0) {
+        bestIdx = i;
+        bestKey = key;
+      }
+    }
+
+    if (bestIdx >= 0) {
+      used.add(rIdx);
+      used.add(bestIdx);
+      result[rIdx].is_notice = true;
+      result[rIdx].void_reason = 'reversed';
+      result[bestIdx].is_notice = true;
+      result[bestIdx].void_reason = 'reversed';
+    }
+  }
+
+  return result;
+}
+
 // ----- Entry points -----
 
 function withBanks(rows: Transaction[]): Transaction[] {
@@ -302,8 +404,11 @@ export function analyzeLedger(
   rows: Transaction[],
   { links = {}, overrides = {}, ownerNames = [] }: LedgerOptions = {},
 ): { transactions: Transaction[]; accounts: BankAccount[] } {
-  const placed = withBanks(rows).map((t) =>
-    overrides[t.id] === 'normal' ? { ...t, is_notice: false } : t,
+  const placed = applyGuards(
+    withBanks(rows).map((t) =>
+      overrides[t.id] === 'normal' ? { ...t, is_notice: false } : t,
+    ),
+    overrides,
   );
   const index = indexAccounts(placed, links);
   const open = placed.filter((t) => !overrides[t.id]);

@@ -561,6 +561,9 @@ The system shall detect transfers between the user's own accounts (equal amounts
 #### FR-FIN-026: Card Bill Reminders
 Messages stating an amount to be paid by a date shall not create transactions, and rows previously created from them shall be excluded from totals.
 
+#### FR-FIN-027: Bank SMS Guardrails (Declined, Reversed, Refunded, and Unreadable)
+A pure shared classifier (`supabase/functions/_shared/smsGuard.ts`) shall normalize Unicode/bidi/tatweel/Arabic characters, handle word-reversed and whole-string-reversed Arabic SMS, and classify messages as `declined`, `reversal`, `refund`, `unreadable`, or `ok`. `TransactionParser.parse`, `process-sms`, `parseBankSms` (before consulting the on-device model), and the Finance paste parser (`Finance.web.tsx` and `Finance.ios.tsx`, before calling AI) shall skip recording `declined` and `unreadable` messages and treat `reversal` and `refund` messages as incoming (`income`). On-device history learning (`history.ts`) shall label declined rows as `kind: 'declined'`. At read time in `analyzeLedger` (`ledger.ts`), declined rows and matched expense+reversal pairs (same non-empty bank, same amount to 2 decimals, within 14 days before up to the reversal date) shall be marked `is_notice: true` with `void_reason: 'declined' | 'reversed'` so they are excluded from totals unless overridden to `'normal'`, and `TransferControls.tsx` shall display `Declined: not counted` or `Reversed: not counted`.
+
 ---
 
 ### 3.7 Sleep Tracking

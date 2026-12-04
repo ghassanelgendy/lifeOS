@@ -30,6 +30,7 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 import { askAI, extractJSON } from '../lib/ai';
+import { classifySms } from '../../supabase/functions/_shared/smsGuard.ts';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   BarChart,
@@ -440,9 +441,20 @@ export default function Finance() {
   const [isPasteOpen, setIsPasteOpen] = useState(false);
   const [pastedText, setPastedText] = useState('');
   const [isParsingFinance, setIsParsingFinance] = useState(false);
+  const [parseNotice, setParseNotice] = useState<string | null>(null);
 
   const handleParseFinance = async () => {
     if (!pastedText.trim()) return;
+    setParseNotice(null);
+    const verdict = classifySms(pastedText);
+    if (verdict === 'declined') {
+      setParseNotice('This message was declined. Nothing to record.');
+      return;
+    }
+    if (verdict === 'unreadable') {
+      setParseNotice('This message is unreadable. Nothing to record.');
+      return;
+    }
     try {
       setIsParsingFinance(true);
       const systemPrompt = `You are a financial assistant. Parse the text from bank notification SMS alerts or receipt logs into a transaction model.
@@ -459,14 +471,17 @@ Extract:
 Return ONLY raw JSON object.`;
       const res = await askAI(systemPrompt, pastedText, true);
       const parsed = extractJSON(res);
-      
+      const isReversalOrRefund = verdict === 'reversal' || verdict === 'refund';
+
       setFormData((prev) => ({
         ...prev,
-        type: parsed.type || prev.type,
-        category: parsed.category || prev.category,
+        type: isReversalOrRefund ? 'income' : (parsed.type || prev.type),
+        category: isReversalOrRefund
+          ? (INCOME_CATEGORIES.some((c) => c.value === parsed.category) ? parsed.category : 'other_income')
+          : (parsed.category || prev.category),
         amount: parsed.amount || prev.amount,
         entity: parsed.entity || prev.entity || '',
-        direction: parsed.direction || prev.direction,
+        direction: isReversalOrRefund ? 'In' : (parsed.direction || prev.direction),
         bank: parsed.bank || prev.bank || '',
         date: parsed.date || prev.date,
       }));
@@ -703,6 +718,7 @@ Return ONLY raw JSON object.`;
         account: '',
       });
     }
+    setParseNotice(null);
     setIsModalOpen(true);
   };
 
@@ -1725,7 +1741,10 @@ Return ONLY raw JSON object.`;
             <div className="border border-border bg-secondary/35 rounded-xl p-3 space-y-2">
               <button
                 type="button"
-                onClick={() => setIsPasteOpen(!isPasteOpen)}
+                onClick={() => {
+                  setIsPasteOpen(!isPasteOpen);
+                  setParseNotice(null);
+                }}
                 className="w-full flex items-center justify-between text-xs font-semibold text-primary hover:underline"
               >
                 <span className="flex items-center gap-1">
@@ -1738,10 +1757,18 @@ Return ONLY raw JSON object.`;
                 <div className="space-y-2 pt-1">
                   <textarea
                     value={pastedText}
-                    onChange={(e) => setPastedText(e.target.value)}
+                    onChange={(e) => {
+                      setPastedText(e.target.value);
+                      if (parseNotice) setParseNotice(null);
+                    }}
                     placeholder="Paste bank notification SMS or receipt text here..."
                     className="w-full h-20 bg-background text-xs rounded-lg border border-border p-2 outline-none focus:ring-1 focus:ring-ring resize-none"
                   />
+                  {parseNotice && (
+                    <p role="alert" className="text-xs text-amber-500">
+                      {parseNotice}
+                    </p>
+                  )}
                   <div className="flex justify-end">
                     <Button
                       type="button"
