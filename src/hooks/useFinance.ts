@@ -11,6 +11,7 @@ import type { ExistingSmsRow } from '../lib/androidSms/dedup';
 import { recordSmsCorrection } from '../lib/smsModel/learning';
 import type { SmsTransactionInsert } from '../lib/androidSms/ingest';
 import type { TransactionRule } from '../../supabase/functions/_shared/smsParsing.ts';
+import { flushSamples, queueSample } from '../lib/smsModel/sharing';
 import { analyzeLedger, cashDirection, cashFlowFilter } from '../lib/finance/ledger';
 import { useUIStore } from '../stores/useUIStore';
 
@@ -312,6 +313,9 @@ export function useUpdateTransaction() {
       if (user?.id) {
         void learnCategoryFromCorrection(user.id, prev, data);
         recordSmsCorrection(user.id, prev, data);
+        if (prev && (data.direction === 'In' || data.direction === 'Out') && data.direction !== prev.direction) {
+          if (queueSample(user.id, prev, { kind: 'transaction', direction: data.direction })) void flushSamples(user.id);
+        }
       }
 
       if (!isOnline()) {

@@ -21,6 +21,7 @@ import { useAuth } from '../../hooks/useAuth';
 import { ensureConsent } from '../../lib/consent';
 import { LifeOSAndroidBridge, syncAndroidNativeBridge } from '../../lib/nativeBridge';
 import { AndroidSmsBackfill } from './AndroidSmsBackfill';
+import { SmsSharingToggle } from './SmsSharingToggle';
 import { describeScreenTimeSync, type ScreenTimeSyncStatus } from '../../lib/screenTimeSyncStatus';
 import { useUIStore } from '../../stores/useUIStore';
 import { cn } from '../../lib/utils';
@@ -556,6 +557,7 @@ export function DeviceSyncHub({ compact = false }: { compact?: boolean }) {
               </Button>
 
               <AndroidSmsBackfill hasSmsPermission={androidStatus.hasSmsPermission} />
+              <SmsSharingToggle />
 
               <Button
                 size="sm"

@@ -8,7 +8,7 @@
 
 import { isAndroidNative } from './androidAuth';
 
-export type ConsentKind = 'sms' | 'usageAccess' | 'healthConnect' | 'ai';
+export type ConsentKind = 'sms' | 'usageAccess' | 'healthConnect' | 'ai' | 'smsSharing';
 
 /** Bump when a disclosure starts covering more data, so everyone is asked again. */
 const CONSENT_VERSION = 1;
@@ -66,6 +66,25 @@ export const CONSENT_COPY: Record<ConsentKind, ConsentCopy> = {
       },
     ],
   },
+  smsSharing: {
+    title: 'Help improve SMS reading',
+    intro: 'Share corrected bank messages, with names and numbers removed, to improve lifeOS for everyone.',
+    points: [
+      {
+        heading: 'What is sent',
+        text: 'Only when you correct an SMS transaction: the bank name, your correction, and the wording with names, numbers, links and unknown words removed.',
+      },
+      {
+        heading: 'What is never sent',
+        text: 'Amounts, account or card numbers, names, merchants, or the original message.',
+      },
+      {
+        heading: 'Linked to you',
+        text: 'Samples are stored under your account, so they are redacted, not anonymous.',
+      },
+      { heading: 'Your choice', text: 'It is off unless you turn it on. Turning it off deletes what you shared.' },
+    ],
+  },
   ai: {
     title: 'AI features',
     intro: 'AI features send your data to outside AI companies to produce an answer.',
@@ -114,11 +133,19 @@ export function saveConsent(userId: string, kind: ConsentKind): void {
   }
 }
 
+export function revokeConsent(userId: string, kind: ConsentKind): void {
+  try {
+    window.localStorage.removeItem(storageKey(userId, kind));
+  } catch {
+    // storage blocked: nothing was remembered either
+  }
+}
+
 /**
- * Resolves true when the user has agreed (now or earlier). Always true outside the Android app.
- * Fails closed: with no screen to ask on, the answer is no.
+ * Resolves true when the user has agreed (now or earlier). Outside the Android app it is true, except
+ * for `smsSharing`, which only exists there. Fails closed: with no screen to ask on, the answer is no.
  */
 export function ensureConsent(kind: ConsentKind): Promise<boolean> {
-  if (!isAndroidNative()) return Promise.resolve(true);
+  if (!isAndroidNative()) return Promise.resolve(kind !== 'smsSharing');
   return prompt ? prompt(kind) : Promise.resolve(false);
 }

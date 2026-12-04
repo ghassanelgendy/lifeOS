@@ -56,6 +56,7 @@ import { useUserBanks, useSyncDetectedBanks } from '../hooks/useUserBanks';
 import { useBankAccounts } from '../hooks/useFinance';
 import { cashFlowFilter } from '../lib/finance/ledger';
 import { LedgerBadge, TransferToggle } from '../components/finance/TransferControls';
+import { ReportSmsButtons } from '../components/finance/ReportSmsButtons';
 import { BankAccountList, accountLabel } from '../components/finance/BankAccountList';
 import { detectActiveBanks } from '../lib/bankDetection';
 import { isSmsImportedTransaction } from '../lib/androidSms/badge';
@@ -1805,6 +1806,7 @@ Return ONLY raw JSON object.`;
           />
 
           <TransferToggle transaction={transactions.find((t) => t.id === editingTransaction?.id)} />
+          <ReportSmsButtons transaction={transactions.find((t) => t.id === editingTransaction?.id)} onDeleted={() => setIsModalOpen(false)} />
 
           <div className="flex items-center gap-2">
             <input

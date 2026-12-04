@@ -30,23 +30,24 @@ const BALANCE = set('balance bal رصيد الرصيد رصيدك رصيدكم �
 const ACCOUNT = set('card account acc ending بطاقة البطاقة بطاقتك حساب الحساب حسابك حسابكم لحسابك لحسابكم رقم كارت');
 const REFERENCE = set('ref reference المرجعي مرجعي');
 
-const TOKEN = /\{(?:NUM|URL)\}|[A-Za-z]+|[ء-ٰٟ-ۓ]+|\*+|[^\s]/g;
+const TOKEN = /\{(?:NUM|URL)\}|[A-Za-z]+|[\u0621-\u065F\u0670-\u06D3]+|\*+|[^\s]/g;
 const PUNCTUATION = new Set(['.', ',', ':', '-', '(', ')']);
 const MAX_LENGTH = 600;
 
 function prepare(body: string): string {
   return body
     .normalize('NFKC')
-    .replace(/[​-‏‪-‮⁦-⁩؜﻿ـً-ٰٟ]/g, '')
+    // eslint-disable-next-line no-misleading-character-class -- combining marks are removed on purpose
+    .replace(/[\u200B-\u200F\u202A-\u202E\u2066-\u2069\u061C\uFEFF\u0640\u064B-\u065F\u0670]/g, '')
     .replace(/\S*(?:@\S+\.|https?:|www\.)\S*|\S+@\S+/gi, ' {URL} ')
     .replace(/\p{Nd}/gu, '0')
-    .replace(/0+(?:[.,٫٬/:-]0+)*/g, ' {NUM} ');
+    .replace(/0+(?:[.,\u066B\u066C/:-]0+)*/g, ' {NUM} ');
 }
 
 export function redactSms(sender: string, body: string): SharedTemplate | null {
   const raw = prepare(body).match(TOKEN) ?? [];
   const norm = raw.map(normalizeWord);
-  const isWord = (i: number) => /^[A-Za-zء-ۓ]/.test(raw[i] ?? '');
+  const isWord = (i: number) => /^[A-Za-z\u0621-\u06D3]/.test(raw[i] ?? '');
   const near = (i: number, wanted: Set<string>, back: number) =>
     norm.slice(Math.max(0, i - back), i).some((w) => wanted.has(w));
 

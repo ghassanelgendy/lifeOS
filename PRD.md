@@ -557,6 +557,9 @@ On Reconnect:
 
 ---
 
+### Shared SMS Learning (opt-in, Android)
+Users may share the redacted wording of bank messages they correct so the on-device model improves for everyone. Off by default; names, numbers, merchants and the original message never leave the phone; opting out deletes what was shared. The owner reviews pooled wording before retraining, and improved weights arrive with app updates.
+
 ## 8. Platform Strategy
 
 ### 8.1 Web/PWA

@@ -1,0 +1,18 @@
+{
+ "Help improve SMS reading": ["ساعد في تحسين قراءة الرسائل", "ساعد في تحسين قراية الرسايل"],
+ "Share corrected bank messages, with names and numbers removed, to improve lifeOS for everyone.": ["شارك رسائل البنك المصححة بعد حذف الأسماء والأرقام لتحسين lifeOS للجميع.", "شارك رسايل البنك اللي صححتها بعد ما نشيل الأسامي والأرقام عشان lifeOS يتحسن للكل."],
+ "What is sent": ["ما الذي يُرسل", "إيه اللي بيتبعت"],
+ "Only when you correct an SMS transaction: the bank name, your correction, and the wording with names, numbers, links and unknown words removed.": ["فقط عند تصحيح معاملة من رسالة: اسم البنك وتصحيحك ونص الرسالة بعد حذف الأسماء والأرقام والروابط والكلمات غير المعروفة.", "بس لما تصحح معاملة من رسالة: اسم البنك وتصحيحك وكلام الرسالة بعد ما نشيل الأسامي والأرقام واللينكات والكلمات المش معروفة."],
+ "What is never sent": ["ما الذي لا يُرسل أبدًا", "إيه اللي عمره ما بيتبعت"],
+ "Amounts, account or card numbers, names, merchants, or the original message.": ["المبالغ وأرقام الحسابات والبطاقات والأسماء والتجار والرسالة الأصلية.", "المبالغ وأرقام الحسابات والكروت والأسامي والمحلات والرسالة الأصلية."],
+ "Linked to you": ["مرتبطة بحسابك", "مربوطة بحسابك"],
+ "Samples are stored under your account, so they are redacted, not anonymous.": ["تُحفظ العينات ضمن حسابك، فهي منقّحة وليست مجهولة المصدر.", "العينات بتتحفظ على حسابك، يعني متنضفة بس مش مجهولة."],
+ "Your choice": ["اختيارك", "على كيفك"],
+ "It is off unless you turn it on. Turning it off deletes what you shared.": ["المشاركة متوقفة ما لم تفعّلها، وإيقافها يحذف ما شاركته.", "مقفولة طول ما أنت مفتحتهاش، ولما تقفلها بيتمسح اللي شاركته."],
+ "Share corrected messages (redacted) to improve SMS reading": ["شارك الرسائل المصححة (منقّحة) لتحسين قراءتها", "شارك الرسايل المتصححة (متنضفة) عشان القراية تتحسن"],
+ "Could not turn sharing on. Try again.": ["تعذر تفعيل المشاركة. حاول مرة أخرى.", "معرفناش نشغل المشاركة. جرّب تاني."],
+ "This is what will be shared:": ["هذا ما ستتم مشاركته:", "ده اللي هيتشارك:"],
+ "Not a transaction": ["ليست معاملة", "دي مش معاملة"],
+ "Declined": ["مرفوضة", "مرفوضة"],
+ "Delete this transaction and share the redacted text?": ["حذف المعاملة ومشاركة النص المنقّح؟", "نمسح المعاملة ونشارك النص المتنضف؟"]
+}

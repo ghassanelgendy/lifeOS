@@ -14,6 +14,7 @@ import { createSmsModel, type PackedModel, type PackedNet, type PackedTensor } f
 import { hiddenActivations, softmaxHead, type Net } from '../../src/lib/smsModel/net.ts';
 import { generate, rng, TEMPLATE_GROUPS, type Example } from './data.ts';
 import { evaluate, readLabelled, report } from './evaluate.ts';
+import { expand } from './expand.ts';
 
 interface Row { features: number[]; targets: Record<string, number> }
 
@@ -145,6 +146,15 @@ report('unseen templates', evaluate(probe, generate(3000, 2, (t) => held.has(t))
 // 2. Final model on every template (plus real labelled messages, if given).
 console.log('\nFinal model');
 const examples = generate(24000, 3);
+const templatesPath = process.argv.includes('--templates') ? process.argv[process.argv.indexOf('--templates') + 1] : null;
+if (templatesPath) {
+  const rows = readFileSync(templatesPath, 'utf8').split('\n').filter((l) => l.trim()).map((l) => JSON.parse(l));
+  // Contributed wording never outweighs the synthetic set: at most 10% of all rows.
+  const shared = expand(rows).slice(0, Math.floor(examples.length / 9));
+  console.log(`shared templates: ${shared.length} rows`);
+  // Mixed in at random positions, because the tagger only reads the first rows.
+  for (const row of shared) examples.splice(Math.floor(random() * examples.length), 0, row);
+}
 if (realPath) {
   const real = readLabelled(readFileSync(realPath, 'utf8'));
   // Every fifth real message is never trained on, and is what gets reported.

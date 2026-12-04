@@ -27,6 +27,7 @@ const capacitorState = {
 
 vi.mock('../../lib/consent', () => ({ ensureConsent: () => Promise.resolve(true) }));
 vi.mock('@capacitor/core', () => ({
+  registerPlugin: () => ({}),
   Capacitor: {
     getPlatform: () => capacitorState.platform,
     isNativePlatform: () => capacitorState.native,
@@ -41,6 +42,9 @@ vi.mock('../../hooks/useAuth', () => ({
     },
   }),
 }));
+
+// Needs the real consent store; its logic is tested in lib/smsModel/sharing.test.ts.
+vi.mock('./SmsSharingToggle', () => ({ SmsSharingToggle: () => null }));
 
 // Has its own test; it needs React Query and the real plugin.
 vi.mock('./AndroidSmsBackfill', () => ({

@@ -11,6 +11,7 @@ import { createSeenStore } from '../lib/androidSms/dedup';
 import { ingestPendingSms, type SmsIngestResult } from '../lib/androidSms/ingest';
 import { loadPersonalSmsModel } from '../lib/smsModel';
 import { rememberMessages } from '../lib/smsModel/learning';
+import { flushSamples, retryPendingRevoke } from '../lib/smsModel/sharing';
 import { DEMO_MODE } from '../lib/demo/demoMode';
 import { isOnline } from '../lib/offlineSync';
 import { useAuth } from './useAuth';
@@ -32,6 +33,8 @@ export function useRunSmsImport() {
   return useCallback((): Promise<SmsIngestResult | null> => {
     const run = queue.then(async () => {
       if (!userId || !enabled() || !isOnline()) return null;
+      // Opt-in sharing: finish an earlier opt-out, or send corrections that were made offline.
+      void retryPendingRevoke(userId).then(() => flushSamples(userId));
       return ingestPendingSms({
         userId,
         readPending: async (limit) => (await LifeOSAndroidBridge.getPendingSms({ limit })).messages,

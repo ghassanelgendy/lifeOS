@@ -3661,6 +3661,14 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 ---
 
 <a name="src-lib-i18n"></a>
+### src/lib/smsModel/{redact,vocab,sharing,aggregate}.ts
+
+**File Purpose:** Opt-in shared SMS learning. `redact.ts` turns a message into an allow-listed template (`vocab.ts`); `sharing.ts` queues, uploads and deletes samples (`queueSample`, `previewSample`, `flushSamples`, `enableSharing`, `disableSharing`, `retryPendingRevoke`); `aggregate.ts` pools rows for review. UI: `SmsSharingToggle.tsx`, `ReportSmsButtons.tsx`. Owner scripts: `scripts/sms-model/{aggregate,expand,gate}.ts` and `train.ts --templates`.
+
+### src/lib/i18n/phrases/
+
+**File Purpose:** Per-area `{ "English": ["MSA", "Egyptian"] }` JSON files, loaded lazily by `loadExtraPhrases()` and consulted by `translateUiPhrase` after `UI_PHRASES`. Keys with `{0}` match strings built at runtime.
+
 ### src/lib/i18n/ & src/components/I18nSync.tsx & src/components/settings/LanguageSelector.tsx
 
 **File Purpose:** App-wide localization engine supporting English (`en`), Modern Standard Arabic (`ar` — العربية الفصحى), and Egyptian Arabic (`ar-EG` — العامية المصرية) with global RTL layout (`src/styles/rtl.css`).

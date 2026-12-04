@@ -48,3 +48,13 @@ were right 55 of 60 times. A pretrained `multilingual-e5-small` (int8, about 135
 with linear heads scored about the same on type and direction and clearly worse on confident
 categories, so it was not adopted. The rules were also fixed against these messages, so their scores
 on this set are optimistic.
+
+## Shared templates (opt-in users)
+
+1. Export rows with the SQL in `aggregate.ts`, then `node scripts/sms-model/aggregate.ts rows.jsonl > candidates.jsonl`.
+2. Read every candidate and set `"approved": true` on the good ones.
+3. Keep the current `weights.json` aside, run `node scripts/sms-model/train.ts --templates candidates.jsonl`.
+4. `node scripts/sms-model/gate.ts old-weights.json src/lib/smsModel/weights.json`, then `pnpm test`.
+5. Bump `MODEL_VERSION` in `src/lib/smsModel/sharing.ts` and ship an app update.
+
+Do not commit the exported rows or candidates.
