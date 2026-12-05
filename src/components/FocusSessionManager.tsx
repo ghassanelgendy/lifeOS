@@ -57,14 +57,15 @@ export function FocusSessionManager() {
     [selectedTask, setLastRecordedLabel, setSelectedTask, updateTask]
   );
 
-  const handlePhaseComplete = useCallback(() => {
+  /** `workedSeconds`: what to credit when a focus session ends early; the whole session otherwise. */
+  const handlePhaseComplete = useCallback((workedSeconds?: number) => {
     if (timeoutRef.current) {
       window.clearTimeout(timeoutRef.current);
       timeoutRef.current = null;
     }
     setIsRunning(false);
     if (currentPhase === 'focus') {
-      const focusSeconds = focusDuration * 60;
+      const focusSeconds = workedSeconds ?? focusDuration * 60;
       const nextCycle = cycleCount + 1;
       const nextPhase: FocusPhase = nextCycle % 4 === 0 ? 'longBreak' : 'shortBreak';
       const nextSeconds =
@@ -126,11 +127,10 @@ export function FocusSessionManager() {
       if (!isRunning) return;
       const elapsed = focusDuration * 60 - secondsLeft;
       if (elapsed <= 5) return;
-      recordFocusSeconds(elapsed);
-      handlePhaseComplete();
+      handlePhaseComplete(elapsed);
     });
     return cleanup;
-  }, [currentPhase, focusDuration, secondsLeft, isRunning, recordFocusSeconds, handlePhaseComplete]);
+  }, [currentPhase, focusDuration, secondsLeft, isRunning, handlePhaseComplete]);
 
   return null;
 }
