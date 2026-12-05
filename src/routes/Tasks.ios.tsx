@@ -1,3 +1,4 @@
+import { postponeDue } from '../lib/postponeDue';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -1015,14 +1016,10 @@ export default function Tasks() {
         return;
       }
       const dueDate = parseDueDateTime(task.due_date, task.due_time);
-      const next = addHours(dueDate, 1);
       updateTask.mutate(
         {
           id: taskId,
-          data: {
-            due_date: next.toISOString().split('T')[0],
-            due_time: format(next, 'HH:mm'),
-          },
+          data: postponeDue(dueDate),
         },
         { onSettled: clearParams }
       );
@@ -2248,13 +2245,9 @@ export default function Tasks() {
   // Postpone task by 1 hour (for swipe action)
   const handlePostponeTask = (task: Task) => {
     const dueDate = parseDueDateTime(task.due_date, task.due_time);
-    const next = addHours(dueDate, 1);
     updateTask.mutate({
       id: task.id,
-      data: {
-        due_date: next.toISOString().split('T')[0],
-        due_time: format(next, 'HH:mm'),
-      },
+      data: postponeDue(dueDate),
     });
   };
 
@@ -3085,7 +3078,7 @@ export default function Tasks() {
                         onClick={async () => {
                           try {
                             setIsParsing(true);
-                            const systemPrompt = `You are an expert natural language task parser. Parse the task description relative to today's date: ${new Date().toISOString().split('T')[0]} (which is a ${format(new Date(), 'EEEE')}).
+                            const systemPrompt = `You are an expert natural language task parser. Parse the task description relative to today's date: ${format(new Date(), 'yyyy-MM-dd')} (which is a ${format(new Date(), 'EEEE')}).
 Extract:
 - title (string): Clean task title without dates/times/priorities.
 - due_date (string, format YYYY-MM-DD, optional): The computed due date.
@@ -3123,7 +3116,7 @@ Return ONLY raw JSON.`;
                         onClick={async () => {
                           try {
                             setIsParsing(true);
-                            const systemPrompt = `You are an expert natural language task parser specialized in Egyptian Arabic dialect (اللهجة المصرية) and English mixed inputs. Parse the task description relative to today's date: ${new Date().toISOString().split('T')[0]} (which is a ${format(new Date(), 'EEEE')}).
+                            const systemPrompt = `You are an expert natural language task parser specialized in Egyptian Arabic dialect (اللهجة المصرية) and English mixed inputs. Parse the task description relative to today's date: ${format(new Date(), 'yyyy-MM-dd')} (which is a ${format(new Date(), 'EEEE')}).
 
 Understand Egyptian dialect expressions for dates and relative times:
 - "النهارده" = today

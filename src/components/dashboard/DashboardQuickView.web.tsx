@@ -1,3 +1,4 @@
+import { useToday } from '../../hooks/useResumeRevision';
 import { useMemo, useState, useCallback, useEffect, useRef, useLayoutEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
@@ -588,7 +589,8 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
   }, []);
 
 
-  const today = useMemo(() => new Date(), []);
+  // Moves on at midnight and when the app is reopened.
+  const today = useToday();
   const todayStr = format(today, 'yyyy-MM-dd');
   const { data: overdueTasks = [] } = useOverdueTasks();
   const { data: todayTasks = [] } = useTodayTasks();
