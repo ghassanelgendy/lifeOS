@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { Toaster } from './components/ui/Toast';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { useUIStore } from './stores/useUIStore';
@@ -671,6 +672,7 @@ function App() {
         <ErrorBoundary>
           <AppInner />
         </ErrorBoundary>
+        <Toaster />
       </AuthProvider>
     </PersistQueryClientProvider>
   );

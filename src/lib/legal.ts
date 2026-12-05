@@ -8,7 +8,7 @@ export const APP_DEVELOPER = 'Ghassan Elgendy';
 /** Public address for privacy, terms and deletion requests. */
 export const PRIVACY_CONTACT_EMAIL = 'privacy@life-os.social';
 
-export const POLICY_UPDATED = '4 December 2026';
+export const POLICY_UPDATED = '5 December 2026';
 export const TERMS_UPDATED = '1 December 2026';
 
 export interface LegalSection {
@@ -62,6 +62,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'Health Connect (Android, only if you allow it): steps, sleep, weight and workouts, read also in the background.',
       'App usage access (Android, only if you allow it): which apps you use, for how long and when.',
       'Data you import or sync from other sources, such as sleep records, body composition scans, desktop screen time tools, and time spent per website measured by the browser extension.',
+      'When you change an app\'s category, the app name or package ID and your choice are saved with your settings and synced to your devices. The category Android itself gives an app is read on your phone and not uploaded.',
       'Health Connect data is used only to show it to you and for features you ask for. It is not sold, used for ads, or used for credit decisions.',
     ],
   },

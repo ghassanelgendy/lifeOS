@@ -27,6 +27,8 @@ export interface ScreentimeAppStat {
   platform: string; // 'windows', 'android', 'ios', 'macos', 'linux'
   app_name: string;
   category?: string | null;
+  category_confidence?: number;
+  category_source?: string;
   process_path?: string | null;
   total_time_seconds: number;
   session_count: number;
