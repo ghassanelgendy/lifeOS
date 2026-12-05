@@ -9,6 +9,7 @@ import { Badge } from '@capawesome/capacitor-badge';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
+import { announceReminderChange, remindersOff } from './reminderSwitch';
 import { addToOfflineQueue, isOnline, isPermanentError, queueState, writeHabitLog, writePrayerDone } from './offlineSync';
 import { allocateBudget, REMINDER_FLOORS, reminderBudget } from './notificationBudget';
 import { isPrayerStatusComplete } from './prayerStatus';
@@ -127,6 +128,8 @@ export async function initializeNativeApp() {
       if (notifPermissions.display !== 'granted') {
         const req = await LocalNotifications.requestPermissions();
         addSystemLog(`initializeNativeApp: requestPermissions display = ${req.display}`, 'info');
+        // Reminders skipped while the permission was missing are scheduled now.
+        if (req.display === 'granted') announceReminderChange();
       }
     }
 
@@ -255,6 +258,12 @@ export async function syncAllLocalNotifications(
     if (hasPermission.display !== 'granted') {
       addSystemLog(`syncAllLocalNotifications: Notification permission not granted (status = ${hasPermission.display}). Skipping sync.`, 'warn');
       console.warn('[LocalNotifications] Permission not granted – skipping sync');
+      return;
+    }
+
+    // The user switched reminders off: leave nothing pending and schedule nothing.
+    if (remindersOff()) {
+      await cancelAllReminders();
       return;
     }
 
@@ -568,6 +577,14 @@ export async function syncAllLocalNotifications(
   } catch (e: any) {
     addSystemLog(`syncAllLocalNotifications failed: ${e?.message || e}`, 'error');
     console.error('[LocalNotifications] Sync failed:', e);
+  }
+}
+
+/** Cancels every pending local notification, snoozes included. */
+export async function cancelAllReminders(): Promise<void> {
+  const { notifications } = await LocalNotifications.getPending();
+  if (notifications.length > 0) {
+    await LocalNotifications.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
   }
 }
 

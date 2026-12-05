@@ -25,6 +25,7 @@ import {
   syncAllLocalNotifications,
 } from '../lib/nativeBridge';
 import { DEMO_MODE } from '../lib/demo/demoMode';
+import { REMINDERS_CHANGED } from '../lib/reminderSwitch';
 
 let openTapped: (extra: NotificationExtra) => void = () => {};
 let listening = false;
@@ -90,7 +91,7 @@ function ReminderSync({ userId }: { userId: string }) {
 
   useEffect(() => {
     const bump = () => setRevision((r) => r + 1);
-    const events = ['quran_plan_updated', 'storage'];
+    const events = ['quran_plan_updated', 'storage', REMINDERS_CHANGED];
     events.forEach((name) => window.addEventListener(name, bump));
     return () => events.forEach((name) => window.removeEventListener(name, bump));
   }, []);
