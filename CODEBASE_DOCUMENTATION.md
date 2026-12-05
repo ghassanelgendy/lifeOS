@@ -7781,7 +7781,7 @@ Parsing and categorization rules come from `supabase/functions/_shared/smsParsin
 - `maxIso` (Function)
 - `extractDomain` (Function)
 - `isWebsiteItem` (Function)
-- `categorizeApp` (Function)
+- `uploadCategory` (from `_shared/appCategories.ts`)
 
 **Function Details:**
 - **`parseTimeToSeconds`** — Utility function for parse time to seconds.
@@ -8019,8 +8019,16 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 
 ## Screen Time Categories, Charts & Contrast
 
+**Smarter categorisation modules:**
+- `supabase/functions/_shared/appCategories.ts`: app classifier (`classifyApp`, `uploadCategory`, `appKeys`, `categoryForDomain`, `isBrowserApp`), shared by the app and `upload-screentime`.
+- `src/lib/screentimeClassify.ts` (read-time classification and the fallback from the user's own choices), `src/hooks/useAndroidAppCategories.ts` (on-device Android categories), `src/components/screentime/CategoryPickerModal.tsx`.
+- `supabase/functions/_shared/merchants.ts`: merchant list, keywords and learned-rule patterns; `_shared/quickCategory.ts`: rule and brand choice for `quick-expense`.
+- `src/lib/finance/learnRule.ts` (rules from corrections), `src/lib/finance/recategorize.ts` (history fetch, suggestions, guarded and reversible bulk updates), `src/components/finance/CategorySuggestions.tsx`, `useRecategorize` in `src/hooks/useFinance.ts`.
+- `src/lib/suggestFromHistory.ts`: on-device guesses from the user's own labels.
+- Release order: deploy the edge functions `process-sms` and `quick-expense` before shipping a client that saves learned rules; then `upload-screentime`.
+
 <a name="src-lib-screentimecategory-ts"></a>
 ### src/lib/screentimeCategory.ts
 
-**File Purpose:** Normalizes Screen Time app categories (`effectiveCategory`, mapping TikTok app names and Android package IDs to `Social`) and provides Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`. Used by `src/hooks/useScreentime.ts`, mirrored in `supabase/functions/upload-screentime/index.ts` and migration `supabase/migrations/20261205000000_tiktok_is_social.sql`, and unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
+**File Purpose:** `effectiveCategory` (a thin wrapper over `classifyApp` in `_shared/appCategories.ts`) and Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`, unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
 
