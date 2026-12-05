@@ -12,7 +12,8 @@ import { Capacitor } from '@capacitor/core';
 import { seedDatabase } from './db/seed';
 import { supabase } from './lib/supabase';
 import { askAI, extractJSON } from './lib/ai';
-import { processOfflineQueue, isOnline, addToOfflineQueue } from './lib/offlineSync';
+import { isOnline, addToOfflineQueue } from './lib/offlineSync';
+import { startForegroundSync } from './lib/foregroundSync';
 import { checkAndApplyUpdates } from './lib/otaUpdater';
 import { setupDeepLinkListener, triggerHaptics, initializeNativeApp, syncStatusBar, setupNotificationActionListeners, registerNotificationActionTypes, syncAndroidNativeBridge } from './lib/nativeBridge';
 import { useTransactionsRealtime } from './hooks/useFinance';
@@ -334,24 +335,10 @@ function AppInner() {
     };
   }, []);
 
+  // Sends queued offline writes and refetches what may have changed while away. No polling.
+  useEffect(() => startForegroundSync(queryClient), []);
+
   useEffect(() => {
-    let syncInProgress = false;
-
-    const handleOnline = async () => {
-      if (syncInProgress) return;
-      syncInProgress = true;
-      try {
-        const { processed } = await processOfflineQueue();
-        if (processed > 0) {
-          await queryClient.invalidateQueries();
-        } else {
-          queryClient.invalidateQueries();
-        }
-      } finally {
-        syncInProgress = false;
-      }
-    };
-
     // Catch-up & Midnight Automated Brain Dump Note AI Organization on iOS
     const getLocalDateString = () => {
       const d = new Date();
@@ -441,46 +428,13 @@ function AppInner() {
 
     void processYesterdayUnorganizedBrainDumps();
 
-    window.addEventListener('online', handleOnline);
-
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible' && isOnline()) {
-        void handleOnline();
         void processYesterdayUnorganizedBrainDumps();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
-
-    // 🔇 DRASTICALLY reduced from 10s → 120s to stop burning API egress.
-    // The offline queue drains on every visibility change and online event anyway.
-    const pollInterval = setInterval(() => {
-      if (isOnline()) {
-        void handleOnline();
-      }
-    }, 120_000);
-
-    // Listen for background sync messages from the service worker
-    if ('serviceWorker' in navigator) {
-      const onMessage = (event: MessageEvent) => {
-        const data: unknown = event.data;
-        if (typeof data === 'object' && data !== null && 'type' in data && (data as { type?: unknown }).type === 'LIFEOS_SYNC_OFFLINE_QUEUE') {
-          void handleOnline();
-        }
-      };
-      navigator.serviceWorker.addEventListener('message', onMessage);
-      return () => {
-        clearInterval(pollInterval);
-        window.removeEventListener('online', handleOnline);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-        navigator.serviceWorker.removeEventListener('message', onMessage);
-      };
-    }
-
-    return () => {
-      clearInterval(pollInterval);
-      window.removeEventListener('online', handleOnline);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
   // PWA: when a new service worker takes over, reload so the app gets latest code.
