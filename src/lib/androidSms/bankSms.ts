@@ -19,7 +19,8 @@ import {
   type ParsedTransaction,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
 import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
-import { classifySms, type SmsVerdict } from '../../../supabase/functions/_shared/smsGuard.ts';
+import { classifySms, normalizeDigits, type SmsVerdict } from '../../../supabase/functions/_shared/smsGuard.ts';
+import { detectCurrency, hasCurrency } from './money.ts';
 import type { SmsModel, SmsPrediction } from '../smsModel/model.ts';
 
 /** Below this the model's opinion is not used. */
@@ -53,14 +54,12 @@ const BODY_INSTITUTIONS: Array<[string, RegExp]> = [
   ['HSBC', /\bHSBC\b/i],
 ];
 
-const CURRENCY_TOKEN = /EGP|\bL\.?E\b|جنيه|جنية|جم(?=[\s.,،]|$)|USD|US\$|\$|EUR|€|SAR|AED/i;
-
 /** Wording that confirms money actually moved (an OTP or promo never says this). */
 const CONFIRMED_MOVEMENT =
   /\b(?:debited|credited|charged|withdrawn|was used|has been (?:sent|received|transferred|deducted)|you have (?:sent|received)|received money|successful(?:ly)? (?:money )?(?:transaction|transfer|payment|recharged?|cash ?out)|transfer (?:sent|received))\b|تم\s+(?:خصم|إضافة|اضافة|تنفيذ|استلام|إستلام|سحب|تحويل|دفع|سداد|شراء|إيداع|ايداع)|استقبلت/i;
 
 const OTP_WORDING =
-  /\botp\b|one[\s-]?time (?:password|pin|code)|verification code|activation code|passcode|رمز التحقق|كود التحقق|كود التفعيل|رمز التفعيل|الرمز السري|الكود السري|كلمة السر المؤقتة|هذا الكود سر/i;
+  /\botp\b|one[\s-]?time (?:password|pin|code)|verification code|activation code|passcode|\b(?:login|security) (?:pin|code)\b|لمرة واحدة|رمز التحقق|كود التحقق|كود التفعيل|رمز التفعيل|الرمز السري|الكود السري|كلمة السر المؤقتة|هذا الكود سر/i;
 
 const PROMO_WORDING =
   /\d+\s*%|\boffers?\b|\bpromo|\bwin\b|\benjoy\b|T&Cs?\b|terms and conditions|عرض|اكسب|تكسب|استمتع|جوائز|جوايز|الشروط والأحكام|احصل على/i;
@@ -79,12 +78,40 @@ export function detectInstitution(sender: string, body: string): string | null {
   return bankFromSender(sender) ?? BODY_INSTITUTIONS.find(([, re]) => re.test(body))?.[0] ?? null;
 }
 
-export function detectCurrency(body: string): string {
-  if (/\bUSD\b|US\$|\$/.test(body)) return 'USD';
-  if (/\bEUR\b|€/.test(body)) return 'EUR';
-  if (/\bSAR\b/.test(body)) return 'SAR';
-  if (/\bAED\b/.test(body)) return 'AED';
-  return 'EGP';
+export { detectCurrency };
+
+/** The text every reader sees: ASCII digits, and spellings of the pound the shared rules know. */
+export function prepareBody(raw: string): string {
+  return normalizeDigits(raw || '')
+    .replace(/(?<![ء-ي])ج\s?\.\s?م(?![ء-ي])\.?/g, 'جنيه')
+    .replace(/E£/g, 'EGP')
+    .trim();
+}
+
+/** What the wording alone says, for deciding whether a person should look. */
+export function readWording(body: string): { confirmed: boolean; otp: boolean; in: boolean; out: boolean } {
+  return {
+    confirmed: CONFIRMED_MOVEMENT.test(body),
+    otp: OTP_WORDING.test(body),
+    in: IN_WORDING.test(body),
+    out: OUT_WORDING.test(body),
+  };
+}
+
+/** A best guess at the fields of a message no reader recognised. */
+export function describeSms(sender: string, body: string, direction: 'In' | 'Out' | null): ParsedTransaction {
+  const parsed = parser.parse(body, sender);
+  const institution = detectInstitution(sender, body) ?? parsed.bank;
+  const type = direction ? fallbackType(body, direction) : 'Unknown';
+  return {
+    ...parsed,
+    bank: isPaymentNetwork(institution) ? 'Unknown' : institution,
+    direction: direction ?? 'None',
+    type,
+    entity: direction ? fallbackEntity(body, direction) : null,
+    cashFlow: direction ? parser.determineCashFlow(direction, type) : 'Unknown',
+    skipInsert: false,
+  };
 }
 
 export function extractReference(body: string): string | null {
@@ -115,7 +142,7 @@ function fallbackEntity(body: string, direction: string): string | null {
   return null;
 }
 
-function fallbackType(body: string, direction: 'In' | 'Out'): string {
+export function fallbackType(body: string, direction: 'In' | 'Out'): string {
   if (direction === 'In') return /transfer|تحويل|insta\s*pay|انستا/i.test(body) ? 'Transfer In' : 'Credit';
   if (/\batm\b|سحب/i.test(body)) return 'ATM Withdrawal';
   if (/\bsent\b|transfer|تحويل/i.test(body)) return 'Transfer Out';
@@ -124,7 +151,7 @@ function fallbackType(body: string, direction: 'In' | 'Out'): string {
 }
 
 export function isPhoneNumberSender(sender: string): boolean {
-  return /^\+?\d{8,}$/.test((sender || '').replace(/[\s()-]/g, ''));
+  return /^\+?\d{8,}$/.test(normalizeDigits(sender).replace(/[\s()-]/g, ''));
 }
 
 /**
@@ -132,17 +159,18 @@ export function isPhoneNumberSender(sender: string): boolean {
  * declined, not a bank message...). Ignored messages must never create a transaction.
  */
 export function parseBankSms(sender: string, rawBody: string, model?: SmsModel): BankSmsResult {
-  const body = (rawBody || '').trim();
+  const body = prepareBody(rawBody);
   // Banks and wallets send from alphanumeric IDs or short codes. A message from a phone number is
   // a person (or a spoofing attempt) and must never create a transaction.
   if (isPhoneNumberSender(sender)) return { kind: 'ignored', reason: 'personal_sender' };
-  if (!body || !CURRENCY_TOKEN.test(body)) return { kind: 'ignored', reason: 'not_financial' };
+  if (!body || !hasCurrency(body)) return { kind: 'ignored', reason: 'not_financial' };
   const verdict = classifySms(body);
   if (verdict === 'declined') return { kind: 'ignored', reason: 'declined' };
   if (verdict === 'unreadable') return { kind: 'ignored', reason: 'not_transaction' };
   if (isPaymentDueNotice(body)) return { kind: 'ignored', reason: 'not_transaction' };
 
-  const prediction = model?.predict(sender, body);
+  // The model reads the message as it arrived, which is also how it learned the owner's corrections.
+  const prediction = model?.predict(sender, rawBody.trim());
   const result = parseWithRules(sender, body, prediction);
   if (!prediction || prediction.kind.confidence < MODEL_CONFIDENCE) return result;
 
@@ -252,7 +280,8 @@ function parseWithRules(sender: string, body: string, prediction?: SmsPrediction
   if (refined.account && refined.account === refined.entity) refined.account = null;
 
   // Only EGP is stored (transactions have no currency column). For other currencies the shared
-  // amount rules can pick up the wrong number, so skip rather than record a wrong amount.
+  // amount rules can pick up the wrong number, so it is left to the owner (see triage.ts). A
+  // currency that cannot be told apart is not assumed to be EGP.
   const currency = detectCurrency(body);
   if (currency !== 'EGP') return { kind: 'ignored', reason: 'foreign_currency' };
 
