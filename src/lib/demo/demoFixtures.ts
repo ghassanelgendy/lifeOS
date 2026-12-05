@@ -172,9 +172,9 @@ export function buildDemoFixtures(now: Date = new Date()): DemoTables {
   ];
 
   const screentime_daily_app_stats = [
-    { id: uid(14, 1), ...owner, date: ymd(day(0)), app_name: 'VS Code', platform: 'linux', total_time_seconds: 5400, ...stamps },
-    { id: uid(14, 2), ...owner, date: ymd(day(0)), app_name: 'lifeOS', platform: 'mobile', total_time_seconds: 1800, ...stamps },
-    { id: uid(14, 3), ...owner, date: ymd(day(-1)), app_name: 'Chrome', platform: 'mobile', total_time_seconds: 2700, ...stamps },
+    { id: uid(14, 1), ...owner, date: ymd(day(0)), app_name: 'VS Code', platform: 'linux', total_time_seconds: 5400, session_count: 3, ...stamps },
+    { id: uid(14, 2), ...owner, date: ymd(day(0)), app_name: 'lifeOS', platform: 'mobile', total_time_seconds: 1800, session_count: 3, ...stamps },
+    { id: uid(14, 3), ...owner, date: ymd(day(-1)), app_name: 'Chrome', platform: 'mobile', total_time_seconds: 2700, session_count: 3, ...stamps },
   ];
 
   return {

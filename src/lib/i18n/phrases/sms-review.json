@@ -1,5 +1,5 @@
 {
- "Needs review": ["تحتاج إلى مراجعة", "محتاجة مراجعة"],
+ "Needs review": ["يحتاج إلى مراجعة", "محتاج مراجعة"],
  "Bank messages lifeOS is not sure about. Nothing is added until you say so. The message text stays on this phone.": ["رسائل بنكية لم يتأكد منها lifeOS. لا يُضاف شيء قبل موافقتك، ويبقى نص الرسالة على هذا الهاتف.", "رسايل بنك lifeOS مش متأكد منها. مفيش حاجة بتتضاف غير لما توافق، ونص الرسالة بيفضل على الموبايل ده."],
  "Bank messages to review": ["رسائل بنكية للمراجعة", "رسايل البنك اللي محتاجة مراجعة"],
  "1 bank message needs your review": ["رسالة بنكية واحدة تحتاج إلى مراجعتك", "رسالة بنك واحدة مستنياك تراجعها"],
