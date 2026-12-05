@@ -25,6 +25,19 @@ public class SmsQueueTest {
     }
 
     @Test
+    public void queuesEgyptianAndEnglishBankAlerts() {
+        assertTrue(SmsQueue.isCandidate("CIB", "Your card ending 1234 was debited by EGP 450.00 at Talabat."));
+        assertTrue(SmsQueue.isCandidate("NBE", "تم خصم مبلغ 1,250.50 جنيه من بطاقتك لدى كارفور"));
+        assertTrue(SmsQueue.isCandidate("InstaPay", "You received EGP 2000 via InstaPay transfer from Ahmed"));
+        assertTrue(SmsQueue.isCandidate("VF-Cash", "تم تحويل 350 جنيه من محفظتك فودافون كاش"));
+        assertTrue(SmsQueue.isCandidate("QNB", "Purchase of 99.00 EGP approved at Amazon EG"));
+        assertFalse(SmsQueue.isCandidate("NBE", "كود التفعيل الخاص بك هو 918273 لا تشاركه مع أحد"));
+        assertTrue(SmsQueue.isCandidate("BANK", "Card charged KD 5.000"));
+        assertTrue(SmsQueue.isCandidate("BANK", "Card charged QR 75"));
+        assertTrue(SmsQueue.isCandidate("BANK", "Card charged 20.00 gbp"));
+    }
+
+    @Test
     public void everySyntheticMoneyMessageReachesTheParser() {
         for (String[] sms : SyntheticSms.MONEY) {
             assertTrue(sms[1], SmsQueue.isCandidate(sms[0], sms[1]));
