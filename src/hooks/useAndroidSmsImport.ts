@@ -9,8 +9,9 @@ import { Capacitor } from '@capacitor/core';
 import { LifeOSAndroidBridge, shouldUseNativeAuthStorage } from '../lib/androidNativeSession';
 import { createSeenStore } from '../lib/androidSms/dedup';
 import { ingestPendingSms, type SmsIngestResult } from '../lib/androidSms/ingest';
+import { smsReviewStore } from '../lib/androidSms/reviewStorage';
 import { loadPersonalSmsModel } from '../lib/smsModel';
-import { rememberMessages } from '../lib/smsModel/learning';
+import { rememberMessages, trustedDirection } from '../lib/smsModel/learning';
 import { flushSamples, retryPendingRevoke } from '../lib/smsModel/sharing';
 import { DEMO_MODE } from '../lib/demo/demoMode';
 import { isOnline } from '../lib/offlineSync';
@@ -19,6 +20,12 @@ import { fetchSmsHistory, fetchSmsImportContext, useImportSmsTransactions } from
 
 /** Runs are serialised app-wide, so a resume during a backfill can't import a message twice. */
 let queue: Promise<unknown> = Promise.resolve();
+
+export function withSmsImportLock<T>(task: () => Promise<T>): Promise<T> {
+  const run = queue.then(task);
+  queue = run.catch(() => undefined);
+  return run;
+}
 
 function enabled(): boolean {
   return shouldUseNativeAuthStorage(import.meta.env.MODE, Capacitor.getPlatform(), DEMO_MODE);
@@ -31,7 +38,7 @@ export function useRunSmsImport() {
   const { mutateAsync } = useImportSmsTransactions();
 
   return useCallback((): Promise<SmsIngestResult | null> => {
-    const run = queue.then(async () => {
+    return withSmsImportLock(async () => {
       if (!userId || !enabled() || !isOnline()) return null;
       // Opt-in sharing: finish an earlier opt-out, or send corrections that were made offline.
       void retryPendingRevoke(userId).then(() => flushSamples(userId));
@@ -42,12 +49,12 @@ export function useRunSmsImport() {
         fetchContext: (from, to) => fetchSmsImportContext(userId, from, to),
         insert: (rows) => mutateAsync(rows),
         seen: createSeenStore(window.localStorage, userId),
+        review: smsReviewStore,
+        trusted: (sender, body, entity) => trustedDirection(userId, sender, body, entity),
         loadModel: () => loadPersonalSmsModel(userId, () => fetchSmsHistory(userId)),
         remember: (messages) => rememberMessages(userId, messages),
       });
     });
-    queue = run.catch(() => undefined);
-    return run;
   }, [userId, mutateAsync]);
 }
 

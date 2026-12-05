@@ -16,7 +16,7 @@ describe('AndroidSmsBackfill', () => {
   beforeEach(() => {
     window.localStorage.clear();
     backfillSms.mockReset().mockResolvedValue({ scanned: 10, queued: 3 });
-    runImport.mockReset().mockResolvedValue({ imported: 2, duplicates: 1, ignored: 0, foreign: 0 });
+    runImport.mockReset().mockResolvedValue({ imported: 2, duplicates: 1, ignored: 0, review: 0 });
   });
 
   it('reads nothing until the SMS permission is granted and the button is tapped', () => {

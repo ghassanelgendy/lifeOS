@@ -57,6 +57,7 @@ import { useBankAccounts } from '../hooks/useFinance';
 import { cashFlowFilter } from '../lib/finance/ledger';
 import { LedgerBadge, TransferToggle } from '../components/finance/TransferControls';
 import { ReportSmsButtons } from '../components/finance/ReportSmsButtons';
+import { SmsReviewLink } from '../components/finance/SmsReviewLink';
 import { BankAccountList, accountLabel } from '../components/finance/BankAccountList';
 import { detectActiveBanks } from '../lib/bankDetection';
 import { isSmsImportedTransaction } from '../lib/androidSms/badge';
@@ -977,6 +978,8 @@ Return ONLY raw JSON object.`;
           </div>
         )}
       </div>
+
+      <SmsReviewLink />
 
       {/* Tabs */}
       <div data-m3-segmented className="flex p-1 bg-secondary/50 rounded-xl">

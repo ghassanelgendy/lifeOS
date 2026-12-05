@@ -30,7 +30,7 @@ export const CONSENT_COPY: Record<ConsentKind, ConsentCopy> = {
       },
       {
         heading: 'What stays on this phone',
-        text: 'The message text. It is processed on this phone and the Android app does not upload it.',
+        text: 'The message text. It is processed on this phone and the Android app does not upload it. Messages the app is unsure about are kept on this phone until you add or dismiss them.',
       },
       {
         heading: 'What is uploaded',
