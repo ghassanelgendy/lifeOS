@@ -76,7 +76,7 @@ describe('androidNotifications', () => {
     expect(replaceableReminders(pending).map((n) => n.id)).toEqual([2]);
   });
 
-  it('changes nothing off Android', async () => {
+  it('changes nothing off the phone apps', async () => {
     mocks.android.current = false;
     const list = [reminder({ taskId: 'a' })];
     expect(await withAndroidOptions(list)).toBe(list);

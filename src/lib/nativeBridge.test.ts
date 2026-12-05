@@ -95,3 +95,29 @@ describe('prayer reminders', () => {
     vi.useRealTimers();
   });
 });
+
+describe('snoozed reminders on iOS', () => {
+  const tomorrow = () => new Date(Date.now() + 86_400_000);
+  const task = (id: string, done = false) => ({
+    id, title: id, is_completed: done, due_date: tomorrow().toLocaleDateString('en-CA'), due_time: '10:00',
+  });
+
+  it('survive a re-sync until their item is completed, and take their place in the budget', async () => {
+    mocks.pending.current = [
+      { id: 1, extra: { taskId: 'open', snoozed: true } },
+      { id: 2, extra: JSON.stringify({ taskId: 'finished', snoozed: true }) },
+      { id: 3, extra: { taskId: 'open' } },
+    ];
+    const tasks = [task('open'), task('finished', true), ...Array.from({ length: 80 }, (_, i) => task(`t${i}`))];
+    await syncAllLocalNotifications(tasks, [], [], [], 0, 0);
+    expect(mocks.cancel).toHaveBeenCalledWith({ notifications: [{ id: 2 }, { id: 3 }] });
+    expect(mocks.schedule.mock.calls[0][0].notifications).toHaveLength(59);
+  });
+
+  it('are marked when snoozed', async () => {
+    setupNotificationActionListeners(fakeSupabase().client, queryClient);
+    await act('postpone', { taskId: 'a' });
+    await vi.waitFor(() => expect(mocks.schedule).toHaveBeenCalled());
+    expect(mocks.schedule.mock.calls[0][0].notifications[0].extra).toEqual({ taskId: 'a', snoozed: true });
+  });
+});

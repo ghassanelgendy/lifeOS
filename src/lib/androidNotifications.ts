@@ -2,6 +2,7 @@
  * Android notification channels and the Android-only fields of a local notification. Every export is
  * a pass-through on web, iOS and desktop, so shared scheduling code (nativeBridge.ts) can call it.
  */
+import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import { isAndroidNative } from './androidAuth';
 
@@ -88,13 +89,35 @@ export async function withAndroidOptions(
   }));
 }
 
-/** Marks a snoozed reminder so the next re-sync leaves it pending (Android only). */
-export function snoozedExtra(extra: NotificationExtra | undefined): NotificationExtra | undefined {
-  return isAndroidNative() ? { ...extra, snoozed: true } : extra;
+const phoneApp = () => isAndroidNative() || Capacitor.getPlatform() === 'ios';
+
+/** A pending reminder's `extra`; iOS may hand it back as a JSON string. */
+export function pendingExtra(notification: { extra?: unknown }): NotificationExtra {
+  const raw = notification.extra;
+  if (typeof raw !== 'string') return (raw as NotificationExtra | undefined) ?? {};
+  try {
+    return JSON.parse(raw) as NotificationExtra;
+  } catch {
+    return {};
+  }
 }
 
-/** Pending reminders a re-sync replaces. On Android, snoozes the user asked for survive it. */
-export function replaceableReminders<T extends { extra?: unknown }>(pending: T[]): T[] {
-  if (!isAndroidNative()) return pending;
-  return pending.filter((n) => !(n.extra as NotificationExtra | undefined)?.snoozed);
+/** Marks a snoozed reminder so the next re-sync leaves it pending (phone apps). */
+export function snoozedExtra(extra: NotificationExtra | undefined): NotificationExtra | undefined {
+  return phoneApp() ? { ...extra, snoozed: true } : extra;
+}
+
+/**
+ * Pending reminders a re-sync replaces. Snoozes the user asked for survive it, unless `done` says
+ * their item has been dealt with since.
+ */
+export function replaceableReminders<T extends { extra?: unknown }>(
+  pending: T[],
+  done: (extra: NotificationExtra) => boolean = () => false,
+): T[] {
+  if (!phoneApp()) return pending;
+  return pending.filter((n) => {
+    const extra = pendingExtra(n);
+    return !extra.snoozed || done(extra);
+  });
 }

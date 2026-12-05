@@ -9,6 +9,7 @@ import { Badge } from '@capawesome/capacitor-badge';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
+import { allocateBudget, REMINDER_FLOORS, reminderBudget } from './notificationBudget';
 import { isPrayerStatusComplete } from './prayerStatus';
 import { systemHapticsEnabled } from './haptics';
 import { DEMO_MODE } from './demo/demoMode';
@@ -262,19 +263,19 @@ export async function syncAllLocalNotifications(
     const endLimit = new Date(nowMs + 7 * 24 * 60 * 60 * 1000);
     const todayStr = format(now, 'yyyy-MM-dd');
 
-    const upcomingList: Array<{
+    interface Reminder {
       id: number;
       title: string;
       body: string;
       at: Date;
       extra?: Record<string, any>;
       actionTypeId?: string;
-    }> = [];
+    }
 
     // Helper: detect if a string contains Arabic characters
     const isArabic = (text: string) => /[\u0600-\u06FF]/.test(text);
 
-    // 1. Sync Tasks (Cap at 20)
+    // 1. Sync Tasks (how many of each kind are scheduled is decided at the end)
     // Helper: parse "YYYY-MM-DD" + "HH:MM" into a safe local Date
     function taskTriggerDate(due_date: string, due_time?: string | null, early_reminder_minutes?: number | null): Date {
       const [y, mo, d] = due_date.split('T')[0].split('-').map(Number);
@@ -306,18 +307,14 @@ export async function syncAllLocalNotifications(
           title: 'Task Reminder',
           body: isAr ? `يلا عشان وراك مهمة ${task.title}` : `Ready to tackle ${task.title}`,
           at: taskTriggerDate(task.due_date, task.due_time, task.early_reminder_minutes),
-          extra: { taskId: task.id },
+          extra: { taskId: task.id } as Record<string, any>,
           actionTypeId: 'task-actions'
         };
-      })
-      .sort((a, b) => a.at.getTime() - b.at.getTime())
-      .slice(0, 20);
+      });
 
-    upcomingList.push(...taskReminders);
-
-    // 2. Sync Habits (Cap at 15)
+    // 2. Sync Habits
     const activeHabits = habits.filter(h => h.notify_enabled && !h.is_archived && h.habit_type !== 'detox');
-    const habitReminders: typeof upcomingList = [];
+    const habitReminders: Reminder[] = [];
 
     for (let i = 0; i <= 7; i++) {
       const targetDate = new Date(now.getFullYear(), now.getMonth(), now.getDate() + i);
@@ -431,11 +428,8 @@ export async function syncAllLocalNotifications(
         }
       }
     }
-    habitReminders.sort((a, b) => a.at.getTime() - b.at.getTime());
-    upcomingList.push(...habitReminders.slice(0, 15));
-
-    // 3. Sync Calendar Events (Cap at 15)
-    const eventReminders: typeof upcomingList = [];
+    // 3. Sync Calendar Events
+    const eventReminders: Reminder[] = [];
     for (const event of events) {
       const instances = generateEventInstances(event, 7);
       for (const start of instances) {
@@ -472,11 +466,8 @@ export async function syncAllLocalNotifications(
         }
       }
     }
-    eventReminders.sort((a, b) => a.at.getTime() - b.at.getTime());
-    upcomingList.push(...eventReminders.slice(0, 15));
-
-    // 4. Sync Prayer Alerts (Cap at 14)
-    const prayerAlerts: typeof upcomingList = [];
+    // 4. Sync Prayer Alerts
+    const prayerAlerts: Reminder[] = [];
     const enabledSettings = prayerSettings.filter(s => s.enabled);
 
     if (enabledSettings.length > 0 && lat && lng) {
@@ -534,13 +525,23 @@ export async function syncAllLocalNotifications(
         } catch { }
       }
     }
-    prayerAlerts.sort((a, b) => a.at.getTime() - b.at.getTime());
-    upcomingList.push(...prayerAlerts.slice(0, 14));
-
-    const finalUpcoming = upcomingList.sort((a, b) => a.at.getTime() - b.at.getTime());
+    // A snooze whose item has been completed since must not fire.
+    const isDone = (extra: Record<string, unknown>) => {
+      if (extra.taskId) return tasks.some((t) => t.id === extra.taskId && (t.is_completed || t.is_wont_do));
+      if (extra.date !== todayStr) return false;
+      if (extra.prayerName) {
+        return todayPrayerLogs.some((l) => l.prayer_habit_id === extra.prayerHabitId && isPrayerStatusComplete(l.status));
+      }
+      return todayHabitLogs.some((l) => l.habit_id === extra.habitId && l.completed === true);
+    };
 
     // Clear all pending notifications first to prevent stale dates/rescheduling bugs
-    const stale = replaceableReminders(pending.notifications);
+    const stale = replaceableReminders(pending.notifications, isDone);
+    const finalUpcoming = allocateBudget(
+      { tasks: taskReminders, habits: habitReminders, events: eventReminders, prayers: prayerAlerts },
+      REMINDER_FLOORS,
+      reminderBudget(Capacitor.getPlatform(), pending.notifications.length - stale.length),
+    );
     if (stale.length > 0) {
       const idsToCancel = stale.map((n) => ({ id: n.id }));
       await LocalNotifications.cancel({ notifications: idsToCancel });
