@@ -23,7 +23,7 @@ export function last4(account: string | null | undefined): string {
 }
 
 /** 64-bit FNV-1a, hex. Not cryptographic; it only has to be stable and rarely collide. */
-function fnv1a64(text: string): string {
+export function fnv1a64(text: string): string {
   let hash = 0xcbf29ce484222325n;
   for (const byte of new TextEncoder().encode(text)) {
     hash = BigInt.asUintN(64, (hash ^ BigInt(byte)) * 0x100000001b3n);

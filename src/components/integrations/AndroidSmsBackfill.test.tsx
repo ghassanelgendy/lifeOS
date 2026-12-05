@@ -6,7 +6,8 @@ const backfillSms = vi.fn();
 const runImport = vi.fn();
 
 vi.mock('../../lib/consent', () => ({ ensureConsent: () => Promise.resolve(true) }));
-vi.mock('../../lib/androidNativeSession', () => ({
+vi.mock('../../lib/androidNativeSession', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/androidNativeSession')>()),
   LifeOSAndroidBridge: { backfillSms: (o: { days: number }) => backfillSms(o) },
 }));
 vi.mock('../../hooks/useAndroidSmsImport', () => ({ useRunSmsImport: () => runImport }));
@@ -16,7 +17,7 @@ describe('AndroidSmsBackfill', () => {
   beforeEach(() => {
     window.localStorage.clear();
     backfillSms.mockReset().mockResolvedValue({ scanned: 10, queued: 3 });
-    runImport.mockReset().mockResolvedValue({ imported: 2, duplicates: 1, ignored: 0, foreign: 0 });
+    runImport.mockReset().mockResolvedValue({ imported: 2, duplicates: 1, ignored: 0, review: 0 });
   });
 
   it('reads nothing until the SMS permission is granted and the button is tapped', () => {

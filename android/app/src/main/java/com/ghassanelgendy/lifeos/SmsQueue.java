@@ -20,10 +20,25 @@ import java.util.regex.Pattern;
 public final class SmsQueue {
     static final int MAX_ENTRIES = 2000;
 
-    private static final Pattern PHONE_SENDER = Pattern.compile("\\+?\\d{8,}");
+    // \p{Nd}: any decimal digit, so Arabic-Indic digits count too.
+    private static final Pattern PHONE_SENDER = Pattern.compile("\\+?\\p{Nd}{8,}");
+    /**
+     * Wider than the parser on purpose: src/lib/androidSms/money.ts decides what is a currency.
+     * Egyptian pound, then Arabic words and dotted abbreviations (ر.س, د.ك...), then symbols.
+     */
     private static final Pattern AMOUNT_CURRENCY = Pattern.compile(
-            "EGP|\\bL\\.?E\\b|جنيه|جنية|جم|USD|\\$|EUR|€|SAR|AED", Pattern.CASE_INSENSITIVE);
-    private static final Pattern DIGIT = Pattern.compile("\\d");
+            "EGP|\\bL\\.?E\\b|جنيه|جنية|جنيهات|جم|USD|SAR|AED|EUR"
+                    + "|ريال|درهم|دراهم|دينار|دنانير|دولار|يورو"
+                    + "|(?<![ء-ي])[جردل]\\s?\\.\\s?[مسقعيإأاكبلتج](?![ء-ي])"
+                    + "|\\$|€|£|₺|₹|﷼",
+            Pattern.CASE_INSENSITIVE);
+    /** Other codes, in capitals and not inside a word ("tomorrow" holds "omr"). */
+    private static final Pattern OTHER_CODE = Pattern.compile(
+            "(?<![A-Za-z])(?:GBP|QAR|KWD|BHD|OMR|JOD|IQD|LYD|TND|DZD|MAD|SDG|YER|LBP|SYP|TRY|INR|PKR|CHF"
+                    + "|CAD|AUD|NZD|JPY|CNY|HKD|SGD|SEK|NOK|DKK|ZAR|NGN|KES|RUB|BRL|MXN|MYR|IDR|THB|PHP|KRW"
+                    + "|PLN|CZK|HUF|RON|ILS|BDT|LKR|NPR|GHS|UGX|TZS|ETB|SR|Dhs?|DHS)(?![A-Za-z])"
+                    + "|(?i:(?<![A-Za-z])(?:dollars?|euros?|dirhams?|riyals?|dinars?)(?![A-Za-z]))");
+    private static final Pattern DIGIT = Pattern.compile("\\p{Nd}");
 
     private SmsQueue() {}
 
@@ -31,7 +46,8 @@ public final class SmsQueue {
     public static boolean isCandidate(String sender, String body) {
         if (sender == null || body == null) return false;
         if (PHONE_SENDER.matcher(sender.replaceAll("[\\s()-]", "")).matches()) return false;
-        return DIGIT.matcher(body).find() && AMOUNT_CURRENCY.matcher(body).find();
+        return DIGIT.matcher(body).find()
+                && (AMOUNT_CURRENCY.matcher(body).find() || OTHER_CODE.matcher(body).find());
     }
 
     /** Same message (live broadcast or inbox backfill) → same id. */

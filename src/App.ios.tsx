@@ -56,6 +56,7 @@ import Screentime from './routes/Screentime';
 import Sleep from './routes/Sleep';
 import AnalyticsPage from './routes/Analytics';
 import SettingsPage from './routes/Settings';
+import SmsReview from './routes/SmsReview';
 import Points from './routes/Points';
 import Login from './routes/Login';
 import Signup from './routes/Signup';
@@ -650,6 +651,7 @@ function AppInner() {
               <Route path="calendar" element={<CalendarPage />} />
               <Route path="notes" element={<Notes />} />
               <Route path="finance" element={<Finance />} />
+              <Route path="sms-review" element={<SmsReview />} />
               <Route path="screentime" element={<Screentime />} />
               <Route path="sleep" element={<Sleep />} />
               <Route path="analytics" element={<AnalyticsPage />} />

@@ -1,15 +1,18 @@
 /**
- * Turns the SMS queued by the native receiver into transactions: parse on the device, drop
- * duplicates, upload only the parsed fields, then acknowledge. The raw body is never uploaded.
+ * Turns the SMS queued by the native receiver into transactions or review items (triage.ts): parse
+ * on the device, drop duplicates, upload only the parsed fields, then acknowledge. The raw body is
+ * never uploaded.
  * All I/O is injected (see src/hooks/useAndroidSmsImport.ts for the real wiring).
  */
 import {
   categorizeParsedTransaction,
   resolveCashFlow,
+  type ParsedTransaction,
   type TransactionRule,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
 import type { CreateInput, Transaction } from '../../types/schema';
-import { parseBankSms } from './bankSms';
+import type { ReviewItem, ReviewStore } from './reviewStore';
+import { triageSms, type SmsReading, type TrustedDirection } from './triage';
 import { matchesExistingRow, smsDedupKey, type ExistingSmsRow, type SeenStore } from './dedup';
 import type { SmsModel } from '../smsModel/model.ts';
 import type { PersonalPrediction } from '../smsModel/personal.ts';
@@ -41,6 +44,9 @@ export interface SmsIngestDeps {
   fetchContext(from: string, to: string): Promise<{ existing: ExistingSmsRow[]; rules: TransactionRule[] }>;
   insert(rows: SmsTransactionInsert[]): Promise<void>;
   seen: SeenStore;
+  /** Messages waiting for the owner, kept on the device. */
+  review: Pick<ReviewStore, 'add' | 'remove'>;
+  trusted?: TrustedDirection;
   /** On-device classifier. Without it (or if loading fails) the rules decide alone. */
   loadModel?(): Promise<SmsModel>;
   /** Keeps imported message texts on the device so later corrections can teach the model. */
@@ -55,8 +61,8 @@ export interface SmsIngestResult {
   imported: number;
   duplicates: number;
   ignored: number;
-  /** Part of `ignored`: transactions in a foreign currency, which need to be added by hand. */
-  foreign: number;
+  /** Newly listed for the owner to look at. */
+  review: number;
 }
 
 export const SMS_PAGE_SIZE = 100;
@@ -79,6 +85,70 @@ function usableRules(rules: TransactionRule[]): TransactionRule[] {
   });
 }
 
+/** A message the owner has confirmed or dismissed is never offered again. */
+export const resolvedKey = (smsId: string) => `review:${smsId}`;
+
+/** The database row for one message, however it was read. */
+export function smsRow(row: {
+  userId: string;
+  sender: string;
+  timestamp: number;
+  key: string;
+  parsed: ParsedTransaction;
+  amount: number;
+  type: 'income' | 'expense';
+  category: string;
+}): SmsTransactionInsert {
+  const { parsed, type } = row;
+  const at = new Date(row.timestamp);
+  return {
+    user_id: row.userId,
+    type,
+    category: row.category as Transaction['category'],
+    amount: row.amount,
+    description: parsed.entity || (parsed.bank === 'Unknown' ? parsed.type : `${parsed.type} - ${parsed.bank}`),
+    date: localDate(at),
+    time: localTime(at),
+    is_recurring: false,
+    bank: parsed.bank === 'Unknown' ? undefined : parsed.bank,
+    transaction_type: parsed.type,
+    entity: parsed.entity ?? undefined,
+    direction: parsed.direction === 'In' ? 'In' : 'Out',
+    account: parsed.account ?? undefined,
+    source: 'sms',
+    sender: row.sender,
+    parsed_successfully: true,
+    processing_notes: row.key,
+    cash_flow: resolveCashFlow(parsed, type),
+  };
+}
+
+/** The user's rules first; then what the phone has learned, if it fits the cash flow. */
+function categorize(parsed: ParsedTransaction, rules: TransactionRule[], learned: string | null) {
+  const { type, category, matchedRule } = categorizeParsedTransaction(parsed, rules);
+  const useLearned = !matchedRule && learned && INCOME_CATEGORIES.has(learned) === (type === 'income');
+  return { type, category: useLearned ? learned : category };
+}
+
+/** The window of rows a message could already be among. */
+export function dedupWindow(timestamps: number[]): [from: string, to: string] {
+  const dates = timestamps.map((t) => localDate(new Date(t))).sort();
+  return [shiftDays(dates[0], -1), shiftDays(dates[dates.length - 1], 1)];
+}
+
+export function existingMatch(
+  message: { key: string; amount: number; parsed: Pick<ParsedTransaction, 'direction' | 'account' | 'time'>; timestamp: number },
+  rows: ExistingSmsRow[],
+): number {
+  const at = new Date(message.timestamp);
+  const times = [localTime(at).slice(0, 5)];
+  if (message.parsed.time) times.push(message.parsed.time.slice(0, 5));
+  const { direction, account } = message.parsed;
+  return rows.findIndex((row) =>
+    matchesExistingRow({ key: message.key, amount: message.amount, direction, account, date: localDate(at), times }, row),
+  );
+}
+
 async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: SmsIngestResult): Promise<void> {
   const done: string[] = [];
   const keys = new Set<string>();
@@ -91,20 +161,30 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
       done.push(sms.id);
       continue;
     }
-    const parsed = parseBankSms(sms.sender, sms.body, model);
-    if (parsed.kind === 'ignored') {
-      result.ignored++;
-      if (parsed.reason === 'foreign_currency') result.foreign++;
+    if (deps.seen.has(resolvedKey(sms.id))) {
+      result.duplicates++;
       done.push(sms.id);
       continue;
     }
+    const triage = triageSms(sms.sender, sms.body, model, deps.trusted);
+    if (triage.kind === 'ignore') {
+      result.ignored++;
+      done.push(sms.id);
+      continue;
+    }
+    const reading: SmsReading | null = triage.kind === 'review' ? triage.reading : null;
+    let parsed = triage.kind === 'record' ? triage.result.parsed : triage.reading.parsed;
+    const reference = triage.kind === 'record' ? triage.result.reference : triage.reading.reference;
+    const amount = triage.kind === 'record' ? triage.result.amount : (triage.reading.rules?.amount ?? triage.reading.amount ?? triage.reading.originalAmount ?? 0);
+    const currency = triage.kind === 'record' ? triage.result.currency : (triage.reading.currency ?? '');
     const key = smsDedupKey({
       sender: sms.sender,
-      amount: parsed.amount,
-      currency: parsed.currency,
+      amount,
+      currency,
       timestamp: sms.timestamp,
-      account: parsed.parsed.account,
-      reference: parsed.reference,
+      account: parsed.account,
+      // Without an amount, two messages in one minute would look alike.
+      reference: reference ?? (amount ? null : sms.id),
     });
     if (keys.has(key) || deps.seen.has(key)) {
       result.duplicates++;
@@ -116,80 +196,90 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
     const learned = prediction?.category;
     // What the owner set by hand on this exact wording beats the rules.
     const fixed = prediction?.ownerDirection;
-    if (fixed && fixed !== parsed.parsed.direction) {
-      parsed.parsed = { ...parsed.parsed, direction: fixed, cashFlow: fixed === 'In' ? 'Cash In (+)' : 'Cash Out (-)' };
+    if (!reading && fixed && fixed !== parsed.direction) {
+      parsed = { ...parsed, direction: fixed, cashFlow: fixed === 'In' ? 'Cash In (+)' : 'Cash Out (-)' };
     }
     candidates.push({
       sms,
       key,
-      ...parsed,
+      parsed,
+      amount,
+      reading,
+      reason: triage.kind === 'review' ? triage.reason : null,
       learnedCategory: learned && learned.confidence >= CATEGORY_CONFIDENCE ? learned.value : null,
-      at: new Date(sms.timestamp),
     });
   }
 
   if (candidates.length > 0) {
-    const dates = candidates.map((c) => localDate(c.at)).sort();
-    const { existing, rules } = await deps.fetchContext(shiftDays(dates[0], -1), shiftDays(dates[dates.length - 1], 1));
+    const { existing, rules } = await deps.fetchContext(...dedupWindow(candidates.map((c) => c.sms.timestamp)));
     const activeRules = usableRules(rules);
     const unmatched = [...existing];
     const rows: SmsTransactionInsert[] = [];
+    const waiting: ReviewItem[] = [];
+    const settled: string[] = [];
+    const recorded: typeof candidates = [];
 
-    for (const c of candidates) {
-      const date = localDate(c.at);
-      const time = localTime(c.at);
-      const times = [time.slice(0, 5)];
-      if (c.parsed.time) times.push(c.parsed.time.slice(0, 5));
-      const match = unmatched.findIndex((row) =>
-        matchesExistingRow(
-          { key: c.key, amount: c.amount, direction: c.parsed.direction, account: c.parsed.account, date, times },
-          row,
-        ),
-      );
+    // Certain readings claim existing rows first.
+    for (const c of [...candidates].sort((a, b) => Number(!!a.reading) - Number(!!b.reading))) {
+      const match = existingMatch({ ...c, timestamp: c.sms.timestamp }, unmatched);
       if (match >= 0) {
         unmatched.splice(match, 1); // one existing row explains one message
         result.duplicates++;
+        settled.push(c.key);
         continue;
       }
-      const categorized = categorizeParsedTransaction(c.parsed, activeRules);
-      const { type, matchedRule } = categorized;
-      // The owner's rules come first; then what the phone has learned, if it fits the cash flow.
-      const learned = c.learnedCategory;
-      const category =
-        !matchedRule && learned && INCOME_CATEGORIES.has(learned) === (type === 'income')
-          ? learned
-          : categorized.category;
-      rows.push({
-        user_id: deps.userId,
-        type,
-        category: category as Transaction['category'],
-        amount: c.amount,
-        description: c.parsed.entity || (c.parsed.bank === 'Unknown' ? c.parsed.type : `${c.parsed.type} - ${c.parsed.bank}`),
-        date,
-        time,
-        is_recurring: false,
-        bank: c.parsed.bank === 'Unknown' ? undefined : c.parsed.bank,
-        transaction_type: c.parsed.type,
-        entity: c.parsed.entity ?? undefined,
-        direction: c.parsed.direction === 'In' ? 'In' : 'Out',
-        account: c.parsed.account ?? undefined,
-        source: 'sms',
-        sender: c.sms.sender,
-        parsed_successfully: true,
-        processing_notes: c.key,
-        cash_flow: resolveCashFlow(c.parsed, type),
-      });
+      const { type, category } = categorize(c.parsed, activeRules, c.learnedCategory);
+      if (c.reading) {
+        const r = c.reading;
+        waiting.push({
+          id: c.sms.id,
+          userId: deps.userId,
+          sender: c.sms.sender,
+          body: c.sms.body,
+          timestamp: c.sms.timestamp,
+          key: c.key,
+          reason: c.reason!,
+          amount: r.amount,
+          currency: r.currency,
+          originalAmount: r.originalAmount,
+          direction: r.direction,
+          entity: c.parsed.entity,
+          account: c.parsed.account,
+          bank: c.parsed.bank,
+          type: c.parsed.type,
+          category: r.direction ? category : null,
+          rules: r.rules ? { ...r.rules, entity: c.parsed.entity } : null,
+        });
+        continue;
+      }
+      recorded.push(c);
+      rows.push(
+        smsRow({
+          userId: deps.userId,
+          sender: c.sms.sender,
+          timestamp: c.sms.timestamp,
+          key: c.key,
+          parsed: c.parsed,
+          amount: c.amount,
+          type,
+          category,
+        }),
+      );
     }
+
+    // Saved before anything is acknowledged: a failure leaves the messages queued.
+    const listed = await deps.review.add(waiting);
+    result.review += listed;
+    result.duplicates += waiting.length - listed;
 
     if (rows.length > 0) {
       await deps.insert(rows);
-      const inserted = new Set(rows.map((r) => r.processing_notes));
-      deps.remember?.(
-        candidates.filter((c) => inserted.has(c.key)).map((c) => ({ key: c.key, sender: c.sms.sender, body: c.sms.body })),
-      );
+      deps.remember?.(recorded.map((c) => ({ key: c.key, sender: c.sms.sender, body: c.sms.body })));
+      // A message listed earlier can be certain now (a confirmed wording, a backfill).
+      await deps.review.remove(recorded.map((c) => c.sms.id));
     }
     result.imported += rows.length;
-    deps.seen.add(candidates.map((c) => c.key));
+    deps.seen.add([...settled, ...recorded.map((c) => c.key)]);
     done.push(...candidates.map((c) => c.sms.id));
   }
 
@@ -201,7 +291,7 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
  * messages stay queued for the next app resume.
  */
 export async function ingestPendingSms(deps: SmsIngestDeps): Promise<SmsIngestResult> {
-  const result: SmsIngestResult = { imported: 0, duplicates: 0, ignored: 0, foreign: 0 };
+  const result: SmsIngestResult = { imported: 0, duplicates: 0, ignored: 0, review: 0 };
   const attempted = new Set<string>();
   for (;;) {
     const page = await deps.readPending(SMS_PAGE_SIZE);
