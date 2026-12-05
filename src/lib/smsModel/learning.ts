@@ -96,9 +96,14 @@ export function recordSmsCorrection(
   if (!message || !id) return;
 
   const after = { ...before, ...change };
+  const prev = memory.corrections[id];
   const fixedDirection =
-    memory.corrections[id]?.fixedDirection ||
+    prev?.fixedDirection ||
     (change?.direction !== undefined && change.direction !== before.direction);
+  const category =
+    change && change.category !== undefined && change.category !== before.category
+      ? (change.category ?? undefined)
+      : prev?.category;
   delete memory.corrections[id];
   memory.corrections[id] =
     change === null
@@ -107,7 +112,7 @@ export function recordSmsCorrection(
           ...message,
           kind: 'transaction',
           direction: after.direction === 'In' || after.direction === 'Out' ? after.direction : undefined,
-          category: after.category ?? undefined,
+          category,
           ...(fixedDirection ? { fixedDirection: true } : {}),
         };
   memory.corrections = newest(memory.corrections, MAX_CORRECTIONS);
@@ -117,13 +122,21 @@ export function recordSmsCorrection(
 /** How much more a correction counts than a message from history. */
 const CORRECTION_WEIGHT = 3;
 
+const isTeachableHistoryCategory = (c: string | undefined): boolean => {
+  if (!c) return false;
+  const trimmed = c.trim();
+  return trimmed.length > 0 && trimmed !== 'other_expense' && trimmed !== 'other_income' && trimmed !== 'ipn';
+};
+
 export function learnedExamples(userId: string, store: Store = window.localStorage): LearnedExample[] {
   const { corrections, history } = readMemory(userId, store);
   const corrected = Object.values(corrections);
   const bodies = new Set(corrected.map((c) => c.body));
   return [
     // A correction overrides what history said about the same message.
-    ...(history ?? []).filter((h) => !bodies.has(h.body)),
+    ...(history ?? [])
+      .filter((h) => !bodies.has(h.body))
+      .map((h) => (h.category === undefined || isTeachableHistoryCategory(h.category) ? h : { ...h, category: undefined })),
     ...Array.from({ length: CORRECTION_WEIGHT }, () => corrected).flat(),
   ];
 }

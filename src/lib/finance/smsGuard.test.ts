@@ -3,6 +3,8 @@ import { classifySms, normalizeSms, unreverseWords } from '../../../supabase/fun
 import {
   TransactionParser,
   categorizeParsedTransaction,
+  getDefaultCategory,
+  type ParsedTransaction,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
 import { parseBankSms } from '../androidSms/bankSms';
 import { TRANSACTION_SAMPLES } from '../androidSms/smsSamples';
@@ -296,5 +298,69 @@ describe('verifier cases: genuine receipts that mention a decline', () => {
     const out = tx({ date: '2026-11-19', ...purchase });
     const rev = tx({ direction: 'In', transaction_type: 'Reversal', ...back });
     expect(analyzeLedger([out, rev]).transactions.every((t) => !t.void_reason)).toBe(true);
+  });
+});
+
+describe('SMS default categorizer and rule matching', () => {
+  function parsedTx(over: Partial<ParsedTransaction> = {}): ParsedTransaction {
+    return {
+      bank: 'QNB',
+      type: 'Card Purchase',
+      entity: 'SHELL',
+      direction: 'Out',
+      amount: '10',
+      account: null,
+      date: null,
+      time: null,
+      cashFlow: 'Cash Out (-)',
+      originalMessage: 'x',
+      ...over,
+    };
+  }
+
+  it('categorizes curated and unknown merchants accurately', () => {
+    expect(getDefaultCategory('Card Purchase', 'Virgin Megastore', 'Out')).toBe('shopping');
+    expect(getDefaultCategory('Card Purchase', 'Cooking Studio', 'Out')).toBe('other_expense');
+    expect(getDefaultCategory('Card Purchase', 'Dominos Pizza', 'Out')).toBe('food');
+  });
+
+  it('does not treat Declined or Online Purchase as income categories', () => {
+    const incomeCategories = ['salary', 'freelance', 'investment', 'other_income'];
+    expect(incomeCategories).not.toContain(getDefaultCategory('Declined', 'X'));
+    expect(incomeCategories).not.toContain(getDefaultCategory('Online Purchase', 'X'));
+  });
+
+  it('respects Out direction for Credit Card Purchase', () => {
+    expect(getDefaultCategory('Credit Card Purchase', 'X', 'Out')).toBe('other_expense');
+  });
+
+  it('categorizes Mobile Top-up as utilities', () => {
+    expect(getDefaultCategory('Mobile Top-up', null, 'Out')).toBe('utilities');
+  });
+
+  it('requires all specified rule conditions (AND matching)', () => {
+    const res = categorizeParsedTransaction(parsedTx({ bank: 'QNB', entity: 'SHELL' }), [
+      { bank: 'QNB', entity_pattern: 'TALABAT', category: 'food', type: 'expense' },
+    ]);
+    expect(res.matchedRule).toBe(false);
+    expect(res.category).toBe('transport');
+  });
+
+  it('never matches a rule with no conditions', () => {
+    const res = categorizeParsedTransaction(parsedTx(), [
+      { category: 'entertainment', type: 'expense' },
+    ]);
+    expect(res.matchedRule).toBe(false);
+    expect(res.category).not.toBe('entertainment');
+  });
+
+  it('skips an expense rule for an incoming transaction', () => {
+    const res = categorizeParsedTransaction(
+      parsedTx({ direction: 'In', type: 'Transfer In', entity: 'SHELL', cashFlow: 'Cash In (+)' }),
+      [{ entity_pattern: 'SHELL', category: 'transport', type: 'expense' }],
+    );
+    expect(res.matchedRule).toBe(false);
+    expect(res.type).toBe('income');
+    expect(res.category).toBe('other_income');
   });
 });

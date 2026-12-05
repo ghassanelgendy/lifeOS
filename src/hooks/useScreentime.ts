@@ -1,10 +1,14 @@
+import { useMemo } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import type { ScreentimeAppStat, ScreentimeWebsiteStat, ScreentimeDailySummary } from '../types/schema';
 import { format, subDays } from 'date-fns';
 import { screentimeDateKey } from '../lib/screentimePlatform';
-import { effectiveCategory } from '../lib/screentimeCategory';
+import { isBrowserApp } from '../../supabase/functions/_shared/appCategories.ts';
+import { classifyAppRows } from '../lib/screentimeClassify';
+import { useUIStore } from '../stores/useUIStore';
 import { useAuth } from './useAuth';
+import { useAndroidAppCategories } from './useAndroidAppCategories';
 import {
   idbSaveScreentimeAppStats,
   idbGetScreentimeAppStats,
@@ -27,16 +31,10 @@ function isPcLockApp(stat: Pick<ScreentimeAppStat, 'app_name' | 'source' | 'plat
   return isPc && appName === 'lockapp';
 }
 
-function isBrowserApp(stat: Pick<ScreentimeAppStat, 'app_name'>): boolean {
-  const appName = (stat.app_name || '').trim().toLowerCase();
-  const BROWSER_APP_NAMES = ['safari', 'chrome', 'msedge', 'firefox', 'browser', 'opera', 'brave', 'arc'];
-  return BROWSER_APP_NAMES.some(b => appName.includes(b));
-}
-
 async function fetchAllAppStats(userId: string, startDate: string, endDate: string): Promise<ScreentimeAppStat[]> {
   const { data, count, error } = await supabase
     .from('screentime_daily_app_stats')
-    .select('id, date, source, platform, app_name, category, total_time_seconds, session_count, first_seen_at, last_seen_at, last_active_at, updated_at', { count: 'exact' })
+    .select('id, date, source, platform, app_name, category, process_path, total_time_seconds, session_count, first_seen_at, last_seen_at, last_active_at, updated_at', { count: 'exact' })
     .eq('user_id', userId)
     .gte('date', startDate)
     .lte('date', endDate)
@@ -54,7 +52,7 @@ async function fetchAllAppStats(userId: string, startDate: string, endDate: stri
       promises.push(
         supabase
           .from('screentime_daily_app_stats')
-          .select('id, date, source, platform, app_name, category, total_time_seconds, session_count, first_seen_at, last_seen_at, last_active_at, updated_at')
+          .select('id, date, source, platform, app_name, category, process_path, total_time_seconds, session_count, first_seen_at, last_seen_at, last_active_at, updated_at')
           .eq('user_id', userId)
           .gte('date', startDate)
           .lte('date', endDate)
@@ -70,9 +68,7 @@ async function fetchAllAppStats(userId: string, startDate: string, endDate: stri
     }
   }
   
-  return all
-    .filter((stat) => !isPcLockApp(stat) && !isBrowserApp(stat))
-    .map((s) => ({ ...s, category: effectiveCategory(s.app_name, s.category) }));
+  return all.filter((stat) => !isPcLockApp(stat) && !isBrowserApp(stat.app_name, stat.process_path));
 }
 
 async function fetchAllWebsiteStats(userId: string, startDate: string, endDate: string): Promise<ScreentimeWebsiteStat[]> {
@@ -161,7 +157,7 @@ export function useScreentimeAppStats(startDate: string, endDate: string) {
   const today = format(new Date(), 'yyyy-MM-dd');
   const isTodayOnly = startDate === endDate && startDate === today;
 
-  return useQuery<ScreentimeAppStat[]>({
+  const query = useQuery<ScreentimeAppStat[]>({
     queryKey: [...QUERY_KEY, 'apps', startDate, endDate, user?.id],
     queryFn: async (): Promise<ScreentimeAppStat[]> => {
       if (!user?.id) return [];
@@ -171,9 +167,7 @@ export function useScreentimeAppStats(startDate: string, endDate: string) {
         return stats;
       } catch {
         const local = await idbGetScreentimeAppStats();
-        return (local as ScreentimeAppStat[])
-          .filter((s) => s.date >= startDate && s.date <= endDate)
-          .map((s) => ({ ...s, category: effectiveCategory(s.app_name, s.category) }));
+        return (local as ScreentimeAppStat[]).filter((s) => s.date >= startDate && s.date <= endDate);
       }
     },
     enabled: !!user?.id,
@@ -181,6 +175,18 @@ export function useScreentimeAppStats(startDate: string, endDate: string) {
     refetchInterval: false, // Rely on manual refresh/focus
     refetchIntervalInBackground: false, // Never refetch in background
   });
+
+  const overrides = useUIStore((s) => s.appCategoryOverrides);
+  const packages = useMemo(
+    () => Array.from(new Set((query.data ?? []).map((r) => r.process_path).filter((p): p is string => !!p))),
+    [query.data],
+  );
+  const osCategories = useAndroidAppCategories(packages);
+  const data = useMemo(
+    () => (query.data ? classifyAppRows(query.data, overrides, osCategories) : undefined),
+    [query.data, overrides, osCategories],
+  );
+  return { ...query, data };
 }
 
 // Get website stats for a date range
@@ -274,9 +280,7 @@ export function useTodayScreentime() {
     return acc;
   }, [] as ScreentimeWebsiteStat[]);
   
-  const BROWSER_APP_NAMES = ['safari', 'chrome', 'msedge', 'firefox', 'browser', 'opera', 'brave', 'arc'];
-  const isBrowserApp = (name: string) => BROWSER_APP_NAMES.some(b => (name || '').toLowerCase().includes(b));
-  const hasBrowserApp = aggregatedApps.some(a => isBrowserApp(a.app_name));
+  const hasBrowserApp = aggregatedApps.some(a => isBrowserApp(a.app_name, a.process_path));
 
   // Compute total web browsing seconds (from website stats or browser apps)
   const websiteSeconds = aggregatedWebsites.reduce((sum, stat) => sum + stat.total_time_seconds, 0);
@@ -312,7 +316,7 @@ export function useTodayScreentime() {
     const src = (stat.source || '').toLowerCase();
     const pf = (stat.platform || '').toLowerCase();
     const isMobile = src === 'mobile' || pf === 'ios' || pf === 'android';
-    const isBrowser = isBrowserApp(stat.app_name);
+    const isBrowser = isBrowserApp(stat.app_name, stat.process_path);
 
     if (isBrowser) {
       webBrowsingSeconds += stat.total_time_seconds || 0;
@@ -399,8 +403,7 @@ export function useScreentimeMetrics(days: number = 30) {
   const browserDates = new Set<string>();
   appStats.forEach(stat => {
     const dayKey = screentimeDateKey(stat.date);
-    const BROWSER_APP_NAMES = ['safari', 'chrome', 'msedge', 'firefox', 'browser', 'opera', 'brave', 'arc'];
-    if (dayKey && BROWSER_APP_NAMES.some(b => (stat.app_name || '').toLowerCase().includes(b))) {
+    if (dayKey && isBrowserApp(stat.app_name, stat.process_path)) {
       browserDates.add(dayKey);
     }
   });

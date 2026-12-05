@@ -161,7 +161,8 @@ serve(async (req: Request) => {
       .select('*')
       .eq('user_id', userId)
       .eq('is_active', true)
-      .order('priority', { ascending: false });
+      .order('priority', { ascending: false })
+      .order('updated_at', { ascending: false });
     const rules = (rulesData ?? []) as TransactionRule[];
 
     // Shared with the Android app's on-device parser (../_shared/smsParsing.ts).

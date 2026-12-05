@@ -152,11 +152,18 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
         continue;
       }
       const categorized = categorizeParsedTransaction(c.parsed, activeRules);
-      const { type, matchedRule } = categorized;
-      // The owner's rules come first; then what the phone has learned, if it fits the cash flow.
+      const { type } = categorized;
+      // The owner's rules and curated merchants come first; then what the phone has learned, if it fits the cash flow.
       const learned = c.learnedCategory;
       const category =
-        !matchedRule && learned && INCOME_CATEGORIES.has(learned) === (type === 'income')
+        learned &&
+        categorized.categorySource !== 'rule' &&
+        categorized.categorySource !== 'curated' &&
+        c.parsed.type !== 'Reversal' &&
+        c.parsed.type !== 'Refund' &&
+        learned !== 'other_expense' &&
+        learned !== 'other_income' &&
+        INCOME_CATEGORIES.has(learned) === (type === 'income')
           ? learned
           : categorized.category;
       rows.push({
