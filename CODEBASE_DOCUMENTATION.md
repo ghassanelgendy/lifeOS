@@ -5613,8 +5613,14 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 **Function Details:**
 - **`parseBankSms`** (`bankSms.ts`) — Shared parser plus sender-based bank detection, OTP/promotion/declined/foreign-currency filtering and fallbacks for merchant, direction and account.
+- **`money.ts`** — Currency tokens and the amounts beside them (`detectCurrency` returns `null` when unclear, `moneyMentions`, `movedAmount`, `hasCurrency`). `SmsQueue.isCandidate` must stay at least as wide.
+- **`triageSms`** (`triage.ts`) — Decides record, review or ignore; the table is in `docs/variety-loop/DESIGN-SMS-REVIEW.md`.
+- **`createReviewStore`** (`reviewStore.ts`), **`smsReviewStore`** (`reviewStorage.ts`) — The bounded review list, kept in the plugin's encrypted store (`demoReview.ts` seeds demo builds).
+- **`confirmReview`** / **`dismissReview`** (`reviewActions.ts`) — Record or reject a listed message, teach the on-device model, queue opt-in redacted samples.
+- **`buildTestExport`** (`testExport.ts`) — Masked JSON lines for local evaluation with `scripts/sms-bench/label.ts` and `gate.ts`.
+- **UI** — Route `/sms-review` (`routes/SmsReview.tsx`, `App.ios.tsx`, which Android starts from), `components/finance/{SmsReviewCard,SmsReviewLink,SmsTestExport}.tsx`, `hooks/useSmsReview.ts`.
 - **`smsDedupKey`** / **`matchesExistingRow`** / **`createSeenStore`** (`dedup.ts`) — Message identity, matching against existing rows, and the local seen list.
-- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, parses, dedups, inserts and acknowledges.
+- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, triages, dedups, inserts or lists for review, and acknowledges.
 - **`loadPersonalSmsModel` / `loadSmsModel`** (`../smsModel/`) — Lazy-load the on-device model that assists `parseBankSms`. `personal.ts` adds the learned correction and category layer, `learning.ts` stores messages and corrections on the device (recorded by `useUpdateTransaction`/`useDeleteTransaction`), `history.ts` builds first-use examples via `fetchSmsHistory`. Training and evaluation of the shipped weights are in `scripts/sms-model/`.
 - **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and `fetchSmsImportContext` live in `useFinance.ts`.
 - **`AndroidSmsBackfill`** (`components/integrations/`) — The one-time "Import last 60 days" button in `DeviceSyncHub`.
@@ -8013,7 +8019,7 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 <a name="supabase-functions-shared-smsguard-ts"></a>
 ### supabase/functions/_shared/smsGuard.ts
 
-**File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
+**File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `normalizeDigits`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
 
 ---
 
