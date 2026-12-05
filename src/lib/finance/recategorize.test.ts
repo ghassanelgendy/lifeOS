@@ -5,11 +5,13 @@ import type { TransactionRule } from '../../../supabase/functions/_shared/smsPar
 import {
   RECAT_COLUMNS,
   applyCategories,
+  correctionMatch,
   fetchRecatHistory,
   isDefaultCategory,
   isRecategorizable,
   matchingPast,
   reverseChanges,
+  ruleLabelName,
   suggestRecategorizations,
   type CategoryChange,
   type RecatRow,
@@ -216,10 +218,10 @@ describe('suggestRecategorizations', () => {
 
     const suggestions = suggestRecategorizations(rows, []);
     expect(suggestions).toEqual([
-      { id: 'talabat-exp', from: 'other_expense', to: 'food', confidence: 0.95 },
-      { id: 'virgin-exp-inc-cat', from: 'other_income', to: 'shopping', confidence: 0.95 },
-      { id: 'unknown-exp-inc-cat', from: 'other_income', to: 'other_expense', confidence: 0.5 },
-      { id: 'nokey-exp-inc-cat', from: 'other_income', to: 'other_expense', confidence: 0.5 },
+      { id: 'talabat-exp', from: 'other_expense', to: 'food', confidence: 0.95, source: 'merchant' },
+      { id: 'virgin-exp-inc-cat', from: 'other_income', to: 'shopping', confidence: 0.95, source: 'merchant' },
+      { id: 'unknown-exp-inc-cat', from: 'other_income', to: 'other_expense', confidence: 0.5, source: 'repair' },
+      { id: 'nokey-exp-inc-cat', from: 'other_income', to: 'other_expense', confidence: 0.5, source: 'repair' },
     ]);
   });
 
@@ -233,7 +235,7 @@ describe('suggestRecategorizations', () => {
       { entity_pattern: '^talabat$', type: 'expense', category: 'entertainment' },
     ];
     expect(suggestRecategorizations(rows, ruleWins)).toEqual([
-      { id: 'talabat-exp', from: 'other_expense', to: 'entertainment', confidence: 1 },
+      { id: 'talabat-exp', from: 'other_expense', to: 'entertainment', confidence: 1, source: 'rule' },
     ]);
 
     const bankRuleIgnored: TransactionRule[] = [
@@ -246,8 +248,27 @@ describe('suggestRecategorizations', () => {
       },
     ];
     expect(suggestRecategorizations(rows, bankRuleIgnored)).toEqual([
-      { id: 'talabat-exp', from: 'other_expense', to: 'food', confidence: 0.95 },
+      { id: 'talabat-exp', from: 'other_expense', to: 'food', confidence: 0.95, source: 'merchant' },
     ]);
+  });
+});
+
+describe('correctionMatch', () => {
+  const prev = makeRow({ id: '1', entity: 'Carrefour 12' });
+
+  it('offers past rows of the same merchant after a category change', () => {
+    const match = correctionMatch(prev, { category: 'food' })!;
+    expect(match).toMatchObject({ type: 'expense', category: 'food' });
+    expect(matchingPast([makeRow({ id: '2', entity: 'Carrefour 40' })], match.pattern, match.type, match.category)).toEqual(['2']);
+  });
+
+  it('offers nothing for unchanged categories, transfers, quick expenses or rows without a merchant', () => {
+    expect(correctionMatch(prev, { category: 'other_expense' })).toBeNull();
+    expect(correctionMatch(prev, { category: 'ipn' })).toBeNull();
+    expect(correctionMatch({ ...prev, transaction_type: 'IPN Out' }, { category: 'food' })).toBeNull();
+    expect(correctionMatch({ ...prev, entity: 'Quick expense' }, { category: 'food' })).toBeNull();
+    expect(correctionMatch({ ...prev, entity: null }, { category: 'food' })).toBeNull();
+    expect(correctionMatch({ ...prev, entity: 'ATM' }, { category: 'food' })).toBeNull();
   });
 });
 
@@ -371,5 +392,41 @@ describe('fetchRecatHistory', () => {
     const { client } = makeHistoryClient(async () => ({ data: null, error: err }));
 
     await expect(fetchRecatHistory(client, 'user-9')).rejects.toBe(err);
+  });
+});
+
+describe('suggestions from the user\'s own labels', () => {
+  const labelled: RecatRow[] = [
+    makeRow({ id: 'a', entity: 'Zooba Downtown', category: 'food' }),
+    makeRow({ id: 'b', entity: 'Zooba Maadi', category: 'food' }),
+    makeRow({ id: 'new', entity: 'Zooba Zayed', category: 'other_expense' }),
+  ];
+
+  it('guesses an unlisted merchant from two labelled ones', () => {
+    expect(suggestRecategorizations(labelled, [])).toEqual([
+      { id: 'new', from: 'other_expense', to: 'food', confidence: 0.65, source: 'history' },
+    ]);
+  });
+
+  it('learns from rules too, and never from income or transfers', () => {
+    const target = [makeRow({ id: 'new', entity: 'Zooba Zayed' })];
+    const rules: TransactionRule[] = [
+      { entity_pattern: merchantRulePattern('Zooba Downtown')!, type: 'expense', category: 'food' },
+      { entity_pattern: merchantRulePattern('Zooba Maadi 12')!, type: 'expense', category: 'food' },
+    ];
+    expect(suggestRecategorizations(target, rules)[0]?.to).toBe('food');
+    const unusable = [
+      makeRow({ id: 'i1', entity: 'Zooba Downtown', category: 'salary', type: 'income' }),
+      makeRow({ id: 'i2', entity: 'Zooba Maadi', category: 'food', transaction_type: 'IPN Out' }),
+    ];
+    expect(suggestRecategorizations([...unusable, ...target], [])).toEqual([]);
+  });
+
+  it('reads the words of learned and old exact rules but skips hand-written expressions', () => {
+    expect(ruleLabelName(merchantRulePattern('CARREFOUR MAADI 0123')!)).toBe('CARREFOUR MAADI');
+    expect(ruleLabelName('^Abou Tarek$')).toBe('Abou Tarek');
+    expect(ruleLabelName(merchantRulePattern('User 1234')!)).toBe('User 1234');
+    expect(ruleLabelName('uber|careem')).toBeNull();
+    expect(ruleLabelName('shop.*')).toBeNull();
   });
 });

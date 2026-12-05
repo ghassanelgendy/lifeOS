@@ -66,3 +66,21 @@ describe('classifyAppRows', () => {
     expect(result.category_source).toBe('os');
   });
 });
+
+describe('guesses from the user\'s own app choices', () => {
+  const row = (app_name: string) =>
+    ({ id: app_name, app_name, category: 'Uncategorized', platform: 'windows' }) as unknown as ScreentimeAppStat;
+
+  it('needs two choices that agree on a word, and marks the result as a guess', () => {
+    const one = { 'name:zorblat reader': 'Education' };
+    expect(classifyAppRows([row('Zorblat Quiz')], one)[0].category).toBe('Uncategorized');
+    const two = { ...one, 'name:zorblat kids': 'Education' };
+    const [guess] = classifyAppRows([row('Zorblat Quiz')], two);
+    expect(guess).toMatchObject({ category: 'Education', category_confidence: 0.65, category_source: 'history' });
+  });
+
+  it('gives no guess when the choices disagree', () => {
+    const mixed = { 'name:zorblat reader': 'Education', 'name:zorblat kids': 'Gaming' };
+    expect(classifyAppRows([row('Zorblat Quiz')], mixed)[0].category).toBe('Uncategorized');
+  });
+});

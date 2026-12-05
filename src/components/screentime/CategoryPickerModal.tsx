@@ -26,6 +26,8 @@ function sourceLabel(source?: string): string {
       return 'From your tracker';
     case 'keyword':
       return 'Guessed from the name';
+    case 'history':
+      return 'Guessed from your choices';
     default:
       return 'Not recognised';
   }

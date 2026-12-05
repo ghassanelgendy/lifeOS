@@ -29,6 +29,7 @@ export type AppCategorySource =
   | 'os'
   | 'stored'
   | 'keyword'
+  | 'history'
   | 'none';
 
 export interface AppInput {
