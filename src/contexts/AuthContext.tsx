@@ -7,7 +7,6 @@ import { supabase } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
 import { idbClearAll } from '../db/indexedDb';
 import { clearInFlightRequests } from '../lib/api-limiter';
-import { useUIStore } from '../stores/useUIStore';
 
 const PERSISTED_CACHE_KEY = 'lifeos_query_cache';
 const OFFLINE_AUTH_KEY = 'lifeos_offline_session';
@@ -443,7 +442,6 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
     } catch {}
     clearOfflineSession();
-    useUIStore.setState({ appCategoryOverrides: {} });
     setSession(null);
     setUser(null);
     previousUserIdRef.current = null;

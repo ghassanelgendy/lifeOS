@@ -126,7 +126,8 @@ export function CategorySuggestions({ transactions, correction, onCorrectionDone
           row: byId.get(s.id)!,
           change: { id: s.id, from: s.from, to: s.to },
           guess: s.confidence < 0.7,
-          preselected: isDefaultCategory(s.from) && s.source !== 'history',
+          // Guesses are listed but never ticked for the user.
+          preselected: isDefaultCategory(s.from) && (s.source === 'repair' || s.confidence >= 0.7),
         })),
       );
     } catch {
