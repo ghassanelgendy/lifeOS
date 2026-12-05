@@ -807,14 +807,14 @@ export default function Habits() {
                             <button
                               onClick={() => handleOpenModal(habit)}
                               aria-label="Edit habit"
-                              className="size-10 flex items-center justify-center rounded-full active:bg-secondary transition-colors text-muted-foreground"
+                              className="size-11 flex items-center justify-center rounded-full active:bg-secondary transition-colors text-muted-foreground"
                             >
                               <Edit2 size={17} />
                             </button>
                             <button
                               onClick={() => handleDelete(habit.id)}
                               aria-label="Delete habit"
-                              className="size-10 flex items-center justify-center rounded-full active:bg-destructive/10 text-destructive transition-colors"
+                              className="size-11 flex items-center justify-center rounded-full active:bg-destructive/10 text-destructive transition-colors"
                             >
                               <Trash2 size={17} />
                             </button>
@@ -982,16 +982,18 @@ export default function Habits() {
                                     </div>
                                   )}
                                 </div>
-                                <div className="opacity-0 group-hover:opacity-100 flex items-center gap-1 transition-opacity ms-auto">
+                                <div className="[@media(hover:hover)]:opacity-0 group-hover:opacity-100 focus-within:opacity-100 flex items-center gap-1 transition-opacity ms-auto">
                                   <button
                                     onClick={() => handleOpenModal(habit)}
-                                    className="p-1.5 rounded hover:bg-secondary transition-colors"
+                                    aria-label="Edit habit"
+                                    className="p-1.5 flex items-center justify-center rounded hover:bg-secondary transition-colors [@media(pointer:coarse)]:size-11"
                                   >
                                     <Edit2 size={14} />
                                   </button>
                                   <button
                                     onClick={() => handleDelete(habit.id)}
-                                    className="p-1.5 rounded hover:bg-destructive/20 text-destructive transition-colors"
+                                    aria-label="Delete habit"
+                                    className="p-1.5 flex items-center justify-center rounded hover:bg-destructive/20 text-destructive transition-colors [@media(pointer:coarse)]:size-11"
                                   >
                                     <Trash2 size={14} />
                                   </button>
@@ -1194,7 +1196,7 @@ export default function Habits() {
                                         e.stopPropagation();
                                         handleOpenModal(habit);
                                       }}
-                                      className="p-1 rounded hover:bg-secondary transition-colors"
+                                      className="-my-3 inline-flex items-center justify-center size-11 rounded-full hover:bg-secondary active:bg-secondary transition-colors"
                                       title="Edit habit" aria-label="Edit habit"
                                     >
                                       <Edit2 size={12} />
