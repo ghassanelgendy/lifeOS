@@ -9,6 +9,7 @@ import { Badge } from '@capawesome/capacitor-badge';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
+import { addToOfflineQueue, isOnline, isPermanentError, queueState, writeHabitLog, writePrayerDone } from './offlineSync';
 import { allocateBudget, REMINDER_FLOORS, reminderBudget } from './notificationBudget';
 import { isPrayerStatusComplete } from './prayerStatus';
 import { systemHapticsEnabled } from './haptics';
@@ -632,102 +633,24 @@ export async function rescheduleNotificationSnooze(
   }
 }
 
-async function upsertPrayerLogWithHabitSyncDirect(
-  supabaseClient: any,
-  input: {
-    prayerHabitId: string;
-    habitId: string;
-    date: string;
-    status: 'Prayed' | 'Late';
-    userId?: string;
+/**
+ * A "Done" pressed on a reminder: send it now, or keep it in the offline queue when it cannot be
+ * sent. Only a row the database will never accept is given up.
+ */
+async function sendOrQueue(
+  send: () => PromiseLike<{ error: unknown }>,
+  queue: () => Promise<void>,
+): Promise<void> {
+  let failure: unknown = null;
+  try {
+    failure = isOnline() ? (await send()).error : new Error('offline');
+  } catch (e) {
+    failure = e;
   }
-) {
-  const nowIso = new Date().toISOString();
-  const completed = true;
-
-  // 1. Maybe get existing prayer log
-  const { data: existingPrayerLog, error: prayerReadError } = await supabaseClient
-    .from('prayer_logs')
-    .select('id')
-    .eq('prayer_habit_id', input.prayerHabitId)
-    .eq('date', input.date)
-    .maybeSingle();
-  if (prayerReadError) throw prayerReadError;
-
-  let prayerLogId: string;
-  if (existingPrayerLog?.id) {
-    const { data, error } = await supabaseClient
-      .from('prayer_logs')
-      .update({
-        status: input.status,
-        prayed_at: nowIso,
-        updated_at: nowIso,
-      })
-      .eq('id', existingPrayerLog.id)
-      .select('id')
-      .single();
-    if (error) throw error;
-    prayerLogId = data.id as string;
-  } else {
-    const { data, error } = await supabaseClient
-      .from('prayer_logs')
-      .insert({
-        prayer_habit_id: input.prayerHabitId,
-        date: input.date,
-        status: input.status,
-        prayed_at: nowIso,
-        ...(input.userId ? { user_id: input.userId } : {})
-      })
-      .select('id')
-      .single();
-    if (error) throw error;
-    prayerLogId = data.id as string;
-  }
-
-  // 2. Sync with habit logs
-  const { data: existingHabitLog, error: habitReadError } = await supabaseClient
-    .from('habit_logs')
-    .select('id')
-    .eq('habit_id', input.habitId)
-    .eq('date', input.date)
-    .maybeSingle();
-  if (habitReadError) throw habitReadError;
-
-  let habitLogId: string;
-  if (existingHabitLog?.id) {
-    const { data, error } = await supabaseClient
-      .from('habit_logs')
-      .update({
-        completed,
-        source: 'prayer',
-      })
-      .eq('id', existingHabitLog.id)
-      .select('id')
-      .single();
-    if (error) throw error;
-    habitLogId = data.id as string;
-  } else {
-    const { data, error } = await supabaseClient
-      .from('habit_logs')
-      .insert({
-        habit_id: input.habitId,
-        date: input.date,
-        completed,
-        source: 'prayer',
-        ...(input.userId ? { user_id: input.userId } : {})
-      })
-      .select('id')
-      .single();
-    if (error) throw error;
-    habitLogId = data.id as string;
-  }
-
-  // 3. Link back
-  const { error: linkError } = await supabaseClient
-    .from('prayer_logs')
-    .update({ habit_log_id: habitLogId })
-    .eq('id', prayerLogId);
-  if (linkError) throw linkError;
+  if (!failure) return;
+  if (isPermanentError(failure)) throw failure;
+  addSystemLog(`[Notif] Write failed, queued: ${(failure as { message?: string }).message ?? failure}`, 'warn');
+  await queue();
 }
 
 // Register notification action types so iOS shows quick-action buttons on banners.
@@ -836,9 +759,11 @@ export function setupNotificationActionListeners(
     if (extra.taskId) {
       if (actionId === 'done') {
         try {
-          await supabaseClient.from('tasks')
-            .update({ is_completed: true, completed_at: new Date().toISOString() })
-            .eq('id', extra.taskId);
+          const data = { is_completed: true, completed_at: new Date().toISOString() };
+          await sendOrQueue(
+            () => supabaseClient.from('tasks').update(data).eq('id', extra.taskId),
+            () => addToOfflineQueue({ entity: 'tasks', op: 'update', id: extra.taskId, payload: data }),
+          );
           void queryClient.invalidateQueries({ queryKey: ['tasks'] });
           console.log('[Notif] Task marked done:', extra.taskId);
         } catch (e) {
@@ -864,34 +789,16 @@ export function setupNotificationActionListeners(
     if (extra.habitId && extra.date && !extra.prayerName) {
       if (actionId === 'done') {
         try {
-          const dateOnly = extra.date.split('T')[0];
-
-          const { data: existing } = await supabaseClient
-            .from('habit_logs')
-            .select('id')
-            .eq('habit_id', extra.habitId)
-            .eq('date', dateOnly)
-            .maybeSingle();
-
-          if (existing?.id) {
-            await supabaseClient
-              .from('habit_logs')
-              .update({
-                completed: true,
-                completed_at: new Date().toISOString()
-              })
-              .eq('id', existing.id);
-          } else {
-            await supabaseClient
-              .from('habit_logs')
-              .insert({
-                habit_id: extra.habitId,
-                date: dateOnly,
-                completed: true,
-                completed_at: new Date().toISOString(),
-                ...(userId ? { user_id: userId } : {})
-              });
-          }
+          const log = {
+            habit_id: extra.habitId as string,
+            date: extra.date.split('T')[0] as string,
+            completed: true,
+            completed_at: new Date().toISOString(),
+          };
+          await sendOrQueue(
+            () => writeHabitLog(log, supabaseClient),
+            () => queueState({ entity: 'habit_logs', op: 'set', payload: log }),
+          );
 
           void queryClient.invalidateQueries({ queryKey: ['habit-logs'] });
           void queryClient.invalidateQueries({ queryKey: ['habits'] });
@@ -929,14 +836,18 @@ export function setupNotificationActionListeners(
     if (extra.prayerName && extra.date && extra.prayerHabitId && extra.habitId) {
       if (actionId === 'done' || actionId === 'late') {
         try {
-          await upsertPrayerLogWithHabitSyncDirect(supabaseClient, {
-            prayerHabitId: extra.prayerHabitId,
-            habitId: extra.habitId,
-            date: extra.date,
+          const prayer = {
+            prayerHabitId: extra.prayerHabitId as string,
+            habitId: extra.habitId as string,
+            date: extra.date as string,
             // The database only accepts Prayed, Missed, Skipped and Late.
-            status: actionId === 'late' ? 'Late' : 'Prayed',
-            userId
-          });
+            status: actionId === 'late' ? ('Late' as const) : ('Prayed' as const),
+            userId,
+          };
+          await sendOrQueue(
+            () => writePrayerDone(prayer, supabaseClient).then(() => ({ error: null })),
+            () => queueState({ entity: 'prayer_logs', op: 'mark', payload: prayer }),
+          );
 
           void queryClient.invalidateQueries({ queryKey: ['prayer-logs'] });
           void queryClient.invalidateQueries({ queryKey: ['prayer-tracker'] });

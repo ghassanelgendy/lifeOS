@@ -3,7 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 import { triggerHaptics } from '../lib/nativeBridge';
-import { addToOfflineQueue, isOnline } from '../lib/offlineSync';
+import { addToOfflineQueue, dropQueuedState, isNetworkError, isOnline, queueState, writeHabitLog, type HabitLogSet } from '../lib/offlineSync';
 import { isPrayerStatusComplete } from '../lib/prayerStatus';
 import type { Habit, CreateInput, UpdateInput, HabitLog, PrayerLog } from '../types/schema';
 import { round1 } from '../lib/utils';
@@ -324,7 +324,7 @@ export function useHabitAverages() {
   });
 }
 
-async function adjustPointsForHabitLog(habitId: string, date: string, completed: boolean, userId: string, queryClient: any, note?: string) {
+async function adjustPointsForHabitLog(habitId: string, date: string, completed: boolean, userId: string, queryClient: any, note?: string, offline = !isOnline()) {
   if (note === 'rescue') return; // Skip points adjustment on rescue completes, as they pay rescue cost instead!
   const dateStr = date.split('T')[0];
   if (!isDateEligibleForPoints(dateStr)) return;
@@ -332,7 +332,7 @@ async function adjustPointsForHabitLog(habitId: string, date: string, completed:
   let habit: any = null;
   let logsDates: string[] = [];
 
-  if (isOnline()) {
+  if (!offline) {
     // Query direct source of truth from database to avoid cache races
     const { data: habitData } = await supabase
       .from('habits')
@@ -397,7 +397,7 @@ async function adjustPointsForHabitLog(habitId: string, date: string, completed:
     created_at: new Date().toISOString(),
   };
 
-  if (isOnline()) {
+  if (!offline) {
     // Write directly to Supabase — source of truth, no IDB race
     try {
       await supabase.from('points_transactions').insert(payload);
@@ -412,15 +412,70 @@ async function adjustPointsForHabitLog(habitId: string, date: string, completed:
 }
 
 
+interface LogHabitInput {
+  habitId: string;
+  date: string;
+  completed: boolean;
+  note?: string;
+  skipQuranAdvance?: boolean;
+}
+
+const wirdLabel = (adv: NonNullable<ReturnType<typeof advanceWirdOnHabitComplete>>) =>
+  adv.kind === 'memorization'
+    ? `الورد القادم للحفظ: سورة ${adv.surahName} (الآية ${adv.ayahNumber}) • صفحة ${adv.page}`
+    : `الورد القادم للتلاوة: سورة ${adv.surahName} (الآية ${adv.ayahNumber}) • صفحة ${adv.page}`;
+
 export function useLogHabit() {
   const queryClient = useQueryClient();
   const { user } = useAuth();
+  /** Whether each pending tick changes the cached state; used to pay points offline. */
+  const flips = useMemo(() => new WeakMap<object, boolean>(), []);
+
+  /** Keeps the tick on the device until it can be sent. */
+  const logOffline = async (input: LogHabitInput, write: HabitLogSet) => {
+    await queueState({ entity: 'habit_logs', op: 'set', payload: write });
+    if (user?.id && flips.get(input)) {
+      await adjustPointsForHabitLog(write.habit_id, write.date, write.completed, user.id, queryClient, write.note, true);
+    }
+    if (write.completed && !input.skipQuranAdvance) {
+      const habit = queryClient.getQueryData<Habit[]>([...HABITS_KEY, user?.id])?.find((h) => h.id === write.habit_id);
+      const adv = habit ? advanceWirdOnHabitComplete(habit.title) : null;
+      if (adv) {
+        await addToOfflineQueue({ entity: 'habits', op: 'update', id: write.habit_id, payload: { description: wirdLabel(adv) } });
+      }
+    }
+    return { ...write, id: `offline-${write.habit_id}-${write.date}`, queued: true } as unknown as HabitLog & { queued?: boolean };
+  };
 
   return useMutation({
-    mutationFn: async ({ habitId, date, completed, note, skipQuranAdvance }: { habitId: string; date: string; completed: boolean; note?: string; skipQuranAdvance?: boolean }) => {
-      // Apply points adjust locally
-      if (user?.id) {
-        await adjustPointsForHabitLog(habitId, date, completed, user.id, queryClient, note);
+    // Offline the mutation must still run, or the tick is lost when the app is closed.
+    networkMode: 'always',
+    mutationFn: async (input: LogHabitInput): Promise<HabitLog & { queued?: boolean }> => {
+      const { habitId, date, completed, note, skipQuranAdvance } = input;
+      const dateOnly = (date || '').split('T')[0];
+      const write: HabitLogSet = {
+        habit_id: habitId,
+        date: dateOnly,
+        completed,
+        note,
+        completed_at: completed ? new Date().toISOString() : null,
+      };
+      if (!isOnline()) return logOffline(input, write);
+
+      const { data: result, changed, error } = await writeHabitLog(write);
+      if (error) {
+        if (isNetworkError(error)) return logOffline(input, write);
+        throw error;
+      }
+      void dropQueuedState({ entity: 'habit_logs', op: 'set', payload: write });
+
+      // Points follow the log: only a write that really flipped the state pays or takes back.
+      if (changed && user?.id) {
+        try {
+          await adjustPointsForHabitLog(habitId, date, completed, user.id, queryClient, note);
+        } catch (e) {
+          console.warn('Points were not updated', e);
+        }
       }
 
       // Advancing a linked Quran wird (reading/memorization) lives on habit
@@ -439,13 +494,9 @@ export function useLogHabit() {
           if (h?.title) {
             const adv = advanceWirdOnHabitComplete(h.title);
             if (adv) {
-              const label =
-                adv.kind === 'memorization'
-                  ? `الورد القادم للحفظ: سورة ${adv.surahName} (الآية ${adv.ayahNumber}) • صفحة ${adv.page}`
-                  : `الورد القادم للتلاوة: سورة ${adv.surahName} (الآية ${adv.ayahNumber}) • صفحة ${adv.page}`;
               await supabase
                 .from('habits')
-                .update({ description: label })
+                .update({ description: wirdLabel(adv) })
                 .eq('id', habitId);
               queryClient.invalidateQueries({ queryKey: HABITS_KEY });
             }
@@ -453,46 +504,6 @@ export function useLogHabit() {
         } catch {}
       }
 
-      // Check if exists
-      const { data: existing } = await supabase
-        .from('habit_logs')
-        .select('id')
-        .eq('habit_id', habitId)
-        .eq('date', date)
-        .maybeSingle();
-
-      let result;
-      const dateOnly = (date || '').split('T')[0];
-
-      if (existing) {
-        const { data, error } = await supabase
-          .from('habit_logs')
-          .update({ 
-            completed, 
-            note, 
-            date: dateOnly,
-            completed_at: completed ? new Date().toISOString() : null
-          })
-          .eq('id', existing.id)
-          .select()
-          .single();
-        if (error) throw error;
-        result = data;
-      } else {
-        const { data, error } = await supabase
-          .from('habit_logs')
-          .insert({ 
-            habit_id: habitId, 
-            date: dateOnly, 
-            completed, 
-            note,
-            completed_at: completed ? new Date().toISOString() : null
-          })
-          .select()
-          .single();
-        if (error) throw error;
-        result = data;
-      }
       if (completed) {
         trackHabitLogged({ id: habitId });
         try {
@@ -519,11 +530,16 @@ export function useLogHabit() {
       }
       return result as HabitLog;
     },
-    onMutate: async ({ habitId, date, completed, note }) => {
+    onMutate: async (input) => {
+      const { habitId, date, completed, note } = input;
       void triggerHaptics(completed ? 'success' : 'light');
       await queryClient.cancelQueries({ queryKey: HABIT_LOGS_KEY });
       const previousLogs = queryClient.getQueriesData({ queryKey: HABIT_LOGS_KEY });
       const dateOnly = (date || '').split('T')[0];
+      const before = previousLogs
+        .flatMap(([, logs]) => (Array.isArray(logs) ? (logs as HabitLog[]) : []))
+        .find((l) => l.habit_id === habitId && l.date === dateOnly);
+      flips.set(input, Boolean(before?.completed) !== completed);
 
       queryClient.setQueriesData({ queryKey: HABIT_LOGS_KEY }, (old: any) => {
         if (!Array.isArray(old)) return old;
@@ -559,7 +575,9 @@ export function useLogHabit() {
         });
       }
     },
-    onSettled: () => {
+    onSettled: (result) => {
+      // A queued tick lives only in the cache: refetching now would undo it on screen.
+      if (result?.queued) return;
       queryClient.invalidateQueries({ queryKey: HABIT_LOGS_KEY });
       queryClient.invalidateQueries({ queryKey: ['points-transactions'] });
     },
