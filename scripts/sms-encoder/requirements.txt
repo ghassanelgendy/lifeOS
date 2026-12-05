@@ -1,0 +1,7 @@
+# PyTorch is installed separately (CPU or CUDA build), see README.md. Versions used for the CPU run.
+transformers==5.26.0
+tokenizers==0.23.3
+safetensors==0.8.0
+numpy>=2.3
+onnx==1.23.2
+onnxruntime==1.32.0
