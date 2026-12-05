@@ -1,5 +1,6 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { setupNotificationActionListeners, syncAllLocalNotifications } from './nativeBridge';
+import { useUIStore } from '../stores/useUIStore';
 
 const mocks = vi.hoisted(() => ({
   platform: { current: 'ios' },
@@ -7,6 +8,7 @@ const mocks = vi.hoisted(() => ({
   queue: { current: [] as { op: any }[] },
   pending: { current: [] as { id: number; extra?: unknown }[] },
   schedule: vi.fn(),
+  register: vi.fn(),
   cancel: vi.fn(),
 }));
 
@@ -22,6 +24,7 @@ vi.mock('@capacitor/local-notifications', () => ({
     },
     checkPermissions: () => Promise.resolve({ display: 'granted' }),
     getPending: () => Promise.resolve({ notifications: mocks.pending.current }),
+    registerActionTypes: mocks.register,
     schedule: mocks.schedule,
     cancel: mocks.cancel,
   },
@@ -140,5 +143,28 @@ describe('"Done" on a reminder that cannot be saved', () => {
     setupNotificationActionListeners(db.client, queryClient);
     await act('done', extra);
     expect(mocks.queue.current.map((e) => [e.op.entity, e.op.op])).toEqual([[entity, op]]);
+  });
+});
+
+describe('reminder language', () => {
+  afterEach(() => useUIStore.setState({ language: 'en' }));
+
+  const scheduled = async (title: string) => {
+    const due = new Date(Date.now() + 86_400_000).toLocaleDateString('en-CA');
+    await syncAllLocalNotifications([{ id: 't', title, due_date: due, due_time: '10:00' }], [], [], [], 0, 0);
+    const [{ title: heading, body }] = mocks.schedule.mock.calls.at(-1)![0].notifications;
+    const buttons = mocks.register.mock.calls.at(-1)![0].types[0].actions.map((a: { title: string }) => a.title);
+    return { heading, body, buttons };
+  };
+
+  it('follows the app, not the title', async () => {
+    useUIStore.setState({ language: 'ar-EG' });
+    expect(await scheduled('Pay rent')).toEqual({
+      heading: 'فكّرني بالمهمة', body: 'يلا عشان وراك مهمة Pay rent', buttons: ['خلاص', 'أجّلها ساعة'],
+    });
+    useUIStore.setState({ language: 'en' });
+    expect(await scheduled('ادفع الإيجار')).toEqual({
+      heading: 'Task Reminder', body: 'Ready to tackle ادفع الإيجار', buttons: ['Done', 'Postpone 1h'],
+    });
   });
 });

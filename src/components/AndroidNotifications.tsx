@@ -58,6 +58,7 @@ function ReminderSync({ userId }: { userId: string }) {
   const { data: habitAverages } = useHabitAverages();
   const lat = useUIStore((s) => s.prayerLatitude);
   const lng = useUIStore((s) => s.prayerLongitude);
+  const language = useUIStore((s) => s.language);
 
   // The re-render on resume and at midnight also picks up the new date.
   const resumed = useResumeRevision();
@@ -120,7 +121,7 @@ function ReminderSync({ userId }: { userId: string }) {
     return () => clearTimeout(timer);
     // `settings` is a new array on each error render; its source is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, habits, events, prayerSettings.data, prayerSettings.isError, lat, lng, todayHabitLogs, todayPrayerLogs, habitAverages, revision, resumed]);
+  }, [tasks, habits, events, prayerSettings.data, prayerSettings.isError, lat, lng, todayHabitLogs, todayPrayerLogs, habitAverages, revision, resumed, language]);
 
   return null;
 }

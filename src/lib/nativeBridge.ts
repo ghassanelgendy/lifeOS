@@ -10,6 +10,7 @@ import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
 import { announceReminderChange, remindersOff } from './reminderSwitch';
+import { reminderLanguage, reminderText, type ReminderTextKey } from './reminderText';
 import { addToOfflineQueue, isOnline, isPermanentError, queueState, writeHabitLog, writePrayerDone } from './offlineSync';
 import { allocateBudget, REMINDER_FLOORS, reminderBudget } from './notificationBudget';
 import { isPrayerStatusComplete } from './prayerStatus';
@@ -282,8 +283,12 @@ export async function syncAllLocalNotifications(
       actionTypeId?: string;
     }
 
-    // Helper: detect if a string contains Arabic characters
-    const isArabic = (text: string) => /[\u0600-\u06FF]/.test(text);
+    // Wording follows the app language, never the language of the item's title.
+    const language = reminderLanguage();
+    const isAr = language !== 'en';
+    const say = (key: ReminderTextKey, value?: string) => reminderText(key, value, language);
+    // The action buttons carry text too: registering again picks up a language change.
+    await registerNotificationActionTypes();
 
     // 1. Sync Tasks (how many of each kind are scheduled is decided at the end)
     // Helper: parse "YYYY-MM-DD" + "HH:MM" into a safe local Date
@@ -311,11 +316,10 @@ export async function syncAllLocalNotifications(
         return triggerAt.getTime() > nowMs;
       })
       .map((task) => {
-        const isAr = isArabic(task.title);
         return {
           id: hashCode('task-' + task.id),
-          title: 'Task Reminder',
-          body: isAr ? `يلا عشان وراك مهمة ${task.title}` : `Ready to tackle ${task.title}`,
+          title: say('taskTitle'),
+          body: say('taskBody', task.title),
           at: taskTriggerDate(task.due_date, task.due_time, task.early_reminder_minutes),
           extra: { taskId: task.id } as Record<string, any>,
           actionTypeId: 'task-actions'
@@ -355,7 +359,6 @@ export async function syncAllLocalNotifications(
         const triggerAt = new Date(targetDate.getFullYear(), targetDate.getMonth(), targetDate.getDate(), h, m, 0);
 
         if (triggerAt.getTime() > nowMs && triggerAt.getTime() <= endLimit.getTime()) {
-          const isAr = isArabic(habit.title);
           const isMulk = /المُ?لك|mulk/i.test(habit.title) || /المُ?لك|mulk/i.test(habit.description ?? '');
           const isKahf = /الكهف|kahf/i.test(habit.title) || /الكهف|kahf/i.test(habit.description ?? '');
           const titleIsMem = !isMulk && !isKahf && /memoriz|حفظ|تحفيظ|تسميع|تثبيت/i.test(habit.title);
@@ -366,8 +369,8 @@ export async function syncAllLocalNotifications(
           const isReadHabit = titleIsRead || (!titleIsMem && !titleIsRead && habit.habit_type === 'quran_reading');
           const isQuranHabit = isMulk || isKahf || isMemHabit || isReadHabit || /quran|قران|قرآن|قراٰن/i.test(habit.title);
 
-          let notifTitle = isAr ? `تذكير بالعادات ${habit.title}` : 'Habit Reminder';
-          let notifBody = isAr ? `يلا عشان دة وقت ${habit.title}` : `Time to focus on ${habit.title}`;
+          let notifTitle = say('habitTitle', habit.title);
+          let notifBody = say('habitBody', habit.title);
           let notifExtra: Record<string, any> = { habitId: habit.id, date: dateString };
 
           if (isMulk) {
@@ -444,11 +447,10 @@ export async function syncAllLocalNotifications(
       const instances = generateEventInstances(event, 7);
       for (const start of instances) {
         if (start.getTime() > nowMs) {
-          const isAr = isArabic(event.title);
           const isQuranEvent = /sheikh|حفظ|قران|قرآن|تسميع|تحفيظ|تثبيت|شيخ|tahfez|quran|halqah|حلقة/i.test(event.title) || event.category === 'quran' || event.type === 'quran';
 
-          let notifTitle = isAr ? `موعد ${event.title}` : 'Calendar Event';
-          let notifBody = `${event.title} is starting`;
+          let notifTitle = say('eventTitle', event.title);
+          let notifBody = say('eventBody', event.title);
           let notifExtra: Record<string, any> = { calendarEventId: event.id };
 
           if (isQuranEvent) {
@@ -519,8 +521,8 @@ export async function syncAllLocalNotifications(
             if (triggerAt.getTime() > nowMs && triggerAt.getTime() <= endLimit.getTime()) {
               prayerAlerts.push({
                 id: hashCode(`prayer-${prayer.name}-${dateString}`),
-                title: `${prayer.name} Prayer`,
-                body: `Time for ${prayer.name}`,
+                title: say('prayerTitle', say(prayer.name as ReminderTextKey)),
+                body: say('prayerBody', say(prayer.name as ReminderTextKey)),
                 at: triggerAt,
                 extra: {
                   prayerName: prayer.name,
@@ -606,8 +608,8 @@ export async function sendTestNotification(): Promise<void> {
     await LocalNotifications.schedule({
       notifications: await withAndroidOptions([{
         id: 999999,
-        title: 'Test Notification',
-        body: 'lifeOS notifications are working!',
+        title: reminderText('testTitle'),
+        body: reminderText('testBody'),
         schedule: { at: fireAt },
         sound: 'default'
       }])
@@ -681,24 +683,24 @@ export async function registerNotificationActionTypes(): Promise<void> {
           // Tasks: mark done or postpone by 1 hour
           id: 'task-actions',
           actions: [
-            { id: 'done', title: 'Done' },
-            { id: 'postpone', title: 'Postpone 1h' },
+            { id: 'done', title: reminderText('done') },
+            { id: 'postpone', title: reminderText('postpone') },
           ],
         },
         {
           // Habits: done or snooze 5 mins
           id: 'habit-actions',
           actions: [
-            { id: 'done', title: 'Done' },
-            { id: 'snooze5', title: '+5 mins' },
+            { id: 'done', title: reminderText('done') },
+            { id: 'snooze5', title: reminderText('snooze5') },
           ],
         },
         {
           // Prayers: done or snooze 5 mins
           id: 'prayer-actions',
           actions: [
-            { id: 'done', title: 'Done' },
-            { id: 'snooze5', title: '+5 mins' },
+            { id: 'done', title: reminderText('done') },
+            { id: 'snooze5', title: reminderText('snooze5') },
           ],
         },
       ],
@@ -791,7 +793,7 @@ export function setupNotificationActionListeners(
           void rescheduleNotificationSnooze(
             (notification.id + 100000) % 2147483647,
             60,
-            notification.title ?? 'Task Reminder',
+            notification.title ?? reminderText('taskTitle'),
             notification.body ?? '',
             'task-actions',
             extra

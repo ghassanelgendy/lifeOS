@@ -5,6 +5,7 @@
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import { isAndroidNative } from './androidAuth';
+import { reminderText } from './reminderText';
 
 export type ReminderChannelId = 'tasks' | 'habits' | 'prayers' | 'finance';
 
@@ -57,7 +58,14 @@ export async function ensureReminderChannels(): Promise<void> {
   if (!isAndroidNative()) return;
   for (const channel of REMINDER_CHANNELS) {
     // Lock screen shows that there is a reminder, not its text (visibility 0 = private).
-    await LocalNotifications.createChannel({ ...channel, visibility: 0, vibration: true });
+    // Android lets the name and description be updated, so they follow the app language.
+    await LocalNotifications.createChannel({
+      ...channel,
+      name: reminderText(`${channel.id}Channel`),
+      description: reminderText(`${channel.id}ChannelInfo`),
+      visibility: 0,
+      vibration: true,
+    });
   }
 }
 
