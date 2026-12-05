@@ -25,6 +25,27 @@ public class SmsQueueTest {
     }
 
     @Test
+    public void everySyntheticMoneyMessageReachesTheParser() {
+        for (String[] sms : SyntheticSms.MONEY) {
+            assertTrue(sms[1], SmsQueue.isCandidate(sms[0], sms[1]));
+        }
+        assertEquals(46, SyntheticSms.MONEY.length);
+    }
+
+    @Test
+    public void readsOtherCurrenciesAndArabicDigits() {
+        assertTrue(SmsQueue.isCandidate("BANK", "مبلغ ٤٥٠ ر.س"));
+        assertTrue(SmsQueue.isCandidate("BANK", "رسوم ١٢ ج.م"));
+        assertTrue(SmsQueue.isCandidate("BANK", "صرف 5 د. ك"));
+        assertTrue(SmsQueue.isCandidate("BANK", "Paid KWD12.500"));
+        assertTrue(SmsQueue.isCandidate("BANK", "You spent 20 dirhams"));
+        assertFalse(SmsQueue.isCandidate("BANK", "See you tomorrow at 7"));
+        assertFalse(SmsQueue.isCandidate("BANK", "Please try again in 5 minutes"));
+        assertFalse(SmsQueue.isCandidate("BANK", "Your OTP is ١٢٣٤٥٦"));
+        assertFalse(SmsQueue.isCandidate("+٢٠١٠٠١٢٣٤٥٦٧", "مبلغ ٤٥٠ ر.س"));
+    }
+
+    @Test
     public void replaysAreQueuedOnce() throws Exception {
         JSONArray queue = new JSONArray();
         assertTrue(SmsQueue.add(queue, "user-1", "CIB", BODY, 60_000L));

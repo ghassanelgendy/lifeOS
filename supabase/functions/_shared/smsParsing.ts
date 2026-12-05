@@ -5,7 +5,7 @@
 // runtimes can import it. Changing a rule here changes the edge function's behaviour too.
 
 import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from './banks.ts';
-import { classifySms, type SmsVerdict } from './smsGuard.ts';
+import { classifySms, normalizeDigits, type SmsVerdict } from './smsGuard.ts';
 import { lookupMerchant, keywordMerchant } from './merchants.ts';
 
 export interface ParsedTransaction {
@@ -60,7 +60,8 @@ export class TransactionParser {
   /** Text before an EGP amount that indicates it is balance (not transaction amount) */
   private balanceContext = /(?:new\s+balance|available\s+balance|current\s+balance|your\s+new\s+balance|available\s+bal\.?|رصيدك|رصيد\s|المتاح|balance\s*:?\s*)\s*$/i;
 
-  extractAmount(text: string): string | null {
+  extractAmount(raw: string): string | null {
+    const text = normalizeDigits(raw);
     for (const re of this.reAmountsTransactionOnly) {
       const m = re.exec(text);
       if (m) return m[1].replace(/,/g, '').trim();
@@ -478,7 +479,8 @@ export class TransactionParser {
     return data;
   }
 
-  parse(message: string, sender?: string): ParsedTransaction {
+  parse(original: string, sender?: string): ParsedTransaction {
+    const message = normalizeDigits(original);
     const bank = this.detectBank(message, sender);
     let data: Partial<ParsedTransaction>;
 
@@ -514,7 +516,7 @@ export class TransactionParser {
       date,
       time,
       cashFlow: this.determineCashFlow(data.direction!, data.type!),
-      originalMessage: message,
+      originalMessage: original,
     };
 
     if (out.type === 'Declined' || this.shouldSkipInsert(message, { ...data, amount })) {

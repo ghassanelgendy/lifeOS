@@ -61,6 +61,11 @@ export function previewSample(userId: string, transaction: LearnableTransaction 
   return allowed(userId) ? (redacted(userId, transaction, store)?.template ?? null) : null;
 }
 
+/** The same for a message that is not a transaction (yet): the review list. */
+export function previewMessage(userId: string, sender: string, body: string): string | null {
+  return allowed(userId) ? (redactSms(sender, body)?.template ?? null) : null;
+}
+
 export function queueSample(userId: string, transaction: LearnableTransaction | undefined, label: SampleLabel, store: Store = window.localStorage): boolean {
   if (!allowed(userId)) return false;
   const shared = redacted(userId, transaction, store);
