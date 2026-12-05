@@ -50,6 +50,7 @@ import {
 import { AddButton, Modal, Button, Input, Select, TextArea, ConfirmSheet } from '../components/ui';
 import type { CalendarEvent, CreateInput, EventType, Task, TaskPriority } from '../types/schema';
 import { useCreateTask, useTasks, useUpdateTask, useDeleteTask } from '../hooks/useTasks';
+import { usePlanCalendar } from '../hooks/usePlanCalendar';
 import { useIcalSubscriptions } from '../hooks/useIcalSubscriptions';
 import { useTaskCalendarFeed } from '../hooks/useTaskCalendarFeed';
 import { downloadCalendarIcs } from '../lib/calendarExport';
@@ -310,6 +311,7 @@ export default function CalendarPage() {
   };
 
   // Merge app events with subscribed iCal events (each subscription has its own color)
+  const planItems = usePlanCalendar(calendarStart, calendarEnd);
   const allMergedEvents = useMemo(() => {
     const icalWithColor = icalEvents.map((e) => {
       const title = e.title || '';
@@ -341,10 +343,10 @@ export default function CalendarPage() {
       }
       return { ...e, color };
     });
-    return [...events, ...icalWithColor].sort(
+    return [...events, ...icalWithColor, ...planItems].sort(
       (a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime()
     );
-  }, [events, icalEvents]);
+  }, [events, icalEvents, planItems]);
 
   // Generate calendar days
   const calendarDays = useMemo(() => {
@@ -593,6 +595,10 @@ export default function CalendarPage() {
   // Modal handlers
   const handleOpenModal = useCallback(async (event?: ExtendedCalendarEvent, date?: Date) => {
     if (event) {
+      if ('isPlan' in event) {
+        navigate('/health');
+        return;
+      }
       if ('isIcal' in event && event.isIcal) return;
       const calEvent = event as CalendarEvent & { isRecurringInstance?: boolean; originalId?: string };
       setEditingEvent(calEvent);
@@ -658,7 +664,7 @@ export default function CalendarPage() {
       });
     }
     setIsModalOpen(true);
-  }, []);
+  }, [navigate]);
 
   useEffect(() => {
     const state = location.state as { triggerAdd?: boolean; date?: string } | null;
@@ -918,7 +924,7 @@ export default function CalendarPage() {
                         type="button"
                         onClick={() => {
                           if (item.type === 'task' && item.task) handleOpenTaskModal(item.task);
-                          if (item.type === 'event' && item.event && !item.isIcal) void handleOpenModal(item.event);
+                          if (item.type === 'event' && item.event && (!item.isIcal || 'isPlan' in item.event)) void handleOpenModal(item.event);
                         }}
                         className="absolute start-14 end-2 rounded-md border px-2 py-1 text-start text-xs shadow-sm"
                         style={{ top: `${top}px`, height: `${height}px`, borderColor: `${item.color}80`, backgroundColor: `${item.color}22`, color: item.color }}
@@ -997,11 +1003,11 @@ export default function CalendarPage() {
                             key={event.id}
                             onClick={(e) => {
                               e.stopPropagation();
-                              if (!isIcal) void handleOpenModal(event as ExtendedCalendarEvent);
+                              if (!isIcal || 'isPlan' in event) void handleOpenModal(event as ExtendedCalendarEvent);
                             }}
                             className={cn(
                               "text-caption px-1 py-0.5 rounded truncate hover:opacity-80",
-                              !isIcal && "cursor-pointer"
+                              (!isIcal || 'isPlan' in event) && "cursor-pointer"
                             )}
                             style={{ backgroundColor: `${color}30`, color }}
                           >
@@ -1129,7 +1135,7 @@ export default function CalendarPage() {
                         )}
                       </div>
                       <div className="flex items-center gap-1">
-                        {!linkedTask?.is_completed && (
+                        {!linkedTask?.is_completed && !('isPlan' in event) && (
                           <label
                             className="flex items-center gap-1.5 text-caption text-muted-foreground cursor-pointer select-none"
                             title={linkedTask ? 'Remove from Tasks' : 'Add to Tasks'}
@@ -1149,6 +1155,9 @@ export default function CalendarPage() {
                             Task
                           </label>
                         )}
+                      {'isPlan' in event && (
+                        <Button size="sm" variant="ghost" onClick={() => navigate('/health')}>Open in Health</Button>
+                      )}
                       {!isIcal && (
                         <>
                           <button

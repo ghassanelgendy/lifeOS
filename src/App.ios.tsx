@@ -28,6 +28,7 @@ import { AndroidAuthDeepLinks } from './components/AndroidAuthDeepLinks';
 import { AndroidBackNavigation } from './components/AndroidBackNavigation';
 import { AndroidNotifications, IosNotifications } from './components/AndroidNotifications';
 import { NotificationTapRouter } from './components/NotificationTapRouter';
+import { PlanHabitSync } from './components/PlanHabitSync';
 import { openInAppRoute } from './lib/openInAppRoute';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import { ConsentHost } from './components/legal/ConsentHost';
@@ -218,6 +219,8 @@ function AppInner() {
           } else {
             openInAppRoute('/tasks');
           }
+        } else if (parsedUrl.host === 'health') {
+          openInAppRoute('/health');
         } else if (parsedUrl.host === 'habits') {
           openInAppRoute('/habits');
         } else if (parsedUrl.host === 'calendar') {
@@ -503,6 +506,7 @@ function AppInner() {
         <AndroidAuthDeepLinks />
         <AndroidBackNavigation />
         <AndroidNotifications />
+        <PlanHabitSync />
         <IosNotifications />
         <NotificationTapRouter />
         <ConsentHost />

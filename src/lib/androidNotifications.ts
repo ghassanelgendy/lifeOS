@@ -7,7 +7,7 @@ import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/loc
 import { isAndroidNative } from './androidAuth';
 import { reminderText } from './reminderText';
 
-export type ReminderChannelId = 'tasks' | 'habits' | 'prayers' | 'finance';
+export type ReminderChannelId = 'tasks' | 'habits' | 'prayers' | 'finance' | 'health';
 
 /**
  * Ids are permanent: Android keeps the user's settings per id. "finance" is also created natively
@@ -24,12 +24,14 @@ export const REMINDER_CHANNELS: ReadonlyArray<{
   { id: 'habits', name: 'Habits', description: 'Habit and Quran wird reminders', importance: 3 },
   { id: 'prayers', name: 'Prayers', description: 'Prayer time alerts', importance: 4 },
   { id: 'finance', name: 'Finance', description: 'Bank messages waiting to be added', importance: 3 },
+  { id: 'health', name: 'Gym, meals and fasting', description: 'Reminders from your health plan', importance: 3 },
 ];
 
 export type NotificationExtra = Record<string, unknown>;
 
 /** Which channel a reminder belongs to, from the `extra` that syncAllLocalNotifications sets. */
 export function channelForExtra(extra: NotificationExtra | undefined): ReminderChannelId {
+  if (extra?.planSource) return 'health';
   if (extra?.prayerName) return 'prayers';
   if (extra?.habitId) return 'habits';
   return 'tasks';
@@ -38,6 +40,7 @@ export function channelForExtra(extra: NotificationExtra | undefined): ReminderC
 /** The screen a tapped reminder opens. */
 export function routeForExtra(extra: NotificationExtra | undefined): string {
   if (!extra) return '/dashboard';
+  if (extra.planSource) return '/health';
   if (extra.quranPage || extra.targetRoute === 'quran') {
     const params = new URLSearchParams({
       page: String(extra.quranPage || 1),

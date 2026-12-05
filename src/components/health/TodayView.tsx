@@ -11,6 +11,9 @@ import { useClearOverride, useDayOverrides, useSaveOverride } from '../../hooks/
 import { useDayMeals, useResetDayMeal } from '../../hooks/useDayMeals';
 import { useMealLogs, useToggleMeal } from '../../hooks/useFood';
 import { useDayLogs } from '../../hooks/useWorkouts';
+import { useAuth } from '../../hooks/useAuth';
+import { usePlanDay } from '../../hooks/usePlanDay';
+import { requestPlanSync } from '../../lib/planSync';
 import { formatHijri, formatTime, mealTotals, resolveDay } from '../../lib/bioPlan';
 import { translateUiPhrase } from '../../lib/i18n';
 import { applyDayMeals } from '../../lib/nutrition';
@@ -25,6 +28,7 @@ import { MealSwapModal } from './MealSwapModal';
 import { WorkoutSection } from './WorkoutSection';
 
 const iso = (d: Date) => format(d, 'yyyy-MM-dd');
+const canLogDate = (date: string, today: Date) => date <= iso(today);
 
 export function TodayView({ plan }: { plan: TrainingPlan }) {
   const privacy = useUIStore((s) => s.privacyMode);
@@ -48,6 +52,8 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const override = overrideFor(date);
   const day = resolveDay(date, plan, override, skippedWorkoutDays);
   const dayLogs = useDayLogs(selected);
+  const planDay = usePlanDay(selected);
+  const { user } = useAuth();
   const dayMealRows = dayMeals.data?.rows ?? [];
   const meals = applyDayMeals(selected, day.meals, dayMealRows);
   const swapMeal = swapMealId ? meals.find((m) => m.id === swapMealId) ?? null : null;
@@ -55,8 +61,11 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const todayIso = iso(today);
   const isToday = isSameDay(date, today);
   const canLog = selected <= todayIso;
+  const gymHabit = Boolean(planDay.anchor('gym')) && Boolean(day.workout) && canLogDate(selected, today);
+  const fastHabit = Boolean(planDay.anchor('fasting')) && day.fasting && canLogDate(selected, today);
   const canSkip =
     !day.skipped &&
+    !planDay.done('gym') &&
     Boolean(day.workout) &&
     selected >= iso(subDays(today, 7)) &&
     !dayLogs.isLoading &&
@@ -128,11 +137,21 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
           </ul>
 
           <div className="mt-6 flex flex-wrap gap-2">
+            {gymHabit && planDay.ready && (
+              <Button variant={planDay.done('gym') ? 'ghost' : 'default'} onClick={() => planDay.mark('gym', !planDay.done('gym'))}>
+                {planDay.done('gym') ? 'Undo workout done' : 'Mark workout done'}
+              </Button>
+            )}
+            {fastHabit && planDay.ready && (
+              <Button variant={planDay.done('fasting') ? 'ghost' : 'secondary'} onClick={() => planDay.mark('fasting', !planDay.done('fasting'))}>
+                {planDay.done('fasting') ? 'Undo fast kept' : 'Fast kept'}
+              </Button>
+            )}
             {day.skipped && (
-              <Button variant="secondary" onClick={() => unskipWorkoutDay(selected)}>Undo skip</Button>
+              <Button variant="secondary" onClick={() => { unskipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>Undo skip</Button>
             )}
             {canSkip && (
-              <Button variant="secondary" onClick={() => skipWorkoutDay(selected)}>
+              <Button variant="secondary" onClick={() => { skipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>
                 {isToday ? 'Not going today' : 'Mark as skipped'}
               </Button>
             )}
@@ -157,6 +176,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
             </p>
           )}
           {isError && <p role="alert" className="mt-3 text-label text-danger">Day changes did not load. This shows the plan only.</p>}
+          {planDay.failed && <p role="alert" className="mt-3 text-label text-danger">Not saved. Try again.</p>}
         </Card>
 
         <section>
@@ -188,7 +208,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
         </section>
 
         {day.workout && (
-          <WorkoutSection workout={day.workout} date={selected} canLog={canLog} />
+          <WorkoutSection workout={day.workout} date={selected} canLog={canLog} onSetsSaved={() => planDay.mark('gym', true)} />
         )}
       </div>
 
@@ -213,7 +233,10 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
           hidden={privacy}
           eaten={canLog && mealLogs.data ? eatenIds : undefined}
           onPress={canLog && mealLogs.data && !toggleMeal.isPending
-            ? (m) => toggleMeal.mutate({ date: selected, meal_id: m.id, eaten: !eatenIds.includes(m.id) })
+            ? (m) => toggleMeal.mutate(
+                { date: selected, meal_id: m.id, eaten: !eatenIds.includes(m.id) },
+                { onSuccess: () => planDay.mirrorMeals(meals.map((meal) => meal.id)) },
+              )
             : undefined}
           overlaid={swapped}
           onSwap={selected >= todayIso && meals.length > 0 ? (m) => setSwapMealId(m.id) : undefined}
@@ -264,6 +287,12 @@ function OverrideForm({ date, plan, override, skipped, onClose }: {
 }) {
   const save = useSaveOverride();
   const clear = useClearOverride();
+  const { user } = useAuth();
+  /** A changed past date is rewritten in the plan habits too; other dates are left as recorded. */
+  const saved = () => {
+    requestPlanSync(user?.id, { kind: 'override', date, before: override ?? null });
+    onClose();
+  };
   const planned = resolveDay(parseISO(date), plan, null, skipped);
   const [fasting, setFasting] = useState<Choice>(override?.fasting == null ? 'plan' : override.fasting ? 'yes' : 'no');
   const [workout, setWorkout] = useState(override?.workout_type ?? planned.workout ?? '');
@@ -279,8 +308,8 @@ function OverrideForm({ date, plan, override, skipped, onClose }: {
       gym_time: time || null,
     };
     const empty = next.fasting === null && next.workout_type === null && next.gym_time === null;
-    if (empty) clear.mutate(date, { onSuccess: onClose });
-    else save.mutate(next, { onSuccess: onClose });
+    if (empty) clear.mutate(date, { onSuccess: saved });
+    else save.mutate(next, { onSuccess: saved });
   };
 
   return (
@@ -302,7 +331,7 @@ function OverrideForm({ date, plan, override, skipped, onClose }: {
           failed={save.isError || clear.isError}
           onCancel={onClose}
           extra={override && (
-            <Button type="button" variant="outline" onClick={() => clear.mutate(date, { onSuccess: onClose })}>
+            <Button type="button" variant="outline" onClick={() => clear.mutate(date, { onSuccess: saved })}>
               Reset to plan
             </Button>
           )}

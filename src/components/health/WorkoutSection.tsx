@@ -15,7 +15,13 @@ import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
 
 /** The exercises of one date's workout, with last-time values and set logging. */
-export function WorkoutSection({ workout, date, canLog }: { workout: string; date: string; canLog: boolean }) {
+export function WorkoutSection({ workout, date, canLog, onSetsSaved }: {
+  workout: string;
+  date: string;
+  canLog: boolean;
+  /** Saving any set marks the workout done; removing sets never unmarks it. */
+  onSetsSaved?: () => void;
+}) {
   const privacy = useUIStore((s) => s.privacyMode);
   const library = useExercises();
   const planned = usePlanExercises();
@@ -143,6 +149,7 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
             setAltSlotId(openSlot.id);
           }}
           onClose={() => setOpen(null)}
+          onSaved={onSetsSaved}
         />
       )}
       {altSlot && altExercise && (
@@ -166,7 +173,7 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
   );
 }
 
-function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternatives, onClose }: {
+function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternatives, onClose, onSaved }: {
   date: string;
   slot: PlanExercise;
   exercise: Exercise;
@@ -175,6 +182,7 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternat
   onSwap: (exerciseId: string) => void;
   onFindAlternatives: () => void;
   onClose: () => void;
+  onSaved?: () => void;
 }) {
   const save = useSaveSets();
   const done = setsOn(logs, exercise.id, date);
@@ -204,7 +212,12 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternat
           const sets = rows
             .filter((r) => r.reps.trim() !== '')
             .map((r) => ({ reps: Math.round(Number(r.reps)), weight_kg: Number(r.weight) || 0 }));
-          save.mutate({ date, exercise_id: exercise.id, plan_exercise_id: slot.id, sets }, { onSuccess: onClose });
+          save.mutate({ date, exercise_id: exercise.id, plan_exercise_id: slot.id, sets }, {
+            onSuccess: () => {
+              if (sets.length > 0) onSaved?.();
+              onClose();
+            },
+          });
         }}
       >
         <ExerciseGuide key={exercise.id} exercise={exercise} />

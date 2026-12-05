@@ -12,7 +12,8 @@ import {
 import type { Habit } from '../types/schema';
 import { useHabitLogs } from '../hooks/useHabits';
 import { useBackLayer } from '../lib/backStack';
-import { format, subDays, isSameDay, parseISO } from 'date-fns';
+import { addDays, differenceInCalendarDays, format, subDays, isSameDay, parseISO } from 'date-fns';
+import { planEntry, planSourceOf } from '../lib/planHabits';
 
 interface HabitStatsModalProps {
   habit: Habit | null;
@@ -53,13 +54,20 @@ export const HabitStatsModal: React.FC<HabitStatsModalProps> = ({
     const last30Days = daysArr(30);
     const last90Days = daysArr(90);
 
-    const completed7 = last7Days.filter(d => completedDateStrings.has(d)).length;
-    const completed30 = last30Days.filter(d => completedDateStrings.has(d)).length;
-    const completed90 = last90Days.filter(d => completedDateStrings.has(d)).length;
-
-    const rate7 = Math.round((completed7 / 7) * 100);
-    const rate30 = Math.round((completed30 / 30) * 100);
-    const rate90 = Math.round((completed90 / 90) * 100);
+    // A plan habit is measured against the days it was due, and so is its best streak.
+    const plan = planSourceOf(habit) !== null;
+    const isDue = (d: string) => !plan || planEntry(habit, d)?.due === true;
+    const rate = (days: string[]) => {
+      const due = days.filter(d => isDue(d) && (!plan || d !== days[0] || completedDateStrings.has(d)));
+      return due.length ? Math.round((due.filter(d => completedDateStrings.has(d)).length / due.length) * 100) : 0;
+    };
+    const rate7 = rate(last7Days);
+    const rate30 = rate(last30Days);
+    const rate90 = rate(last90Days);
+    /** Due days passed over between two completions. */
+    const missedBetween = (from: Date, to: Date) =>
+      Array.from({ length: Math.max(0, differenceInCalendarDays(to, from) - 1) }, (_, i) =>
+        format(addDays(from, i + 1), 'yyyy-MM-dd')).some(isDue);
 
     // Day of week distribution (0 = Sun, 1 = Mon, ..., 6 = Sat)
     const dayCounts = [0, 0, 0, 0, 0, 0, 0];
@@ -93,7 +101,7 @@ export const HabitStatsModal: React.FC<HabitStatsModalProps> = ({
       const curDate = parseISO(dStr);
       if (prevDate) {
         const diffDays = Math.round((curDate.getTime() - prevDate.getTime()) / (1000 * 60 * 60 * 24));
-        if (diffDays === 1) {
+        if (plan ? !missedBetween(prevDate, curDate) : diffDays === 1) {
           tempStreak++;
         } else if (diffDays > 1) {
           tempStreak = 1;

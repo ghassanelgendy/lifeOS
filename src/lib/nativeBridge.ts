@@ -9,6 +9,10 @@ import { Badge } from '@capawesome/capacitor-badge';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
+import { useUIStore } from '../stores/useUIStore';
+import { planSourceOf } from './planHabits';
+import { buildPlanReminders, planReminderSettled } from './planReminders';
+import { enqueuePlanAction } from './planActions';
 import { announceReminderChange, remindersOff } from './reminderSwitch';
 import { reminderLanguage, reminderText, type ReminderTextKey } from './reminderText';
 import { addToOfflineQueue, isOnline, isPermanentError, queueState, writeHabitLog, writePrayerDone } from './offlineSync';
@@ -327,7 +331,8 @@ export async function syncAllLocalNotifications(
       });
 
     // 2. Sync Habits
-    const activeHabits = habits.filter(h => h.notify_enabled && !h.is_archived && h.habit_type !== 'detox');
+    // Plan habits have their own reminders (buildPlanReminders).
+    const activeHabits = habits.filter(h => h.notify_enabled && !h.is_archived && h.habit_type !== 'detox' && !planSourceOf(h));
     const habitReminders: Reminder[] = [];
 
     for (let i = 0; i <= 7; i++) {
@@ -537,8 +542,18 @@ export async function syncAllLocalNotifications(
         } catch { }
       }
     }
+    // 5. Gym, meals and fasting
+    const planAlerts = buildPlanReminders({
+      habits,
+      logs: todayHabitLogs,
+      now,
+      privacy: useUIStore.getState().privacyMode,
+      lang: language,
+    });
+
     // A snooze whose item has been completed since must not fire.
     const isDone = (extra: Record<string, unknown>) => {
+      if (extra.planSource) return planReminderSettled(extra, habits, todayHabitLogs, todayStr);
       if (extra.taskId) return tasks.some((t) => t.id === extra.taskId && (t.is_completed || t.is_wont_do));
       if (extra.date !== todayStr) return false;
       if (extra.prayerName) {
@@ -550,7 +565,7 @@ export async function syncAllLocalNotifications(
     // Clear all pending notifications first to prevent stale dates/rescheduling bugs
     const stale = replaceableReminders(pending.notifications, isDone);
     const finalUpcoming = allocateBudget(
-      { tasks: taskReminders, habits: habitReminders, events: eventReminders, prayers: prayerAlerts },
+      { tasks: taskReminders, habits: habitReminders, health: planAlerts, events: eventReminders, prayers: prayerAlerts },
       REMINDER_FLOORS,
       reminderBudget(Capacitor.getPlatform(), pending.notifications.length - stale.length),
     );
@@ -703,6 +718,15 @@ export async function registerNotificationActionTypes(): Promise<void> {
             { id: 'snooze5', title: reminderText('snooze5') },
           ],
         },
+        // Gym, meals and fasting: the buttons open the app, which applies them with the plan at hand.
+        ...([
+          ['plan-gym-actions', [['done', 'done'], ['skip', 'notGoing'], ['snooze30', 'in30']]],
+          ['plan-meals-actions', [['done', 'allEaten'], ['snooze30', 'in30']]],
+          ['plan-fast-actions', [['done', 'fastKept'], ['snooze30', 'in30']]],
+        ] as const).map(([id, actions]) => ({
+          id,
+          actions: actions.map(([action, text]) => ({ id: action, title: reminderText(text), foreground: true })),
+        })),
       ],
     });
     addSystemLog('registerNotificationActionTypes: Action types registered successfully', 'info');
@@ -761,6 +785,31 @@ export function setupNotificationActionListeners(
       else if (tapHandler) tapHandler(extra);
       // A tap that started the app arrives before the router is mounted.
       else pendingTap = extra;
+      return;
+    }
+
+    // Gym, meals and fasting: record the press; <PlanHabitSync /> applies it once the app is ready.
+    // This comes first: these reminders carry a habitId too.
+    if (extra.planSource) {
+      if (actionId === 'snooze30') {
+        await rescheduleNotificationSnooze(
+          (notification.id + 400000) % 2147483647,
+          30,
+          notification.title ?? reminderText('healthTitle'),
+          notification.body ?? '',
+          notification.actionTypeId,
+          extra,
+        );
+      } else if (actionId === 'done' || actionId === 'skip') {
+        enqueuePlanAction({
+          userId: extra.userId,
+          action: actionId,
+          source: extra.planSource,
+          habitId: extra.habitId,
+          date: extra.date,
+          at: Date.now(),
+        });
+      }
       return;
     }
 

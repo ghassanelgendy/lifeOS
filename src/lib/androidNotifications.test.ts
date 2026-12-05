@@ -55,7 +55,7 @@ describe('androidNotifications', () => {
 
   it('adds channels and alarm options, never asking for exact alarms it lacks', async () => {
     const [result] = await withAndroidOptions([reminder({ habitId: 'h' })]);
-    expect(mocks.createChannel.mock.calls.map(([c]) => c.id)).toEqual(['tasks', 'habits', 'prayers', 'finance']);
+    expect(mocks.createChannel.mock.calls.map(([c]) => c.id)).toEqual(['tasks', 'habits', 'prayers', 'finance', 'health']);
     expect(result).toMatchObject({
       channelId: 'habits',
       smallIcon: 'ic_stat_lifeos',

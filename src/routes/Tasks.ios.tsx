@@ -1,4 +1,5 @@
 import { postponeDue } from '../lib/postponeDue';
+import { planEntry, planSourceOf } from '../lib/planHabits';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { useQueryClient } from '@tanstack/react-query';
@@ -1184,6 +1185,7 @@ export default function Tasks() {
     const todayDow = new Date().getDay();
     const habitsToShow = allHabits.filter((h) => {
       if (!h.show_in_tasks) return false;
+      if (planSourceOf(h)) return planEntry(h, todayStr)?.due === true;
       if (h.frequency !== 'Weekly') return true;
       const weeklyDays = h.week_days ?? [];
       if (!weeklyDays.length) return true; // Backward-compatible: no explicit days means any day.
@@ -1202,7 +1204,7 @@ export default function Tasks() {
         completed_at: isCompleted ? habitLog?.completed_at : undefined,
         priority: 'none' as TaskPriority,
         due_date: todayStr,
-        due_time: habit.time || undefined,
+        due_time: planEntry(habit, todayStr)?.time || habit.time || undefined,
         reminder: undefined,
         list_id: undefined,
         project_id: undefined,

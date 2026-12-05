@@ -5,6 +5,8 @@ import { useUpcomingEvents } from './useCalendar';
 import { useUpcomingTasks } from './useTasks';
 import { useHabits } from './useHabits';
 import { usePrayerTimes } from './usePrayerTimes';
+import { planEntry, planSourceOf } from '../lib/planHabits';
+import { useUIStore } from '../stores/useUIStore';
 
 export type DashboardUpcomingItemKind = 'event' | 'task' | 'habit' | 'prayer';
 
@@ -30,6 +32,7 @@ export interface DashboardUpcomingItem {
 }
 
 export function habitMatchesDay(habit: Habit, day: Date): boolean {
+  if (planSourceOf(habit)) return planEntry(habit, day)?.due === true;
   if (habit.frequency === 'Daily') return true;
   if (habit.frequency === 'Weekly') {
     const wd = habit.week_days ?? [];
@@ -42,6 +45,12 @@ export function habitMatchesDay(habit: Habit, day: Date): boolean {
 /** Detox habits are tracked differently (a “done” log is a relapse); keep them off Quick View. */
 export function isHabitShownInQuickView(habit: Habit): boolean {
   return (habit.habit_type ?? 'standard') !== 'detox';
+}
+
+/** A plan habit says what the plan holds that day, unless privacy mode is on. */
+function planTitle(habit: Habit, date: string, privacy: boolean): string {
+  const label = planSourceOf(habit) && !privacy ? planEntry(habit, date)?.label : undefined;
+  return label ? `${habit.title}: ${label}` : habit.title;
 }
 
 export function useDashboardUpcomingItems(options?: {
@@ -58,6 +67,7 @@ export function useDashboardUpcomingItems(options?: {
   const { data: upcomingTasks = [] } = useUpcomingTasks(lookAheadDays);
   const { data: allHabits = [] } = useHabits();
   const prayer = usePrayerTimes();
+  const privacy = useUIStore((s) => s.privacyMode);
 
   return useMemo(() => {
     const now = new Date();
@@ -106,17 +116,19 @@ export function useDashboardUpcomingItems(options?: {
     }
 
     for (const habit of allHabits) {
-      if (habit.show_in_tasks) continue;
+      // Habits shown as tasks arrive with the tasks; plan habits are not in the task list's upcoming set.
+      if (habit.show_in_tasks && !planSourceOf(habit)) continue;
       if (excludeDetoxHabits && !isHabitShownInQuickView(habit)) continue;
 
       let slot: { datePart: string; start: Date; allDay: boolean } | null = null;
 
       if (habitMatchesDay(habit, now)) {
-        const hasTime = !!(habit.time && habit.time.length >= 5);
+        const clock = planEntry(habit, now)?.time ?? habit.time;
+        const hasTime = !!(clock && clock.length >= 5);
         let start: Date;
         let allDay: boolean;
         if (hasTime) {
-          const timePart = habit.time!.slice(0, 5);
+          const timePart = clock!.slice(0, 5);
           start = new Date(`${todayStr}T${timePart}`);
           if (start <= now) start = new Date(now.getTime() + 1);
           allDay = false;
@@ -131,8 +143,9 @@ export function useDashboardUpcomingItems(options?: {
           const day = addDays(now, i);
           if (!habitMatchesDay(habit, day)) continue;
           const datePart = format(day, 'yyyy-MM-dd');
-          const hasTime = !!(habit.time && habit.time.length >= 5);
-          const timePart = hasTime ? habit.time!.slice(0, 5) : '12:00';
+          const clock = planEntry(habit, day)?.time ?? habit.time;
+          const hasTime = !!(clock && clock.length >= 5);
+          const timePart = hasTime ? clock!.slice(0, 5) : '12:00';
           const start = new Date(`${datePart}T${timePart}`);
           if (start > now && start <= end) {
             slot = { datePart, start, allDay: !hasTime };
@@ -146,7 +159,7 @@ export function useDashboardUpcomingItems(options?: {
       if (items.has(key)) continue;
       items.set(key, {
         id: key,
-        title: habit.title,
+        title: planTitle(habit, slot.datePart, privacy),
         start_time: slot.start.toISOString(),
         color: habit.color || '#22c55e',
         kind: 'habit',
@@ -172,5 +185,5 @@ export function useDashboardUpcomingItems(options?: {
     return Array.from(items.values()).sort(
       (a, b) => new Date(a.start_time).getTime() - new Date(b.start_time).getTime(),
     );
-  }, [upcomingEvents, upcomingTasks, allHabits, prayer.times, lookAheadDays, includePrayer, excludeDetoxHabits]);
+  }, [upcomingEvents, upcomingTasks, allHabits, prayer.times, lookAheadDays, includePrayer, excludeDetoxHabits, privacy]);
 }

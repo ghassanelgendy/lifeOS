@@ -3,6 +3,8 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 import { triggerHaptics } from '../lib/nativeBridge';
+import { planEntry, planSourceOf, type PlanHabitRow } from '../lib/planHabits';
+import { writePlannedMeals } from '../lib/planMeals';
 import { addToOfflineQueue, dropQueuedState, isNetworkError, isOnline, queueState, writeHabitLog, type HabitLogSet } from '../lib/offlineSync';
 import { isPrayerStatusComplete } from '../lib/prayerStatus';
 import type { Habit, CreateInput, UpdateInput, HabitLog, PrayerLog } from '../types/schema';
@@ -24,7 +26,12 @@ export function getHabitAdherenceWeight(habit: Pick<Habit, 'adherence_weight'>):
   return Number.isFinite(weight) && weight > 0 ? weight : 1;
 }
 
-export function isHabitScheduledForDate(habit: Pick<Habit, 'frequency' | 'week_days'>, date: Date): boolean {
+export function isHabitScheduledForDate(
+  habit: Pick<Habit, 'frequency' | 'week_days'> & PlanHabitRow,
+  date: Date,
+): boolean {
+  // Plan habits follow their saved schedule, whatever weekdays the row holds.
+  if (planSourceOf(habit)) return planEntry(habit, date)?.due === true;
   if (habit.frequency === 'Daily') return true;
   const weekDays = habit.week_days ?? [];
   if (weekDays.length === 0) return false;
@@ -418,6 +425,8 @@ interface LogHabitInput {
   completed: boolean;
   note?: string;
   skipQuranAdvance?: boolean;
+  /** Set by the Health screen: it already holds the meal ticks this log summarises. */
+  skipPlanMirror?: boolean;
 }
 
 const wirdLabel = (adv: NonNullable<ReturnType<typeof advanceWirdOnHabitComplete>>) =>
@@ -431,9 +440,19 @@ export function useLogHabit() {
   /** Whether each pending tick changes the cached state; used to pay points offline. */
   const flips = useMemo(() => new WeakMap<object, boolean>(), []);
 
+  /** Ticking the Meals habit today ticks today's planned meals. Unticking removes nothing. */
+  const mirrorMeals = async (input: LogHabitInput) => {
+    const today = toDateOnly(new Date());
+    if (!user?.id || input.skipPlanMirror || input.note === 'rescue' || !input.completed) return;
+    if (planSourceOf({ id: input.habitId, user_id: user.id }) !== 'meals' || input.date.slice(0, 10) !== today) return;
+    const habit = queryClient.getQueryData<Habit[]>([...HABITS_KEY, user.id])?.find((h) => h.id === input.habitId);
+    await writePlannedMeals(user.id, today, (habit && planEntry(habit, today)?.meals) || [], queryClient);
+  };
+
   /** Keeps the tick on the device until it can be sent. */
   const logOffline = async (input: LogHabitInput, write: HabitLogSet) => {
     await queueState({ entity: 'habit_logs', op: 'set', payload: write });
+    await mirrorMeals(input);
     if (user?.id && flips.get(input)) {
       await adjustPointsForHabitLog(write.habit_id, write.date, write.completed, user.id, queryClient, write.note, true);
     }
@@ -460,6 +479,9 @@ export function useLogHabit() {
         note,
         completed_at: completed ? new Date().toISOString() : null,
       };
+      if (user?.id && planSourceOf({ id: habitId, user_id: user.id }) && dateOnly > toDateOnly(new Date())) {
+        throw new Error('Plan items cannot be ticked ahead of their day');
+      }
       if (!isOnline()) return logOffline(input, write);
 
       const { data: result, changed, error } = await writeHabitLog(write);
@@ -468,6 +490,7 @@ export function useLogHabit() {
         throw error;
       }
       void dropQueuedState({ entity: 'habit_logs', op: 'set', payload: write });
+      await mirrorMeals(input);
 
       // Points follow the log: only a write that really flipped the state pays or takes back.
       if (changed && user?.id) {

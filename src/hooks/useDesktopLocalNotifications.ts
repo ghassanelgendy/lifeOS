@@ -1,3 +1,6 @@
+import { planEntry, planSourceOf } from '../lib/planHabits';
+import { buildPlanReminders } from '../lib/planReminders';
+import { useUIStore } from '../stores/useUIStore';
 import { useEffect, useRef } from 'react';
 import { useTasks } from './useTasks';
 import { useHabits, useTodayHabitLogs, useHabitAverages } from './useHabits';
@@ -71,6 +74,7 @@ function sendNativeNotification(title: string, body: string): void {
 }
 
 function isHabitScheduledForDate(habit: any, date: Date): boolean {
+  if (planSourceOf(habit)) return planEntry(habit, date)?.due === true;
   if (habit.frequency === 'Daily') return true;
   const weekDays = habit.week_days ?? [];
   if (weekDays.length === 0) return false;
@@ -158,7 +162,7 @@ export function useDesktopLocalNotifications() {
       });
 
       // 2. Check Habit Reminders
-      const activeHabits = habits.filter(h => h.notify_enabled && !h.is_archived && h.habit_type !== 'detox');
+      const activeHabits = habits.filter(h => h.notify_enabled && !h.is_archived && h.habit_type !== 'detox' && !planSourceOf(h));
       activeHabits.forEach((habit) => {
         if (!isHabitScheduledForDate(habit, now)) return;
 
@@ -232,6 +236,20 @@ export function useDesktopLocalNotifications() {
           }
         }
       });
+
+      // Gym, meals and fasting
+      const { language, privacyMode } = useUIStore.getState();
+      const planDue = buildPlanReminders({
+        habits, logs: todayHabitLogs, now: new Date(fifteenMinsAgo), days: 2, privacy: privacyMode, lang: language,
+      });
+      for (const reminder of planDue) {
+        const at = reminder.at.getTime();
+        const key = `plan-${reminder.id}-${at}`;
+        if (at > nowMs || shownNotifsRef.current.has(key)) continue;
+        shownNotifsRef.current.add(key);
+        localStorage.setItem('desktop_shown_notifications', JSON.stringify(Array.from(shownNotifsRef.current)));
+        sendNativeNotification(reminder.title, reminder.body);
+      }
 
       // 3. Check Calendar Event Reminders
       events.forEach((event) => {
