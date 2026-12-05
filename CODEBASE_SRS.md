@@ -852,6 +852,9 @@ On desktop, the system shall support a floating PiP window for focus timer visib
 #### FR-FOCUS-006: Session Persistence
 Focus session state shall persist across page refreshes.
 
+#### FR-FOCUS-007: Large Text Layout
+At 320dp width with a 160% text zoom, in English and Arabic, the Focus screen shall wrap the timer, progress, task title and task total rather than overlap or push them outside their cards, and shall show the focused task title in full, laid out in the title's own direction. Buttons in the Android app (`Button.android.tsx`) and shared segmented controls shall grow or wrap with their labels, and the Dashboard getting-started checklist and weekly review header shall wrap. Timer readings (`Xm Ys`, `Xs`) shall be shown in Arabic units in Arabic.
+
 ---
 
 ### 3.12 Prayer Times & Habits

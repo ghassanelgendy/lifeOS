@@ -6512,7 +6512,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="src-routes-focus-tsx"></a>
 ### src/routes/Focus.tsx
 
-**File Purpose:** Page-level route component for the Focus.tsx module. Renders the main view when navigating to this section.
+**File Purpose:** Page-level route component for the Focus.tsx module. Renders the main view when navigating to this section. Android renders this same file: its rows wrap (never a fixed width or `nowrap`) so large system font sizes cannot make text overlap or leave a card, and the focused task title is shown in full with `dir="auto"`.
 
 **Functions & Classes:**
 - `Focus` (React Component)

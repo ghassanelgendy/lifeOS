@@ -29,7 +29,7 @@ export default function Health() {
             label="Bio-Metrics section"
             value={tab}
             onChange={setTab}
-            className="w-full sm:w-auto grid grid-cols-4 sm:inline-flex"
+            className="w-full sm:w-auto flex sm:inline-flex [&>button]:flex-auto"
             options={[{ value: 'today', label: 'Today' }, { value: 'plan', label: 'Plan' }, { value: 'grocery', label: 'Grocery' }, { value: 'scans', label: 'Scans' }]}
           />
         }

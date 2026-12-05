@@ -26,4 +26,12 @@
 | id | item | status |
 |---|---|---|
 | B4-1 | "I'm not going today": the missed workout moves to tomorrow and the whole cycle, rest days included, slides one day (user chose both) | done |
+| B5 | Android Focus card text overlapping / leaving the card / spilling out of buttons at large text sizes (reproduced and fixed, branch b5/focus) | done |
 | B4-2 | Hijri dates on the Calendar (requested via the resumed audit agent, built there, merged here) | done |
+
+## Batch 5 (user, 2026-12-04)
+| id | item | status |
+|---|---|---|
+| B5-1 | Focus card on Android: the text itself is broken (colour does not matter) | reproducing |
+| B5-2 | SMS reader should be a real quantized on-device AI model that reads unseen bank formats: study, report, then build | studying |
+| B5-3 | Much smarter categorisation (apps and money); TikTok stays in Social | designing |

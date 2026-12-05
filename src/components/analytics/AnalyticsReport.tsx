@@ -299,7 +299,7 @@ export function AnalyticsReport({ onDismiss, isWeeklyWrapDay, isMonthlyWrapDay, 
       <Section>
         <div className="rounded-2xl border border-border/70 bg-card p-6 sm:p-8 relative overflow-hidden shadow-sm">
           <div className="relative z-10">
-            <div className="flex items-center justify-between mb-4">
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
               <button
                 onClick={onDismiss}
                 className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors cursor-pointer"

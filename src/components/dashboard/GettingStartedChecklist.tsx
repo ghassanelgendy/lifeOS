@@ -168,8 +168,8 @@ export function GettingStartedChecklist({ variant = 'web' }: { variant?: 'web' |
           : 'rounded-card border border-separator bg-raised p-4 sm:p-5'
       )}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0 flex-1">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div className="min-w-0 flex-[1_1_9rem]">
           <div className="flex items-center gap-2 flex-wrap">
             <Compass className="size-4 text-primary shrink-0" />
             <h2 className="text-sm font-semibold text-ink">
@@ -192,7 +192,7 @@ export function GettingStartedChecklist({ variant = 'web' }: { variant?: 'web' |
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="ms-auto flex flex-wrap items-center justify-end gap-1.5">
           <button
             type="button"
             onClick={() => {
@@ -230,13 +230,13 @@ export function GettingStartedChecklist({ variant = 'web' }: { variant?: 'web' |
             <div
               key={item.key}
               className={cn(
-                'flex items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition-colors',
+                'flex flex-wrap items-center justify-between gap-2.5 rounded-xl border px-3 py-2.5 transition-colors',
                 item.done
                   ? 'border-primary/20 bg-primary/[0.04] opacity-75'
                   : 'border-separator bg-sunken/60'
               )}
             >
-              <div className="flex items-start gap-2.5 min-w-0">
+              <div className="flex flex-[1_1_10rem] items-start gap-2.5 min-w-0">
                 <span
                   className={cn(
                     'mt-0.5 flex size-4 shrink-0 items-center justify-center rounded-full border',
@@ -248,10 +248,10 @@ export function GettingStartedChecklist({ variant = 'web' }: { variant?: 'web' |
                   {item.done && <Check className="size-2.5" strokeWidth={3} />}
                 </span>
                 <div className="min-w-0">
-                  <p className={cn('text-xs font-semibold truncate', item.done ? 'line-through text-ink-3' : 'text-ink')}>
+                  <p className={cn('text-xs font-semibold break-words', item.done ? 'line-through text-ink-3' : 'text-ink')}>
                     {item.label}
                   </p>
-                  <p className="text-[11px] text-ink-3 truncate">{item.detail}</p>
+                  <p className="text-[11px] text-ink-3 break-words">{item.detail}</p>
                 </div>
               </div>
               {!item.done && (
