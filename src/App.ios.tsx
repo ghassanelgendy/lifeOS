@@ -30,6 +30,8 @@ import { syncAndroidSystemBars } from './lib/androidSystemBars';
 import { AndroidAuthDeepLinks } from './components/AndroidAuthDeepLinks';
 import { AndroidBackNavigation } from './components/AndroidBackNavigation';
 import { AndroidNotifications } from './components/AndroidNotifications';
+import { NotificationTapRouter } from './components/NotificationTapRouter';
+import { openInAppRoute } from './lib/openInAppRoute';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import { ConsentHost } from './components/legal/ConsentHost';
 import Legal from './routes/Legal';
@@ -275,7 +277,7 @@ function AppInner() {
               refresh_token: refreshToken || '',
             }).then(() => {
               void triggerHaptics('success');
-              window.location.href = '/dashboard';
+              openInAppRoute('/dashboard');
             }).catch((err) => {
               console.error('Failed to set Supabase session from deep link:', err);
             });
@@ -286,22 +288,24 @@ function AppInner() {
         // Handlers for deep link paths
         if (parsedUrl.host === 'dashboard') {
           // Handled by router — app opens to dashboard route by default
-          window.location.href = '/dashboard';
+          openInAppRoute('/dashboard');
         } else if (parsedUrl.host === 'tasks') {
           const params = new URLSearchParams(parsedUrl.search);
           if (params.get('quick') === 'add' || params.get('action') === 'new') {
-            window.location.href = '/tasks?quick=add';
+            openInAppRoute('/tasks?quick=add');
           } else {
-            window.location.href = '/tasks';
+            openInAppRoute('/tasks');
           }
+        } else if (parsedUrl.host === 'habits') {
+          openInAppRoute('/habits');
         } else if (parsedUrl.host === 'calendar') {
-          window.location.href = '/calendar';
+          openInAppRoute('/calendar');
         } else if (parsedUrl.host === 'finance') {
           const params = new URLSearchParams(parsedUrl.search);
           if (params.get('quick') === 'expense' || params.get('action') === 'new') {
-            window.location.href = '/finance?quick=expense';
+            openInAppRoute('/finance?quick=expense');
           } else {
-            window.location.href = '/finance';
+            openInAppRoute('/finance');
           }
         } else if (parsedUrl.host === 'quran') {
           const params = new URLSearchParams(parsedUrl.search);
@@ -323,7 +327,7 @@ function AppInner() {
           void triggerHaptics('light');
           window.dispatchEvent(new CustomEvent('lifeos:openQuran', { detail: { page, surah, mode, tab } }));
           if (window.location.pathname !== '/quran') {
-            window.location.href = '/quran';
+            openInAppRoute('/quran');
           }
         } else if (parsedUrl.host === 'braindump' || parsedUrl.host === 'brain-dump') {
           const params = new URLSearchParams(parsedUrl.search);
@@ -624,6 +628,7 @@ function AppInner() {
         <AndroidAuthDeepLinks />
         <AndroidBackNavigation />
         <AndroidNotifications />
+        <NotificationTapRouter />
         <ConsentHost />
         <Routes>
           {/* Android APK only (redirects home elsewhere). Outside AppShell: full screen, no account data. */}

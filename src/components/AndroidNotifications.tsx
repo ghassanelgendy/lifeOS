@@ -5,7 +5,6 @@
  * the date changes. Renders nothing; must be inside the Router.
  */
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
 import { useQuery } from '@tanstack/react-query';
 import { App as CapacitorApp } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
@@ -17,7 +16,8 @@ import { useUIStore } from '../stores/useUIStore';
 import { supabase } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
 import { isAndroidNative } from '../lib/androidAuth';
-import { ensureReminderChannels, routeForExtra, type NotificationExtra } from '../lib/androidNotifications';
+import { ensureReminderChannels, type NotificationExtra } from '../lib/androidNotifications';
+import { useOpenReminderTap } from '../hooks/useOpenReminderTap';
 import {
   registerNotificationActionTypes,
   setupNotificationActionListeners,
@@ -31,27 +31,10 @@ let listening = false;
 let syncQueue: Promise<unknown> = Promise.resolve();
 
 function TapAndActionListener() {
-  const navigate = useNavigate();
+  const open = useOpenReminderTap();
 
   useEffect(() => {
-    openTapped = (extra) => {
-      const route = routeForExtra(extra);
-      if (route.startsWith('/quran') && window.location.pathname === '/quran') {
-        // The open reader only re-reads its target from this event.
-        window.dispatchEvent(
-          new CustomEvent('lifeos:openQuran', {
-            detail: {
-              page: extra.quranPage,
-              surah: extra.quranSurah,
-              mode: extra.quranMode,
-              tab: 'reader',
-            },
-          }),
-        );
-        return;
-      }
-      navigate(route);
-    };
+    openTapped = open;
   });
 
   useEffect(() => {

@@ -769,12 +769,26 @@ export async function registerNotificationActionTypes(): Promise<void> {
   }
 }
 
+type TapHandler = (extra: Record<string, any>) => void;
+let tapHandler: TapHandler | null = null;
+let pendingTap: Record<string, any> | null = null;
+
+/** The router registers here to open tapped reminders; a tap received before that is delivered at once. */
+export function setNotificationTapHandler(handler: TapHandler | null): void {
+  tapHandler = handler;
+  if (handler && pendingTap) {
+    const extra = pendingTap;
+    pendingTap = null;
+    handler(extra);
+  }
+}
+
 // Wire up quick-action listeners (Done / Postpone / Snooze / Late).
 // Call once at app startup with access to supabase + react-query client.
 export function setupNotificationActionListeners(
   supabaseClient: any,
   queryClient: any,
-  /** Android routes taps inside the app; without it a tap goes through the `lifeos://` links. */
+  /** Where a tap goes; without it, the handler from setNotificationTapHandler. */
   onTap?: (extra: Record<string, any>) => void
 ) {
   if (!Capacitor.isNativePlatform()) return;
@@ -798,31 +812,12 @@ export function setupNotificationActionListeners(
     addSystemLog(`[Notif] actionId="${actionId}" extra=${JSON.stringify(extra)}`, 'info');
     console.log(`[LocalNotifications] Action "${actionId}"`, JSON.stringify(extra));
 
-    // When the user taps the notification body itself (not a button), navigate to relevant route
+    // The notification body itself was tapped (not a button): open the matching screen.
     if (actionId === 'tap') {
-      if (onTap) {
-        onTap(extra);
-        return;
-      }
-      try {
-        if (extra.quranPage || extra.targetRoute === 'quran') {
-          const page = extra.quranPage || 1;
-          const surah = extra.quranSurah || 1;
-          const mode = extra.quranMode || 'reader';
-          localStorage.setItem('quran_active_page_v1', page.toString());
-          localStorage.setItem('quran_last_position_v1', JSON.stringify({ activeTab: 'reader', selectedSurah: surah }));
-          window.dispatchEvent(new CustomEvent('lifeos:openQuran', { detail: { page, surah, mode, tab: 'reader' } }));
-          window.location.href = `lifeos://quran?page=${page}&surah=${surah}&mode=${mode}`;
-        } else if (extra.taskId) {
-          window.location.href = 'lifeos://tasks';
-        } else if (extra.habitId) {
-          window.location.href = 'lifeos://habits';
-        } else if (extra.prayerName) {
-          window.location.href = 'lifeos://habits';
-        } else if (extra.calendarEventId) {
-          window.location.href = 'lifeos://calendar';
-        }
-      } catch { /* non-fatal */ }
+      if (onTap) onTap(extra);
+      else if (tapHandler) tapHandler(extra);
+      // A tap that started the app arrives before the router is mounted.
+      else pendingTap = extra;
       return;
     }
 
