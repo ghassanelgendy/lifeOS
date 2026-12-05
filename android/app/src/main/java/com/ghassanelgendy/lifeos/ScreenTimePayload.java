@@ -53,6 +53,22 @@ public final class ScreenTimePayload {
         return f.format(new Date(ms));
     }
 
+    /** Maps Android {@code ApplicationInfo.category} integers to lowercase names; unknown values return null. */
+    public static String osCategoryName(int c) {
+        switch (c) {
+            case 0: return "game";
+            case 1: return "audio";
+            case 2: return "video";
+            case 3: return "image";
+            case 4: return "social";
+            case 5: return "news";
+            case 6: return "maps";
+            case 7: return "productivity";
+            case 8: return "accessibility";
+            default: return null;
+        }
+    }
+
     /** Apps that are new or grew by at least {@link #MIN_GROWTH_SECONDS} vs. `uploaded` (pkg → seconds). */
     public static List<App> changedSince(List<App> apps, JSONObject uploaded) {
         List<App> out = new ArrayList<>();

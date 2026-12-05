@@ -166,6 +166,11 @@ export function parsePersistedUiFromRemote(remote: unknown): Partial<PersistedUi
       ),
     );
   }
+  if (isRecord(remote.appCategoryOverrides)) {
+    patch.appCategoryOverrides = Object.fromEntries(
+      Object.entries(remote.appCategoryOverrides).filter((e): e is [string, string] => typeof e[1] === 'string'),
+    );
+  }
   if (Array.isArray(remote.skippedWorkoutDays)) {
     patch.skippedWorkoutDays = Array.from(
       new Set(

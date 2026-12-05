@@ -19,12 +19,12 @@ words.delete(normalizeWord('على'));
 
 const set = (list: string) => new Set(list.split(' ').map(normalizeWord));
 /** What follows these is who or where. */
-const PARTY_CUES = set('from to at @ من الى إلى لدى عند');
-const GREETINGS = set('dear عزيزي عزيزتي');
+export const PARTY_CUES = set('from to at @ من الى إلى لدى عند');
+export const GREETINGS = set('dear عزيزي عزيزتي');
 /** Greeted words that are not a person's name. */
-const GREETED_ROLES = set('customer client valued العميل عميلنا');
+export const GREETED_ROLES = set('customer client valued العميل عميلنا');
 /** These end (or prevent) a masked name. */
-const PARTY_STOPS = set(
+export const PARTY_STOPS = set(
   'on with for your the our a an has was is date balance ref reference card account acc amount egp ' +
     'تم يوم بتاريخ الساعة رقم رصيد رصيدك رصيدكم بطاقة بطاقتك بطاقتكم حساب حسابك حسابكم لحسابك مبلغ بمبلغ جنيه جنية جم',
 );

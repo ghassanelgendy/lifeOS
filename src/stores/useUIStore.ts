@@ -13,6 +13,13 @@ function withEntry<T>(record: Record<string, T>, key: string, value: T | null): 
   return next;
 }
 
+export function mergeOverrideMaps(
+  local: Record<string, string>,
+  remote: Record<string, string>,
+): Record<string, string> {
+  return { ...local, ...remote };
+}
+
 // Default mobile nav items (5 max)
 export const DEFAULT_MOBILE_NAV = ['/dashboard', '/tasks', '/focus', '/habits', '/calendar'];
 // Default pinned items for the iOS drawer's horizontal icon-only row (4 max)
@@ -162,6 +169,8 @@ interface UIState {
   /** Transaction id → the user's say on whether it is a transfer between their own accounts. */
   financeTransferOverrides: Record<string, TransferOverride>;
   setFinanceTransferOverride: (id: string, value: TransferOverride | null) => void;
+  appCategoryOverrides: Record<string, string>;
+  setAppCategoryOverride: (keys: string[], value: string | null) => void;
   /** Dates (`yyyy-MM-dd`, sorted, unique) where the user skipped a workout, sliding later days forward. */
   skippedWorkoutDays: string[];
   skipWorkoutDay: (date: string) => void;
@@ -335,6 +344,7 @@ export type PersistedUiSlice = {
   androidNavItems: string[];
   financeAccountLinks: Record<string, string>;
   financeTransferOverrides: Record<string, TransferOverride>;
+  appCategoryOverrides: Record<string, string>;
   skippedWorkoutDays: string[];
   pinnedNavItems: string[];
   desktopNavOrder: string[];
@@ -494,6 +504,14 @@ export const useUIStore = create<UIState>()(
       financeTransferOverrides: {},
       setFinanceTransferOverride: (id, value) =>
         set((state) => ({ financeTransferOverrides: withEntry(state.financeTransferOverrides, id, value) })),
+      appCategoryOverrides: {},
+      setAppCategoryOverride: (keys, value) =>
+        set((state) => ({
+          appCategoryOverrides: keys.reduce(
+            (acc, key) => withEntry(acc, key, value ?? ''),
+            state.appCategoryOverrides,
+          ),
+        })),
       skippedWorkoutDays: [],
       skipWorkoutDay: (date) =>
         set((state) => ({
@@ -775,6 +793,7 @@ export function getPersistedUiSlice(state: UIState): PersistedUiSlice {
     androidNavItems: state.androidNavItems,
     financeAccountLinks: state.financeAccountLinks,
     financeTransferOverrides: state.financeTransferOverrides,
+    appCategoryOverrides: state.appCategoryOverrides,
     skippedWorkoutDays: state.skippedWorkoutDays,
     pinnedNavItems: state.pinnedNavItems,
     desktopNavOrder: state.desktopNavOrder,

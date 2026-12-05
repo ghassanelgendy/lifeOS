@@ -1,10 +1,22 @@
 import { useEffect, useRef } from 'react';
 import { supabase } from '../lib/supabase';
-import { getPersistedUiSlice, useUIStore } from '../stores/useUIStore';
+import { getPersistedUiSlice, mergeOverrideMaps, useUIStore } from '../stores/useUIStore';
 import { parsePersistedUiFromRemote } from '../lib/userAppSettings';
 import { useAuth } from './useAuth';
 
 const DEBOUNCE_MS = 1200;
+const OVERRIDES_OWNER_KEY = 'lifeos_category_overrides_owner';
+
+/**
+ * Category choices are merged with the server's on load, so another account's choices left on this
+ * device must be dropped first. Done at sign-in, not sign-out: clearing while the departing account
+ * is still being synced could save the empty map over its settings.
+ */
+function dropOtherAccountsOverrides(userId: string) {
+  const owner = window.localStorage.getItem(OVERRIDES_OWNER_KEY);
+  if (owner && owner !== userId) useUIStore.setState({ appCategoryOverrides: {} });
+  window.localStorage.setItem(OVERRIDES_OWNER_KEY, userId);
+}
 
 /**
  * When signed in: load `user_app_settings` into the UI store, then debounce-save changes.
@@ -27,6 +39,7 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
 
     let cancelled = false;
     loadDoneRef.current = false;
+    if (user?.app_metadata?.provider !== 'offline') dropOtherAccountsOverrides(userId);
 
     const finishLoad = () => {
       if (cancelled) return;
@@ -87,6 +100,12 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
       }
       if (useUIStore.getState().hasCompletedOnboarding) {
         patch.hasCompletedOnboarding = true;
+      }
+      if (patch.appCategoryOverrides) {
+        patch.appCategoryOverrides = mergeOverrideMaps(
+          useUIStore.getState().appCategoryOverrides,
+          patch.appCategoryOverrides,
+        );
       }
 
       applyingRemote.current = true;

@@ -8,7 +8,9 @@ import json, os, pathlib, re, statistics, sys, unicodedata
 MONEY = {"transaction", "reversal", "refund"}
 FIELDS = ["direction", "amount", "currency", "party", "account_last4", "balance"]
 here = pathlib.Path(__file__).parent
-gold = {r["id"]: r for r in map(json.loads, open(os.environ.get("SMS_SET") or here / "synthetic-set.jsonl", encoding="utf-8"))}
+lines = [l for l in open(os.environ.get("SMS_SET") or here / "synthetic-set.jsonl", encoding="utf-8") if l.strip()]
+# Lines of an exported file that have not been labelled yet are left out.
+gold = {r["id"]: r for r in map(json.loads, lines) if r["expected"]["kind"] is not None}
 
 def fold(s):
     s = unicodedata.normalize("NFKC", str(s)).lower()
