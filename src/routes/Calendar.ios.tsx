@@ -1009,7 +1009,7 @@ export default function CalendarPage() {
                             style={{ backgroundColor: `${color}30`, color }}
                           >
                             {'type' in event && event.type === 'Shift' && 'Shift · '}
-                            {isIcalTask ? <CheckSquare size={8} className="inline me-0.5 text-yellow-500" /> : isIcal && <Link2 size={8} className="inline me-0.5 opacity-70" />}
+                            {isIcalTask ? <CheckSquare size={8} className="inline me-0.5 text-yellow-500" /> : isIcal && !('isPlan' in event) && <Link2 size={8} className="inline me-0.5 opacity-70" />}
                             {event.title}
                           </div>
                         );
@@ -1087,7 +1087,7 @@ export default function CalendarPage() {
                             className="w-2 h-2 rounded-full flex-shrink-0"
                             style={{ backgroundColor: color }}
                           />
-                          {isIcalTask ? <CheckSquare size={12} className="text-yellow-500 flex-shrink-0" /> : isIcal && <Link2 size={12} className="text-muted-foreground flex-shrink-0" />}
+                          {isIcalTask ? <CheckSquare size={12} className="text-yellow-500 flex-shrink-0" /> : isIcal && !('isPlan' in event) && <Link2 size={12} className="text-muted-foreground flex-shrink-0" />}
                           <span dir="auto" className="font-medium text-sm truncate">{event.title}</span>
                         </div>
                         <div className="flex items-center gap-2 mt-1 text-xs text-muted-foreground">
