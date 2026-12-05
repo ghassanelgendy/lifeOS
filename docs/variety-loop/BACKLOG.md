@@ -35,3 +35,9 @@
 | B5-1 | Focus card on Android: the text itself is broken (colour does not matter) | reproducing |
 | B5-2 | SMS reader should be a real quantized on-device AI model that reads unseen bank formats: study, report, then build | studying |
 | B5-3 | Much smarter categorisation (apps and money); TikTok stays in Social | designing |
+
+## Batch 6 (user, 2026-12-05)
+| id | item | status |
+|---|---|---|
+| B6-1 | Health plan (gym, meals, other biometrics) appears natively as habits or tasks when the user wants: scheduled from the plan, with notifications, shown in Habits and Calendar | designing |
+| B6-2 | Better Android and iOS user experience | to audit |
