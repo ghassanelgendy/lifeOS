@@ -1,7 +1,8 @@
+import { remindersOff, setRemindersOff } from '../lib/reminderSwitch';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { ensureAndroidNotificationChannels, triggerHaptics } from '../lib/nativeBridge';
+import { ensureAndroidNotificationChannels, triggerHaptics, cancelAllReminders } from '../lib/nativeBridge';
 import {
   isPushSupported,
   isVapidConfigured,
@@ -28,7 +29,8 @@ export function usePushNotifications() {
       if (isNative) {
         await ensureAndroidNotificationChannels();
         const perm = await LocalNotifications.checkPermissions();
-        return perm.display === 'granted' ? 'granted' : perm.display === 'denied' ? 'denied' : 'default';
+        if (perm.display === 'granted') return remindersOff() ? 'default' : 'granted';
+        return perm.display === 'denied' ? 'denied' : 'default';
       }
       return getNotificationPermission();
     },
@@ -48,6 +50,7 @@ export function usePushNotifications() {
           throw new Error('Notification permission denied. Allow notifications in Android Settings → Apps → lifeOS.');
         }
         void triggerHaptics('success');
+        setRemindersOff(false);
         return true;
       }
 
@@ -80,12 +83,9 @@ export function usePushNotifications() {
   const disableMutation = useMutation({
     mutationFn: async () => {
       if (isNative) {
-        const pending = await LocalNotifications.getPending();
-        if (pending.notifications.length > 0) {
-          await LocalNotifications.cancel({
-            notifications: pending.notifications.map((n) => ({ id: n.id })),
-          });
-        }
+        // Saved first, so a re-sync running now cannot schedule them again.
+        setRemindersOff(true);
+        await cancelAllReminders();
         void triggerHaptics('light');
         return true;
       }
@@ -125,7 +125,7 @@ export function usePushNotifications() {
               body: 'Native Android reminders are working!',
               schedule: { at: new Date(Date.now() + 1500), allowWhileIdle: true },
               sound: 'default',
-              channelId: 'lifeos-general',
+              channelId: 'tasks',
               smallIcon: 'ic_stat_lifeos',
             },
           ],

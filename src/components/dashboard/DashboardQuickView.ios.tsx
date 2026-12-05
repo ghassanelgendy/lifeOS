@@ -1,8 +1,10 @@
+import { useToday } from '../../hooks/useResumeRevision';
+import { postponeDue } from '../../lib/postponeDue';
 import { useMemo, useState, useCallback, useRef, useEffect } from 'react';
 import { createPortal } from 'react-dom';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { Link, useNavigate } from 'react-router-dom';
-import { format, isToday, parseISO, subDays, addHours } from 'date-fns';
+import { format, isToday, parseISO, subDays } from 'date-fns';
 import { Flame, Monitor, Moon, Sparkles, CheckCircle2, Clock, CircleSlash2, Trash2, Edit2, Check, Coins, ChevronDown, ChevronRight, Mic, BookOpen, Copy } from 'lucide-react';
 import { getSpecificSurahHabitTarget } from '../../../lib/quran-memorizer';
 import { getAzkarHabitCategory } from '../../hooks/useAzkar';
@@ -520,7 +522,8 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
   };
 
 
-  const today = useMemo(() => new Date(), []);
+  // Moves on at midnight and when the app is reopened.
+  const today = useToday();
   const todayStr = format(today, 'yyyy-MM-dd');
   const { data: overdueTasks = [] } = useOverdueTasks();
   const { data: todayTasks = [] } = useTodayTasks();
@@ -544,7 +547,7 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
   const rescueTask = useRescueTask();
   const pointsConfig = getPointsConfig();
 
-  const oneWeekAgo = useMemo(() => subDays(new Date(), 7), []);
+  const oneWeekAgo = useMemo(() => subDays(today, 7), [today]);
   const pointsEarnedThisWeek = useMemo(() => {
     return pointsTransactions
       .filter((tx) => new Date(tx.created_at) >= oneWeekAgo && tx.amount > 0)
@@ -749,13 +752,9 @@ export function DashboardQuickView({ onSelectEntry }: { onSelectEntry: (entry: a
       : '00:00:00';
     const d = datePart ? new Date(`${datePart}T${timePart}`) : new Date();
     const dueDate = Number.isNaN(d.getTime()) ? new Date() : d;
-    const next = addHours(dueDate, 1);
     updateTask.mutate({
       id: task.id,
-      data: {
-        due_date: next.toISOString().split('T')[0],
-        due_time: format(next, 'HH:mm'),
-      },
+      data: postponeDue(dueDate),
     });
   };
 

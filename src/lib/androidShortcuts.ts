@@ -98,6 +98,10 @@ export function parseAndroidShortcutUrl(url: string): ShortcutAction | null {
     };
   }
 
+  if (host === 'health') {
+    return { to: '/health' };
+  }
+
   if (host === 'calendar') {
     const isQuick = params.get('quick') === 'add' || params.get('action') === 'new';
     return {

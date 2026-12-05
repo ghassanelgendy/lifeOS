@@ -7,7 +7,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { App as CapacitorApp } from '@capacitor/app';
 import { LocalNotifications } from '@capacitor/local-notifications';
-import { AlarmClock, Bell, CheckSquare, ChevronRight, Landmark, Moon, Repeat, type LucideIcon } from 'lucide-react';
+import { AlarmClock, Bell, CheckSquare, ChevronRight, HeartPulse, Landmark, Moon, Repeat, type LucideIcon } from 'lucide-react';
 import { usePrayerNotificationSettings } from '../../hooks/usePrayerHabits';
 import {
   REMINDER_CHANNELS,
@@ -23,6 +23,7 @@ const ICONS: Record<ReminderChannelId, LucideIcon> = {
   habits: Repeat,
   prayers: Moon,
   finance: Landmark,
+  health: HeartPulse,
 };
 
 interface Status {

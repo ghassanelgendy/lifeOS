@@ -1,6 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { DAY_MEAL_KEY, keepHistory } from '../lib/mealHistory';
 import { supabase } from '../lib/supabase';
+import { dropQueuedState, isNetworkError, isOnline, queueState, writeMealLog } from '../lib/offlineSync';
 import { useAuth } from './useAuth';
 import { PLAN_KEY, usePlanWrite } from './useBioPlan';
 import type { Food, PlanMeal } from '../types/bioPlan';
@@ -86,8 +87,41 @@ export function useMealLogs(date: string) {
   });
 }
 
-export const useToggleMeal = () =>
-  usePlanWrite<{ date: string; meal_id: string; eaten: boolean }>([MEAL_LOG_KEY], ({ date, meal_id, eaten }, user_id) =>
-    eaten
-      ? supabase.from('meal_logs').upsert({ user_id, date, meal_id }, { onConflict: 'user_id,date,meal_id' })
-      : supabase.from('meal_logs').delete().eq('user_id', user_id).eq('date', date).eq('meal_id', meal_id));
+/** Ticks a meal on or off. Works offline: the tick is queued and shown at once. */
+export function useToggleMeal() {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: 'always',
+    mutationFn: async (input: { date: string; meal_id: string; eaten: boolean }) => {
+      if (!user?.id) throw new Error('Not signed in');
+      const write = { ...input, user_id: user.id };
+      const keep = async () => {
+        await queueState({ entity: 'meal_logs', op: 'set', payload: write });
+        return { queued: true };
+      };
+      if (!isOnline()) return keep();
+      const { error } = await writeMealLog(write);
+      if (error) {
+        if (isNetworkError(error)) return keep();
+        throw error;
+      }
+      void dropQueuedState({ entity: 'meal_logs', op: 'set', payload: write });
+      return { queued: false };
+    },
+    onMutate: async ({ date, meal_id, eaten }) => {
+      const key = [...MEAL_LOG_KEY, user?.id, date];
+      await queryClient.cancelQueries({ queryKey: key });
+      const previous = queryClient.getQueryData<string[]>(key);
+      queryClient.setQueryData<string[]>(key, (ids = []) => {
+        const others = ids.filter((id) => id !== meal_id);
+        return eaten ? [...others, meal_id] : others;
+      });
+      return { key, previous };
+    },
+    onError: (_error, _input, context) => {
+      if (context) queryClient.setQueryData(context.key, context.previous);
+    },
+    onSettled: (result) => (result?.queued ? undefined : queryClient.invalidateQueries({ queryKey: MEAL_LOG_KEY })),
+  });
+}

@@ -32,6 +32,112 @@ export interface SetSession {
   sets: { reps: number; weight_kg: number }[];
 }
 
+/** The state one habit should have on one date. `note` is left alone when undefined. */
+export interface HabitLogSet {
+  habit_id: string;
+  date: string;
+  completed: boolean;
+  completed_at: string | null;
+  note?: string;
+}
+
+export interface MealLogSet {
+  user_id: string;
+  date: string;
+  meal_id: string;
+  eaten: boolean;
+}
+
+export interface PrayerDone {
+  prayerHabitId: string;
+  habitId: string;
+  date: string;
+  status: 'Prayed' | 'Late';
+  userId?: string;
+}
+
+interface WriteError { message: string; code?: string }
+
+/** The request never got an answer: worth queuing and sending again. */
+export function isNetworkError(error: unknown): boolean {
+  if (!isOnline()) return true;
+  const { code, message } = (error ?? {}) as Partial<WriteError>;
+  return !code && /failed to fetch|networkerror|network request|load failed|fetch failed|timeout/i.test(message ?? '');
+}
+
+/** The database can never accept this row (its parent was deleted, or the value is invalid). */
+export function isPermanentError(error: unknown): boolean {
+  return ['23503', '23514', '22P02'].includes((error as Partial<WriteError> | null)?.code ?? '');
+}
+
+/**
+ * Sets one habit log without relying on a unique index PostgREST can name: update the row if there
+ * is one, else insert and treat a duplicate as "someone else just inserted it". `changed` is true
+ * only when this write flipped `completed`, so points are paid once across devices.
+ */
+export async function writeHabitLog(
+  write: HabitLogSet,
+  client: any = supabase,
+  mayRetry = true,
+): Promise<{ data: any; changed: boolean; error: WriteError | null }> {
+  const read = await client.from('habit_logs').select('id, completed')
+    .eq('habit_id', write.habit_id).eq('date', write.date).maybeSingle();
+  if (read.error) return { data: null, changed: false, error: read.error };
+
+  if (read.data) {
+    const changed = Boolean(read.data.completed) !== write.completed;
+    let update = client.from('habit_logs').update(write).eq('id', read.data.id);
+    if (changed && typeof read.data.completed === 'boolean') update = update.eq('completed', read.data.completed);
+    const { data, error } = await update.select().maybeSingle();
+    // No row matched: it changed between the read and the write.
+    if (!error && !data && mayRetry) return writeHabitLog(write, client, false);
+    return { data, changed: changed && !!data, error };
+  }
+
+  const { data, error } = await client.from('habit_logs').insert(write).select().single();
+  if (error?.code === '23505' && mayRetry) return writeHabitLog(write, client, false);
+  return { data, changed: !error && write.completed, error };
+}
+
+export async function writeMealLog({ eaten, ...row }: MealLogSet) {
+  return eaten
+    ? supabase.from('meal_logs').upsert(row, { onConflict: 'user_id,date,meal_id' })
+    : supabase.from('meal_logs').delete().eq('user_id', row.user_id).eq('date', row.date).eq('meal_id', row.meal_id);
+}
+
+/** Marks a prayer as prayed and ticks the habit linked to it. Throws on any failed step. */
+export async function writePrayerDone(input: PrayerDone, client: any = supabase): Promise<void> {
+  const prayedAt = new Date().toISOString();
+  const save = async (table: string, id: string | undefined, values: Record<string, unknown>, extra: Record<string, unknown>) => {
+    const query = id
+      ? client.from(table).update(values).eq('id', id)
+      : client.from(table).insert({ ...values, ...extra, ...(input.userId ? { user_id: input.userId } : {}) });
+    const { data, error } = await query.select('id').single();
+    if (error) throw error;
+    return data.id as string;
+  };
+  const find = async (table: string, column: string, value: string) => {
+    const { data, error } = await client.from(table).select('id').eq(column, value).eq('date', input.date).maybeSingle();
+    if (error) throw error;
+    return data?.id as string | undefined;
+  };
+
+  const prayerLogId = await save(
+    'prayer_logs',
+    await find('prayer_logs', 'prayer_habit_id', input.prayerHabitId),
+    { status: input.status, prayed_at: prayedAt, updated_at: prayedAt },
+    { prayer_habit_id: input.prayerHabitId, date: input.date },
+  );
+  const habitLogId = await save(
+    'habit_logs',
+    await find('habit_logs', 'habit_id', input.habitId),
+    { completed: true, source: 'prayer' },
+    { habit_id: input.habitId, date: input.date },
+  );
+  const { error } = await client.from('prayer_logs').update({ habit_log_id: habitLogId }).eq('id', prayerLogId);
+  if (error) throw error;
+}
+
 /** Upsert first, so a failure never loses logged sets. */
 export async function writeSetSession({ sets, ...session }: SetSession) {
   if (sets.length > 0) {
@@ -54,6 +160,9 @@ export type QueuedOp =
   | { entity: 'habits'; op: 'update'; id: string; payload: Record<string, unknown> }
   | { entity: 'habits'; op: 'delete'; id: string }
   | { entity: 'habit_logs'; op: 'upsert'; payload: Record<string, unknown> }
+  | { entity: 'habit_logs'; op: 'set'; payload: HabitLogSet }
+  | { entity: 'meal_logs'; op: 'set'; payload: MealLogSet }
+  | { entity: 'prayer_logs'; op: 'mark'; payload: PrayerDone }
   | { entity: 'transactions'; op: 'create'; payload: Record<string, unknown> }
   | { entity: 'transactions'; op: 'update'; id: string; payload: Record<string, unknown> }
   | { entity: 'transactions'; op: 'delete'; id: string }
@@ -80,18 +189,50 @@ export type QueuedOp =
   | { entity: 'notes'; op: 'delete'; id: string }
   | { entity: 'set_logs'; op: 'replace'; payload: SetSession };
 
+/** Queue changes run one at a time: each rewrites the whole stored list. */
+let queueEdits: Promise<unknown> = Promise.resolve();
+
+function editQueue(edit: (queue: IdbQueueEntry[]) => IdbQueueEntry[]): Promise<void> {
+  const done = queueEdits.then(async () => idbSetOfflineQueue(edit(await idbGetOfflineQueue())));
+  queueEdits = done.catch(() => undefined);
+  return done;
+}
+
+const newEntry = (op: QueuedOp): IdbQueueEntry => ({
+  id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
+  op,
+  at: Date.now(),
+});
+
 export function addToOfflineQueue(op: QueuedOp): Promise<void> {
   // Best-effort persistence; most callers do not wait for it.
-  return (async () => {
+  return editQueue((queue) => [...queue, newEntry(op)]);
+}
+
+type StateOp = Extract<QueuedOp, { op: 'set' | 'mark' }>;
+
+/** What a "set this state" operation is about; a newer one replaces an older one. */
+function stateKey(op: QueuedOp): string | null {
+  if (op.entity === 'habit_logs' && op.op === 'set') return `habit|${op.payload.habit_id}|${op.payload.date}`;
+  if (op.entity === 'meal_logs' && op.op === 'set') return `meal|${op.payload.meal_id}|${op.payload.date}`;
+  if (op.entity === 'prayer_logs' && op.op === 'mark') return `prayer|${op.payload.prayerHabitId}|${op.payload.date}`;
+  return null;
+}
+
+export function queueState(op: StateOp): Promise<void> {
+  return editQueue((queue) => [...queue.filter((e) => stateKey(e.op) !== stateKey(op)), newEntry(op)]);
+}
+
+/** After a later write reached the server, an older queued one must not overwrite it. */
+export async function dropQueuedState(op: StateOp): Promise<void> {
+  try {
     const queue = await idbGetOfflineQueue();
-    const entry: IdbQueueEntry = {
-      id: `q-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`,
-      op,
-      at: Date.now(),
-    };
-    queue.push(entry);
-    await idbSetOfflineQueue(queue);
-  })();
+    if (queue.some((e) => stateKey(e.op) === stateKey(op))) {
+      await editQueue((q) => q.filter((e) => stateKey(e.op) !== stateKey(op)));
+    }
+  } catch {
+    // No offline storage: nothing was queued.
+  }
 }
 
 export function isOnline(): boolean {
@@ -103,6 +244,22 @@ async function replayOne(entry: IdbQueueEntry): Promise<void> {
   const table = entity;
 
   const queued = entry.op as QueuedOp;
+  if (queued.op === 'set') {
+    const { error } = queued.entity === 'habit_logs'
+      ? await writeHabitLog(queued.payload)
+      : await writeMealLog(queued.payload);
+    // A row that can never be written is dropped instead of being retried for ever.
+    if (error && !isPermanentError(error)) throw new Error(`${entity}.set: ${error.message}`);
+    return;
+  }
+  if (queued.op === 'mark') {
+    try {
+      await writePrayerDone(queued.payload);
+    } catch (error) {
+      if (!isPermanentError(error)) throw error;
+    }
+    return;
+  }
   if (queued.op === 'replace') {
     const { error } = await writeSetSession(queued.payload);
     if (error) throw new Error(`${entity}.replace: ${error.message}`);
@@ -140,8 +297,20 @@ async function replayOne(entry: IdbQueueEntry): Promise<void> {
   }
 }
 
+let draining: Promise<{ processed: number; failed: number }> | null = null;
+
 /** Process the offline queue (push to Supabase). Returns number of processed entries. */
-export async function processOfflineQueue(
+export function processOfflineQueue(
+  onProgress?: (processed: number, total: number, error?: Error) => void
+): Promise<{ processed: number; failed: number }> {
+  // Two drains at once would send every insert twice.
+  draining ??= drainQueue(onProgress).finally(() => {
+    draining = null;
+  });
+  return draining;
+}
+
+async function drainQueue(
   onProgress?: (processed: number, total: number, error?: Error) => void
 ): Promise<{ processed: number; failed: number }> {
   const queue = await idbGetOfflineQueue();
@@ -149,21 +318,22 @@ export async function processOfflineQueue(
 
   let processed = 0;
   let failed = 0;
-  const remaining: IdbQueueEntry[] = [];
+  const sent = new Set<string>();
 
   for (let i = 0; i < queue.length; i++) {
     try {
       await replayOne(queue[i]);
+      sent.add(queue[i].id);
       processed++;
       onProgress?.(processed, queue.length);
     } catch (e) {
       failed++;
-      remaining.push(queue[i]);
       onProgress?.(processed, queue.length, e as Error);
     }
   }
 
-  await idbSetOfflineQueue(remaining);
+  // Only what was sent is removed: writes queued during the drain stay.
+  await editQueue((current) => current.filter((e) => !sent.has(e.id)));
   if (processed > 0) {
     const nowIso = new Date().toISOString();
     lastSyncAt = nowIso;

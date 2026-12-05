@@ -410,6 +410,9 @@ For detox habits, the system shall automatically compute target values based on 
 #### FR-HABIT-012: Habit Notifications
 The system shall send reminders for habits scheduled on specific days/times.
 
+#### FR-HABIT-014: Touch Targets (Phone Apps)
+In the iOS and Android apps, habit edit and delete controls shall be at least 44pt and shall not depend on hover.
+
 #### FR-HABIT-013: Habit Stats & Adherence Modal
 Clicking any habit in list, card, or matrix views shall open an interactive habit statistics modal (`HabitStatsModal.tsx`) presenting:
 - Full light and dark theme compatibility utilizing semantic design tokens (`bg-card`, `text-card-foreground`, `border-border`, `bg-secondary`, `text-foreground`).
@@ -742,6 +745,20 @@ Applying a meal swap ("Just this day" or "Change the plan") shall require an int
 Users shall be able to mark an unlogged workout day (from 7 days before today onward) as skipped ("Not going today" on today, "Mark as skipped" on other eligible dates; hidden while `useDayLogs` is loading or if any set is logged for that date). Skipped dates (`skippedWorkoutDays`, sorted unique `yyyy-MM-dd` strings) shall persist locally in `useUIStore` and sync via `user_app_settings` (`parsePersistedUiFromRemote` in `src/lib/userAppSettings.ts`). In `resolveDay` (`src/lib/bioPlan.ts`), a skipped date shall resolve with `skipped: true`, `workout: null`, and `gymTime: null` (taking precedence over any per-date workout override), and each subsequent date shall shift its planned workout and rest weekday backward by the count of earlier skipped dates (`subDays(date, shift)`), while fasting, Hijri date, day kind, and meals remain anchored to the calendar date. On shifted days (`shift > 0`), `TodayView.tsx` shall display the shift count with a confirmed "Reset schedule" action (`clearSkippedWorkoutDays`), allow per-date "Undo skip" (`unskipWorkoutDay`), and show "Skipped" in the hero card and week strip (including `aria-label`). Arabic (`ar`) and Egyptian Arabic (`ar-EG`) strings shall live in `src/lib/i18n/phrases/skip-day.json`.
 
 ---
+
+#### FR-HEALTH-033: Plan Habits (Gym, Meals, Fasting)
+When the database has `habits.plan_schedule`, the Plan tab shall offer "Show in my day" for Gym, Meals and Fasting, each off by default, shown as a habit or as a task, with optional reminders. Each is one habit per user with a fixed id derived from the user id. The app shall store the dates it is due (today and 30 days ahead, plus up to 60 past days not yet recorded) only after a successful online read of the plan, day changes and skipped days. A recorded past date shall change only through an explicit action on it: a per-date change rewrites that date; a skip or its removal rewrites the gym from that date. A skipped gym day is not due and breaks no streak. Switching an item off keeps its history, and the days it was off are not due. Plan habits earn points and count in adherence like other habits, and cannot be ticked ahead of their day. Ticking Meals today ticks today's planned meals; unticking it, ticking a past date and rescuing a streak write no meal ticks. Ticking every planned meal, saving a set or pressing "Mark workout done" or "Fast kept" records the habit.
+
+#### FR-HEALTH-034: Plan Habits in Calendar and Reminders
+Due plan items shall appear in the calendar as read-only items that open the Health screen. Reminders (before the gym, a time to log meals, the evening before a run of fasts, and at Maghrib) shall offer Done, "Not going" or "In 30 min" buttons as fitting; a press shall be recorded with the user id, applied once the app is ready, retried on failure and discarded after three days. Privacy mode shall hide plan details in reminder text, the calendar and lists. The server push and calendar feed read the saved dates and behave as before without the migration; server push text names no workout or fasting reason.
+
+#### FR-HEALTH-035: Unsaved Settings
+A settings change that could not be saved shall stay marked on the device, be sent again on reconnect or next start, and not be replaced by the server copy before then.
+
+---
+
+#### FR-HEALTH-036: Rest Timer
+Set logging shall offer a rest countdown of the slot's rest time that keeps correct time across backgrounding, gives a haptic when it ends and, in the phone apps with notifications already allowed and reminders on, schedules a notification for that moment. Stopping the timer cancels it; a reminder refresh does not.
 
 ### 3.10 Notes & Knowledge Management
 
@@ -1222,7 +1239,7 @@ The system shall support web push notifications via Service Worker and VAPID.
 The system shall support native iOS push notifications via Capacitor Push Notifications plugin.
 
 #### FR-NOTIF-003: Local Notifications (iOS)
-The system shall schedule and manage native iOS local notifications for tasks, habits, and events.
+The system shall schedule and manage native iOS local notifications for tasks, habits, events and prayers, and refresh them when data changes, on resume and when the date changes. It shall keep at most 60 reminders plus snoozes within the iOS limit of 64, giving each kind a guaranteed share, and shall not cancel a snooze unless its item has been completed. Notification text and buttons shall follow the app language. When the user turns reminders off, nothing shall be scheduled until they turn them on. Marking a prayer from a reminder shall store `Prayed` or `Late`.
 
 #### FR-NOTIF-004: Local Notifications (Desktop)
 The desktop app shall raise task, habit and calendar event reminders as native notifications while it is running (including when hidden in the tray). Settings shall allow reminders to be switched off and a test notification to be sent.
@@ -1283,7 +1300,13 @@ The system shall display sync status (last sync time, pending queue length).
 The system shall process the offline queue when the browser/app detects network reconnection.
 
 #### FR-OFFLINE-008: Conflict Handling
-If an offline operation fails due to server-side conflicts, it shall remain in the queue for retry.
+If an offline operation fails due to server-side conflicts, it shall remain in the queue for retry. A habit, meal or prayer tick the database can never accept (deleted parent, invalid value) shall be dropped.
+
+#### FR-OFFLINE-009: Offline Ticks
+Habit ticks, meal ticks and reminder "Done" presses that cannot be sent shall be queued, shown at once and replayed later; the latest state per item and date wins. Points shall be paid only when a write changes the completion state.
+
+#### FR-OFFLINE-010: Foreground Refresh (Phone Apps)
+The phone apps shall not refetch all queries on a timer. After at least five minutes away they shall refetch only tasks, habits, habit logs, calendar events, prayers and meal ticks.
 
 ---
 
@@ -1370,7 +1393,7 @@ Charts in the Android app shall show their tooltip on tap, draw no focus outline
 In the Android app, the Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics and Chat routes shall resolve their colours to Material 3 roles (except dialogs rendered outside the page), show no title that repeats the top app bar, and fit a 360dp-wide screen. Buttons shall be at least 48dp high and wide (the Quran reader's inline controls excepted), and hover-only buttons shall be visible. Azkar and Qadaa shall be laid out right to left, with numbers, percentages and dates kept in reading order. Cairo, Amiri and Scheherazade New shall be bundled in the app. Routes without the navigation bar shall keep their content above the bottom system bar. System back shall close Quran sheets, modals and full-screen reading. The Focus picture-in-picture control shall be hidden. Web, iOS and pake layouts shall not change.
 
 #### FR-AND-018: Android Notifications
-The Android app shall create the notification channels `tasks`, `habits`, `prayers` and `finance`, and schedule task, calendar event, habit and prayer reminders with `syncAllLocalNotifications` when their data changes and on app resume, never by polling. Calendar events use the `tasks` channel. Reminders shall use exact alarms only when the user has allowed them, and shall never open the exact-alarm system screen without a user tap. Scheduling shall not request the notification permission (the permissions screen and Settings do). Snoozed reminders shall survive a re-sync. A tap shall open the matching route inside the app. Sign-out shall cancel pending and delivered reminders. When a bank SMS is queued while the app is not visible, the native side shall post a `finance` notification with the message count and no message text, and remove it when the app is opened or the queue is empty. Settings → Notifications shall replace the web push section. No remote push is registered without `android/app/google-services.json`. Web, iOS and pake shall not change.
+The Android app shall create the notification channels `tasks`, `habits`, `prayers`, `finance` and `health`, and schedule task, calendar event, habit and prayer reminders with `syncAllLocalNotifications` when their data changes and on app resume, never by polling. Calendar events use the `tasks` channel. Reminders shall use exact alarms only when the user has allowed them, and shall never open the exact-alarm system screen without a user tap. Scheduling shall not request the notification permission (the permissions screen and Settings do). At most 100 reminders, snoozes included, are pending. Snoozed reminders shall survive a re-sync. A tap shall open the matching route inside the app. Sign-out shall cancel pending and delivered reminders. When a bank SMS is queued while the app is not visible, the native side shall post a `finance` notification with the message count and no message text, and remove it when the app is opened or the queue is empty. Settings → Notifications shall replace the web push section. No remote push is registered without `android/app/google-services.json`. Web, iOS and pake shall not change.
 
 #### FR-AND-019: Android App Identity
 The Android app shall be named lifeOS and provide an adaptive launcher icon with background, foreground and monochrome layers drawn from the brand mark, plus vector launcher icons for API 24–25. Launch shall use the androidx SplashScreen API with the brand tile colour (`#161618`) and the mark, without an added delay. The notification status icon shall be the single-colour mark. `versionName` shall equal the `package.json` version and `versionCode` shall be `major * 10000 + minor * 100 + patch`; the build shall fail if the version can't be mapped.

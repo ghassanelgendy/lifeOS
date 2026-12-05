@@ -1,3 +1,5 @@
+import { cancelAllReminders } from '../lib/nativeBridge';
+import { remindersOff, setRemindersOff } from '../lib/reminderSwitch';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { Capacitor } from '@capacitor/core';
@@ -25,7 +27,8 @@ export function usePushNotifications() {
     queryFn: async () => {
       if (isNative) {
         const perm = await LocalNotifications.checkPermissions();
-        return perm.display === 'granted' ? 'granted' : perm.display === 'denied' ? 'denied' : 'default';
+        if (perm.display === 'granted') return remindersOff() ? 'default' : 'granted';
+        return perm.display === 'denied' ? 'denied' : 'default';
       }
       return getNotificationPermission();
     },
@@ -41,6 +44,7 @@ export function usePushNotifications() {
       if (isNative) {
         const perm = await LocalNotifications.requestPermissions();
         if (perm.display !== 'granted') throw new Error('Notification permission denied');
+        setRemindersOff(false);
         return true;
       }
 
@@ -73,8 +77,9 @@ export function usePushNotifications() {
   const disableMutation = useMutation({
     mutationFn: async () => {
       if (isNative) {
-        // Cancel scheduled notifications
-        await LocalNotifications.cancel({ notifications: [] });
+        // Saved first, so a re-sync running now cannot schedule them again.
+        setRemindersOff(true);
+        await cancelAllReminders();
         return true;
       }
 

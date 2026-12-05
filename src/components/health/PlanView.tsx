@@ -14,6 +14,7 @@ import { FormActions } from './FormActions';
 import { MealList } from './MealList';
 import { MealForm } from './MealForm';
 import { MealSwapModal } from './MealSwapModal';
+import { PlanIntegrationCard } from './PlanIntegrationCard';
 
 type Editing =
   | { type: 'day'; weekday: number }
@@ -35,6 +36,8 @@ export function PlanView({ plan }: { plan: TrainingPlan }) {
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
       <div className="min-w-0 space-y-6">
+        <PlanIntegrationCard />
+
         <section>
           <SectionTitle>Training week</SectionTitle>
           <Card className="overflow-hidden">

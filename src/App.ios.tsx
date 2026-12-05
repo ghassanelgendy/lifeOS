@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { useUIStore } from './stores/useUIStore';
@@ -10,15 +10,12 @@ import { Keyboard } from '@capacitor/keyboard';
 import { Capacitor } from '@capacitor/core';
 
 import { seedDatabase } from './db/seed';
-import { useQuery } from '@tanstack/react-query';
 import { supabase } from './lib/supabase';
 import { askAI, extractJSON } from './lib/ai';
-import { processOfflineQueue, isOnline, addToOfflineQueue } from './lib/offlineSync';
+import { isOnline, addToOfflineQueue } from './lib/offlineSync';
+import { startForegroundSync } from './lib/foregroundSync';
 import { checkAndApplyUpdates } from './lib/otaUpdater';
-import { setupDeepLinkListener, triggerHaptics, initializeNativeApp, syncStatusBar, syncAllLocalNotifications, setupNotificationActionListeners, registerNotificationActionTypes, syncAndroidNativeBridge } from './lib/nativeBridge';
-import { useTasks } from './hooks/useTasks';
-import { useHabits, useTodayHabitLogs, useHabitAverages } from './hooks/useHabits';
-import { useCalendarEvents } from './hooks/useCalendar';
+import { setupDeepLinkListener, triggerHaptics, initializeNativeApp, syncStatusBar, setupNotificationActionListeners, registerNotificationActionTypes, syncAndroidNativeBridge } from './lib/nativeBridge';
 import { useTransactionsRealtime } from './hooks/useFinance';
 import { useAzkarRealtime } from './hooks/useAzkar';
 import { useAndroidKeyboardInset } from './hooks/useAndroidKeyboardInset';
@@ -29,14 +26,16 @@ import { isAndroidNative, parseAuthCallbackUrl } from './lib/androidAuth';
 import { syncAndroidSystemBars } from './lib/androidSystemBars';
 import { AndroidAuthDeepLinks } from './components/AndroidAuthDeepLinks';
 import { AndroidBackNavigation } from './components/AndroidBackNavigation';
-import { AndroidNotifications } from './components/AndroidNotifications';
+import { AndroidNotifications, IosNotifications } from './components/AndroidNotifications';
+import { NotificationTapRouter } from './components/NotificationTapRouter';
+import { PlanHabitSync } from './components/PlanHabitSync';
+import { openInAppRoute } from './lib/openInAppRoute';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import { ConsentHost } from './components/legal/ConsentHost';
 import Legal from './routes/Legal';
 import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
-import { usePushNotifications } from './hooks/usePushNotifications';
 import { useUserAppSettingsSync } from './hooks/useUserAppSettingsSync';
 import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -153,87 +152,14 @@ function AppInner() {
   const { user } = useAuth();
   useAndroidKeyboardInset(); // Android APK only
   useAndroidSmsImport(); // Android APK only: parse queued bank SMS on start and resume
-  const { data: tasks } = useTasks();
-  const { data: habits } = useHabits();
-  const { data: events } = useCalendarEvents();
   useTransactionsRealtime(); // refetch transactions (and expenses) when table changes
   useAzkarRealtime(); // refetch azkar favorites/progress when changed from another device
   useDailyPointsSync(); // Run daily points sync worker in the background
-  const { isEnabled: isPushEnabled } = usePushNotifications();
-
-  const lat = useUIStore((s) => s.prayerLatitude);
-  const lng = useUIStore((s) => s.prayerLongitude);
-
-  const { data: prayerSettings } = useQuery({
-    queryKey: ['local-push-prayer-settings', user?.id],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('prayer_notification_settings')
-        .select('*, prayer_habit:prayer_habits(*)')
-        .eq('user_id', user!.id);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user?.id && !isAndroidNative(),
-  });
-
-  const { data: todayHabitLogs = [] } = useTodayHabitLogs();
-  const { data: habitAverages = {} } = useHabitAverages();
-
-  const todayStr = new Date().toLocaleDateString('en-CA');
-  const { data: todayPrayerLogs = [] } = useQuery({
-    queryKey: ['today-prayer-logs-for-notifs', user?.id, todayStr],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('prayer_logs')
-        .select('*')
-        .eq('user_id', user!.id)
-        .eq('date', todayStr);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user?.id && !isAndroidNative(),
-  });
-
-  const [quranSyncTrigger, setQuranSyncTrigger] = useState(0);
-
-  useEffect(() => {
-    const handleQuranPlanChange = () => {
-      setQuranSyncTrigger((prev) => prev + 1);
-    };
-    window.addEventListener('quran_plan_updated', handleQuranPlanChange);
-    window.addEventListener('storage', handleQuranPlanChange);
-    return () => {
-      window.removeEventListener('quran_plan_updated', handleQuranPlanChange);
-      window.removeEventListener('storage', handleQuranPlanChange);
-    };
-  }, []);
-
   useEffect(() => {
     if (user?.id) {
       void syncAndroidNativeBridge(user.id);
     }
   }, [user?.id]);
-
-  useEffect(() => {
-    if (isAndroidNative() || !tasks || !habits || !events) return;
-    // Debounce notification sync by 350ms to prevent rapid consecutive cancel/re-schedule cycles
-    const timer = setTimeout(() => {
-      void syncAllLocalNotifications(
-        tasks,
-        habits,
-        events,
-        prayerSettings ?? [],
-        lat,
-        lng,
-        todayHabitLogs,
-        todayPrayerLogs,
-        habitAverages
-      );
-    }, 350);
-
-    return () => clearTimeout(timer);
-  }, [tasks, habits, events, prayerSettings, lat, lng, todayHabitLogs, todayPrayerLogs, isPushEnabled, habitAverages, quranSyncTrigger]);
 
   useEffect(() => {
     if (isOnline()) seedDatabase();
@@ -274,7 +200,7 @@ function AppInner() {
               refresh_token: refreshToken || '',
             }).then(() => {
               void triggerHaptics('success');
-              window.location.href = '/dashboard';
+              openInAppRoute('/dashboard');
             }).catch((err) => {
               console.error('Failed to set Supabase session from deep link:', err);
             });
@@ -285,22 +211,26 @@ function AppInner() {
         // Handlers for deep link paths
         if (parsedUrl.host === 'dashboard') {
           // Handled by router — app opens to dashboard route by default
-          window.location.href = '/dashboard';
+          openInAppRoute('/dashboard');
         } else if (parsedUrl.host === 'tasks') {
           const params = new URLSearchParams(parsedUrl.search);
           if (params.get('quick') === 'add' || params.get('action') === 'new') {
-            window.location.href = '/tasks?quick=add';
+            openInAppRoute('/tasks?quick=add');
           } else {
-            window.location.href = '/tasks';
+            openInAppRoute('/tasks');
           }
+        } else if (parsedUrl.host === 'health') {
+          openInAppRoute('/health');
+        } else if (parsedUrl.host === 'habits') {
+          openInAppRoute('/habits');
         } else if (parsedUrl.host === 'calendar') {
-          window.location.href = '/calendar';
+          openInAppRoute('/calendar');
         } else if (parsedUrl.host === 'finance') {
           const params = new URLSearchParams(parsedUrl.search);
           if (params.get('quick') === 'expense' || params.get('action') === 'new') {
-            window.location.href = '/finance?quick=expense';
+            openInAppRoute('/finance?quick=expense');
           } else {
-            window.location.href = '/finance';
+            openInAppRoute('/finance');
           }
         } else if (parsedUrl.host === 'quran') {
           const params = new URLSearchParams(parsedUrl.search);
@@ -322,7 +252,7 @@ function AppInner() {
           void triggerHaptics('light');
           window.dispatchEvent(new CustomEvent('lifeos:openQuran', { detail: { page, surah, mode, tab } }));
           if (window.location.pathname !== '/quran') {
-            window.location.href = '/quran';
+            openInAppRoute('/quran');
           }
         } else if (parsedUrl.host === 'braindump' || parsedUrl.host === 'brain-dump') {
           const params = new URLSearchParams(parsedUrl.search);
@@ -408,24 +338,10 @@ function AppInner() {
     };
   }, []);
 
+  // Sends queued offline writes and refetches what may have changed while away. No polling.
+  useEffect(() => startForegroundSync(queryClient), []);
+
   useEffect(() => {
-    let syncInProgress = false;
-
-    const handleOnline = async () => {
-      if (syncInProgress) return;
-      syncInProgress = true;
-      try {
-        const { processed } = await processOfflineQueue();
-        if (processed > 0) {
-          await queryClient.invalidateQueries();
-        } else {
-          queryClient.invalidateQueries();
-        }
-      } finally {
-        syncInProgress = false;
-      }
-    };
-
     // Catch-up & Midnight Automated Brain Dump Note AI Organization on iOS
     const getLocalDateString = () => {
       const d = new Date();
@@ -515,46 +431,13 @@ function AppInner() {
 
     void processYesterdayUnorganizedBrainDumps();
 
-    window.addEventListener('online', handleOnline);
-
     const onVisibilityChange = () => {
       if (document.visibilityState === 'visible' && isOnline()) {
-        void handleOnline();
         void processYesterdayUnorganizedBrainDumps();
       }
     };
     document.addEventListener('visibilitychange', onVisibilityChange);
-
-    // 🔇 DRASTICALLY reduced from 10s → 120s to stop burning API egress.
-    // The offline queue drains on every visibility change and online event anyway.
-    const pollInterval = setInterval(() => {
-      if (isOnline()) {
-        void handleOnline();
-      }
-    }, 120_000);
-
-    // Listen for background sync messages from the service worker
-    if ('serviceWorker' in navigator) {
-      const onMessage = (event: MessageEvent) => {
-        const data: unknown = event.data;
-        if (typeof data === 'object' && data !== null && 'type' in data && (data as { type?: unknown }).type === 'LIFEOS_SYNC_OFFLINE_QUEUE') {
-          void handleOnline();
-        }
-      };
-      navigator.serviceWorker.addEventListener('message', onMessage);
-      return () => {
-        clearInterval(pollInterval);
-        window.removeEventListener('online', handleOnline);
-        document.removeEventListener('visibilitychange', onVisibilityChange);
-        navigator.serviceWorker.removeEventListener('message', onMessage);
-      };
-    }
-
-    return () => {
-      clearInterval(pollInterval);
-      window.removeEventListener('online', handleOnline);
-      document.removeEventListener('visibilitychange', onVisibilityChange);
-    };
+    return () => document.removeEventListener('visibilitychange', onVisibilityChange);
   }, []);
 
   // PWA: when a new service worker takes over, reload so the app gets latest code.
@@ -623,6 +506,9 @@ function AppInner() {
         <AndroidAuthDeepLinks />
         <AndroidBackNavigation />
         <AndroidNotifications />
+        <PlanHabitSync />
+        <IosNotifications />
+        <NotificationTapRouter />
         <ConsentHost />
         <Routes>
           {/* Android APK only (redirects home elsewhere). Outside AppShell: full screen, no account data. */}

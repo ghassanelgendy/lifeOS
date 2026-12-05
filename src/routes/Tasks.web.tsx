@@ -1,3 +1,5 @@
+import { postponeDue } from '../lib/postponeDue';
+import { planEntry, planSourceOf } from '../lib/planHabits';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -640,14 +642,10 @@ export default function Tasks() {
         return;
       }
       const dueDate = parseDueDateTime(task.due_date, task.due_time);
-      const next = addHours(dueDate, 1);
       updateTask.mutate(
         {
           id: taskId,
-          data: {
-            due_date: next.toISOString().split('T')[0],
-            due_time: format(next, 'HH:mm'),
-          },
+          data: postponeDue(dueDate),
         },
         { onSettled: clearParams }
       );
@@ -832,6 +830,7 @@ export default function Tasks() {
     const todayDow = new Date().getDay();
     const habitsToShow = allHabits.filter((h) => {
       if (!h.show_in_tasks) return false;
+      if (planSourceOf(h)) return planEntry(h, todayStr)?.due === true;
       if (h.frequency !== 'Weekly') return true;
       const weeklyDays = h.week_days ?? [];
       if (!weeklyDays.length) return true; // Backward-compatible: no explicit days means any day.
@@ -850,7 +849,7 @@ export default function Tasks() {
         completed_at: isCompleted ? habitLog?.completed_at : undefined,
         priority: 'none' as TaskPriority,
         due_date: todayStr,
-        due_time: habit.time || undefined,
+        due_time: planEntry(habit, todayStr)?.time || habit.time || undefined,
         reminder: undefined,
         list_id: undefined,
         project_id: undefined,
@@ -1946,13 +1945,9 @@ export default function Tasks() {
   // Postpone task by 1 hour (for swipe action)
   const handlePostponeTask = (task: Task) => {
     const dueDate = parseDueDateTime(task.due_date, task.due_time);
-    const next = addHours(dueDate, 1);
     updateTask.mutate({
       id: task.id,
-      data: {
-        due_date: next.toISOString().split('T')[0],
-        due_time: format(next, 'HH:mm'),
-      },
+      data: postponeDue(dueDate),
     });
   };
 
@@ -2777,7 +2772,7 @@ export default function Tasks() {
                       onClick={async () => {
                         try {
                           setIsParsing(true);
-                          const systemPrompt = `You are an expert natural language task parser. Parse the task description relative to today's date: ${new Date().toISOString().split('T')[0]} (which is a ${format(new Date(), 'EEEE')}).
+                          const systemPrompt = `You are an expert natural language task parser. Parse the task description relative to today's date: ${format(new Date(), 'yyyy-MM-dd')} (which is a ${format(new Date(), 'EEEE')}).
 Extract:
 - title (string): Clean task title without dates/times/priorities.
 - due_date (string, format YYYY-MM-DD, optional): The computed due date.
@@ -2814,7 +2809,7 @@ Return ONLY raw JSON.`;
                       onClick={async () => {
                         try {
                           setIsParsing(true);
-                          const systemPrompt = `You are an expert natural language task parser specialized in Egyptian Arabic dialect (اللهجة المصرية) and English mixed inputs. Parse the task description relative to today's date: ${new Date().toISOString().split('T')[0]} (which is a ${format(new Date(), 'EEEE')}).
+                          const systemPrompt = `You are an expert natural language task parser specialized in Egyptian Arabic dialect (اللهجة المصرية) and English mixed inputs. Parse the task description relative to today's date: ${format(new Date(), 'yyyy-MM-dd')} (which is a ${format(new Date(), 'EEEE')}).
 
 Understand Egyptian dialect expressions for dates and relative times:
 - "النهارده" = today
