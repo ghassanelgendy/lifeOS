@@ -4,7 +4,7 @@ evaluation, int8 export, evaluation of the int8 file, latency.
 
     python run_all.py --work <dir> --gpu 6gb          # RTX 3060 laptop
     python run_all.py --work <dir> --gpu 12gb         # RTX 3060 desktop
-    python run_all.py --work <dir> --gpu cpu --examples 96000 --freeze-layers 3
+    python run_all.py --work <dir> --gpu cpu --examples 112000 --freeze-layers 3
     add --real real/messages.jsonl to also train on and score local labelled messages
     add --curve to train several sizes and tabulate score against number of examples
 """

@@ -10,7 +10,7 @@ the CPU run and the gate: `docs/variety-loop/SMS-ENCODER-RESULTS.md`. Nothing he
 |---|---|
 | GPU | NVIDIA RTX 3060, 6 GB (laptop) or 12 GB (desktop), with a current driver. CPU works but is slow. |
 | OS | Windows 10/11 or Linux |
-| Python | 3.10 or newer (the CPU run used 3.14 on Linux; 3.12 is a safe choice) |
+| Python | 3.11 or newer (the CPU run used 3.14 on Linux; 3.12 is a safe choice) |
 | Node.js | 24 or newer (runs the app's own safety guards during evaluation) |
 | Disk | about 8 GB free |
 | Network | only for installing packages and one 480 MB model download from Hugging Face |
@@ -70,13 +70,13 @@ retrained; delete its folder to repeat it.
 
 Expected time, **estimated and not measured**: data generation is single-threaded at about 1,500
 examples per second on the cloud CPU used here, which probably limits speed. 1.5 million examples
-should take 20 to 60 minutes, and `--curve` adds about a third. Cost: electricity only (a 3060 draws
+should take 20 to 60 minutes, and `--curve` adds about a third (30 to 80 minutes). Cost: electricity only (a 3060 draws
 under 200 W, so a few cents per run). To try the setup quickly first: `--examples 20000`.
 
-On a CPU (what was done for the results document, about 2 hours on 2 cores):
+On a CPU (close to what was done for the results document; training took 100 minutes on 2 cores):
 
 ```sh
-python run_all.py --work ../../../sms-work --gpu cpu --freeze-layers 3 --examples 96000
+python run_all.py --work ../../../sms-work --gpu cpu --freeze-layers 3 --examples 112000
 ```
 
 ## Your real messages (optional, stays on your PC)
@@ -116,6 +116,13 @@ chosen on dev data only.
 
 Showing 99% takes volume: even with no errors at all, about 300 saved records are needed before the
 95% lower bound reaches 99%. The 81 synthetic test messages cannot establish it.
+
+## Known weakness to fix before trusting a pass
+
+Label smoothing (0.03 in `train.py`) caps confidence near 0.984, and the CPU run chose a threshold of
+0.98 that only just excluded a wrong dev record. Before judging real messages, decide a better rule
+(less smoothing, or calibration plus a finer threshold grid in `evaluate.py`) using dev data, and only
+then look at the test part.
 
 ## Files
 
