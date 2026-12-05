@@ -410,6 +410,9 @@ For detox habits, the system shall automatically compute target values based on 
 #### FR-HABIT-012: Habit Notifications
 The system shall send reminders for habits scheduled on specific days/times.
 
+#### FR-HABIT-014: Touch Targets (Phone Apps)
+In the iOS and Android apps, habit edit and delete controls shall be at least 44pt and shall not depend on hover.
+
 #### FR-HABIT-013: Habit Stats & Adherence Modal
 Clicking any habit in list, card, or matrix views shall open an interactive habit statistics modal (`HabitStatsModal.tsx`) presenting:
 - Full light and dark theme compatibility utilizing semantic design tokens (`bg-card`, `text-card-foreground`, `border-border`, `bg-secondary`, `text-foreground`).
@@ -753,6 +756,9 @@ Due plan items shall appear in the calendar as read-only items that open the Hea
 A settings change that could not be saved shall stay marked on the device, be sent again on reconnect or next start, and not be replaced by the server copy before then.
 
 ---
+
+#### FR-HEALTH-036: Rest Timer
+Set logging shall offer a rest countdown of the slot's rest time that keeps correct time across backgrounding, gives a haptic when it ends and, in the phone apps with notifications already allowed and reminders on, schedules a notification for that moment. Stopping the timer cancels it; a reminder refresh does not.
 
 ### 3.10 Notes & Knowledge Management
 

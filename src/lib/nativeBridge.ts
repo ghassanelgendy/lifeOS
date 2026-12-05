@@ -553,6 +553,7 @@ export async function syncAllLocalNotifications(
 
     // A snooze whose item has been completed since must not fire.
     const isDone = (extra: Record<string, unknown>) => {
+      if (extra.restTimer) return false;
       if (extra.planSource) return planReminderSettled(extra, habits, todayHabitLogs, todayStr);
       if (extra.taskId) return tasks.some((t) => t.id === extra.taskId && (t.is_completed || t.is_wont_do));
       if (extra.date !== todayStr) return false;

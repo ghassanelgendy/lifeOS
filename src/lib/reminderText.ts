@@ -46,6 +46,8 @@ const TEXT = {
   fastKept: ['Fast kept', 'أتممت الصيام', 'صمت الحمد لله'],
   notGoing: ['Not going', 'لن أذهب', 'مش رايح'],
   in30: ['In 30 min', 'بعد 30 دقيقة', 'كمان نص ساعة'],
+  restTitle: ['Rest over', 'انتهت الراحة', 'الراحة خلصت'],
+  restBody: ['Time for the next set of {0}', 'حان وقت المجموعة التالية من {0}', 'يلا على السِت اللي بعده من {0}'],
   gym: ['Gym', 'التمرين', 'الجيم'],
   meals: ['Meals', 'الوجبات', 'الأكل'],
   fasting: ['Fasting', 'الصيام', 'الصيام'],
