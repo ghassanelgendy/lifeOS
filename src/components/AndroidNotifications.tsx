@@ -1,14 +1,15 @@
 /**
- * Android APK: keeps the phone's reminders in step with the app's data, using the same
- * `syncAllLocalNotifications` as iOS. It re-syncs when that data changes and when the app resumes
- * (new day, permission just allowed). Nothing polls and a resume alone fetches nothing new until
- * the date changes. Renders nothing; must be inside the Router.
+ * Android APK and iOS: keeps the phone's reminders in step with the app's data. It re-syncs when
+ * that data changes, when the app resumes (permission just allowed) and when the date changes, so
+ * the 7-day window never runs down. Nothing polls and a resume alone fetches nothing new until the
+ * date changes. Renders nothing; <AndroidNotifications /> must be inside the Router.
  */
 import { useEffect, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { App as CapacitorApp } from '@capacitor/app';
+import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { useAuth } from '../hooks/useAuth';
+import { useResumeRevision } from '../hooks/useResumeRevision';
 import { useTasks } from '../hooks/useTasks';
 import { useHabits, useTodayHabitLogs, useHabitAverages } from '../hooks/useHabits';
 import { useCalendarEvents } from '../hooks/useCalendar';
@@ -57,7 +58,8 @@ function ReminderSync({ userId }: { userId: string }) {
   const lat = useUIStore((s) => s.prayerLatitude);
   const lng = useUIStore((s) => s.prayerLongitude);
 
-  // Bumped on resume and Quran plan changes; the re-render also picks up a new date.
+  // The re-render on resume and at midnight also picks up the new date.
+  const resumed = useResumeRevision();
   const [revision, setRevision] = useState(0);
   const today = new Date().toLocaleDateString('en-CA');
 
@@ -88,12 +90,9 @@ function ReminderSync({ userId }: { userId: string }) {
 
   useEffect(() => {
     const bump = () => setRevision((r) => r + 1);
-    const resume = CapacitorApp.addListener('resume', bump);
-    window.addEventListener('quran_plan_updated', bump);
-    return () => {
-      void resume.then((l) => l.remove());
-      window.removeEventListener('quran_plan_updated', bump);
-    };
+    const events = ['quran_plan_updated', 'storage'];
+    events.forEach((name) => window.addEventListener(name, bump));
+    return () => events.forEach((name) => window.removeEventListener(name, bump));
   }, []);
 
   // Without cached settings (offline first run) the other reminders are still scheduled.
@@ -120,7 +119,7 @@ function ReminderSync({ userId }: { userId: string }) {
     return () => clearTimeout(timer);
     // `settings` is a new array on each error render; its source is what matters.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tasks, habits, events, prayerSettings.data, prayerSettings.isError, lat, lng, todayHabitLogs, todayPrayerLogs, habitAverages, revision]);
+  }, [tasks, habits, events, prayerSettings.data, prayerSettings.isError, lat, lng, todayHabitLogs, todayPrayerLogs, habitAverages, revision, resumed]);
 
   return null;
 }
@@ -138,7 +137,7 @@ async function clearReminders() {
   }
 }
 
-function Scheduler() {
+function Scheduler({ taps }: { taps: boolean }) {
   const { user, loading } = useAuth();
   const signedOut = !loading && !user;
 
@@ -153,7 +152,7 @@ function Scheduler() {
 
   return (
     <>
-      <TapAndActionListener />
+      {taps && <TapAndActionListener />}
       {user && <ReminderSync userId={user.id} />}
     </>
   );
@@ -161,5 +160,10 @@ function Scheduler() {
 
 /** Renders nothing on web, iOS, desktop and demo builds. */
 export function AndroidNotifications() {
-  return isAndroidNative() && !DEMO_MODE ? <Scheduler /> : null;
+  return isAndroidNative() && !DEMO_MODE ? <Scheduler taps /> : null;
+}
+
+/** iOS: scheduling only; App.ios registers the listeners at load and <NotificationTapRouter /> routes taps. */
+export function IosNotifications() {
+  return Capacitor.getPlatform() === 'ios' && !DEMO_MODE ? <Scheduler taps={false} /> : null;
 }

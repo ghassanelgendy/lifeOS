@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { useUIStore } from './stores/useUIStore';
@@ -10,15 +10,11 @@ import { Keyboard } from '@capacitor/keyboard';
 import { Capacitor } from '@capacitor/core';
 
 import { seedDatabase } from './db/seed';
-import { useQuery } from '@tanstack/react-query';
 import { supabase } from './lib/supabase';
 import { askAI, extractJSON } from './lib/ai';
 import { processOfflineQueue, isOnline, addToOfflineQueue } from './lib/offlineSync';
 import { checkAndApplyUpdates } from './lib/otaUpdater';
-import { setupDeepLinkListener, triggerHaptics, initializeNativeApp, syncStatusBar, syncAllLocalNotifications, setupNotificationActionListeners, registerNotificationActionTypes, syncAndroidNativeBridge } from './lib/nativeBridge';
-import { useTasks } from './hooks/useTasks';
-import { useHabits, useTodayHabitLogs, useHabitAverages } from './hooks/useHabits';
-import { useCalendarEvents } from './hooks/useCalendar';
+import { setupDeepLinkListener, triggerHaptics, initializeNativeApp, syncStatusBar, setupNotificationActionListeners, registerNotificationActionTypes, syncAndroidNativeBridge } from './lib/nativeBridge';
 import { useTransactionsRealtime } from './hooks/useFinance';
 import { useAzkarRealtime } from './hooks/useAzkar';
 import { useAndroidKeyboardInset } from './hooks/useAndroidKeyboardInset';
@@ -29,7 +25,7 @@ import { isAndroidNative, parseAuthCallbackUrl } from './lib/androidAuth';
 import { syncAndroidSystemBars } from './lib/androidSystemBars';
 import { AndroidAuthDeepLinks } from './components/AndroidAuthDeepLinks';
 import { AndroidBackNavigation } from './components/AndroidBackNavigation';
-import { AndroidNotifications } from './components/AndroidNotifications';
+import { AndroidNotifications, IosNotifications } from './components/AndroidNotifications';
 import { NotificationTapRouter } from './components/NotificationTapRouter';
 import { openInAppRoute } from './lib/openInAppRoute';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
@@ -38,7 +34,6 @@ import Legal from './routes/Legal';
 import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
 import { AuthProvider } from './contexts/AuthContext';
 import { useAuth } from './hooks/useAuth';
-import { usePushNotifications } from './hooks/usePushNotifications';
 import { useUserAppSettingsSync } from './hooks/useUserAppSettingsSync';
 import { AppShell } from './components/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
@@ -155,88 +150,14 @@ function AppInner() {
   const { user } = useAuth();
   useAndroidKeyboardInset(); // Android APK only
   useAndroidSmsImport(); // Android APK only: parse queued bank SMS on start and resume
-  const { data: tasks } = useTasks();
-  const { data: habits } = useHabits();
-  const { data: events } = useCalendarEvents();
   useTransactionsRealtime(); // refetch transactions (and expenses) when table changes
   useAzkarRealtime(); // refetch azkar favorites/progress when changed from another device
   useDailyPointsSync(); // Run daily points sync worker in the background
-  const { isEnabled: isPushEnabled } = usePushNotifications();
-
-  const lat = useUIStore((s) => s.prayerLatitude);
-  const lng = useUIStore((s) => s.prayerLongitude);
-
-  const { data: prayerSettings } = useQuery({
-    // Keys sit under 'prayer-tracker' so the app's prayer edits invalidate them.
-    queryKey: ['prayer-tracker', user?.id, 'settings', 'reminders'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('prayer_notification_settings')
-        .select('*, prayer_habit:prayer_habits(*)')
-        .eq('user_id', user!.id);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user?.id && !isAndroidNative(),
-  });
-
-  const { data: todayHabitLogs = [] } = useTodayHabitLogs();
-  const { data: habitAverages = {} } = useHabitAverages();
-
-  const todayStr = new Date().toLocaleDateString('en-CA');
-  const { data: todayPrayerLogs = [] } = useQuery({
-    queryKey: ['prayer-tracker', user?.id, 'today', todayStr, 'reminders'],
-    queryFn: async () => {
-      const { data, error } = await supabase
-        .from('prayer_logs')
-        .select('*')
-        .eq('user_id', user!.id)
-        .eq('date', todayStr);
-      if (error) throw error;
-      return data;
-    },
-    enabled: !!user?.id && !isAndroidNative(),
-  });
-
-  const [quranSyncTrigger, setQuranSyncTrigger] = useState(0);
-
-  useEffect(() => {
-    const handleQuranPlanChange = () => {
-      setQuranSyncTrigger((prev) => prev + 1);
-    };
-    window.addEventListener('quran_plan_updated', handleQuranPlanChange);
-    window.addEventListener('storage', handleQuranPlanChange);
-    return () => {
-      window.removeEventListener('quran_plan_updated', handleQuranPlanChange);
-      window.removeEventListener('storage', handleQuranPlanChange);
-    };
-  }, []);
-
   useEffect(() => {
     if (user?.id) {
       void syncAndroidNativeBridge(user.id);
     }
   }, [user?.id]);
-
-  useEffect(() => {
-    if (isAndroidNative() || !tasks || !habits || !events) return;
-    // Debounce notification sync by 350ms to prevent rapid consecutive cancel/re-schedule cycles
-    const timer = setTimeout(() => {
-      void syncAllLocalNotifications(
-        tasks,
-        habits,
-        events,
-        prayerSettings ?? [],
-        lat,
-        lng,
-        todayHabitLogs,
-        todayPrayerLogs,
-        habitAverages
-      );
-    }, 350);
-
-    return () => clearTimeout(timer);
-  }, [tasks, habits, events, prayerSettings, lat, lng, todayHabitLogs, todayPrayerLogs, isPushEnabled, habitAverages, quranSyncTrigger]);
 
   useEffect(() => {
     if (isOnline()) seedDatabase();
@@ -628,6 +549,7 @@ function AppInner() {
         <AndroidAuthDeepLinks />
         <AndroidBackNavigation />
         <AndroidNotifications />
+        <IosNotifications />
         <NotificationTapRouter />
         <ConsentHost />
         <Routes>
