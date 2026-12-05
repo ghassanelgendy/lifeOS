@@ -1222,7 +1222,7 @@ The system shall support web push notifications via Service Worker and VAPID.
 The system shall support native iOS push notifications via Capacitor Push Notifications plugin.
 
 #### FR-NOTIF-003: Local Notifications (iOS)
-The system shall schedule and manage native iOS local notifications for tasks, habits, and events.
+The system shall schedule and manage native iOS local notifications for tasks, habits, events and prayers, and refresh them when data changes, on resume and when the date changes. It shall keep at most 60 reminders plus snoozes within the iOS limit of 64, giving each kind a guaranteed share, and shall not cancel a snooze unless its item has been completed. Notification text and buttons shall follow the app language. When the user turns reminders off, nothing shall be scheduled until they turn them on. Marking a prayer from a reminder shall store `Prayed` or `Late`.
 
 #### FR-NOTIF-004: Local Notifications (Desktop)
 The desktop app shall raise task, habit and calendar event reminders as native notifications while it is running (including when hidden in the tray). Settings shall allow reminders to be switched off and a test notification to be sent.
@@ -1283,7 +1283,13 @@ The system shall display sync status (last sync time, pending queue length).
 The system shall process the offline queue when the browser/app detects network reconnection.
 
 #### FR-OFFLINE-008: Conflict Handling
-If an offline operation fails due to server-side conflicts, it shall remain in the queue for retry.
+If an offline operation fails due to server-side conflicts, it shall remain in the queue for retry. A habit, meal or prayer tick the database can never accept (deleted parent, invalid value) shall be dropped.
+
+#### FR-OFFLINE-009: Offline Ticks
+Habit ticks, meal ticks and reminder "Done" presses that cannot be sent shall be queued, shown at once and replayed later; the latest state per item and date wins. Points shall be paid only when a write changes the completion state.
+
+#### FR-OFFLINE-010: Foreground Refresh (Phone Apps)
+The phone apps shall not refetch all queries on a timer. After at least five minutes away they shall refetch only tasks, habits, habit logs, calendar events, prayers and meal ticks.
 
 ---
 
@@ -1370,7 +1376,7 @@ Charts in the Android app shall show their tooltip on tap, draw no focus outline
 In the Android app, the Quran, Azkar, Qadaa, Weekly planner, Focus, Points, Analytics and Chat routes shall resolve their colours to Material 3 roles (except dialogs rendered outside the page), show no title that repeats the top app bar, and fit a 360dp-wide screen. Buttons shall be at least 48dp high and wide (the Quran reader's inline controls excepted), and hover-only buttons shall be visible. Azkar and Qadaa shall be laid out right to left, with numbers, percentages and dates kept in reading order. Cairo, Amiri and Scheherazade New shall be bundled in the app. Routes without the navigation bar shall keep their content above the bottom system bar. System back shall close Quran sheets, modals and full-screen reading. The Focus picture-in-picture control shall be hidden. Web, iOS and pake layouts shall not change.
 
 #### FR-AND-018: Android Notifications
-The Android app shall create the notification channels `tasks`, `habits`, `prayers` and `finance`, and schedule task, calendar event, habit and prayer reminders with `syncAllLocalNotifications` when their data changes and on app resume, never by polling. Calendar events use the `tasks` channel. Reminders shall use exact alarms only when the user has allowed them, and shall never open the exact-alarm system screen without a user tap. Scheduling shall not request the notification permission (the permissions screen and Settings do). Snoozed reminders shall survive a re-sync. A tap shall open the matching route inside the app. Sign-out shall cancel pending and delivered reminders. When a bank SMS is queued while the app is not visible, the native side shall post a `finance` notification with the message count and no message text, and remove it when the app is opened or the queue is empty. Settings → Notifications shall replace the web push section. No remote push is registered without `android/app/google-services.json`. Web, iOS and pake shall not change.
+The Android app shall create the notification channels `tasks`, `habits`, `prayers` and `finance`, and schedule task, calendar event, habit and prayer reminders with `syncAllLocalNotifications` when their data changes and on app resume, never by polling. Calendar events use the `tasks` channel. Reminders shall use exact alarms only when the user has allowed them, and shall never open the exact-alarm system screen without a user tap. Scheduling shall not request the notification permission (the permissions screen and Settings do). At most 100 reminders, snoozes included, are pending. Snoozed reminders shall survive a re-sync. A tap shall open the matching route inside the app. Sign-out shall cancel pending and delivered reminders. When a bank SMS is queued while the app is not visible, the native side shall post a `finance` notification with the message count and no message text, and remove it when the app is opened or the queue is empty. Settings → Notifications shall replace the web push section. No remote push is registered without `android/app/google-services.json`. Web, iOS and pake shall not change.
 
 #### FR-AND-019: Android App Identity
 The Android app shall be named lifeOS and provide an adaptive launcher icon with background, foreground and monochrome layers drawn from the brand mark, plus vector launcher icons for API 24–25. Launch shall use the androidx SplashScreen API with the brand tile colour (`#161618`) and the mark, without an added delay. The notification status icon shall be the single-colour mark. `versionName` shall equal the `package.json` version and `versionCode` shall be `major * 10000 + minor * 100 + patch`; the build shall fail if the version can't be mapped.

@@ -530,6 +530,8 @@ Client Handlers:
   Desktop app: reminders raised by the running app as native notifications
 ```
 
+Phone apps (iOS and Android) schedule reminders on the device for the next 7 days and refresh them when data changes, on resume and at midnight. Each kind of reminder has a guaranteed share of the iOS limit of 64; snoozes survive a refresh. Reminders and their buttons use the app language. Turning reminders off stays off. A tap opens the matching screen without reloading the app.
+
 ### 7.6 Offline Sync Flow
 ```
 User Action (create/update/delete)
@@ -544,6 +546,8 @@ On Reconnect:
   → Update lastSyncAt timestamp
   → Invalidate React Query cache
 ```
+
+Habit and meal ticks, and "Done" pressed on a reminder, are queued when they cannot be sent. The phone apps drain the queue on start, reconnect and return, and do not refetch everything on a timer.
 
 ### 7.7 Personalized Onboarding Wizard & Opt-In Feature Tour
 - **Personalized First-Run Setup (`OnboardingWizardModal`):** Gated by `isRemoteUiSettingsReady` and persisted via `hasCompletedOnboarding` (automatically inferred for legacy users with `hasCompletedTour: true`), the 3-step wizard captures initial focus areas, workflow style, optional free-text intention/detox goals, and prayer location (GPS/city search). Fast-tier AI tailors the setup within a 3.5s SLA (`askAIFast`) with instant deterministic fallback (`buildRecommendedSetup`).

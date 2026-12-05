@@ -5762,7 +5762,11 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 **File Purpose:** Local reminders in the Android app, reusing the iOS scheduler.
 
 - **`lib/androidNotifications.ts`** — `REMINDER_CHANNELS`, `channelForExtra`, `routeForExtra`, `withAndroidOptions` (channel, status icon `ic_stat_lifeos`, exact alarm only if allowed), `snoozedExtra` / `replaceableReminders`. All are pass-throughs off Android; `lib/nativeBridge.ts` calls them.
-- **`components/AndroidNotifications.tsx`** — Mounted in `App.web.tsx` (renders nothing elsewhere and in demo mode). Creates channels, registers action buttons and the tap listener, runs `syncAllLocalNotifications` on data changes and resume, and clears reminders on sign-out.
+- **`components/AndroidNotifications.tsx`** — `AndroidNotifications` and `IosNotifications`, mounted in `App.ios.tsx` (the iOS and Android entry). Runs `syncAllLocalNotifications` on data changes, resume and midnight (`hooks/useResumeRevision.ts`), and clears reminders on sign-out. On Android it also creates channels and registers action buttons and the tap listener; iOS taps go through `components/NotificationTapRouter.tsx` and `hooks/useOpenReminderTap.ts`.
+- **`lib/notificationBudget.ts`** — Shares the pending-notification limit between kinds of reminder.
+- **`lib/reminderText.ts`**, **`lib/reminderSwitch.ts`** — Reminder wording in `en` / `ar` / `ar-EG`; the saved "reminders off" choice.
+- **`lib/offlineSync.ts`** — Also holds the idempotent writes for habit logs, meal logs and prayers (`writeHabitLog`, `writeMealLog`, `writePrayerDone`) and their queued forms.
+- **`lib/foregroundSync.ts`**, **`lib/openInAppRoute.ts`**, **`lib/postponeDue.ts`** — Queue draining and selective refresh; router navigation from outside React; local-date postponing.
 - **`components/settings/AndroidNotificationSettings.tsx`** — Replaces the web push section of Settings through the `androidNotifications` prop.
 - **Native** — `FinanceNotifications.java` posts "bank messages waiting" from `SmsHandoffWorker` when the activity isn't started; `openSettingsScreen({ screen: 'channel', channelId })` opens one channel's settings.
 
