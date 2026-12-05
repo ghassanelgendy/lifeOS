@@ -20,7 +20,7 @@ import {
 } from '../../../supabase/functions/_shared/smsParsing.ts';
 import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
 import { classifySms, normalizeDigits, type SmsVerdict } from '../../../supabase/functions/_shared/smsGuard.ts';
-import { detectCurrency, hasCurrency } from './money.ts';
+import { detectCurrency, hasCurrency, unsafeAmount } from '../../../supabase/functions/_shared/money.ts';
 import type { SmsModel, SmsPrediction } from '../smsModel/model.ts';
 
 /** Below this the model's opinion is not used. */
@@ -284,6 +284,7 @@ function parseWithRules(sender: string, body: string, prediction?: SmsPrediction
   // currency that cannot be told apart is not assumed to be EGP.
   const currency = detectCurrency(body);
   if (currency !== 'EGP') return { kind: 'ignored', reason: 'foreign_currency' };
+  if (unsafeAmount(body, amount)) return { kind: 'ignored', reason: 'no_amount' };
 
   return {
     kind: 'transaction',

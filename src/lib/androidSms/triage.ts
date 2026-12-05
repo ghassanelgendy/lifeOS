@@ -17,7 +17,7 @@ import {
   type BankSmsIgnoreReason,
   type BankSmsResult,
 } from './bankSms.ts';
-import { detectCurrency, hasCurrency, movedAmount, moneyMentions } from './money.ts';
+import { detectCurrency, hasCurrency, movedAmount, moneyMentions } from '../../../supabase/functions/_shared/money.ts';
 
 export type ReviewReason = 'new_sender' | 'disagreement' | 'foreign_currency' | 'unsure' | 'unreadable';
 

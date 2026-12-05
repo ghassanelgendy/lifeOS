@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { normalizeDigits } from '../../../supabase/functions/_shared/smsGuard.ts';
 import { TransactionParser } from '../../../supabase/functions/_shared/smsParsing.ts';
 import { detectCurrency, parseBankSms, prepareBody } from './bankSms';
-import { hasCurrency, movedAmount, moneyMentions } from './money';
+import { hasCurrency, movedAmount, moneyMentions, unsafeAmount } from '../../../supabase/functions/_shared/money.ts';
 import { syntheticSet, MONEY_KINDS } from './syntheticSet';
 
 describe('Arabic-Indic digits', () => {
@@ -62,5 +62,43 @@ describe('synthetic set: money from invented banks', () => {
       expect(detectCurrency(body), r.id).toBe(r.expected.currency);
       expect(movedAmount(moneyMentions(body))?.value, r.id).toBe(r.expected.amount);
     }
+  });
+});
+
+describe('nothing but pounds is recorded as pounds', () => {
+  const body = (amount: string) => `Your Debit Card ****1473 was charged ${amount} at LULU. Available balance EGP 5000.00`;
+
+  it.each(['KD 5.000', 'QR 75.00', 'BD 3.500', 'RO 4.500', 'Rs 450', '20 US Dollars', '20.00 usd', 'MUR 450'])(
+    'leaves %s to the owner, never a number from elsewhere in the message',
+    (amount) => {
+      expect(parseBankSms('QNB', body(amount)).kind).toBe('ignored');
+      const parsed = new TransactionParser().parse(body(amount), 'QNB');
+      expect(unsafeAmount(body(amount), Number(parsed.amount))).not.toBeNull();
+    },
+  );
+
+  it.each<[string, string, number]>([
+    ['a foreign amount beside an Egyptian balance', 'From HSBC: AMAZON Purchase USD 35.00- Your available balance is EGP 10,000.00', 35],
+    ['the limit instead of the Turkish lira spent', 'Your card ending with 1234 was charged TRY 1200.00 at SHOP. Available limit EGP 9,000', 9000],
+    ['dollars written in Arabic', 'تم خصم 100 دولار من بطاقة 1234 عند AMAZON المتاح 5000 جنيه', 100],
+  ])('refuses %s', (_name, text, amount) => {
+    expect(unsafeAmount(text, amount)).toBe('foreign_currency');
+  });
+
+  it.each<[string, number]>([
+    ['Your Debit Card ****1473 was charged at SHOP. Available balance EGP 5000.00', 1473],
+    ['KESTREL Card 8820 tap-to-pay. Remaining 2,331.75 EGP', 8820],
+    ['تم استلام طلبكم لإصدار دفتر شيكات للحساب **3305. الرسوم 100 ج.م', 3305],
+  ])('refuses a card or account number as the amount: %s', (text, amount) => {
+    expect(unsafeAmount(text, amount)).toBe('not_amount');
+  });
+
+  it.each<[string, number]>([
+    ['Your card was charged EGP 120.00 at UBER. Available limit EGP 9,000', 120],
+    ['Successful transaction with 100.00 amount . Your new balance is EGP 0.50', 100],
+    ['Purchase of USD 10.00 (EGP 500.00) at SHOP', 500],
+    ['تم خصم مبلغ 250 ج.م من بطاقة ****1473', 250],
+  ])('accepts %s', (text, amount) => {
+    expect(unsafeAmount(text, amount)).toBeNull();
   });
 });

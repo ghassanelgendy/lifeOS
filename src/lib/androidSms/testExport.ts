@@ -9,7 +9,7 @@ import { normalizeDigits } from '../../../supabase/functions/_shared/smsGuard.ts
 import { normalizeWord } from '../smsModel/features.ts';
 import { GREETED_ROLES, GREETINGS, PARTY_CUES, PARTY_STOPS } from '../smsModel/redact.ts';
 import { VOCABULARY } from '../smsModel/vocab.ts';
-import { currencySpans } from './money.ts';
+import { currencySpans } from '../../../supabase/functions/_shared/money.ts';
 
 export const MAX_EXPORT = 100;
 

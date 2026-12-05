@@ -1,5 +1,6 @@
 /**
- * Currencies and the amounts written next to them, for banks the rules have never seen. Pure.
+ * Currencies and the amounts written next to them, for banks the rules have never seen. Pure, no
+ * imports: shared by the on-device Android parser and the `process-sms` edge function.
  * Expects text whose digits are already ASCII (`normalizeDigits`).
  * The candidate filter in SmsQueue.java must let through everything found here.
  */
@@ -75,8 +76,15 @@ const PATTERNS: Pattern[] = [
   { source: '\\bL\\.?E\\b', flags: 'i', currency: 'EGP', latin: true },
   { source: code(COMMON_CODES), currency: (m) => m, latin: true },
   { source: code(OTHER_CODES), currency: (m) => m, latin: true, needsNumber: true },
+  // The same codes in small letters, and the short forms Gulf and Asian banks write.
+  { source: code(COMMON_CODES), flags: 'i', currency: (m) => m.toUpperCase(), latin: true, needsNumber: true },
+  { source: code('KD'), currency: 'KWD', latin: true, needsNumber: true },
+  { source: code('QR'), currency: 'QAR', latin: true, needsNumber: true },
+  { source: code('BD'), currency: 'BHD', latin: true, needsNumber: true },
+  { source: code('RO'), currency: 'OMR', latin: true, needsNumber: true },
+  { source: code('Rs'), currency: null, latin: true, needsNumber: true },
   { source: code('SR|Dhs?|DHS'), currency: (m) => (m === 'SR' ? 'SAR' : 'AED'), latin: true, needsNumber: true },
-  { source: code('dollars?'), flags: 'i', currency: 'USD', latin: true, needsNumber: true },
+  { source: code('(?:US\\s+)?dollars?'), flags: 'i', currency: 'USD', latin: true, needsNumber: true },
   { source: code('euros?'), flags: 'i', currency: 'EUR', latin: true, needsNumber: true },
   { source: code('dirhams?'), flags: 'i', currency: 'AED', latin: true, needsNumber: true },
   { source: code('riyals?|dinars?'), flags: 'i', currency: null, latin: true, needsNumber: true },
@@ -183,4 +191,24 @@ export function detectCurrency(body: string): Currency {
   if (foreign.length === 0) return all.length > 0 ? 'EGP' : null;
   const moved = movedAmount(moneyMentions(body));
   return moved && moved.currency !== 'EGP' ? moved.currency : foreign[0].currency;
+}
+
+/** A number introduced as a card or account, not as money. */
+const CARD_BEFORE = /(?:\b(?:card|account|acc\.?|ending(?:\s+(?:with|in))?)|المنتهي(?:ة)?\s*ب|بطاقة(?:\s+رقم)?|حساب(?:كم)?(?:\s+رقم)?)\s*[*xX#]*\s*$/i;
+/** A three-letter code in front of the number that is no currency listed above. */
+const UNLISTED_CODE_BEFORE = /(?<![A-Za-z])(?!EGP|ATM|IPN|REF|FOR|THE|PIN|POS)[A-Z]{3}\s*$/;
+
+/**
+ * Why `amount`, as the rules read it, must not be saved as pounds; null when nothing speaks against
+ * it. `body` must have ASCII digits. The rules fall back to any number, so a card number or a date
+ * can arrive here.
+ */
+export function unsafeAmount(body: string, amount: number): 'foreign_currency' | 'not_amount' | null {
+  if (moneyMentions(body).some((m) => m.currency === 'EGP' && !m.balance && !m.fee && m.value === amount)) return null;
+  if (scan(body).some((t) => t.currency !== 'EGP')) return 'foreign_currency';
+  const written = amounts(body).filter(
+    (n) => Number(n.text.replace(/,/g, '')) === amount && !CARD_BEFORE.test(body.slice(0, n.start)),
+  );
+  if (written.length === 0) return 'not_amount';
+  return written.every((n) => UNLISTED_CODE_BEFORE.test(body.slice(0, n.start))) ? 'foreign_currency' : null;
 }

@@ -23,7 +23,7 @@ public final class SmsQueue {
     // \p{Nd}: any decimal digit, so Arabic-Indic digits count too.
     private static final Pattern PHONE_SENDER = Pattern.compile("\\+?\\p{Nd}{8,}");
     /**
-     * Wider than the parser on purpose: src/lib/androidSms/money.ts decides what is a currency.
+     * Wider than the parser on purpose: supabase/functions/_shared/money.ts decides what is a currency.
      * Egyptian pound, then Arabic words and dotted abbreviations (ر.س, د.ك...), then symbols.
      */
     private static final Pattern AMOUNT_CURRENCY = Pattern.compile(
@@ -36,8 +36,8 @@ public final class SmsQueue {
     private static final Pattern OTHER_CODE = Pattern.compile(
             "(?<![A-Za-z])(?:GBP|QAR|KWD|BHD|OMR|JOD|IQD|LYD|TND|DZD|MAD|SDG|YER|LBP|SYP|TRY|INR|PKR|CHF"
                     + "|CAD|AUD|NZD|JPY|CNY|HKD|SGD|SEK|NOK|DKK|ZAR|NGN|KES|RUB|BRL|MXN|MYR|IDR|THB|PHP|KRW"
-                    + "|PLN|CZK|HUF|RON|ILS|BDT|LKR|NPR|GHS|UGX|TZS|ETB|SR|Dhs?|DHS)(?![A-Za-z])"
-                    + "|(?i:(?<![A-Za-z])(?:dollars?|euros?|dirhams?|riyals?|dinars?)(?![A-Za-z]))");
+                    + "|PLN|CZK|HUF|RON|ILS|BDT|LKR|NPR|GHS|UGX|TZS|ETB|SR|Dhs?|DHS|KD|QR|BD|RO|Rs)(?![A-Za-z])"
+                    + "|(?i:(?<![A-Za-z])(?:gbp|qar|kwd|bhd|omr|jod|dollars?|euros?|dirhams?|riyals?|dinars?)(?![A-Za-z]))");
     private static final Pattern DIGIT = Pattern.compile("\\p{Nd}");
 
     private SmsQueue() {}
