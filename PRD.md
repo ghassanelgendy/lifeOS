@@ -270,6 +270,7 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 - Picture-in-Picture window on desktop for timer visibility
 - Session history with duration and associated task
 - State persistence across page refreshes via Zustand
+- Large text on phones: at 320dp width and a 160% system font size the timer, progress, task title and buttons wrap instead of overlapping or leaving their cards; the focused task title is shown in full, and timer durations read in Arabic units
 
 ### 5.11 Prayer Times & Spiritual Tracking
 **Purpose:** Seamless prayer tracking integrated into daily flow.
