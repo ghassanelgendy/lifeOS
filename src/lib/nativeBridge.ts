@@ -9,6 +9,7 @@ import { Badge } from '@capawesome/capacitor-badge';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import { Coordinates, CalculationMethod, PrayerTimes, Madhab } from 'adhan';
 import { addSystemLog } from './logger';
+import { isPrayerStatusComplete } from './prayerStatus';
 import { systemHapticsEnabled } from './haptics';
 import { DEMO_MODE } from './demo/demoMode';
 import { LifeOSAndroidBridge, buildNativeBridgeConfig, shouldUseNativeAuthStorage } from './androidNativeSession';
@@ -510,7 +511,7 @@ export async function syncAllLocalNotifications(
 
             // Skip scheduling if this prayer was already completed today
             const isCompletedToday = todayPrayerLogs.some(
-              (log) => log.prayer_habit_id === setting.prayer_habit_id && (log.status === 'done' || log.status === 'late')
+              (log) => log.prayer_habit_id === setting.prayer_habit_id && isPrayerStatusComplete(log.status)
             );
             if (isCompletedToday && dateString === todayStr) continue;
 
@@ -636,7 +637,7 @@ async function upsertPrayerLogWithHabitSyncDirect(
     prayerHabitId: string;
     habitId: string;
     date: string;
-    status: 'done' | 'late';
+    status: 'Prayed' | 'Late';
     userId?: string;
   }
 ) {
@@ -644,12 +645,13 @@ async function upsertPrayerLogWithHabitSyncDirect(
   const completed = true;
 
   // 1. Maybe get existing prayer log
-  const { data: existingPrayerLog } = await supabaseClient
+  const { data: existingPrayerLog, error: prayerReadError } = await supabaseClient
     .from('prayer_logs')
     .select('id')
     .eq('prayer_habit_id', input.prayerHabitId)
     .eq('date', input.date)
     .maybeSingle();
+  if (prayerReadError) throw prayerReadError;
 
   let prayerLogId: string;
   if (existingPrayerLog?.id) {
@@ -682,12 +684,13 @@ async function upsertPrayerLogWithHabitSyncDirect(
   }
 
   // 2. Sync with habit logs
-  const { data: existingHabitLog } = await supabaseClient
+  const { data: existingHabitLog, error: habitReadError } = await supabaseClient
     .from('habit_logs')
     .select('id')
     .eq('habit_id', input.habitId)
     .eq('date', input.date)
     .maybeSingle();
+  if (habitReadError) throw habitReadError;
 
   let habitLogId: string;
   if (existingHabitLog?.id) {
@@ -719,10 +722,11 @@ async function upsertPrayerLogWithHabitSyncDirect(
   }
 
   // 3. Link back
-  await supabaseClient
+  const { error: linkError } = await supabaseClient
     .from('prayer_logs')
     .update({ habit_log_id: habitLogId })
     .eq('id', prayerLogId);
+  if (linkError) throw linkError;
 }
 
 // Register notification action types so iOS shows quick-action buttons on banners.
@@ -860,8 +864,8 @@ export function setupNotificationActionListeners(
       }
     }
 
-    // HABIT: Done or Snooze 5 mins
-    if (extra.habitId && extra.date) {
+    // HABIT: Done or Snooze 5 mins. Prayer reminders carry a habitId too; they are handled below.
+    if (extra.habitId && extra.date && !extra.prayerName) {
       if (actionId === 'done') {
         try {
           const dateOnly = extra.date.split('T')[0];
@@ -933,11 +937,13 @@ export function setupNotificationActionListeners(
             prayerHabitId: extra.prayerHabitId,
             habitId: extra.habitId,
             date: extra.date,
-            status: actionId as 'done' | 'late',
+            // The database only accepts Prayed, Missed, Skipped and Late.
+            status: actionId === 'late' ? 'Late' : 'Prayed',
             userId
           });
 
           void queryClient.invalidateQueries({ queryKey: ['prayer-logs'] });
+          void queryClient.invalidateQueries({ queryKey: ['prayer-tracker'] });
           void queryClient.invalidateQueries({ queryKey: ['habit-logs'] });
           void queryClient.invalidateQueries({ queryKey: ['habits'] });
           console.log('[Notif] Prayer logged via helper:', extra.prayerName, actionId);

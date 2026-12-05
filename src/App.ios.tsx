@@ -165,7 +165,8 @@ function AppInner() {
   const lng = useUIStore((s) => s.prayerLongitude);
 
   const { data: prayerSettings } = useQuery({
-    queryKey: ['local-push-prayer-settings', user?.id],
+    // Keys sit under 'prayer-tracker' so the app's prayer edits invalidate them.
+    queryKey: ['prayer-tracker', user?.id, 'settings', 'reminders'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('prayer_notification_settings')
@@ -182,7 +183,7 @@ function AppInner() {
 
   const todayStr = new Date().toLocaleDateString('en-CA');
   const { data: todayPrayerLogs = [] } = useQuery({
-    queryKey: ['today-prayer-logs-for-notifs', user?.id, todayStr],
+    queryKey: ['prayer-tracker', user?.id, 'today', todayStr, 'reminders'],
     queryFn: async () => {
       const { data, error } = await supabase
         .from('prayer_logs')
