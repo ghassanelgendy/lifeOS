@@ -14,6 +14,8 @@ import type { TransactionRule } from '../../supabase/functions/_shared/smsParsin
 import { flushSamples, queueSample } from '../lib/smsModel/sharing';
 import { analyzeLedger, cashDirection, cashFlowFilter } from '../lib/finance/ledger';
 import { saveLearnedRule } from '../lib/finance/learnRule';
+import { applyCategories, fetchRecatHistory, type CategoryChange } from '../lib/finance/recategorize';
+import { toast } from '../components/ui/Toast';
 import { useUIStore } from '../stores/useUIStore';
 
 const TRANSACTIONS_KEY = ['transactions'];
@@ -282,6 +284,7 @@ async function learnCategoryFromCorrection(
     return await saveLearnedRule(supabase, userId, prev, data);
   } catch (err) {
     console.warn('[useUpdateTransaction] Failed to learn rule from correction:', err);
+    toast.error('Could not remember this choice');
     return null;
   }
 }
@@ -325,6 +328,47 @@ export function useUpdateTransaction() {
       if (isOnline()) queryClient.invalidateQueries({ queryKey: key });
     },
   });
+}
+
+/**
+ * Reading past transactions and changing their categories in bulk. Writes are guarded by the old
+ * category, so nothing edited meanwhile is overwritten. Deliberately no SMS learning or sharing here.
+ */
+export function useRecategorize() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const userId = user?.id;
+
+  const loadHistory = useCallback(
+    async () => (userId ? fetchRecatHistory(supabase, userId) : []),
+    [userId],
+  );
+
+  const loadRules = useCallback(async () => {
+    if (!userId) return [];
+    const { data, error } = await supabase
+      .from('transaction_rules')
+      .select('entity_pattern,bank,transaction_type,category,type')
+      .eq('user_id', userId)
+      .eq('is_active', true)
+      .order('priority', { ascending: false })
+      .order('updated_at', { ascending: false });
+    if (error) throw error;
+    return (data ?? []) as TransactionRule[];
+  }, [userId]);
+
+  const apply = useCallback(
+    async (changes: CategoryChange[]) => {
+      if (!userId || !isOnline()) return { applied: [], skipped: [], failed: changes };
+      const result = await applyCategories(supabase, userId, changes);
+      void queryClient.invalidateQueries({ queryKey: TRANSACTIONS_KEY });
+      void queryClient.invalidateQueries({ queryKey: ['analytics'] });
+      return result;
+    },
+    [userId, queryClient],
+  );
+
+  return { loadHistory, loadRules, apply };
 }
 
 export function useDeleteTransaction() {
