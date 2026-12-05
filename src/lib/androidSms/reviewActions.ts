@@ -46,8 +46,20 @@ function share(userId: string, key: string, label: SampleLabel): void {
   if (queueSample(userId, { processing_notes: key }, label)) void flushSamples(userId);
 }
 
+const confirming = new Map<string, Promise<unknown>>();
+
 /** 'duplicate' when the transaction turns out to be recorded already; nothing is added then. */
-export async function confirmReview(item: ReviewItem, decision: ReviewDecision, deps: ReviewDeps): Promise<'added' | 'duplicate'> {
+export function confirmReview(item: ReviewItem, decision: ReviewDecision, deps: ReviewDeps): Promise<'added' | 'duplicate'> {
+  // The row cannot be found while it is still uploading, so a second confirmation waits for the first.
+  const id = `${deps.userId}:${item.key}`;
+  const running = confirming.get(id);
+  if (running) return running.then(() => 'duplicate' as const);
+  const run = record(item, decision, deps).finally(() => confirming.delete(id));
+  confirming.set(id, run);
+  return run;
+}
+
+async function record(item: ReviewItem, decision: ReviewDecision, deps: ReviewDeps): Promise<'added' | 'duplicate'> {
   const amount = Math.round(decision.amount * 100) / 100;
   if (!Number.isFinite(amount) || amount <= 0) throw new Error('An amount is needed');
   const parsed = parsedFor(item, decision);

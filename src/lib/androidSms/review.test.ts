@@ -136,4 +136,28 @@ describe('confirming and dismissing', () => {
     expect(await p.receive('a', 67)).toMatchObject({ review: 0, duplicates: 1 });
     expect(shared.queueSample).toHaveBeenCalledWith('u', { processing_notes: item.key }, { kind, direction: null });
   });
+
+  it('records once when the same message is confirmed twice, even while the first upload is running', async () => {
+    const p = phone();
+    await p.receive('a', 67);
+    const [item] = await p.store.list('u');
+    // The screen was left and reopened on a slow connection: a second tap on the same message.
+    const both = await Promise.all([confirmReview(item, asRead(item), p.deps), confirmReview(item, asRead(item), p.deps)]);
+    expect(both).toEqual(['added', 'duplicate']);
+    expect(await confirmReview(item, asRead(item), p.deps)).toBe('duplicate');
+    expect(p.rows).toHaveLength(1);
+  });
+
+  it('can be confirmed after a failed upload, and a backfill does not bring it back', async () => {
+    const p = phone();
+    await p.receive('a', 67);
+    const [item] = await p.store.list('u');
+    p.insert.mockRejectedValueOnce(new Error('offline'));
+    await expect(confirmReview(item, asRead(item), p.deps)).rejects.toThrow('offline');
+    expect(await confirmReview(item, asRead(item), p.deps)).toBe('added');
+    expect(await p.receive('a', 67)).toMatchObject({ imported: 0, review: 0 });
+    // The same message under another queue id is still known by its identity.
+    expect(await p.receive('z', 67)).toMatchObject({ imported: 0, review: 0, duplicates: 1 });
+    expect(p.rows).toHaveLength(1);
+  });
 });
