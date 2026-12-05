@@ -385,3 +385,30 @@ Item 1 is worth shipping on its own before the integration.
 - src/lib/nativeBridge.ts
 - src/components/health/TodayView.tsx
 - src/App.ios.tsx (also the Android entry)
+---
+# v2 (binding; replaces anything above that conflicts). Fresh review: approve with required changes.
+Evidence and per-task gaps: REVIEW-B6.md.
+
+**Adopt the simpler design.** Keep the anchor habits. Add one additive column `habits.plan_schedule jsonb`
+(date -> {due, time, label}), written by the client up to about 30 days ahead, merge-safe, never overwriting past
+dates. Drop the marker ledger, `planLedger`, the hydrator, `version` keys, the analytics note filtering and the
+server-side Hijri port. Server surfaces and SQL read `plan_schedule`. Until the migration is applied the feature
+is hidden and everything else behaves as today. Key logic on the anchor id, not on `week_days`; heal rows that an
+old build edited.
+
+Required review changes (all binding): upserts must work with the partial unique index (add a proper unique index
+in the migration, or insert and treat 23505 as success); points use the plan-aware schedule; write the schedule only
+after a successful fetch this session of plan, overrides, day meals and settings; an override change affects only
+its own date and anchor, skip/unskip may affect later dates; streak rescue never writes meal logs; unticking the
+Meals habit never silently deletes meal logs; define past-date ticks; no nextIds race; a failed settings save keeps
+a dirty flag and retries; do not lose plan preferences in whole-blob saves; page large queries and keep egress low;
+treat `rescue` as due; never reset `created_at`; HabitStatsModal is plan-aware; a plan query error never blocks task
+or prayer reminders; snoozes count against the iOS budget; the notification action queue has user id, de-duplication,
+expiry and retry; no double points across devices; stable memoisation.
+
+User choices (defaults unless they say otherwise): one daily Meals habit; skipped gym days never break the streak;
+anchors earn points and count in adherence like other habits.
+
+**Order:** Phase A = confirmed phone defects 1-9 (include Tasks.web.tsx postpone paths and
+DashboardQuickView.web.tsx frozen today). Phase B = integration. Phase C = UX items 11, 13 and, if time allows, 12.
+Items 10, 14, 15 wait.
