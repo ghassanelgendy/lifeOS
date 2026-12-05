@@ -86,7 +86,14 @@ def main():
     effective = a.batch_size * a.accum
     updates = math.ceil(a.examples / effective)
     warm = max(10, updates // 20)
-    sched = torch.optim.lr_scheduler.LambdaLR(opt, lambda s: (s + 1) / warm if s < warm else max(0.02, 0.5 * (1 + math.cos(math.pi * (s - warm) / max(1, updates - warm)))))
+    clock = {"done": 0.0}  # share of --max-minutes used, so a run cut by time still ends at a low rate
+
+    def rate_at(s):
+        if s < warm:
+            return (s + 1) / warm
+        progress = min(1.0, max((s - warm) / max(1, updates - warm), clock["done"]))
+        return max(0.02, 0.5 * (1 + math.cos(math.pi * progress)))
+    sched = torch.optim.lr_scheduler.LambdaLR(opt, rate_at)
 
     real = []
     if a.real:
@@ -141,6 +148,8 @@ def main():
                 scaler.step(opt)
                 scaler.update()
                 opt.zero_grad(set_to_none=True)
+                if a.max_minutes:
+                    clock["done"] = (time.time() - t0) / 60 / a.max_minutes
                 sched.step()
             if step % a.log_every == 0 or seen >= a.examples:
                 rate = seen / (time.time() - t0)
