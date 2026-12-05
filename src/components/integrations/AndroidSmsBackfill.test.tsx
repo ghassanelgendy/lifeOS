@@ -6,7 +6,8 @@ const backfillSms = vi.fn();
 const runImport = vi.fn();
 
 vi.mock('../../lib/consent', () => ({ ensureConsent: () => Promise.resolve(true) }));
-vi.mock('../../lib/androidNativeSession', () => ({
+vi.mock('../../lib/androidNativeSession', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('../../lib/androidNativeSession')>()),
   LifeOSAndroidBridge: { backfillSms: (o: { days: number }) => backfillSms(o) },
 }));
 vi.mock('../../hooks/useAndroidSmsImport', () => ({ useRunSmsImport: () => runImport }));
