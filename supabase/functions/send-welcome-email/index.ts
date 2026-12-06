@@ -6,7 +6,7 @@
 import { createClient } from 'npm:@supabase/supabase-js@2';
 
 const supabase = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!);
-const FROM = 'lifeOS <lifeos@ghassan.online>';
+const FROM = 'lifeOS <info@life-os.social>';
 
 const esc = (v: string) => v.replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!);
 
@@ -30,9 +30,9 @@ function render(name: string, appUrl: string | null) {
 </style></head>
 <body class="bg" style="margin:0;padding:0;background:#0c0c0e">
 <table role="presentation" class="bg" width="100%" cellpadding="0" cellspacing="0" border="0" style="background:#0c0c0e"><tr><td align="center" style="padding:44px 24px 56px">
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:440px">
-<tr><td style="padding-bottom:40px"><img src="https://life-os-tan.vercel.app/brand/lifeos-mark-email.png" width="36" height="36" alt="lifeOS" style="display:block;border:0;border-radius:9px"></td></tr>
-<tr><td class="ink" style="font-family:${F};color:#f4f4f5">
+<table role="presentation" dir="rtl" width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width:440px;direction:rtl">
+<tr><td dir="rtl" align="right" style="padding-bottom:40px"><img src="https://life-os-tan.vercel.app/brand/lifeos-mark-email.png" width="36" height="36" alt="lifeOS" style="display:block;border:0;border-radius:9px"></td></tr>
+<tr><td dir="rtl" align="right" class="ink" style="font-family:${F};color:#f4f4f5;direction:rtl;text-align:right">
 <h1 style="margin:0 0 10px;font-size:24px;line-height:1.45;font-weight:700">${hello}</h1>
 <p class="mute" style="margin:0 0 26px;font-size:16px;line-height:2;color:#c4c4cb">أهلًا بك في lifeOS. حسابك جاهز.</p>
 <p class="ink" style="margin:0 0 30px;padding:2px 16px 2px 0;border-right:3px solid #f4f4f5;font-size:16px;line-height:2;color:#f4f4f5">لا تنسَ أن تجدد نيتك: اجعل تنظيم يومك كله لله، وما تبنيه هنا عونًا لك على طاعته.</p>
@@ -40,7 +40,7 @@ ${steps.map(([t, d], i) => `<p style="margin:0 0 14px;font-size:15px;line-height
 ${appUrl ? `<p style="margin:30px 0 0"><a class="ink" href="${esc(appUrl)}" style="font-size:18px;font-weight:700;color:#f4f4f5;text-decoration:none;border-bottom:2px solid #f4f4f5;padding-bottom:3px">افتح lifeOS&nbsp;&larr;</a></p>` : ''}
 </td></tr>
 <tr><td style="padding:34px 0 22px"><div class="rule" style="border-top:1px solid #2a2a2e;height:1px;line-height:1px;font-size:1px">&nbsp;</div></td></tr>
-<tr><td class="mute" style="font-family:${F};font-size:13px;line-height:1.9;color:#8e8e96">بياناتك خاصة بك وحدك، ولا يراها أحد غيرك. إن لم تنشئ هذا الحساب فتجاهل الرسالة.</td></tr>
+<tr><td dir="rtl" align="right" class="mute" style="font-family:${F};font-size:13px;line-height:1.9;color:#8e8e96;direction:rtl;text-align:right">بياناتك خاصة بك وحدك، ولا يراها أحد غيرك. إن لم تنشئ هذا الحساب فتجاهل الرسالة.</td></tr>
 </table></td></tr></table>
 </body></html>`;
   const text = [

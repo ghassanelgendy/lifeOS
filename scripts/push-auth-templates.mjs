@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Pushes supabase/templates/*.html and their subjects to the hosted project's Auth settings,
+// Pushes supabase/templates/*.html, their subjects and the sender address to the hosted project's Auth settings,
 // so nothing has to be pasted into the dashboard by hand.
 //
 //   SUPABASE_ACCESS_TOKEN=sbp_... node scripts/push-auth-templates.mjs           # dry run: shows what would change
@@ -71,6 +71,14 @@ for (const [stem, file, subject] of NOTIFY) {
   put(`mailer_notifications_${stem}_enabled`, true);
   put(`mailer_subjects_${stem}_notification`, subject);
   put(`mailer_templates_${stem}_notification_content`, html(file));
+}
+
+// Sender for auth emails. Only applies when the project sends through custom SMTP.
+if (current.smtp_host) {
+  put('smtp_admin_email', 'info@life-os.social');
+  put('smtp_sender_name', 'lifeOS');
+} else {
+  console.warn('No custom SMTP on this project, so the sender address is not changed.');
 }
 
 const changed = Object.keys(patch).filter((k) => patch[k] !== current[k]);
