@@ -88,6 +88,8 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   triggerHealthSyncNow(): Promise<HealthSyncStatus>;
   /** Play Store listing, for phones without (an up to date) Health Connect. */
   openHealthConnectStore(): Promise<void>;
+  /** Android's own category per installed package; stays on the device. Missing in older APKs. */
+  getAppCategories(options: { packages: string[] }): Promise<{ categories: Record<string, string> }>;
 }
 
 export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');

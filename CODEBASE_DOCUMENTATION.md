@@ -5613,8 +5613,14 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 **Function Details:**
 - **`parseBankSms`** (`bankSms.ts`) — Shared parser plus sender-based bank detection, OTP/promotion/declined/foreign-currency filtering and fallbacks for merchant, direction and account.
+- **`money.ts`** — Currency tokens and the amounts beside them (`detectCurrency` returns `null` when unclear, `moneyMentions`, `movedAmount`, `hasCurrency`). `SmsQueue.isCandidate` must stay at least as wide.
+- **`triageSms`** (`triage.ts`) — Decides record, review or ignore; the table is in `docs/variety-loop/DESIGN-SMS-REVIEW.md`.
+- **`createReviewStore`** (`reviewStore.ts`), **`smsReviewStore`** (`reviewStorage.ts`) — The bounded review list, kept in the plugin's encrypted store (`demoReview.ts` seeds demo builds).
+- **`confirmReview`** / **`dismissReview`** (`reviewActions.ts`) — Record or reject a listed message, teach the on-device model, queue opt-in redacted samples.
+- **`buildTestExport`** (`testExport.ts`) — Masked JSON lines for local evaluation with `scripts/sms-bench/label.ts` and `gate.ts`.
+- **UI** — Route `/sms-review` (`routes/SmsReview.tsx`, `App.ios.tsx`, which Android starts from), `components/finance/{SmsReviewCard,SmsReviewLink,SmsTestExport}.tsx`, `hooks/useSmsReview.ts`.
 - **`smsDedupKey`** / **`matchesExistingRow`** / **`createSeenStore`** (`dedup.ts`) — Message identity, matching against existing rows, and the local seen list.
-- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, parses, dedups, inserts and acknowledges.
+- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, triages, dedups, inserts or lists for review, and acknowledges.
 - **`loadPersonalSmsModel` / `loadSmsModel`** (`../smsModel/`) — Lazy-load the on-device model that assists `parseBankSms`. `personal.ts` adds the learned correction and category layer, `learning.ts` stores messages and corrections on the device (recorded by `useUpdateTransaction`/`useDeleteTransaction`), `history.ts` builds first-use examples via `fetchSmsHistory`. Training and evaluation of the shipped weights are in `scripts/sms-model/`.
 - **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and `fetchSmsImportContext` live in `useFinance.ts`.
 - **`AndroidSmsBackfill`** (`components/integrations/`) — The one-time "Import last 60 days" button in `DeviceSyncHub`.
@@ -7781,7 +7787,7 @@ Parsing and categorization rules come from `supabase/functions/_shared/smsParsin
 - `maxIso` (Function)
 - `extractDomain` (Function)
 - `isWebsiteItem` (Function)
-- `categorizeApp` (Function)
+- `uploadCategory` (from `_shared/appCategories.ts`)
 
 **Function Details:**
 - **`parseTimeToSeconds`** — Utility function for parse time to seconds.
@@ -8013,14 +8019,22 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 <a name="supabase-functions-shared-smsguard-ts"></a>
 ### supabase/functions/_shared/smsGuard.ts
 
-**File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
+**File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `normalizeDigits`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
 
 ---
 
 ## Screen Time Categories, Charts & Contrast
 
+**Smarter categorisation modules:**
+- `supabase/functions/_shared/appCategories.ts`: app classifier (`classifyApp`, `uploadCategory`, `appKeys`, `categoryForDomain`, `isBrowserApp`), shared by the app and `upload-screentime`.
+- `src/lib/screentimeClassify.ts` (read-time classification and the fallback from the user's own choices), `src/hooks/useAndroidAppCategories.ts` (on-device Android categories), `src/components/screentime/CategoryPickerModal.tsx`.
+- `supabase/functions/_shared/merchants.ts`: merchant list, keywords and learned-rule patterns; `_shared/quickCategory.ts`: rule and brand choice for `quick-expense`.
+- `src/lib/finance/learnRule.ts` (rules from corrections), `src/lib/finance/recategorize.ts` (history fetch, suggestions, guarded and reversible bulk updates), `src/components/finance/CategorySuggestions.tsx`, `useRecategorize` in `src/hooks/useFinance.ts`.
+- `src/lib/suggestFromHistory.ts`: on-device guesses from the user's own labels.
+- Release order: deploy the edge functions `process-sms` and `quick-expense` before shipping a client that saves learned rules; then `upload-screentime`.
+
 <a name="src-lib-screentimecategory-ts"></a>
 ### src/lib/screentimeCategory.ts
 
-**File Purpose:** Normalizes Screen Time app categories (`effectiveCategory`, mapping TikTok app names and Android package IDs to `Social`) and provides Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`. Used by `src/hooks/useScreentime.ts`, mirrored in `supabase/functions/upload-screentime/index.ts` and migration `supabase/migrations/20261205000000_tiktok_is_social.sql`, and unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
+**File Purpose:** `effectiveCategory` (a thin wrapper over `classifyApp` in `_shared/appCategories.ts`) and Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`, unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
 

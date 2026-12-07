@@ -1,0 +1,56 @@
+// Generated from scripts/sms-bench/synthetic-set.jsonl: every message there that moves money.
+package com.ghassanelgendy.lifeos;
+
+/** Synthetic messages from invented banks; no real data. */
+final class SyntheticSms {
+    static final String[][] MONEY = {
+        {"NILEVERA", "Nilevera: EGP 1,284.50 left your card *4471 -> HAPPY PAWS VET, 03.12 18:22. You can still spend EGP 7,015.30."},
+        {"LotusTrust", "Money in! 9,750.00 EGP arrived in A/C ending 0932 | Source: BLUE HERON LOGISTICS PAYROLL | Bal 11,204.18 EGP"},
+        {"KESTREL", "Card 8820 tap-to-pay 67.00 EGP, merchant GREEN OLIVE BAKERY. Remaining 2,331.75 EGP. Not you? Block in app."},
+        {"ORBITMONEY", "You paid Salma Wagdy EGP 350 from your Orbit wallet. Fee EGP 1.50. Wallet total now EGP 812.40. Trace OM77120934"},
+        {"ORBITMONEY", "Tarek Fouad just sent you EGP 1,100. Wallet total now EGP 1,912.40. Trace OM77121555"},
+        {"QASRBANK", "Cash taken out: EGP 3000 at ATM QASR-ZAMALEK-02 using card ending 5516 on 04 Dec. Ledger bal EGP 14,880.00"},
+        {"MARSAPAY", "Bill settled. DELTA WATER CO. received EGP 214.75 from your MarsaPay balance. Left: EGP 96.10"},
+        {"SIDRA", "SIDRA BANK | PURCHASE | SAR 189.25 | AL NAKHEEL PHARMACY RIYADH | CARD XX7043 | AVL SAR 5,610.00"},
+        {"FALAJ", "Falaj Bank: AED 42.00 spent with your debit card ending 2219 at CORNICHE KARAK HOUSE. Available AED 3,087.55."},
+        {"FALAJ", "Salary of AED 14,200.00 deposited to account no. xxxxxx6630 by PEARL DUNE ENGINEERING LLC. New balance AED 15,003.20"},
+        {"NILEVERA", "Nilevera: your standing order of EGP 2,500.00 to MAADI HEIGHTS COMPOUND went out from a/c *1198 today."},
+        {"LotusTrust", "A/C ending 0932: 15.00 EGP monthly SMS service fee collected. Bal 11,189.18 EGP"},
+        {"KESTREL", "Online order approved: USD 23.99 at CLOUDSHELF.IO on card 8820."},
+        {"HADARA", "Hadara Bank advises: your account **3305 was topped up by 500.00 EGP via branch deposit (ABBASSIA)."},
+        {"QASRBANK", "Instant transfer out EGP 4,200.00 | to: HODA M. SHERIF | from a/c ..7781 | ref QB-99120-AX | avail. EGP 1,034.66"},
+        {"SIDRA", "Incoming remittance QAR 950.00 from YASSER ALBADRI credited to your account ending 4402."},
+        {"MARSAPAY", "Recharge done: 50 EGP airtime for 01X-XXXX-229, taken from MarsaPay. Left: EGP 46.10"},
+        {"NILEVERA", "Quarterly profit of EGP 612.09 posted to savings *1198. Savings balance EGP 41,870.55"},
+        {"QASRBANK", "بنك القصر: اتخصم ٤٥٠٫٧٥ جنيه من كارتك اللي آخره ٥٥١٦ عند سوبر ماركت الهدى. فاضل في حسابك ١٤٤٢٩٫٢٥ جنيه"},
+        {"MARSAPAY", "مرسى باي: وصلك 600 جنيه من منة الله شوقي. رصيد محفظتك دلوقتي 646.10 جنيه"},
+        {"MARSAPAY", "مرسى باي: بعت 275 ج.م لـ كريم الدسوقي بنجاح. مصاريف الخدمة 2 ج.م. رصيدك 369.10 ج.م"},
+        {"HADARA", "عميلنا العزيز، تم قيد مبلغ 8,300.00 ج.م لصالح حسابكم المنتهي بـ 3305 قيمة مرتب شهر نوفمبر من شركة السهم الذهبي. الرصيد 9,120.40 ج.م"},
+        {"NILEVERA", "سحبت 1500 جنيه من ماكينة ATM فرع المنيل بالكارت **4471. المتبقي 5515.30 جنيه"},
+        {"SAHMWALLET", "محفظة سهم: دفعت 89.50 جنيه لمطعم فول الصبح من محفظتك. رقم الإيصال 5502118. الباقي 210.00 جنيه"},
+        {"SAHMWALLET", "اتشحنت محفظتك بمبلغ 300 جنيه من منفذ كشك أبو سيف. الرصيد 510.00 جنيه"},
+        {"LotusTrust", "بنك اللوتس: خرج من حسابك رقم xx0932 مبلغ ٢٬٠٠٠ جنيه قسط التمويل الشهري. الرصيد المتاح ٩٬١٨٩٫١٨ جنيه"},
+        {"QASRBANK", "شراء اونلاين 1,099 جنيه من متجر ركن الالكترونيات ببطاقة ****5516 يوم 02-12"},
+        {"HADARA", "تم تحويل لحظي وارد بقيمة 120.00 جنيه من أ. نجلاء صبحي إلى حسابك **3305"},
+        {"SIDRA", "مصرف السدرة\nشراء عبر نقاط البيع\nمبلغ: 76.00 ر.س\nلدى: محمصة الديرة\nبطاقة: *7043\nالرصيد: 5,534.00 ر.س"},
+        {"SIDRA", "مصرف السدرة\nحوالة صادرة\nمبلغ: 1,500 ر.س\nإلى: عبدالرحمن القحطاني\nمن حساب: *4402\nالرسوم: 0.57 ر.س"},
+        {"FALAJ", "بنك الفلج: انسحب من بطاقتك المنتهية 2219 مبلغ 230.50 درهم في جمعية الواحة التعاونية. رصيدك المتوفر 2,857.05 درهم"},
+        {"TAMRBANK", "بنك تمر: وصلتك حوالة قدرها 85.250 د.ك من مشعل العنزي على حسابك ***9014"},
+        {"TAMRBANK", "عزيزي العميل، تم سداد فاتورة شركة نسيم للاتصالات بمبلغ 12.500 د.ك من حسابك ***9014. رصيدك 402.750 د.ك"},
+        {"KESTREL", "تم خصم EGP 330.00 on card 8820 at CINEMA GALAXY مدينة نصر. Avl bal EGP 2,001.75"},
+        {"ORBITMONEY", "Cashback وصل! EGP 18.20 added to wallet من Orbit Rewards. Total EGP 1,930.60"},
+        {"LotusTrust", "DR 745.00 EGP A/C 0932 POS SUNRISE FUEL STN RING RD 04/12 07:55 BAL 8,444.18"},
+        {"LotusTrust", "CR 5,000.00 EGP A/C 0932 CHQ DEP 000417 04/12 BAL 13,444.18"},
+        {"NILEVERA", "Nilevera: we undid the EGP 1,284.50 charge from HAPPY PAWS VET on card *4471. The money is back; you can spend EGP 8,299.80."},
+        {"QASRBANK", "Reversal: ATM withdrawal EGP 3000 on card 5516 was not dispensed and has been reversed. Ledger bal EGP 17,429.25"},
+        {"MARSAPAY", "مرسى باي: التحويل لـ كريم الدسوقي اتلغى ورجعلك 277 ج.م على المحفظة. رصيدك 646.10 ج.م"},
+        {"SIDRA", "مصرف السدرة: تم عكس عملية الشراء لدى محمصة الديرة بمبلغ 76.00 ر.س على البطاقة *7043"},
+        {"KESTREL", "Refund from SKYLARK AIRWAYS: 2,450.00 EGP returned to card 8820. Remaining 4,451.75 EGP"},
+        {"FALAJ", "AED 99.00 has come back to your card ending 2219 from SOUQ LANTERN (returned item)."},
+        {"QASRBANK", "رجعنالك ١٠٩٩ جنيه من متجر ركن الالكترونيات على بطاقة ****5516 بعد إرجاع المنتج"},
+        {"SAHMWALLET", "محفظة سهم: استرداد مبلغ 89.50 جنيه من مطعم فول الصبح لمحفظتك. الرصيد 299.50 جنيه"},
+        {"TAMRBANK", "بنك تمر: رد لك متجر بوابة الخليج مبلغ 7.750 د.ك على حسابك ***9014"},
+    };
+
+    private SyntheticSms() {}
+}

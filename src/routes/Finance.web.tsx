@@ -57,6 +57,7 @@ import { useBankAccounts } from '../hooks/useFinance';
 import { cashFlowFilter } from '../lib/finance/ledger';
 import { LedgerBadge, TransferToggle } from '../components/finance/TransferControls';
 import { ReportSmsButtons } from '../components/finance/ReportSmsButtons';
+import { SmsReviewLink } from '../components/finance/SmsReviewLink';
 import { BankAccountList, accountLabel } from '../components/finance/BankAccountList';
 import { detectActiveBanks } from '../lib/bankDetection';
 import { isSmsImportedTransaction } from '../lib/androidSms/badge';
@@ -77,6 +78,7 @@ import {
 import { useAuth } from '../hooks/useAuth';
 import { useUIStore } from '../stores/useUIStore';
 import { AddButton, DetailsSheet, Button, Input, Select, ConfirmSheet, SectionLoader, Spinner } from '../components/ui';
+import { CategorySuggestions, type CategoryCorrection } from '../components/finance/CategorySuggestions';
 import type { Transaction, CreateInput, TransactionCategory, InvestmentTransaction } from '../types/schema';
 
 const EXPENSE_CATEGORIES: { value: TransactionCategory; label: string }[] = [
@@ -433,6 +435,7 @@ export default function Finance() {
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingTransaction, setEditingTransaction] = useState<Transaction | null>(null);
+  const [categoryCorrection, setCategoryCorrection] = useState<CategoryCorrection | null>(null);
 
   // AI receipt/SMS parsing states
   const aiEnabled = useUIStore((s) => s.aiEnabled);
@@ -741,7 +744,10 @@ Return ONLY raw JSON object.`;
         id: editingTransaction.id,
         data: payload,
       }, {
-        onSuccess: () => setIsModalOpen(false),
+        onSuccess: () => {
+          setIsModalOpen(false);
+          setCategoryCorrection({ prev: editingTransaction, data: payload as Partial<Transaction> });
+        },
       });
     } else {
       createTransaction.mutate(payload, {
@@ -978,6 +984,8 @@ Return ONLY raw JSON object.`;
         )}
       </div>
 
+      <SmsReviewLink />
+
       {/* Tabs */}
       <div data-m3-segmented className="flex p-1 bg-secondary/50 rounded-xl">
         <button
@@ -1019,6 +1027,13 @@ Return ONLY raw JSON object.`;
       </div>
 
       {/* Transactions tab */}
+      <CategorySuggestions
+        transactions={transactions}
+        correction={categoryCorrection}
+        onCorrectionDone={() => setCategoryCorrection(null)}
+        showButton={activeTab === 'transactions'}
+      />
+
       {activeTab === 'transactions' && (
         <>
       {/* Month + account scope: one compact row */}

@@ -14,6 +14,14 @@ export interface HistoryRow {
   category: string | null;
 }
 
+const UNTEACHABLE_CATEGORIES = new Set(['other_expense', 'other_income', 'ipn']);
+
+export function isTeachableCategory(c: string | null | undefined): boolean {
+  if (!c) return false;
+  const trimmed = c.trim();
+  return trimmed.length > 0 && !UNTEACHABLE_CATEGORIES.has(trimmed);
+}
+
 export function examplesFromHistory(rows: HistoryRow[]): LearnedExample[] {
   const examples: LearnedExample[] = [];
   for (const row of rows) {
@@ -33,7 +41,7 @@ export function examplesFromHistory(rows: HistoryRow[]): LearnedExample[] {
       body,
       kind: 'transaction',
       direction: agreed ? (row.direction as 'In' | 'Out') : undefined,
-      category: row.category ?? undefined,
+      category: isTeachableCategory(row.category) ? row.category! : undefined,
     });
   }
   return examples;

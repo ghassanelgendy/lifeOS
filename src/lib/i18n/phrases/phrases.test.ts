@@ -38,4 +38,11 @@ describe('templates and user text', () => {
     expect(lookupExtraPhrase('Shred 12', 'ar')).toBe('مزق 12');
     expect(lookupExtraPhrase('Shred folder Taxes', 'ar', true)).toBe('مزق المجلد Taxes');
   });
+
+  it('translates what toasts say, with their buttons', async () => {
+    await loadExtraPhrases();
+    for (const text of ['Undo', 'Retry', 'Updated 2 transactions', 'Could not remember this choice', 'Could not start']) {
+      expect(translateUiPhrase(text, 'ar-EG'), text).not.toBeNull();
+    }
+  });
 });
