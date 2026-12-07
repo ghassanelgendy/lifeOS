@@ -1,3 +1,4 @@
+import type { PlanSchedule } from '../lib/planHabits';
 // ========================
 // Bio-Metrics (InBody Engine)
 // ========================
@@ -342,6 +343,9 @@ export type DetoxMode = 'linear' | 'exponential' | 'incremental';
 
 export interface Habit {
   id: string;
+  user_id?: string;
+  /** Set on plan habits only (gym, meals, fasting): the dates they are due. */
+  plan_schedule?: PlanSchedule | null;
   title: string;
   description?: string;
   habit_type?: HabitType;

@@ -59,7 +59,7 @@ describe('Android native haptics and notification channels', () => {
 
     expect(localNotifMock.createChannel).toHaveBeenCalledTimes(ANDROID_NOTIFICATION_CHANNELS.length);
     const ids = localNotifMock.createChannel.mock.calls.map(([arg]) => arg.id);
-    expect(ids).toEqual(['tasks', 'habits', 'prayers', 'finance']);
+    expect(ids).toEqual(['tasks', 'habits', 'prayers', 'finance', 'health']);
   });
 
   it('triggers selection, impact, notification haptics and falls back to vibrate on Android failure', async () => {

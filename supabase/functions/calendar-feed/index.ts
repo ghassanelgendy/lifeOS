@@ -1,6 +1,8 @@
 /// <reference path="../deno.d.ts" />
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
+import { v5 as uuidv5 } from 'npm:uuid@11';
+import { planSourceFor, type PlanDaysRow } from '../_shared/planDays.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -296,6 +298,19 @@ Deno.serve(async (req: Request) => {
       habitLogs = logsData || [];
     }
 
+    // Plan habits (gym, meals, fasting) follow their saved dates. Without the database function
+    // (migration not applied) there are none.
+    const planRows = new Map<string, PlanDaysRow>();
+    if (habits.length) {
+      const dates = Array.from({ length: 29 }, (_, i) =>
+        new Date(Date.now() + (i - 14) * 24 * 60 * 60 * 1000).toISOString().slice(0, 10));
+      const { data: planData } = await (supabase as any).rpc('habit_plan_days', {
+        p_habit_ids: habits.map((habit) => habit.id),
+        p_dates: dates,
+      });
+      for (const row of (planData ?? []) as PlanDaysRow[]) planRows.set(row.id, row);
+    }
+
     const today = new Date();
 
     // 5. Build the iCalendar (.ics) content
@@ -426,6 +441,9 @@ Deno.serve(async (req: Request) => {
         const dayOfWeek = dateObj.getDay(); // 0 is Sunday, 1 is Monday ... 6 is Saturday
         
         // Check if habit is scheduled for this day
+        const plan = planRows.get(habit.id);
+        const planDay = plan?.days[dateObj.toISOString().slice(0, 10)];
+        const source = plan ? planSourceFor(habit.id, userId, uuidv5) : null;
         let isScheduled = false;
         const freq = (habit.frequency || '').toLowerCase();
         if (freq === 'daily') {
@@ -438,6 +456,7 @@ Deno.serve(async (req: Request) => {
           }
         }
 
+        if (plan) isScheduled = planDay?.due === true;
         if (!isScheduled) continue;
 
         const yr = dateObj.getFullYear();
@@ -447,8 +466,9 @@ Deno.serve(async (req: Request) => {
 
         const dateParts = { year: yr, month: dateObj.getMonth() + 1, day: dateObj.getDate() };
         
-        let habitTime = habit.time;
-        if (!habitTime) {
+        // Only the gym has a start time; meals and a fast span the day.
+        let habitTime = plan ? (source === 'gym' ? planDay?.time ?? null : null) : habit.time;
+        if (!plan && !habitTime) {
           habitTime = getUsualTimeForHabit(habit.id, habitLogs || [], timeZone);
         }
         const timeParts = parseTimeParts(habitTime);
@@ -473,13 +493,14 @@ Deno.serve(async (req: Request) => {
           // Timed event
           const start = zonedDateTimeToUtc(dateParts, timeParts, timeZone);
           if (!Number.isNaN(start.getTime())) {
-            const end = new Date(start.getTime() + 30 * 60_000); // Habits default to 30 mins
+            const end = new Date(start.getTime() + (plan ? 60 : 30) * 60_000); // Habits default to 30 mins
             icsLines.push(`DTSTART:${formatUtcDateTime(start)}`);
             icsLines.push(`DTEND:${formatUtcDateTime(end)}`);
           }
         }
 
-        icsLines.push(`SUMMARY:${escapeText(habit.title)}`);
+        const label = source === 'gym' && planDay?.label ? `: ${planDay.label}` : '';
+        icsLines.push(`SUMMARY:${escapeText(`${habit.title}${label}`)}`);
         icsLines.push('CATEGORIES:LifeOS Habit');
         icsLines.push('X-LIFEOS-ITEM-TYPE:HABIT');
         if (habit.description) icsLines.push(`DESCRIPTION:${escapeText(habit.description)}`);

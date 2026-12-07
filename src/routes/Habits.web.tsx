@@ -53,6 +53,8 @@ import { CompactPrayerHabit } from '../components/CompactPrayerHabit';
 import { PrayerBacklog } from '../components/PrayerBacklog';
 import { QadaaWidget } from '../components/QadaaWidget';
 import { HabitStatsModal } from '../components/HabitStatsModal';
+import { PlanDetail } from '../components/PlanDetail';
+import { isListedHabit, planSourceOf } from '../lib/planHabits';
 import type { Habit, HabitLog, CreateInput, HabitFrequency, HabitType, DetoxMode } from '../types/schema';
 import { supabase } from '../lib/supabase';
 import { HABITS_WIDGET_IDS, useUIStore, type HabitsWidgetId } from '../stores/useUIStore';
@@ -189,7 +191,7 @@ export default function Habits() {
   const [desktopTableRef] = useAutoAnimate();
 
   const groupAndSortHabits = (habitsList: Habit[]) => {
-    const grouped = habitsList.reduce((acc, h) => {
+    const grouped = habitsList.filter(isListedHabit).reduce((acc, h) => {
       const isDetox = h.habit_type === 'detox' || h.detox_mode ? 'detox' : 'standard';
       const c = h.color || DEFAULT_COLORS[0];
       const key = `${isDetox}-${c}`;
@@ -436,7 +438,9 @@ export default function Habits() {
 
   const allHabitsWidgetsHidden = HABITS_WIDGET_IDS.every((id) => !desktopSectionVisible[id]);
 
-  const scheduledTodayHabits = habits.filter((habit: Habit) => isHabitScheduledForDate(habit, today));
+  const scheduledTodayHabits = habits.filter(
+    (habit: Habit) => isListedHabit(habit) && isHabitScheduledForDate(habit, today),
+  );
 
   const getSoberDays = (habit: Habit) => {
     const lastRelapse = latestRelapseByHabit[habit.id];
@@ -512,6 +516,11 @@ export default function Habits() {
 
   // Modal handlers
   const handleOpenModal = (habit?: Habit) => {
+    // Plan habits are set up on the Health screen; this form would overwrite what makes them work.
+    if (habit && planSourceOf(habit)) {
+      navigate('/health');
+      return;
+    }
     if (habit) {
       const detox = getDetoxConfig(habit);
       setEditingHabit(habit);
@@ -604,6 +613,7 @@ export default function Habits() {
     const onNavAdd = () => handleOpenModal();
     window.addEventListener('lifeos:habits:add', onNavAdd);
     return () => window.removeEventListener('lifeos:habits:add', onNavAdd);
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- runs on navigation only
   }, []);
 
   if (isLoading) {
@@ -876,7 +886,9 @@ export default function Habits() {
                         <div className="text-caption text-muted-foreground mb-2">
                           {detoxConfig
                             ? `Detox ${detoxConfig.mode} · ${stats.soberDays}d sober / target ${detoxTarget}d`
-                            : `${habit.frequency} · weight ${getHabitAdherenceWeight(habit)}`}
+                            : planSourceOf(habit)
+                              ? <PlanDetail habit={habit} />
+                              : `${habit.frequency} · weight ${getHabitAdherenceWeight(habit)}`}
                         </div>
                         {insight && (
                           <div className="mb-2 grid grid-cols-3 gap-1 text-caption text-muted-foreground">
@@ -1017,7 +1029,9 @@ export default function Habits() {
                                     <span>
                                       {detoxConfig
                                         ? `Detox ${detoxConfig.mode} · ${stats.soberDays}d sober / target ${detoxTarget}d`
-                                        : `${habit.frequency} · weight ${getHabitAdherenceWeight(habit)}`}
+                                        : planSourceOf(habit)
+                                          ? <PlanDetail habit={habit} />
+                                          : `${habit.frequency} · weight ${getHabitAdherenceWeight(habit)}`}
                                     </span>
                                     {habit.time && (
                                       <span className="flex items-center gap-1">
@@ -1295,6 +1309,7 @@ export default function Habits() {
                                       Detox {detoxConfig.mode}: {stats.soberDays}d sober / target {detoxTarget}d
                                     </span>
                                   )}
+                                  {planSourceOf(habit) && <PlanDetail habit={habit} />}
                                   {(() => {
                                     return habit.time ? (
                                       <span className="flex items-center gap-1 flex-shrink-0">

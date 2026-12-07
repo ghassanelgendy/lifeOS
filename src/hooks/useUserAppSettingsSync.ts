@@ -3,8 +3,11 @@ import { supabase } from '../lib/supabase';
 import { getPersistedUiSlice, mergeOverrideMaps, useUIStore } from '../stores/useUIStore';
 import { parsePersistedUiFromRemote } from '../lib/userAppSettings';
 import { useAuth } from './useAuth';
+import { applyingRemoteUi, applyRemoteUiPatch } from '../lib/applyRemoteUi';
+import { setSettingsDirty, settingsDirty } from '../lib/settingsDirty';
 
 const DEBOUNCE_MS = 1200;
+const FLUSH_SETTINGS = 'lifeos:flushSettings';
 const OVERRIDES_OWNER_KEY = 'lifeos_category_overrides_owner';
 
 /**
@@ -24,7 +27,6 @@ function dropOtherAccountsOverrides(userId: string) {
  */
 export function useUserAppSettingsSync(userId: string | null | undefined) {
   const { user } = useAuth();
-  const applyingRemote = useRef(false);
   const loadDoneRef = useRef(false);
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const pendingJson = useRef<string | null>(null);
@@ -43,7 +45,8 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
 
     const finishLoad = () => {
       if (cancelled) return;
-      lastFlushedJson.current = JSON.stringify(getPersistedUiSlice(useUIStore.getState()));
+      // With an unsaved change the server copy is not what the store holds.
+      lastFlushedJson.current = settingsDirty(userId) ? null : JSON.stringify(getPersistedUiSlice(useUIStore.getState()));
       loadDoneRef.current = true;
       useUIStore.getState().setRemoteUiSettingsReady(true);
     };
@@ -64,6 +67,15 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
     }
 
     useUIStore.getState().setRemoteUiSettingsReady(false);
+
+    // A change made here never reached the server: this device is newer, so send instead of load.
+    if (settingsDirty(userId)) {
+      loadDoneRef.current = true;
+      lastFlushedJson.current = null;
+      useUIStore.getState().setRemoteUiSettingsReady(true);
+      window.dispatchEvent(new Event(FLUSH_SETTINGS));
+      return;
+    }
 
     (async () => {
       const { data, error } = await supabase
@@ -108,9 +120,7 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
         );
       }
 
-      applyingRemote.current = true;
-      useUIStore.setState(patch);
-      applyingRemote.current = false;
+      applyRemoteUiPatch(patch);
       finishLoad();
     })();
 
@@ -125,7 +135,10 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
     const flush = async () => {
       const json = pendingJson.current;
       pendingJson.current = null;
-      if (!json || json === lastFlushedJson.current) return;
+      if (!json || json === lastFlushedJson.current) {
+        if (json) setSettingsDirty(userId, false);
+        return;
+      }
 
       const parsed = JSON.parse(json) as Record<string, unknown>;
       const { error } = await supabase.from('user_app_settings').upsert(
@@ -138,15 +151,29 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
 
       if (!error) {
         lastFlushedJson.current = json;
+        if (pendingJson.current === null) setSettingsDirty(userId, false);
+      } else {
+        // Kept for the next change or reconnect.
+        pendingJson.current ??= json;
       }
     };
 
+    const flushCurrent = () => {
+      if (!loadDoneRef.current || !settingsDirty(userId)) return;
+      pendingJson.current = JSON.stringify(getPersistedUiSlice(useUIStore.getState()));
+      void flush();
+    };
+    window.addEventListener('online', flushCurrent);
+    window.addEventListener(FLUSH_SETTINGS, flushCurrent);
+    flushCurrent();
+
     const unsub = useUIStore.subscribe((state) => {
-      if (!loadDoneRef.current || applyingRemote.current) return;
+      if (!loadDoneRef.current || applyingRemoteUi()) return;
 
       const slice = getPersistedUiSlice(state);
       const json = JSON.stringify(slice);
       pendingJson.current = json;
+      if (json !== lastFlushedJson.current) setSettingsDirty(userId, true);
 
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(() => {
@@ -156,6 +183,8 @@ export function useUserAppSettingsSync(userId: string | null | undefined) {
     });
 
     return () => {
+      window.removeEventListener('online', flushCurrent);
+      window.removeEventListener(FLUSH_SETTINGS, flushCurrent);
       unsub();
       if (saveTimer.current) {
         clearTimeout(saveTimer.current);

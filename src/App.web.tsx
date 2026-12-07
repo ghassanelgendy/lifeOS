@@ -67,6 +67,7 @@ import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import { AndroidBackNavigation } from './components/AndroidBackNavigation';
 import { AndroidNotifications } from './components/AndroidNotifications';
+import { PlanHabitSync } from './components/PlanHabitSync';
 import { I18nSync } from './components/I18nSync';
 import './App.css';
 
@@ -475,6 +476,7 @@ function AppInner() {
         <AndroidAuthDeepLinks />
         <AndroidBackNavigation />
         <AndroidNotifications />
+        <PlanHabitSync />
         <Routes>
           <Route path="/" element={<PublicHome />} />
           <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />

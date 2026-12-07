@@ -2,10 +2,12 @@
  * Android notification channels and the Android-only fields of a local notification. Every export is
  * a pass-through on web, iOS and desktop, so shared scheduling code (nativeBridge.ts) can call it.
  */
+import { Capacitor } from '@capacitor/core';
 import { LocalNotifications, type LocalNotificationSchema } from '@capacitor/local-notifications';
 import { isAndroidNative } from './androidAuth';
+import { reminderText } from './reminderText';
 
-export type ReminderChannelId = 'tasks' | 'habits' | 'prayers' | 'finance';
+export type ReminderChannelId = 'tasks' | 'habits' | 'prayers' | 'finance' | 'health';
 
 /**
  * Ids are permanent: Android keeps the user's settings per id. "finance" is also created natively
@@ -22,12 +24,14 @@ export const REMINDER_CHANNELS: ReadonlyArray<{
   { id: 'habits', name: 'Habits', description: 'Habit and Quran wird reminders', importance: 3 },
   { id: 'prayers', name: 'Prayers', description: 'Prayer time alerts', importance: 4 },
   { id: 'finance', name: 'Finance', description: 'Bank messages waiting to be added', importance: 3 },
+  { id: 'health', name: 'Gym, meals and fasting', description: 'Reminders from your health plan', importance: 3 },
 ];
 
 export type NotificationExtra = Record<string, unknown>;
 
 /** Which channel a reminder belongs to, from the `extra` that syncAllLocalNotifications sets. */
 export function channelForExtra(extra: NotificationExtra | undefined): ReminderChannelId {
+  if (extra?.planSource) return 'health';
   if (extra?.prayerName) return 'prayers';
   if (extra?.habitId) return 'habits';
   return 'tasks';
@@ -36,6 +40,7 @@ export function channelForExtra(extra: NotificationExtra | undefined): ReminderC
 /** The screen a tapped reminder opens. */
 export function routeForExtra(extra: NotificationExtra | undefined): string {
   if (!extra) return '/dashboard';
+  if (extra.planSource) return '/health';
   if (extra.quranPage || extra.targetRoute === 'quran') {
     const params = new URLSearchParams({
       page: String(extra.quranPage || 1),
@@ -56,7 +61,14 @@ export async function ensureReminderChannels(): Promise<void> {
   if (!isAndroidNative()) return;
   for (const channel of REMINDER_CHANNELS) {
     // Lock screen shows that there is a reminder, not its text (visibility 0 = private).
-    await LocalNotifications.createChannel({ ...channel, visibility: 0, vibration: true });
+    // Android lets the name and description be updated, so they follow the app language.
+    await LocalNotifications.createChannel({
+      ...channel,
+      name: reminderText(`${channel.id}Channel`),
+      description: reminderText(`${channel.id}ChannelInfo`),
+      visibility: 0,
+      vibration: true,
+    });
   }
 }
 
@@ -88,13 +100,35 @@ export async function withAndroidOptions(
   }));
 }
 
-/** Marks a snoozed reminder so the next re-sync leaves it pending (Android only). */
-export function snoozedExtra(extra: NotificationExtra | undefined): NotificationExtra | undefined {
-  return isAndroidNative() ? { ...extra, snoozed: true } : extra;
+const phoneApp = () => isAndroidNative() || Capacitor.getPlatform() === 'ios';
+
+/** A pending reminder's `extra`; iOS may hand it back as a JSON string. */
+export function pendingExtra(notification: { extra?: unknown }): NotificationExtra {
+  const raw = notification.extra;
+  if (typeof raw !== 'string') return (raw as NotificationExtra | undefined) ?? {};
+  try {
+    return JSON.parse(raw) as NotificationExtra;
+  } catch {
+    return {};
+  }
 }
 
-/** Pending reminders a re-sync replaces. On Android, snoozes the user asked for survive it. */
-export function replaceableReminders<T extends { extra?: unknown }>(pending: T[]): T[] {
-  if (!isAndroidNative()) return pending;
-  return pending.filter((n) => !(n.extra as NotificationExtra | undefined)?.snoozed);
+/** Marks a snoozed reminder so the next re-sync leaves it pending (phone apps). */
+export function snoozedExtra(extra: NotificationExtra | undefined): NotificationExtra | undefined {
+  return phoneApp() ? { ...extra, snoozed: true } : extra;
+}
+
+/**
+ * Pending reminders a re-sync replaces. Snoozes the user asked for survive it, unless `done` says
+ * their item has been dealt with since.
+ */
+export function replaceableReminders<T extends { extra?: unknown }>(
+  pending: T[],
+  done: (extra: NotificationExtra) => boolean = () => false,
+): T[] {
+  if (!phoneApp()) return pending;
+  return pending.filter((n) => {
+    const extra = pendingExtra(n);
+    return !extra.snoozed || done(extra);
+  });
 }

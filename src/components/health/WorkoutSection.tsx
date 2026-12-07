@@ -13,9 +13,16 @@ import { DemoImage } from './DemoImage';
 import { ExerciseAlternatives } from './ExerciseAlternatives';
 import { ExerciseGuide } from './ExerciseGuide';
 import { FormActions } from './FormActions';
+import { RestBar, useRestTimer, type Rest } from './RestTimer';
 
 /** The exercises of one date's workout, with last-time values and set logging. */
-export function WorkoutSection({ workout, date, canLog }: { workout: string; date: string; canLog: boolean }) {
+export function WorkoutSection({ workout, date, canLog, onSetsSaved }: {
+  workout: string;
+  date: string;
+  canLog: boolean;
+  /** Saving any set marks the workout done; removing sets never unmarks it. */
+  onSetsSaved?: () => void;
+}) {
   const privacy = useUIStore((s) => s.privacyMode);
   const library = useExercises();
   const planned = usePlanExercises();
@@ -26,6 +33,7 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
   const clearSwapsFrom = useDaySwapStore((s) => s.clearSwapsFrom);
   const [open, setOpen] = useState<string | null>(null);
   const [altSlotId, setAltSlotId] = useState<string | null>(null);
+  const rest = useRestTimer();
 
   const exercises = library.data ?? [];
   const slots = slotsFor(planned.data ?? [], workout);
@@ -110,6 +118,7 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
           })
         )}
       </Card>
+      {!openSlot && <RestBar rest={rest} />}
       {/* Waits for the logs so a swapped exercise opens with its own last-time values. */}
       {!altSlotId && openSlot && openExercise && !canLog && (
         <Modal isOpen onClose={() => setOpen(null)} title={openExercise.name}>
@@ -143,6 +152,8 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
             setAltSlotId(openSlot.id);
           }}
           onClose={() => setOpen(null)}
+          onSaved={onSetsSaved}
+          rest={rest}
         />
       )}
       {altSlot && altExercise && (
@@ -166,7 +177,7 @@ export function WorkoutSection({ workout, date, canLog }: { workout: string; dat
   );
 }
 
-function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternatives, onClose }: {
+function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternatives, onClose, onSaved, rest }: {
   date: string;
   slot: PlanExercise;
   exercise: Exercise;
@@ -175,6 +186,8 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternat
   onSwap: (exerciseId: string) => void;
   onFindAlternatives: () => void;
   onClose: () => void;
+  onSaved?: () => void;
+  rest: Rest;
 }) {
   const save = useSaveSets();
   const done = setsOn(logs, exercise.id, date);
@@ -204,7 +217,12 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternat
           const sets = rows
             .filter((r) => r.reps.trim() !== '')
             .map((r) => ({ reps: Math.round(Number(r.reps)), weight_kg: Number(r.weight) || 0 }));
-          save.mutate({ date, exercise_id: exercise.id, plan_exercise_id: slot.id, sets }, { onSuccess: onClose });
+          save.mutate({ date, exercise_id: exercise.id, plan_exercise_id: slot.id, sets }, {
+            onSuccess: () => {
+              if (sets.length > 0) onSaved?.();
+              onClose();
+            },
+          });
         }}
       >
         <ExerciseGuide key={exercise.id} exercise={exercise} />
@@ -234,6 +252,12 @@ function LogForm({ date, slot, exercise, exercises, logs, onSwap, onFindAlternat
             Add set
           </Button>
         )}
+        {rest.endsAt === null && slot.rest_seconds > 0 && (
+          <Button type="button" variant="secondary" onClick={() => rest.start(slot.rest_seconds, exercise.name)}>
+            Start rest
+          </Button>
+        )}
+        <RestBar rest={rest} />
         <p className="text-label text-ink-3">Sets with empty reps are not saved.</p>
         <FormActions pending={save.isPending} failed={save.isError} onCancel={onClose} />
       </form>

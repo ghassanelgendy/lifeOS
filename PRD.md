@@ -240,6 +240,8 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 - InBody sync via Edge Function (external API integration)
 - Health dashboard with latest metrics and improvement/decline indicators
 - Bio-Metrics plan (web, desktop, Android, and iOS): a Today view with fasting state, gym time, workout and meals; a weekly training schedule; fasting rules (weekly days, white days 13-15, Ramadan, no fasting on Eid or the days of Tashreeq, moon-sighting offset); meals and targets for fasting and non-fasting days; a per-date override; and skipping a workout day ("Not going today" / "Mark as skipped" for unlogged workout days within the last 7 days or future), which marks that date as Skipped and slides later workouts and rest days forward by one day while keeping fasting and meals on their calendar dates (cumulative across multiple skips, reversible via "Undo skip" or "Reset schedule", and synced in user UI settings).
+- Plan items as habits or tasks (web, desktop, Android, and iOS; opt-in, needs the `plan_habits` migration): gym, meals and fasting from the plan appear in habits, tasks and the calendar, with their own reminders and quick buttons, and earn points like other habits. A skipped gym day never breaks a streak.
+- Rest timer (web, desktop, Android, and iOS): a countdown between sets with a haptic and, in the phone apps, a notification when the app is away.
 - Workouts (web, desktop, Android, and iOS): a searchable, muscle-filterable exercise library; a built-in database of more than 800 exercises (free-exercise-db, public domain) with two-frame movement demos, form cues, equipment filter and variants of each movement, shared by all users and searchable offline (`ExerciseCatalogModal`); ready-made programs (Push/Pull/Legs, Upper/Lower, Full body, 5x5 strength, dumbbells, bodyweight) copied into any workout with a variant chosen per exercise (`ProgramsModal`); demos saved on the device when seen or downloaded in one tap; sets logged offline and sent on reconnect (changing the plan needs a connection); sets, rep range and rest for each workout; set logging in reps and kg; last-session values; a swap for one day; a heavier weight suggested when every planned set reaches the top of the rep range.
 - Food and nutrition (web, desktop, Android, and iOS): a searchable food library with calories, protein, carbs and fat per amount; live nutrition lookup across offline Egyptian/gym staples, USDA FoodData Central (raw single ingredients per 100g), and Open Food Facts (packaged products & barcodes); a Composed Dish / Recipe Builder (`RecipeBuilderModal`) supporting ingredient decomposition and cooked-weight yield math (e.g., Shakshuka per-100g cooked or per-serving); meals built from foods or typed by hand; meals ticked off per day, with eaten totals against targets.
 - Guides (web, desktop, Android, and iOS): exercise photos and steps, per-set rep targets (such as 12-10-8) with notes, and meal photos; a looping demonstration with muscles worked; each meal's foods as items with photos; choice lists instead of typed fields.
@@ -534,6 +536,8 @@ Client Handlers:
   Desktop app: reminders raised by the running app as native notifications
 ```
 
+Phone apps (iOS and Android) schedule reminders on the device for the next 7 days and refresh them when data changes, on resume and at midnight. Each kind of reminder has a guaranteed share of the iOS limit of 64; snoozes survive a refresh. Reminders and their buttons use the app language. Turning reminders off stays off. A tap opens the matching screen without reloading the app.
+
 ### 7.6 Offline Sync Flow
 ```
 User Action (create/update/delete)
@@ -548,6 +552,8 @@ On Reconnect:
   → Update lastSyncAt timestamp
   → Invalidate React Query cache
 ```
+
+Habit and meal ticks, and "Done" pressed on a reminder, are queued when they cannot be sent. The phone apps drain the queue on start, reconnect and return, and do not refetch everything on a timer.
 
 ### 7.7 Personalized Onboarding Wizard & Opt-In Feature Tour
 - **Personalized First-Run Setup (`OnboardingWizardModal`):** Gated by `isRemoteUiSettingsReady` and persisted via `hasCompletedOnboarding` (automatically inferred for legacy users with `hasCompletedTour: true`), the 3-step wizard captures initial focus areas, workflow style, optional free-text intention/detox goals, and prayer location (GPS/city search). Fast-tier AI tailors the setup within a 3.5s SLA (`askAIFast`) with instant deterministic fallback (`buildRecommendedSetup`).
