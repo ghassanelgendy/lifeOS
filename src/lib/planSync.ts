@@ -68,6 +68,8 @@ interface AnchorRow {
 
 async function fetchInputs(userId: string, today: Date): Promise<PlanInputs | null> {
   const iso = (d: Date) => format(d, 'yyyy-MM-dd');
+  // Read before fetching: a save that lands meanwhile clears the flag, but the fetched copy is still old.
+  const dirtyBefore = settingsDirty(userId);
   const [plan, overrides, settings] = await Promise.all([
     supabase.from('training_plans')
       .select('id, fasting_weekdays, fast_white_days, hijri_offset, gym_time_normal, gym_time_fasting, plan_days(weekday, workout_type, gym_time), plan_meals(id, day_kind, sort_order)')
@@ -79,7 +81,7 @@ async function fetchInputs(userId: string, today: Date): Promise<PlanInputs | nu
   if (plan.error || overrides.error || settings.error || !plan.data) return null;
 
   const remote = parsePersistedUiFromRemote(settings.data?.settings) ?? {};
-  const dirty = settingsDirty(userId);
+  const dirty = dirtyBefore || settingsDirty(userId);
   // Skips made on another device; an unsaved change made here is newer than the server copy.
   if (!dirty && remote.skippedWorkoutDays) applyRemoteUiPatch({ skippedWorkoutDays: remote.skippedWorkoutDays });
   const local = useUIStore.getState();

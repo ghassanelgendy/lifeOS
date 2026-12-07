@@ -232,7 +232,8 @@ async function sendPlanReminders(
     const source = planSourceFor(habit.id, habit.user_id, uuidv5);
     if (!source) return [];
     return planPushes(source, planRows.get(habit.id)!, habit.notify_time, local.date)
-      .filter((push) => isDueNow(local.minuteOfDay, push.minute))
+      // Exact minute: nothing records a sent push, so a window would repeat it on every cron run.
+      .filter((push) => local.minuteOfDay === ((push.minute % 1440) + 1440) % 1440)
       .map((push) => ({ habit, push }));
   });
   if (!due.length) return;
@@ -366,11 +367,16 @@ Deno.serve(async (req: Request) => {
           for (const row of (planData ?? []) as PlanDaysRow[]) planRows.set(row.id, row);
         }
 
-        await sendPlanReminders(
-          ((habitsRows ?? []) as HabitRow[]).filter((habit) => planRows.has(habit.id)),
-          planRows,
-          local,
-        );
+        // A plan reminder failure must not drop this timezone's ordinary habit reminders.
+        try {
+          await sendPlanReminders(
+            ((habitsRows ?? []) as HabitRow[]).filter((habit) => planRows.has(habit.id)),
+            planRows,
+            local,
+          );
+        } catch (planError) {
+          console.error('Plan reminders failed:', planError);
+        }
 
         const scheduledHabits = ((habitsRows ?? []) as HabitRow[])
           .filter((habit) => !planRows.has(habit.id))
