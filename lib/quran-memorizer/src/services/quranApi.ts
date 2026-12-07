@@ -6,6 +6,18 @@ import { idbGetQuranPage, idbSetQuranPage, idbSetQuranPagesBatch } from '../../.
 const verseCache = new Map<number, Ayah[]>();
 const pageCache = new Map<number, Ayah[]>();
 
+/** Returns the Mushaf page for a surah/ayah if already cached in memory. */
+export function getCachedAyahPage(surahNumber: number, ayahNumber: number): number | undefined {
+  const cachedSurah = verseCache.get(surahNumber);
+  const inSurah = cachedSurah?.find((a) => a.numberInSurah === ayahNumber);
+  if (inSurah?.page) return inSurah.page;
+  for (const ayahs of pageCache.values()) {
+    const found = ayahs.find((a) => a.surahNumber === surahNumber && a.numberInSurah === ayahNumber);
+    if (found?.page) return found.page;
+  }
+  return undefined;
+}
+
 async function getPageFromIdb(p: number): Promise<Ayah[] | null> {
   const cached = await idbGetQuranPage(p);
   return cached?.ayahs ?? null;

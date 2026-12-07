@@ -199,8 +199,12 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [lib/quran-memorizer/src/components/KhatmahPlannerView.tsx](#lib-quran-memorizer-src-components-khatmahplannerview-tsx)
 - [lib/quran-memorizer/src/components/MutashabihatView.tsx](#lib-quran-memorizer-src-components-mutashabihatview-tsx)
 - [lib/quran-memorizer/src/components/QuranMemorizerMain.tsx](#lib-quran-memorizer-src-components-quranmemorizermain-tsx)
+- [lib/quran-memorizer/src/components/QuranPlayerSheet.tsx](#lib-quran-memorizer-src-components-quranplayersheet-tsx)
 - [lib/quran-memorizer/src/components/QuranReaderView.tsx](#lib-quran-memorizer-src-components-quranreaderview-tsx)
 - [lib/quran-memorizer/src/components/RevisionScheduler.tsx](#lib-quran-memorizer-src-components-revisionscheduler-tsx)
+
+### lib/quran-memorizer/src/player
+- [lib/quran-memorizer/src/player/QuranPlayerProvider.tsx](#lib-quran-memorizer-src-player-quranplayerprovider-tsx)
 
 ### lib/quran-memorizer/src/hooks
 - [lib/quran-memorizer/src/hooks/useQuranAudio.ts](#lib-quran-memorizer-src-hooks-usequranaudio-ts)
@@ -297,6 +301,8 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/components/PullToRefresh.ios.tsx](#src-components-pulltorefresh-ios-tsx)
 - [src/components/PullToRefresh.tsx](#src-components-pulltorefresh-tsx)
 - [src/components/PullToRefresh.web.tsx](#src-components-pulltorefresh-web-tsx)
+- [src/components/QuranDockButton.tsx](#src-components-qurandockbutton-tsx)
+- [src/components/QuranMiniPlayerButton.tsx](#src-components-quranminiplayerbutton-tsx)
 - [src/components/QuranOfflineDownloader.tsx](#src-components-quranofflinedownloader-tsx)
 - [src/components/SwipeableRow.ios.tsx](#src-components-swipeablerow-ios-tsx)
 - [src/components/SwipeableRow.tsx](#src-components-swipeablerow-tsx)
@@ -481,8 +487,8 @@ The `ota-android` job in `ota-deploy.yml` builds `--mode android` and uploads `u
 ### Google Play build
 `pnpm android:aab` builds the signed bundle (`lifeos-release-latest.aab`). The app does not request a battery-optimisation exemption (the permissions screen opens the system list) and has backup and device transfer turned off (`res/xml/data_extraction_rules.xml`).
 
-### Quran player dock, follow along and media controls
-`QuranMemorizerMain` publishes play state to `useQuranDockStore` in the `android` and `ios` modes; both shells render `QuranDockButton` beside their bottom bar, and `AudioPlayerBar` then renders only `QuranPlayerSheet` (web and desktop keep the docked bar, at `z-40` so app overlays cover it). `useQuranAudio` reuses one `Audio` element and reads the current selection from a ref, so changes apply mid-playback. `useQuranMediaSession` uses the Media Session API (iOS also needs `UIBackgroundModes: audio` and the playback audio session in `AppDelegate`); Android uses `MediaPlaybackService`, a `mediaPlayback` foreground service that sends button presses back as `mediaAction` events. Google Play requires that foreground service type to be declared in Play Console.
+### Persistent Quran player, dock, follow along and media controls
+`QuranPlayerProvider` (`lib/quran-memorizer/src/player/QuranPlayerProvider.tsx`) is mounted eagerly once inside each app shell (`AppShell.web.tsx`, `AppShell.ios.tsx`, `AppShell.android.tsx`) and standalone `lib/quran-memorizer/src/main.tsx`. It exposes a dedicated `useQuranSessionActive()` context so the three app shells subscribe only to `sessionActive` and do not re-render on every ayah advance. It owns surah/ayah selection, reciter, repeat settings, `useQuranAudio`, `useQuranMediaSession`, `lifeos:openQuran` selection deep links, one-shot pending reader page requests (`requestReaderPage` / `peekPendingReaderPage` / `clearPendingReaderPage`) and unmounted playback movement tracking, 20-minute paused-session expiry (one `setTimeout` + `visibilitychange` deadline check invoking `useQuranAudio.endSession()`, which clears the session, delay, sleep timer, and repeat counters while keeping `currentAyahIndex`), and the single lazy-loaded `QuranPlayerSheet` portalled to `document.body` with `useBackLayer`. `quran_last_position_v1` is read-merge-written independently by `QuranPlayerProvider` (selection fields) and `QuranMemorizerMain` (`activeTab`). While a session is active, `QuranMiniPlayerButton` (`src/components/QuranMiniPlayerButton.tsx`, reusing `usePressOrHold` from `QuranDockButton`) occupies the Brain Dump slot in the top bar (web mobile, iOS — beside the offline `!` indicator — and Android) and web desktop sidebar (tap/click toggles play/pause; long press or desktop right-click opens the sheet); Brain Dump stays reachable in the mobile drawer / Android More sheet and via shortcuts. `QuranMemorizerMain` continues publishing/clearing `useQuranDockStore` in `android` and `ios` modes only while mounted on `/quran` so the dock never replaces Android's Add button on other routes; `AudioPlayerBar` renders only the web/desktop floating/docked bar (no sheet). On mount, `QuranReaderView` honors any one-shot pending page request first (Khatmah open-reader, deep links), otherwise derives its page from the active session (using `getCachedAyahPage` + verse alignment) only if playback moved while the reader was unmounted, and keeps browsed pages while paused. When no session is active, `QuranReaderView` syncs `surahNumber` from the displayed page, skipping sync while a session is active and suppressing sync when a session merely ends. `QuranPlayerSheet` supports finger-following swipe-down dismissal (`SWIPE_DISMISS_THRESHOLD`) with snap-back below threshold while yielding to internal scroll, `[data-hscroll]` chip strips, and `<select>` controls. In-app deep links and quick-view navigations in `App.ios.tsx` and `DashboardQuickView.web.tsx` use React Router navigation instead of `window.location.href` so playback survives them. `useQuranAudio` reuses one `Audio` element and reads the current selection from a ref; `useQuranMediaSession` bridges Web/iOS Media Session API and Android's `MediaPlaybackService`.
 
 ### Android text size, font and Azkar fitting
 `useAndroidFont` (mounted in `ThemeSync`) sends `useUIStore.appFontScale` to the native `setTextZoom` and sets `--app-font` / `data-app-font` from `lib/appFont.ts`; the controls are `settings/AndroidFontSettings.tsx`. Text size needs an APK that has `setTextZoom`. `useFitText` shrinks the zekr in `Azkar.ios.tsx` (the file Android resolves) to fit its box, and `AppShell.android.tsx` gives `/azkar` a fixed-height layout. Format numbers with `'en-US'` or a `-u-nu-latn` locale.
@@ -1859,15 +1865,21 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 <a name="lib-quran-memorizer-src-components-audioplayerbar-tsx"></a>
 ### lib/quran-memorizer/src/components/AudioPlayerBar.tsx
 
-**File Purpose:** Source file. Part of the lifeOS application codebase.
+**File Purpose:** Floating mobile pill and docked desktop audio player bar rendered on the `/quran` reader tab for non-docked web/desktop builds. Opens the provider-managed `QuranPlayerSheet` via `onOpenSheet` (does not render the sheet itself). Uses `reciter.shortName ?? reciter.name` for compact labels.
 
-**Functions & Classes:**
-- `getSheikhLastName` (Function)
+---
 
-**Function Details:**
-- **`getSheikhLastName`** — Utility function for get sheikh last name.
+<a name="lib-quran-memorizer-src-components-quranplayersheet-tsx"></a>
+### lib/quran-memorizer/src/components/QuranPlayerSheet.tsx
 
-**Lines:** 534
+**File Purpose:** Lazy-loaded player controls bottom sheet (transport controls, ayah range, reciter selector, offline downloads, sleep timer, continue-to-next-surah, verse/range repeats, recitation delay, playback speed, cumulative memorization). Supports swipe-down dismissal (`SWIPE_DISMISS_THRESHOLD`) with finger tracking and snap-back while yielding to internal scroll, `[data-hscroll]` chip scrollers, and `<select>` controls.
+
+---
+
+<a name="lib-quran-memorizer-src-player-quranplayerprovider-tsx"></a>
+### lib/quran-memorizer/src/player/QuranPlayerProvider.tsx
+
+**File Purpose:** Persistent React context mounted once inside each app shell (`AppShell.{web,ios,android}.tsx`) and standalone `lib/quran-memorizer/src/main.tsx`. Exposes `useQuranSessionActive()` via a dedicated context so app shells subscribe only to `sessionActive` without re-rendering per ayah. Owns Quran playback selection, reciter, repeat settings, `useQuranAudio`, `useQuranMediaSession`, 20-minute pause expiry (`PAUSE_EXPIRY_MS` via single `setTimeout` + `visibilitychange`), `lifeos:openQuran` selection deep-link handling, one-shot pending reader page requests and unmounted playback movement tracking, read-merge-write persistence of selection fields to `quran_last_position_v1`, and the single lazy-loaded `document.body`-portalled `QuranPlayerSheet` with `useBackLayer`.
 
 ---
 
@@ -1907,11 +1919,7 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 <a name="lib-quran-memorizer-src-components-quranmemorizermain-tsx"></a>
 ### lib/quran-memorizer/src/components/QuranMemorizerMain.tsx
 
-**File Purpose:** Source file. Part of the lifeOS application codebase.
-
-**Functions & Classes:** None (configuration or re-export module)
-
-**Lines:** 819
+**File Purpose:** Top-level Quran Memorizer route container (Khatmah, Mushaf Reader, Live Recitation, Revision, Mutashabihat). Consumes `useQuranPlayer()` for persistent audio/selection state, owns and read-merge-writes `activeTab` in `quran_last_position_v1`, and publishes/clears `useQuranDockStore` in docked mobile modes while mounted on `/quran`.
 
 ---
 
@@ -3071,6 +3079,20 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - **`PullToRefresh`** — Utility function for pull to refresh.
 
 **Lines:** 127
+
+---
+
+<a name="src-components-qurandockbutton-tsx"></a>
+### src/components/QuranDockButton.tsx
+
+**File Purpose:** Circular play/pause + range-progress dock button rendered beside the mobile bottom bar on `/quran` (Android and iOS). Exports shared `usePressOrHold` (`LONG_PRESS_MS = 450`) gesture handling for tap play/pause, long-press sheet opening, and optional desktop right-click sheet opening.
+
+---
+
+<a name="src-components-quranminiplayerbutton-tsx"></a>
+### src/components/QuranMiniPlayerButton.tsx
+
+**File Purpose:** Compact persistent Quran player controls button reading `useQuranPlayer()` directly. Renders only while `sessionActive` is true, occupying the Brain Dump slot in the top bar (`web-mobile`, `ios`, `android`) and desktop web sidebar (`web-desktop`, expanded or collapsed). Reuses `usePressOrHold` so tap/click toggles play/pause while long press or desktop right-click opens `QuranPlayerSheet`.
 
 ---
 

@@ -31,9 +31,10 @@ import {
   Square,
 } from 'lucide-react';
 import type { Ayah, RepeatSettings, RatingGrade, MemorizationStatus } from '../types/quran';
-import { fetchSurahVerses, fetchPageVerses } from '../services/quranApi';
+import { fetchSurahVerses, fetchPageVerses, getCachedAyahPage } from '../services/quranApi';
 import { SURAHS, addReadingSeconds } from '../services/quranData';
 import { BlindModeOverlay } from './BlindModeOverlay';
+import { useOptionalQuranPlayer } from '../player/QuranPlayerProvider';
 import { useBackLayer } from '../../../../src/lib/backStack';
 
 const getSurahForPage = (page: number) => {
@@ -187,6 +188,7 @@ interface QuranReaderViewProps {
   onStartAyahChange: (val: number) => void;
   onEndAyahChange: (val: number) => void;
   isAudioPlaying: boolean;
+  isSessionActive?: boolean;
   isDelaying?: boolean;
   repeatSettings: RepeatSettings;
   onChangeRepeatSettings: (settings: RepeatSettings) => void;
@@ -249,6 +251,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
   onStartAyahChange,
   onEndAyahChange,
   isAudioPlaying,
+  isSessionActive = false,
   isDelaying = false,
   repeatSettings,
   onChangeRepeatSettings,
@@ -732,9 +735,23 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
   };
 
   const currentSurah = SURAHS.find((s) => s.id === surahNumber) || SURAHS[0];
+  const player = useOptionalQuranPlayer();
+  const initialPending = player?.peekPendingReaderPage() ?? null;
+  const shouldDeriveFromSession =
+    !initialPending && isSessionActive && (player?.hasPlaybackMovedSinceReader() ?? false);
 
-  // Active Page Number (1 - 604) for Page Navigation
+  // Active Page Number (1 - 604) for Page Navigation.
+  // Explicit page requests (Khatmah open-reader, deep links) win on mount as a one-shot pending
+  // page; otherwise derive from the active session only if playback moved while unmounted.
   const [activePage, setActivePage] = useState<number>(() => {
+    if (initialPending) {
+      return initialPending.page;
+    }
+    if (shouldDeriveFromSession) {
+      const cachedPage = getCachedAyahPage(surahNumber, currentAyahIndex);
+      if (cachedPage && cachedPage >= 1 && cachedPage <= 604) return cachedPage;
+      return currentSurah?.pageStart || 1;
+    }
     try {
       const saved = localStorage.getItem('quran_active_page_v1');
       if (saved) {
@@ -745,16 +762,42 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     return memorizationPage || readingPage || currentSurah?.pageStart || 1;
   });
 
+  // Consume the one-shot pending page after mount (StrictMode-safe) and record the playback
+  // position seen by the mounted reader so later remounts know whether playback moved while away.
+  const initialPendingSeqRef = useRef<number | null>(initialPending?.seq ?? null);
+  const peekPendingReaderPage = player?.peekPendingReaderPage;
+  const clearPendingReaderPage = player?.clearPendingReaderPage;
+  const markReaderSyncedPlayback = player?.markReaderSyncedPlayback;
+  const surahNumberRef = useRef(surahNumber);
+  surahNumberRef.current = surahNumber;
+  const currentAyahIndexRef = useRef(currentAyahIndex);
+  currentAyahIndexRef.current = currentAyahIndex;
+
+  useEffect(() => {
+    if (initialPendingSeqRef.current !== null) {
+      clearPendingReaderPage?.(initialPendingSeqRef.current);
+      initialPendingSeqRef.current = null;
+    }
+  }, [clearPendingReaderPage]);
+
+  useEffect(() => {
+    if (isSessionActive) {
+      markReaderSyncedPlayback?.();
+    }
+  }, [markReaderSyncedPlayback, isSessionActive, surahNumber, currentAyahIndex]);
+
   // Dynamic Effective Surah resolving the actual Surah active on activePage
   const effectiveSurah = useMemo(() => {
-    // The recitation owns the surah while it plays; page turns that follow it must not switch it.
-    if (isAudioPlaying) {
-      const playing = SURAHS.find((s) => s.id === surahNumber);
-      if (playing) return playing;
+    // The recitation session (playing or paused) owns the surah; passive page loads must not switch it.
+    if (isAudioPlaying || isSessionActive) {
+      const active = SURAHS.find((s) => s.id === surahNumber);
+      if (active) return active;
     }
     if (pageVerses && pageVerses.length > 0) {
       if (currentAyahIndex) {
-        const activeAyah = pageVerses.find((a) => a.numberInSurah === currentAyahIndex);
+        const activeAyah =
+          pageVerses.find((a) => a.surahNumber === surahNumber && a.numberInSurah === currentAyahIndex) ??
+          pageVerses.find((a) => a.numberInSurah === currentAyahIndex);
         if (activeAyah) {
           const found = SURAHS.find((s) => s.id === activeAyah.surahNumber);
           if (found) return found;
@@ -773,14 +816,24 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     if (startingSurah) return startingSurah;
 
     return getSurahForPage(activePage);
-  }, [activePage, pageVerses, currentAyahIndex, isAudioPlaying, surahNumber]);
+  }, [activePage, pageVerses, currentAyahIndex, isAudioPlaying, isSessionActive, surahNumber]);
 
-  // Keep parent surahNumber synchronized with effectiveSurah whenever page/surah changes
+  // Keep parent surahNumber synchronized with effectiveSurah when no session is active,
+  // without firing merely because a session just ended.
+  const suppressSurahSyncPageRef = useRef<number | null>(isSessionActive ? activePage : null);
   useEffect(() => {
+    if (isSessionActive) {
+      suppressSurahSyncPageRef.current = activePage;
+      return;
+    }
+    if (suppressSurahSyncPageRef.current === activePage) {
+      return;
+    }
+    suppressSurahSyncPageRef.current = null;
     if (effectiveSurah.id !== surahNumber) {
       onSelectSurah(effectiveSurah.id);
     }
-  }, [effectiveSurah.id, surahNumber, onSelectSurah]);
+  }, [activePage, effectiveSurah.id, surahNumber, onSelectSurah, isSessionActive]);
 
   // Auto-scroll the active ayah into view — but never on a page turn. Turning the
   // page onto a new surah triggers onSelectSurah, which resets startAyah/currentAyahIndex
@@ -825,6 +878,15 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
   useEffect(() => {
     const handleActivePageSync = () => {
+      const pending = peekPendingReaderPage?.() ?? null;
+      if (pending) {
+        clearPendingReaderPage?.(pending.seq);
+        needsSessionPageAlignRef.current = false;
+        followedAyahRef.current =
+          pending.ignoreAyahKey ?? `${surahNumberRef.current}:${currentAyahIndexRef.current}`;
+        setActivePage(pending.page);
+        return;
+      }
       try {
         const saved = localStorage.getItem('quran_active_page_v1');
         if (saved) {
@@ -842,15 +904,22 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
       window.removeEventListener('quran_active_page_updated', handleActivePageSync);
       window.removeEventListener('storage', handleActivePageSync);
     };
-  }, []);
+  }, [peekPendingReaderPage, clearPendingReaderPage]);
 
-  const handlePageChange = (newPage: number) => {
+  // If mounted after playback moved while unmounted and its ayah page wasn't in memory yet,
+  // align activePage once its surah verses load without undoing later explicit page turns.
+  const needsSessionPageAlignRef = useRef(
+    shouldDeriveFromSession && !getCachedAyahPage(surahNumber, currentAyahIndex),
+  );
+
+  const handlePageChange = (newPage: number, syncSurah = true) => {
     const clampedPage = Math.min(604, Math.max(1, newPage));
+    needsSessionPageAlignRef.current = false;
     setActivePage(clampedPage);
     justTurnedPageRef.current = true;
     const startingSurah = SURAHS.find((s) => s.pageStart === clampedPage);
     const targetSurah = startingSurah || getSurahForPage(clampedPage);
-    if (targetSurah.id !== surahNumber) {
+    if (syncSurah && targetSurah.id !== surahNumber) {
       onSelectSurah(targetSurah.id);
     }
     try {
@@ -946,9 +1015,25 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
     };
   }, [surahNumber]);
 
+  // Align to the active session's ayah page once its surah verses resolve on mount.
+  useEffect(() => {
+    if (!needsSessionPageAlignRef.current) return;
+    const ayah = verses.find((v) => v.surahNumber === surahNumber && v.numberInSurah === currentAyahIndex);
+    if (!ayah) return;
+    needsSessionPageAlignRef.current = false;
+    justTurnedPageRef.current = false;
+    setActivePage(ayah.page);
+  }, [surahNumber, currentAyahIndex, verses]);
+
   // Follow along: turn to the page of the ayah being recited. Keyed on the ayah, so browsing
   // other pages isn't undone until the recitation moves on.
-  const followedAyahRef = useRef('');
+  const followedAyahRef = useRef(
+    initialPending
+      ? (initialPending.ignoreAyahKey ?? `${surahNumber}:${currentAyahIndex}`)
+      : shouldDeriveFromSession
+        ? ''
+        : `${surahNumber}:${currentAyahIndex}`,
+  );
   useEffect(() => {
     if (!isAudioPlaying) {
       followedAyahRef.current = '';
@@ -992,7 +1077,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
   }, [pickerSearch]);
 
   return (
-    <div dir="rtl" className="mt-2.5 sm:mt-3.5 space-y-3 font-arabic-body text-right">
+    <div dir="rtl" data-rtl-authored className="mt-2.5 sm:mt-3.5 space-y-3 font-arabic-body text-right">
       {/* 1. ULTRA-CLEAN iOS NATIVE HEADER BAR (Responsive, No Overflow) */}
       <div data-quran-toolbar className="w-full max-w-full overflow-hidden px-1.5 sm:px-2 py-1.5 rounded-2xl bg-card/90 backdrop-blur-2xl border border-border shadow-sm flex items-center justify-between gap-1 sm:gap-2 font-arabic-title">
         {/* Right: Surah & Page Selector Pill Trigger */}
@@ -1185,7 +1270,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                   ? `calc(100dvh - ${viewportKeyboardHeight}px - 16px)`
                   : 'calc(90dvh - var(--keyboard-height, 0px))',
               }}
-              dir="rtl"
+              dir="rtl" data-rtl-authored
             >
               {/* iOS Drag Handle */}
               <div className="w-12 h-1.5 bg-muted-foreground/30 rounded-full mx-auto -mt-1 shrink-0" />
@@ -1251,7 +1336,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                   </div>
 
                   <div 
-                    onScroll={() => {
+                    onTouchMove={() => {
                       if (document.activeElement instanceof HTMLInputElement) {
                         document.activeElement.blur();
                       }
@@ -1264,7 +1349,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                         type="button"
                         onClick={() => {
                           onSelectSurah(s.id);
-                          handlePageChange(s.pageStart);
+                          handlePageChange(s.pageStart, false);
                           setShowSurahPicker(false);
                         }}
                         className={`w-full p-2.5 rounded-xl border flex items-center justify-between gap-2 transition-all cursor-pointer text-xs ${
@@ -1377,7 +1462,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                 bottom: 'var(--keyboard-height, 0px)',
                 maxHeight: 'calc(90dvh - var(--keyboard-height, 0px))',
               }}
-              dir="rtl"
+              dir="rtl" data-rtl-authored
             >
               {/* iOS Drag Handle */}
               <div className="w-12 h-1.5 bg-muted-foreground/30 rounded-full mx-auto -mt-2 shrink-0" />
@@ -1849,7 +1934,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                   createPortal(
                     <div
                       ref={fullscreenScrollRef}
-                      dir="rtl"
+                      dir="rtl" data-rtl-authored
                       className="fixed inset-0 z-[9999] bg-background/98 text-foreground flex flex-col overflow-y-auto selection:bg-emerald-500/30 font-arabic-title animate-in fade-in duration-200"
                     >
                       {/* Desktop Fullscreen Sticky Header Controls (Hidden on Mobile to Avoid Notch / Status Bar Overlap) */}
@@ -2243,7 +2328,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
 
                       {/* Mobile Fullscreen Floating Audio & Navigation Pill (Identical to AudioPlayerBar) */}
                       <div
-                        dir="rtl"
+                        dir="rtl" data-rtl-authored
                         className={`fixed z-50 sm:hidden font-arabic-title text-foreground
                           transition-all duration-500 ease-[cubic-bezier(0.25,1,0.3,1)] will-change-transform
                           bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2
@@ -2507,7 +2592,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
                 setHoveredMenuAction(null);
               }
             }}
-            dir="rtl"
+            dir="rtl" data-rtl-authored
           >
             <div
               onClick={(e) => e.stopPropagation()}
@@ -2569,7 +2654,7 @@ export const QuranReaderView: React.FC<QuranReaderViewProps> = ({
           <div
             className="fixed inset-0 z-[10003] flex items-end justify-center bg-black/65 backdrop-blur-md animate-in fade-in duration-300"
             onClick={() => setTafseerAyah(null)}
-            dir="rtl"
+            dir="rtl" data-rtl-authored
           >
             <div
               onClick={(e) => e.stopPropagation()}

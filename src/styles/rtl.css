@@ -50,8 +50,9 @@ html[dir="rtl"] [data-fab-container] .origin-bottom-right {
   transform-origin: bottom left;
 }
 
-/* Directional icons mirror in RTL; ones that already rotate or handle RTL themselves are left alone. */
-html[dir="rtl"] :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right):not([class*="rotate-"], [class*="scale-x"], .rtl-flip):not([dir="ltr"] *) {
+/* Directional icons mirror in RTL; ones that already rotate or handle RTL themselves
+   (including markup marked data-rtl-authored, whose icons were picked for RTL) are left alone. */
+html[dir="rtl"] :is(.lucide-chevron-left, .lucide-chevron-right, .lucide-arrow-left, .lucide-arrow-right):not([class*="rotate-"], [class*="scale-x"], .rtl-flip):not([dir="ltr"] *, [data-rtl-authored] *) {
   scale: -1 1;
 }
 
