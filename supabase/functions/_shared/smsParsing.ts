@@ -5,7 +5,8 @@
 // runtimes can import it. Changing a rule here changes the edge function's behaviour too.
 
 import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from './banks.ts';
-import { classifySms, type SmsVerdict } from './smsGuard.ts';
+import { classifySms, normalizeDigits, type SmsVerdict } from './smsGuard.ts';
+import { lookupMerchant, keywordMerchant } from './merchants.ts';
 
 export interface ParsedTransaction {
   bank: string;
@@ -59,7 +60,8 @@ export class TransactionParser {
   /** Text before an EGP amount that indicates it is balance (not transaction amount) */
   private balanceContext = /(?:new\s+balance|available\s+balance|current\s+balance|your\s+new\s+balance|available\s+bal\.?|رصيدك|رصيد\s|المتاح|balance\s*:?\s*)\s*$/i;
 
-  extractAmount(text: string): string | null {
+  extractAmount(raw: string): string | null {
+    const text = normalizeDigits(raw);
     for (const re of this.reAmountsTransactionOnly) {
       const m = re.exec(text);
       if (m) return m[1].replace(/,/g, '').trim();
@@ -477,7 +479,8 @@ export class TransactionParser {
     return data;
   }
 
-  parse(message: string, sender?: string): ParsedTransaction {
+  parse(original: string, sender?: string): ParsedTransaction {
+    const message = normalizeDigits(original);
     const bank = this.detectBank(message, sender);
     let data: Partial<ParsedTransaction>;
 
@@ -513,7 +516,7 @@ export class TransactionParser {
       date,
       time,
       cashFlow: this.determineCashFlow(data.direction!, data.type!),
-      originalMessage: message,
+      originalMessage: original,
     };
 
     if (out.type === 'Declined' || this.shouldSkipInsert(message, { ...data, amount })) {
@@ -562,7 +565,7 @@ export function isPromotionQuickFilter(message: string): boolean {
 
 // ===== CATEGORIZATION =====
 
-export type TransactionRule = { id?: string; entity_pattern?: string; bank?: string; transaction_type?: string; category: string; type: 'income' | 'expense' };
+export type TransactionRule = { id?: string; entity_pattern?: string; bank?: string; transaction_type?: string; category: string; type: 'income' | 'expense'; updated_at?: string };
 
 export const VALID_CATEGORIES = new Set([
   'salary', 'freelance', 'investment', 'other_income',
@@ -583,38 +586,42 @@ export function toSchemaCategory(cat: string): string {
   if (/education|school|course/.test(lower)) return 'education';
   if (/shopping|mall|store/.test(lower)) return 'shopping';
   if (/ipn|transfer/.test(lower)) return 'ipn';
-  if (/income|in|credit/.test(lower)) return 'other_income';
+  if (/\b(income|in|credit)\b/.test(lower)) return 'other_income';
   if (lower === 'other') return 'other_expense';
   return 'other_expense';
 }
 
-export function getDefaultCategory(transactionType: string, entity: string | null): string {
+export type CategorySource = 'rule' | 'curated' | 'keyword' | 'type' | 'default';
+
+export function defaultCategoryDetail(
+  transactionType: string,
+  entity: string | null,
+  direction?: string,
+): { category: string; source: CategorySource; confidence: number } {
   const type = transactionType.toLowerCase();
-  const ent = (entity || '').toLowerCase().trim();
-  const isIn = /in|credit|received|deposit|إضافة|reversal|refund/.test(type) || /in|credit|received/.test(ent);
+  const isIn =
+    direction === 'In' ||
+    (direction !== 'Out' && /\b(in|credit|credited|received|deposit|reversal|refund)\b|إضافة/i.test(type));
 
   if (isIn) {
-    if (type.includes('salary') || type.includes('payroll')) return 'salary';
-    if (type.includes('freelance') || type.includes('invoice')) return 'freelance';
-    if (type.includes('investment') || type.includes('dividend')) return 'investment';
-    return 'other_income';
+    if (type.includes('salary') || type.includes('payroll')) return { category: 'salary', source: 'type', confidence: 0.5 };
+    if (type.includes('freelance') || type.includes('invoice')) return { category: 'freelance', source: 'type', confidence: 0.5 };
+    if (type.includes('investment') || type.includes('dividend')) return { category: 'investment', source: 'type', confidence: 0.5 };
+    return { category: 'other_income', source: 'default', confidence: 0 };
   }
 
-  if (type.includes('atm') || type.includes('withdrawal') || type.includes('cash')) return 'other_expense';
-  if (type.includes('fee') || type.includes('charge') || type.includes('charges')) return 'utilities';
-  if (type.includes('ipn') || type.includes('transfer')) return 'ipn';
+  if (/\batm\b|withdrawal|\bcash out\b/.test(type)) return { category: 'other_expense', source: 'type', confidence: 0.5 };
+  if (/\b(fees?|charges?)\b|top-?up|recharge/.test(type)) return { category: 'utilities', source: 'type', confidence: 0.5 };
+  if (/\bipn\b|transfer/.test(type)) return { category: 'ipn', source: 'type', confidence: 0.5 };
 
-  if (
-    /gourmet|carrefour|metro|market|grocery|سوبرماركت|restaurant|cafe|مطعم|كافيه|valu|valu\s*shop|noon\s*e\s*commerce|noon|mcdonald|kfc|starbucks|dominos|pizza|food|dining/.test(ent)
-  ) return 'food';
+  const m = lookupMerchant(entity) ?? keywordMerchant(entity);
+  if (m) return { category: m.category, source: m.source, confidence: m.confidence };
 
-  if (/uber|taxi|careem|didi|mobility|swvl|indrive|bolt|petrol|بنزين|مواصلات|mwaslat|transport|fuel|gas/.test(ent)) return 'transport';
-  if (/cinema|netflix|entertainment|apple\.com|spotify|game/.test(ent)) return 'entertainment';
-  if (/hospital|pharmacy|doctor|صيدلية|clinic|medical/.test(ent)) return 'health';
-  if (/school|university|course|تعليم|education/.test(ent)) return 'education';
-  if (/mall|shop|store|متجر|shopping|acceptmerchant|merchant/.test(ent)) return 'shopping';
+  return { category: 'other_expense', source: 'default', confidence: 0 };
+}
 
-  return 'other_expense';
+export function getDefaultCategory(transactionType: string, entity: string | null, direction?: string): string {
+  return defaultCategoryDetail(transactionType, entity, direction).category;
 }
 
 export interface CategorizedTransaction {
@@ -624,6 +631,8 @@ export interface CategorizedTransaction {
   matchedRule: boolean;
   /** Id of the matching rule, if any. */
   ruleId?: string;
+  categorySource: CategorySource;
+  confidence: number;
 }
 
 /**
@@ -634,46 +643,49 @@ export interface CategorizedTransaction {
 export function categorizeParsedTransaction(parsed: ParsedTransaction, rules: TransactionRule[]): CategorizedTransaction {
   let category = 'Uncategorized';
   const isReversalOrRefund = parsed.type === 'Reversal' || parsed.type === 'Refund';
-  let type: 'income' | 'expense' = parsed.direction === 'In' || isReversalOrRefund ? 'income' : 'expense';
+  const incoming = parsed.direction === 'In' || isReversalOrRefund;
+  const outgoing = !incoming && parsed.direction === 'Out';
+  let type: 'income' | 'expense' = incoming ? 'income' : 'expense';
   if (parsed.direction === 'None' || parsed.type === 'Declined') type = 'expense';
 
   let matchedRule = false;
   let ruleId: string | undefined;
+  let categorySource: CategorySource = 'default';
+  let confidence = 0;
+
   if (rules.length > 0) {
     for (const rule of rules) {
-      let matches = false;
+      if (incoming && rule.type === 'expense') continue;
+      if (outgoing && rule.type === 'income') continue;
 
-      // Check entity pattern
-      if (rule.entity_pattern && parsed.entity) {
+      if (!rule.entity_pattern && !rule.bank && !rule.transaction_type) continue;
+
+      if (rule.entity_pattern) {
+        if (!parsed.entity) continue;
         const regex = new RegExp(rule.entity_pattern, 'i');
-        if (regex.test(parsed.entity)) {
-          matches = true;
-        }
+        if (!regex.test(parsed.entity)) continue;
       }
 
-      // Check bank
-      if (rule.bank && parsed.bank === rule.bank) {
-        matches = true;
-      }
+      if (rule.bank && parsed.bank !== rule.bank) continue;
 
-      // Check transaction type
-      if (rule.transaction_type && parsed.type === rule.transaction_type) {
-        matches = true;
-      }
+      if (rule.transaction_type && parsed.type !== rule.transaction_type) continue;
 
-      if (matches) {
-        category = rule.category;
-        type = rule.type;
-        matchedRule = true;
-        ruleId = rule.id;
-        break; // Use first matching rule (highest priority)
-      }
+      category = rule.category;
+      type = rule.type;
+      matchedRule = true;
+      ruleId = rule.id;
+      categorySource = 'rule';
+      confidence = 1;
+      break; // Use first matching rule (highest priority)
     }
   }
 
   // Fallback categorization based on transaction type
-  if (category === 'Uncategorized') {
-    category = getDefaultCategory(parsed.type, parsed.entity);
+  if (!matchedRule) {
+    const detail = defaultCategoryDetail(parsed.type, parsed.entity, parsed.direction);
+    category = detail.category;
+    categorySource = detail.source;
+    confidence = detail.confidence;
   }
   category = toSchemaCategory(category);
 
@@ -681,15 +693,19 @@ export function categorizeParsedTransaction(parsed: ParsedTransaction, rules: Tr
     type = 'income';
     if (!['salary', 'freelance', 'investment', 'other_income'].includes(category)) {
       category = 'other_income';
+      categorySource = 'default';
+      confidence = 0;
     }
   }
 
   // Ensure category is never blank - default based on transaction type
   if (!category || category.trim() === '' || category === 'Uncategorized') {
     category = type === 'income' ? 'other_income' : 'other_expense';
+    categorySource = 'default';
+    confidence = 0;
   }
 
-  return { category, type, matchedRule, ruleId };
+  return { category, type, matchedRule, ruleId, categorySource, confidence };
 }
 
 /** `cash_flow` column value: the parser's, or derived from income/expense. */

@@ -1,10 +1,15 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { BookOpen, Calendar, Layers, Award, Sparkles, Target, Clock, Trophy, Mic } from 'lucide-react';
-import type { Reciter, RepeatSettings, HifdhRecord, LifeOSIntegrationProps, KhatmahPlan, ReadingWirdPlan } from '../types/quran';
-import { RECITERS, SURAHS, getKhatmaStats, type QuranKhatmaStats } from '../services/quranData';
-import { useQuranAudio } from '../hooks/useQuranAudio';
+import type { HifdhRecord, LifeOSIntegrationProps, KhatmahPlan, ReadingWirdPlan } from '../types/quran';
+import { SURAHS, getKhatmaStats, type QuranKhatmaStats } from '../services/quranData';
 import { useQuranMemorizer } from '../hooks/useQuranMemorizer';
+import {
+  mergeQuranLastPosition,
+  readQuranLastPosition,
+  useQuranPlayer,
+  type QuranTab,
+} from '../player/QuranPlayerProvider';
 import { AudioPlayerBar } from './AudioPlayerBar';
 import { QuranReaderView } from './QuranReaderView';
 import { RevisionScheduler } from './RevisionScheduler';
@@ -13,15 +18,20 @@ import { KhatmahPlannerView } from './KhatmahPlannerView';
 import { TilawaRecitationView } from './TilawaRecitationView';
 import { useBackLayer } from '../../../../src/lib/backStack';
 import { useQuranDockStore } from '../../../../src/stores/useQuranDockStore';
-import { useQuranMediaSession } from '../../../../src/hooks/useQuranMediaSession';
 
 // The Android and iOS apps put the play button beside their bottom bar instead of a player bar.
 const DOCKED = import.meta.env.MODE === 'android' || import.meta.env.MODE === 'ios';
 
-const QURAN_LAST_POSITION_KEY = 'quran_last_position_v1';
 const HADITH_LAST_SHOWN_KEY = 'quran_hadith_last_shown_v1';
 const HADITH_CURRENT_INDEX_KEY = 'quran_hadith_current_idx_v1';
 const HADITH_SEEN_HISTORY_KEY = 'quran_hadith_seen_history_v1';
+
+const isQuranTab = (value: unknown): value is QuranTab =>
+  value === 'reader' ||
+  value === 'recitation' ||
+  value === 'khatmah' ||
+  value === 'revision' ||
+  value === 'mutashabihat';
 
 const QURAN_HADITHS = [
   { text: 'خَيْرُكُمْ مَنْ تَعَلَّمَ القُرْآنَ وَعَلَّمَهُ', narrator: 'رواه البخاري' },
@@ -70,15 +80,9 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
   onBookmarkAyah,
   bleedHeader = true,
 }) => {
-  const [activeTab, setActiveTab] = useState<'reader' | 'recitation' | 'khatmah' | 'revision' | 'mutashabihat'>(() => {
-    try {
-      const saved = localStorage.getItem(QURAN_LAST_POSITION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.activeTab) return parsed.activeTab;
-      }
-    } catch {}
-    return 'khatmah';
+  const [activeTab, setActiveTab] = useState<QuranTab>(() => {
+    const saved = readQuranLastPosition().activeTab;
+    return isQuranTab(saved) ? saved : 'khatmah';
   });
 
   const [showHadithModal, setShowHadithModal] = useState(false);
@@ -144,150 +148,33 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
     } catch {}
   }, []);
 
-  // Selection state
-  const [selectedSurah, setSelectedSurah] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem(QURAN_LAST_POSITION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.selectedSurah === 'number') return parsed.selectedSurah;
-      }
-    } catch {}
-    return 1;
-  });
-
-  const [startAyah, setStartAyah] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem(QURAN_LAST_POSITION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.startAyah === 'number') return parsed.startAyah;
-      }
-    } catch {}
-    return 1;
-  });
-
-  const [endAyah, setEndAyah] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem(QURAN_LAST_POSITION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.endAyah === 'number') return parsed.endAyah;
-      }
-    } catch {}
-    return 7;
-  });
-
-  const [savedAyahIndex] = useState<number>(() => {
-    try {
-      const saved = localStorage.getItem(QURAN_LAST_POSITION_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (typeof parsed.currentAyahIndex === 'number') return parsed.currentAyahIndex;
-      }
-    } catch {}
-    return 1;
-  });
-
-  const QURAN_SETTINGS_KEY = 'quran_audio_settings_v1';
-
-  const [reciter, setReciter] = useState<Reciter>(() => {
-    try {
-      const saved = localStorage.getItem(QURAN_SETTINGS_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.reciterId) {
-          const found = RECITERS.find((r) => r.id === parsed.reciterId);
-          if (found) return found;
-        }
-      }
-    } catch {}
-    return RECITERS[0];
-  });
-
-  // Repeat & Blind mode settings
-  const [repeatSettings, setRepeatSettings] = useState<RepeatSettings>(() => {
-    try {
-      const saved = localStorage.getItem(QURAN_SETTINGS_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        if (parsed.repeatSettings) return parsed.repeatSettings;
-      }
-    } catch {}
-    return {
-      verseRepeats: 1,
-      rangeRepeats: 1,
-      delaySeconds: 0,
-      autoAdvance: true,
-      blindMode: false,
-    };
-  });
-
-  // Persist Audio & Repeat Settings whenever changed
-  useEffect(() => {
-    try {
-      localStorage.setItem(
-        QURAN_SETTINGS_KEY,
-        JSON.stringify({
-          reciterId: reciter.id,
-          repeatSettings,
-        })
-      );
-    } catch {}
-  }, [reciter, repeatSettings]);
-
-  const memorizerStore = useQuranMemorizer();
-
-  // Update endAyah when surah changes
-  const handleSurahChange = (surahNum: number) => {
-    setSelectedSurah(surahNum);
-    setStartAyah(1);
-    const meta = SURAHS.find((s) => s.id === surahNum);
-    setEndAyah(meta ? meta.versesCount : 7);
-  };
-
-  // Audio Hook
-  const audio = useQuranAudio({
-    reciter,
-    surahNumber: selectedSurah,
+  // Persistent player & selection state owned by QuranPlayerProvider in the app shell.
+  const {
+    selectedSurah,
+    setSelectedSurah,
+    handleSurahChange,
     startAyah,
     endAyah,
-    initialAyahIndex: savedAyahIndex,
+    setStartAyah,
+    setEndAyah,
+    reciter,
+    setReciter,
     repeatSettings,
-    onRangeEnd: () => {
-      const meta = SURAHS.find((s) => s.id === selectedSurah);
-      if (!repeatSettings.continueToNextSurah || endAyah !== meta?.versesCount || selectedSurah >= 114) return false;
-      handleSurahChange(selectedSurah + 1);
-      return true;
-    },
-  });
+    setRepeatSettings,
+    audio,
+    rangeProgress,
+    openPlayerSheet,
+    applyDeepLink,
+    requestReaderPage,
+  } = useQuranPlayer();
 
-  const [playerSheetOpen, setPlayerSheetOpen] = useState(false);
-  const surahMeta = SURAHS.find((s) => s.id === selectedSurah) ?? SURAHS[0];
-
-  const handleChangeRange = (start: number, end: number) => {
-    setStartAyah(start);
-    setEndAyah(end);
-  };
-
-  useQuranMediaSession(
-    audio.sessionActive,
-    {
-      title: `سورة ${surahMeta.name} · آية ${audio.currentAyahIndex}`,
-      artist: reciter.name,
-      playing: audio.isPlaying,
-    },
-    { play: audio.play, pause: audio.pause, next: audio.nextAyah, previous: audio.prevAyah, stop: audio.stop },
-  );
+  const memorizerStore = useQuranMemorizer();
 
   // Hand the play button to the app shell. The ref keeps its callbacks current.
   const toggleRef = useRef(audio.togglePlayPause);
   toggleRef.current = audio.togglePlayPause;
   const setDock = useQuranDockStore((s) => s.setDock);
   const showDock = DOCKED && (activeTab === 'reader' || audio.sessionActive);
-  const rangeProgress = audio.sessionActive
-    ? (audio.currentAyahIndex - startAyah + 1) / Math.max(1, endAyah - startAyah + 1)
-    : 0;
   useEffect(() => {
     setDock(
       showDock
@@ -295,28 +182,17 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             isPlaying: audio.isPlaying,
             progress: rangeProgress,
             toggle: () => toggleRef.current(),
-            openPlayer: () => setPlayerSheetOpen(true),
+            openPlayer: openPlayerSheet,
           }
         : null,
     );
-  }, [showDock, audio.isPlaying, rangeProgress, setDock]);
+  }, [showDock, audio.isPlaying, rangeProgress, setDock, openPlayerSheet]);
   useEffect(() => () => setDock(null), [setDock]);
 
-  // Persist position whenever it changes
+  // Persist only activeTab; selection fields are written independently by QuranPlayerProvider.
   useEffect(() => {
-    try {
-      localStorage.setItem(
-        QURAN_LAST_POSITION_KEY,
-        JSON.stringify({
-          activeTab,
-          selectedSurah,
-          startAyah,
-          endAyah,
-          currentAyahIndex: audio.currentAyahIndex,
-        })
-      );
-    } catch {}
-  }, [activeTab, selectedSurah, startAyah, endAyah, audio.currentAyahIndex]);
+    mergeQuranLastPosition({ activeTab });
+  }, [activeTab]);
 
   const handleSelectReviewItem = (record: HifdhRecord) => {
     setSelectedSurah(record.surahNumber);
@@ -401,11 +277,11 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
 
   const handleOpenReaderFromKhatmah = (page: number, surahNumber?: number) => {
     const targetSurah = surahNumber || getSurahForPage(page).id;
-    setSelectedSurah(targetSurah);
+    const surahChanged = targetSurah !== selectedSurah;
+    if (surahChanged) handleSurahChange(targetSurah);
+    requestReaderPage(page, `${targetSurah}:${surahChanged ? 1 : audio.currentAyahIndex}`);
     try {
-      localStorage.setItem('quran_active_page_v1', page.toString());
-      localStorage.setItem('quran_last_position_v1', JSON.stringify({ activeTab: 'reader', selectedSurah: targetSurah }));
-      window.dispatchEvent(new Event('quran_active_page_updated'));
+      mergeQuranLastPosition({ activeTab: 'reader' });
     } catch {}
     setActiveTab('reader');
   };
@@ -495,10 +371,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
     audio.selectAyah(memorizationMarker.ayahNumber);
     setStartAyah(memorizationMarker.ayahNumber);
     setEndAyah(Math.min(memorizationMarker.ayahNumber + 4, SURAHS.find(s => s.id === memorizationMarker.surahNumber)?.versesCount || 7));
-    try {
-      localStorage.setItem('quran_active_page_v1', memorizationMarker.page.toString());
-      window.dispatchEvent(new Event('quran_active_page_updated'));
-    } catch {}
+    requestReaderPage(memorizationMarker.page, `${memorizationMarker.surahNumber}:${memorizationMarker.ayahNumber}`);
     setActiveTab('reader');
   };
 
@@ -507,113 +380,52 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
     audio.selectAyah(readingMarker.ayahNumber);
     setStartAyah(readingMarker.ayahNumber);
     setEndAyah(Math.min(readingMarker.ayahNumber + 4, SURAHS.find(s => s.id === readingMarker.surahNumber)?.versesCount || 7));
-    try {
-      localStorage.setItem('quran_active_page_v1', readingMarker.page.toString());
-      window.dispatchEvent(new Event('quran_active_page_updated'));
-    } catch {}
+    requestReaderPage(readingMarker.page, `${readingMarker.surahNumber}:${readingMarker.ayahNumber}`);
     setActiveTab('reader');
   };
 
-  // Check URL params or lifeos:openQuran event for deep linking to specific Wird / Page
+  // Handle the tab portion of deep links and URL query parameters; QuranPlayerProvider owns selection.
   useEffect(() => {
-    const handleOpenQuran = (e?: any) => {
-      let targetPage = e?.detail?.page;
-      let targetSurah = e?.detail?.surah;
-      let targetAyah = e?.detail?.ayah;
-      let targetMode = e?.detail?.mode;
-      let targetTab = e?.detail?.tab;
-
-      // Check URL query parameters if event details are missing
-      if (!targetPage && !targetSurah && typeof window !== 'undefined') {
-        const params = new URLSearchParams(window.location.search);
-        const p = params.get('page');
-        const s = params.get('surah');
-        const a = params.get('ayah');
-        const m = params.get('mode');
-        const t = params.get('tab');
-        if (p) targetPage = Number(p);
-        if (s) targetSurah = Number(s);
-        if (a) targetAyah = Number(a);
-        if (m) targetMode = m;
-        if (t) targetTab = t;
-
-        // Clean up URL search params so tab toggling isn't re-routed on re-renders
-        if (p || s || a || m || t) {
-          try {
-            window.history.replaceState({}, '', window.location.pathname);
-          } catch {}
-        }
-      }
-
-      if (
-        targetTab &&
-        (targetTab === 'reader' ||
-          targetTab === 'recitation' ||
-          targetTab === 'khatmah' ||
-          targetTab === 'revision' ||
-          targetTab === 'mutashabihat')
-      ) {
+    const handleOpenQuranTab = (e: Event) => {
+      const targetTab = (e as CustomEvent<{ tab?: unknown } | undefined>).detail?.tab;
+      if (isQuranTab(targetTab)) {
         setActiveTab(targetTab);
-      }
-
-      if (targetMode === 'memorization') {
-        const mSaved = localStorage.getItem('quran_memorization_marker_v1');
-        const marker = mSaved ? JSON.parse(mSaved) : null;
-        targetPage = targetPage || marker?.page || (memorizationPlan ? memorizationPlan.currentPage : 575);
-        targetSurah = targetSurah || marker?.surahNumber;
-        targetAyah = targetAyah || marker?.ayahNumber || 1;
-      } else if (targetMode === 'reading') {
-        const rSaved = localStorage.getItem('quran_reading_marker_v1');
-        const marker = rSaved ? JSON.parse(rSaved) : null;
-        targetPage = targetPage || marker?.page || (readingWird ? readingWird.currentPage : 1);
-        targetSurah = targetSurah || marker?.surahNumber;
-        targetAyah = targetAyah || marker?.ayahNumber || 1;
-      }
-
-      if (targetPage) {
-        localStorage.setItem('quran_active_page_v1', targetPage.toString());
-        if (!targetSurah) {
-          const found = SURAHS.find((s, idx) => {
-            const nextS = SURAHS[idx + 1];
-            const pageEnd = nextS ? nextS.pageStart - 1 : 604;
-            return s.pageStart <= targetPage && targetPage <= pageEnd;
-          });
-          targetSurah = found?.id;
-        }
-      }
-
-      if (targetSurah) {
-        setSelectedSurah(targetSurah);
-      }
-
-      if (targetAyah) {
-        audio.selectAyah(targetAyah);
-        setStartAyah(targetAyah);
-        setEndAyah(Math.min(targetAyah + 4, SURAHS.find((s) => s.id === (targetSurah || selectedSurah))?.versesCount || 7));
-      }
-
-      if (targetPage || targetSurah || targetAyah) {
-        window.dispatchEvent(new Event('quran_active_page_updated'));
       }
     };
 
     if (typeof window !== 'undefined') {
       const params = new URLSearchParams(window.location.search);
-      if (params.get('page') || params.get('surah') || params.get('tab') || params.get('mode')) {
-        handleOpenQuran();
+      const p = params.get('page');
+      const s = params.get('surah');
+      const a = params.get('ayah');
+      const m = params.get('mode');
+      const t = params.get('tab');
+      if (p || s || a || m || t) {
+        if (isQuranTab(t)) setActiveTab(t);
+        if (p || s || a || m) {
+          applyDeepLink({
+            page: p ? Number(p) : undefined,
+            surah: s ? Number(s) : undefined,
+            ayah: a ? Number(a) : undefined,
+            mode: m || undefined,
+          });
+        }
+        try {
+          window.history.replaceState({}, '', window.location.pathname);
+        } catch {}
       }
     }
 
-    window.addEventListener('lifeos:openQuran', handleOpenQuran);
+    window.addEventListener('lifeos:openQuran', handleOpenQuranTab);
     return () => {
-      window.removeEventListener('lifeos:openQuran', handleOpenQuran);
+      window.removeEventListener('lifeos:openQuran', handleOpenQuranTab);
     };
-  }, []);
+  }, [applyDeepLink]);
 
   const currentHadith = QURAN_HADITHS[currentHadithIdx] || QURAN_HADITHS[0];
 
   return (
-    <div dir="rtl" className="flex flex-col font-arabic-body text-right">
+    <div dir="rtl" data-rtl-authored className="flex flex-col font-arabic-body text-right">
       {/* Native iOS Segmented Control Navbar */}
       <header
         data-quran-tabs
@@ -625,7 +437,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
       >
         <div className="max-w-2xl mx-auto w-full">
           {/* iOS Native Segmented Tabs Pill */}
-          <div dir="rtl" className="w-full grid grid-cols-5 bg-muted/60 p-1 rounded-2xl border border-border/50 shadow-inner">
+          <div dir="rtl" data-rtl-authored className="w-full grid grid-cols-5 bg-muted/60 p-1 rounded-2xl border border-border/50 shadow-inner">
             <button
               onClick={() => setActiveTab('khatmah')}
               className={`py-2 px-1 rounded-xl text-[11px] sm:text-xs font-bold transition-all text-center flex items-center justify-center gap-1 cursor-pointer active:scale-95 ${
@@ -796,7 +608,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             currentAyahIndex={audio.currentAyahIndex}
             onSelectAyah={(ayah) => {
               // Tapping the ayah being recited opens the player.
-              if (DOCKED && audio.isPlaying && ayah === audio.currentAyahIndex) setPlayerSheetOpen(true);
+              if (DOCKED && audio.isPlaying && ayah === audio.currentAyahIndex) openPlayerSheet();
               else audio.selectAyah(ayah);
             }}
             startAyah={startAyah}
@@ -804,6 +616,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             onStartAyahChange={setStartAyah}
             onEndAyahChange={setEndAyah}
             isAudioPlaying={audio.isPlaying}
+            isSessionActive={audio.sessionActive}
             isDelaying={audio.isDelaying}
             repeatSettings={repeatSettings}
             onChangeRepeatSettings={setRepeatSettings}
@@ -871,22 +684,13 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
           />
         )}
 
-        {/* Sticky Audio Player Bar — only on the reader tab so it never covers
-            the khatmah / revision / mutashabihat action buttons. Hidden while the
-            reader is fullscreen since that view renders its own bottom bar. */}
-        {(DOCKED || (activeTab === 'reader' && !readerFullscreen)) && (
+        {/* Sticky Audio Player Bar — only on the reader tab (non-docked builds) so it never covers
+            the khatmah / revision / mutashabihat action buttons. Hidden while the reader is
+            fullscreen since that view renders its own bottom bar. QuranPlayerSheet is rendered by
+            QuranPlayerProvider across all routes. */}
+        {!DOCKED && activeTab === 'reader' && !readerFullscreen && (
           <AudioPlayerBar
-            docked={DOCKED}
-            sheetOpen={playerSheetOpen}
-            onSheetOpenChange={setPlayerSheetOpen}
-            surahName={surahMeta.name}
-            surahNumber={selectedSurah}
-            sleepMinutes={audio.sleepMinutes}
-            onSetSleepTimer={audio.setSleepTimer}
-            versesCount={surahMeta.versesCount}
-            startAyah={startAyah}
-            endAyah={endAyah}
-            onChangeRange={handleChangeRange}
+            onOpenSheet={openPlayerSheet}
             reciter={reciter}
             onSelectReciter={setReciter}
             isPlaying={audio.isPlaying}

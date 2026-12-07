@@ -1,3 +1,4 @@
+import type { PlanSchedule } from '../lib/planHabits';
 // ========================
 // Bio-Metrics (InBody Engine)
 // ========================
@@ -27,6 +28,8 @@ export interface ScreentimeAppStat {
   platform: string; // 'windows', 'android', 'ios', 'macos', 'linux'
   app_name: string;
   category?: string | null;
+  category_confidence?: number;
+  category_source?: string;
   process_path?: string | null;
   total_time_seconds: number;
   session_count: number;
@@ -340,6 +343,9 @@ export type DetoxMode = 'linear' | 'exponential' | 'incremental';
 
 export interface Habit {
   id: string;
+  user_id?: string;
+  /** Set on plan habits only (gym, meals, fasting): the dates they are due. */
+  plan_schedule?: PlanSchedule | null;
   title: string;
   description?: string;
   habit_type?: HabitType;

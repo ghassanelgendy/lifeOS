@@ -23,6 +23,8 @@ export interface Ayah {
 export interface Reciter {
   id: string;
   name: string;
+  /** Family name, for tight spaces. */
+  shortName?: string;
   style?: string;
   subfolder: string; // everyayah.com subfolder
 }

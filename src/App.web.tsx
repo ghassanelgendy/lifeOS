@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { Toaster } from './components/ui/Toast';
 import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { useUIStore } from './stores/useUIStore';
@@ -66,6 +67,7 @@ import PermissionsOnboarding from './routes/PermissionsOnboarding.platform';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import { AndroidBackNavigation } from './components/AndroidBackNavigation';
 import { AndroidNotifications } from './components/AndroidNotifications';
+import { PlanHabitSync } from './components/PlanHabitSync';
 import { I18nSync } from './components/I18nSync';
 import './App.css';
 
@@ -474,6 +476,7 @@ function AppInner() {
         <AndroidAuthDeepLinks />
         <AndroidBackNavigation />
         <AndroidNotifications />
+        <PlanHabitSync />
         <Routes>
           <Route path="/" element={<PublicHome />} />
           <Route path="/login" element={<RequireGuest><Login /></RequireGuest>} />
@@ -524,6 +527,7 @@ function App() {
         <ErrorBoundary>
           <AppInner />
         </ErrorBoundary>
+        <Toaster />
       </AuthProvider>
     </PersistQueryClientProvider>
   );

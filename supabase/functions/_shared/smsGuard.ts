@@ -59,8 +59,16 @@ const REFUND_PATTERNS: RegExp[] = [
 
 const REVERSED_MARKERS = ['جنيه', 'مبلغ', 'بطاقه'] as const;
 
-export function normalizeSms(text: string): string {
+/** Arabic-Indic digits and their separators as ASCII, so every amount rule can read them. */
+export function normalizeDigits(text: string): string {
   return (text || '')
+    .replace(/[\u0660-\u0669\u06F0-\u06F9]/g, (d) => String(d.charCodeAt(0) & 0xf))
+    .replace(/\u066B/g, '.')
+    .replace(/\u066C/g, ',');
+}
+
+export function normalizeSms(text: string): string {
+  return normalizeDigits(text)
     .normalize('NFKC')
     .replace(INVISIBLE_AND_DIACRITICS, '')
     .replace(/[أإآ]/g, 'ا')

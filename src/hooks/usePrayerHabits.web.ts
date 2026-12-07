@@ -12,6 +12,14 @@ import { idbAddPointsTransaction, idbSavePrayerHabits, idbGetPrayerHabits, idbSa
 import { isDateEligibleForPoints } from './usePoints';
 import { v4 as uuidv4 } from 'uuid';
 import { syncQadaaTargetOnMissedPrayer } from '../lib/qadaaSync';
+import {
+  applyOptimisticPrayerUpdate,
+  deletePrayerLogWithHabitSync,
+  prayerMutationKey,
+  prayerScopeId,
+  resolveNextPrayerStatus,
+  settlePrayerMutation,
+} from './prayerMutationHelpers';
 
 
 const PRAYER_NAMES: PrayerName[] = ['Fajr', 'Dhuhr', 'Asr', 'Maghrib', 'Isha'];
@@ -73,6 +81,9 @@ async function upsertPrayerLogWithHabitSync(input: {
       .eq('date', input.date)
       .maybeSingle()
   ]);
+
+  if (existingPrayerLogRes.error) throw existingPrayerLogRes.error;
+  if (existingHabitLogRes.error) throw existingHabitLogRes.error;
 
   const existingPrayerLog = existingPrayerLogRes.data;
   const existingHabitLog = existingHabitLogRes.data;
@@ -436,32 +447,15 @@ export function usePrayerTracker(date: Date = new Date()) {
   }, [weeklyQuery.data]);
 
   const upsertPrayer = useMutation({
-    mutationFn: async (input: { prayer: PrayerTrackerItem; status: PrayerStatus }) => {
-      const existing = (logsQuery.data ?? []).find(
-        (l) => l.prayer_habit_id === input.prayer.prayerHabitId
-      );
-
-      const oldStatus = existing ? existing.status : null;
-
-      // If user clicks the same status again, treat it as "undo":
-      // remove the prayer_log entry and reset the linked habit_log.
-      if (existing && existing.status === input.status) {
-        const { error: deleteLogErr } = await supabase
-          .from('prayer_logs')
-          .delete()
-          .eq('id', existing.id);
-        if (deleteLogErr) throw deleteLogErr;
-
-        if (existing.habit_log_id) {
-          const { error: resetHabitErr } = await supabase
-            .from('habit_logs')
-            .update({
-              completed: false,
-              source: 'prayer',
-            })
-            .eq('id', existing.habit_log_id);
-          if (resetHabitErr) throw resetHabitErr;
-        }
+    mutationKey: prayerMutationKey(user?.id),
+    scope: { id: prayerScopeId(user?.id) },
+    mutationFn: async (input: { prayer: PrayerTrackerItem; nextStatus: PrayerStatus | null }) => {
+      if (input.nextStatus === null) {
+        const { oldStatus } = await deletePrayerLogWithHabitSync({
+          prayerHabitId: input.prayer.prayerHabitId,
+          habitId: input.prayer.habitId,
+          date: dateStr,
+        });
 
         if (user?.id) {
           await adjustPointsForPrayerToggle(
@@ -489,7 +483,7 @@ export function usePrayerTracker(date: Date = new Date()) {
         prayerHabitId: input.prayer.prayerHabitId,
         habitId: input.prayer.habitId,
         date: dateStr,
-        status: input.status,
+        status: input.nextStatus,
         habitTitle: input.prayer.habitTitle,
       });
 
@@ -499,106 +493,30 @@ export function usePrayerTracker(date: Date = new Date()) {
           result.habitTitle,
           input.prayer.prayerHabitId,
           result.oldStatus,
-          input.status
+          input.nextStatus
         );
         void syncQadaaTargetOnMissedPrayer(
           user.id,
           input.prayer.prayerName,
           result.oldStatus,
-          input.status
+          input.nextStatus
         );
       }
     },
-
-    onMutate: async (input: { prayer: PrayerTrackerItem; status: PrayerStatus }) => {
-      void triggerHaptics(isPrayerStatusComplete(input.status) ? 'success' : 'light');
-      const todayKey = [...QUERY_KEY, user?.id, 'today', dateStr];
-      const prayerLogsKey = ['prayer-logs'];
-
-      await queryClient.cancelQueries({ queryKey: todayKey });
-      await queryClient.cancelQueries({ queryKey: prayerLogsKey });
-
-      const previousLogs = queryClient.getQueryData(todayKey);
-      const previousPrayerLogs = queryClient.getQueriesData({ queryKey: prayerLogsKey });
-
-      queryClient.setQueryData(todayKey, (old: any) => {
-        if (!Array.isArray(old)) return old;
-        const newLogs = [...old];
-        const existingIndex = newLogs.findIndex((l) => l.prayer_habit_id === input.prayer.prayerHabitId);
-        
-        if (existingIndex >= 0) {
-          if (newLogs[existingIndex].status === input.status) {
-            // Undo case
-            newLogs.splice(existingIndex, 1);
-          } else {
-            // Update case
-            newLogs[existingIndex] = {
-              ...newLogs[existingIndex],
-              status: input.status,
-              prayed_at: isPrayerStatusComplete(input.status) ? new Date().toISOString() : null,
-            };
-          }
-        } else {
-          // Insert case
-          newLogs.push({
-            id: `optimistic-${Date.now()}`,
-            prayer_habit_id: input.prayer.prayerHabitId,
-            date: dateStr,
-            status: input.status,
-            prayed_at: isPrayerStatusComplete(input.status) ? new Date().toISOString() : null,
-          });
-        }
-        return newLogs;
+    onMutate: (input) => {
+      void triggerHaptics(
+        input.nextStatus && isPrayerStatusComplete(input.nextStatus) ? 'success' : 'light'
+      );
+      applyOptimisticPrayerUpdate(queryClient, {
+        userId: user?.id,
+        prayerHabitId: input.prayer.prayerHabitId,
+        habitId: input.prayer.habitId,
+        date: dateStr,
+        nextStatus: input.nextStatus,
+        initTodayIfEmpty: true,
       });
-
-      // Optimistically update prayer-logs
-      queryClient.setQueriesData({ queryKey: prayerLogsKey }, (old: any) => {
-        if (!Array.isArray(old)) return old;
-        const newLogs = [...old];
-        const existingIndex = newLogs.findIndex(
-          (l) => l.prayer_habit_id === input.prayer.prayerHabitId && l.date === dateStr
-        );
-        if (existingIndex >= 0) {
-          if (newLogs[existingIndex].status === input.status) {
-            newLogs.splice(existingIndex, 1);
-          } else {
-            newLogs[existingIndex] = {
-              ...newLogs[existingIndex],
-              status: input.status,
-            };
-          }
-        } else {
-          newLogs.push({
-            prayer_habit_id: input.prayer.prayerHabitId,
-            date: dateStr,
-            status: input.status,
-          });
-        }
-        return newLogs;
-      });
-
-      return { previousLogs, todayKey, previousPrayerLogs };
     },
-    onError: (_err, _variables, context: any) => {
-      if (context?.previousLogs) {
-        queryClient.setQueryData(context.todayKey, context.previousLogs);
-      }
-      if (context?.previousPrayerLogs) {
-        context.previousPrayerLogs.forEach(([queryKey, data]: [any, any]) => {
-          queryClient.setQueryData(queryKey, data);
-        });
-      }
-    },
-    onSettled: () => {
-      queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, user?.id, 'today', dateStr] });
-      queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, user?.id, 'weekly', dateStr] });
-      queryClient.invalidateQueries({ queryKey: ['habit-logs'] });
-      queryClient.invalidateQueries({ queryKey: ['habits'] });
-      queryClient.invalidateQueries({ queryKey: ['prayer-logs'] });
-      queryClient.invalidateQueries({ queryKey: ['points-transactions'] });
-      queryClient.invalidateQueries({ queryKey: ['qadaa-settings'] });
-      queryClient.invalidateQueries({ queryKey: ['qadaa-totals'] });
-    },
+    onSettled: (_data, error) => settlePrayerMutation(queryClient, user?.id, error),
   });
 
   const upsertNotificationSetting = useMutation({
@@ -652,7 +570,17 @@ export function usePrayerTracker(date: Date = new Date()) {
     statusOptions: getPrayerStatusChoices(),
     settings: settingsQuery.data ?? [],
     togglePrayerStatus: (prayer: PrayerTrackerItem, status: PrayerStatus) =>
-      upsertPrayer.mutate({ prayer, status }),
+      upsertPrayer.mutate({
+        prayer,
+        nextStatus: resolveNextPrayerStatus(
+          queryClient,
+          user?.id,
+          dateStr,
+          prayer.prayerHabitId,
+          prayer.status,
+          status
+        ),
+      }),
     setPrayerNotifications: (
       prayerHabitId: string,
       enabled: boolean,
@@ -673,7 +601,8 @@ export function useSetPrayerStatusAtDate() {
   const queryClient = useQueryClient();
 
   const mutation = useMutation({
-    mutationKey: ['set-prayer-status', user?.id],
+    mutationKey: prayerMutationKey(user?.id),
+    scope: { id: prayerScopeId(user?.id) },
     mutationFn: async (input: { prayerHabitId: string; habitId: string; date: string; status: PrayerStatus }) => {
       const habits = queryClient.getQueryData<JoinedPrayerHabit[]>([...QUERY_KEY, user?.id, 'habits']) || [];
       const habit = habits.find((h) => h.id === input.prayerHabitId);
@@ -705,111 +634,17 @@ export function useSetPrayerStatusAtDate() {
       }
       return result;
     },
-    onMutate: async (input) => {
+    onMutate: (input) => {
       void triggerHaptics(isPrayerStatusComplete(input.status) ? 'success' : 'light');
-      const trackerKeyPrefix = [...QUERY_KEY, user?.id];
-      const prayerLogsKey = ['prayer-logs'];
-
-      await queryClient.cancelQueries({ queryKey: trackerKeyPrefix });
-      await queryClient.cancelQueries({ queryKey: prayerLogsKey });
-
-      const previousQueries = queryClient.getQueriesData({ queryKey: trackerKeyPrefix });
-      const previousPrayerLogs = queryClient.getQueriesData({ queryKey: prayerLogsKey });
-
-      const nowIso = new Date().toISOString();
-      const prayedAt = isPrayerStatusComplete(input.status) ? nowIso : null;
-
-      // Update tracker queries (today, weekly, backlog, etc.)
-      queryClient.setQueriesData(
-        {
-          queryKey: trackerKeyPrefix,
-          predicate: (query) =>
-            query.queryKey.includes('today') ||
-            query.queryKey.includes('weekly') ||
-            query.queryKey.includes('backlog')
-        },
-        (old: any) => {
-          if (!Array.isArray(old)) return old;
-
-          const newLogs = [...old];
-          const existingIndex = newLogs.findIndex(
-            (l) => l.prayer_habit_id === input.prayerHabitId && l.date === input.date
-          );
-
-          if (existingIndex >= 0) {
-            newLogs[existingIndex] = {
-              ...newLogs[existingIndex],
-              status: input.status,
-              prayed_at: prayedAt,
-              updated_at: nowIso,
-            };
-          } else {
-            newLogs.push({
-              id: `optimistic-${Date.now()}-${Math.random()}`,
-              user_id: user?.id,
-              prayer_habit_id: input.prayerHabitId,
-              date: input.date,
-              status: input.status,
-              prayed_at: prayedAt,
-              created_at: nowIso,
-              updated_at: nowIso,
-            });
-          }
-          return newLogs;
-        }
-      );
-
-      // Update prayer-logs (for weekly calculations)
-      queryClient.setQueriesData({ queryKey: prayerLogsKey }, (old: any) => {
-        if (!Array.isArray(old)) return old;
-        const newLogs = [...old];
-        const existingIndex = newLogs.findIndex(
-          (l) => l.prayer_habit_id === input.prayerHabitId && l.date === input.date
-        );
-        if (existingIndex >= 0) {
-          newLogs[existingIndex] = {
-            ...newLogs[existingIndex],
-            status: input.status,
-            prayed_at: prayedAt,
-          };
-        } else {
-          newLogs.push({
-            id: `optimistic-${Date.now()}-${Math.random()}`,
-            user_id: user?.id,
-            prayer_habit_id: input.prayerHabitId,
-            date: input.date,
-            status: input.status,
-            prayed_at: prayedAt,
-          });
-        }
-        return newLogs;
+      applyOptimisticPrayerUpdate(queryClient, {
+        userId: user?.id,
+        prayerHabitId: input.prayerHabitId,
+        habitId: input.habitId,
+        date: input.date,
+        nextStatus: input.status,
       });
-
-      return { previousQueries, previousPrayerLogs };
     },
-    onError: (_err, _variables, context: any) => {
-      if (context?.previousQueries) {
-        context.previousQueries.forEach(([queryKey, data]: [any, any]) => {
-          queryClient.setQueryData(queryKey, data);
-        });
-      }
-      if (context?.previousPrayerLogs) {
-        context.previousPrayerLogs.forEach(([queryKey, data]: [any, any]) => {
-          queryClient.setQueryData(queryKey, data);
-        });
-      }
-    },
-    onSettled: () => {
-      if (queryClient.isMutating({ mutationKey: ['set-prayer-status', user?.id] }) <= 1) {
-        queryClient.invalidateQueries({ queryKey: [...QUERY_KEY, user?.id], refetchType: 'active' });
-        queryClient.invalidateQueries({ queryKey: ['habit-logs'], refetchType: 'active' });
-        queryClient.invalidateQueries({ queryKey: ['habits'], refetchType: 'active' });
-        queryClient.invalidateQueries({ queryKey: ['prayer-logs'], refetchType: 'active' });
-        queryClient.invalidateQueries({ queryKey: ['points-transactions'], refetchType: 'active' });
-        queryClient.invalidateQueries({ queryKey: ['qadaa-settings'], refetchType: 'active' });
-        queryClient.invalidateQueries({ queryKey: ['qadaa-totals'], refetchType: 'active' });
-      }
-    },
+    onSettled: (_data, error) => settlePrayerMutation(queryClient, user?.id, error),
   });
 
   return {

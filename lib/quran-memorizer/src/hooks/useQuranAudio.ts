@@ -67,11 +67,11 @@ export function useQuranAudio({
     if (playing) setSessionActive(true);
   }, []);
 
-  const clearDelay = () => {
+  const clearDelay = useCallback(() => {
     if (delayTimerRef.current) clearTimeout(delayTimerRef.current);
     delayTimerRef.current = null;
     setIsDelaying(false);
-  };
+  }, []);
 
   const finish = useCallback(() => {
     setPlaying(false);
@@ -337,35 +337,36 @@ export function useQuranAudio({
   );
   playAyahTrackRef.current = playAyahTrack;
 
-  const play = () => {
+  const play = useCallback(() => {
     if (isPlayingRef.current) return;
     setPlaying(true);
-    playAyahTrack(currentAyahRef.current);
-  };
+    playAyahTrackRef.current(currentAyahRef.current);
+  }, [setPlaying]);
 
-  const pause = () => {
+  const pause = useCallback(() => {
     attemptRef.current += 1;
     audioRef.current?.pause();
     clearDelay();
     setPlaying(false);
-  };
+  }, [clearDelay, setPlaying]);
 
-  const setSleepTimer = (minutes: number) => {
+  const setSleepTimer = useCallback((minutes: number) => {
     if (sleepTimerRef.current) clearTimeout(sleepTimerRef.current);
     sleepTimerRef.current = null;
     sleepAtRef.current = minutes ? Date.now() + minutes * 60_000 : 0;
     setSleepMinutes(minutes);
     if (minutes) sleepTimerRef.current = setTimeout(() => sleepNowRef.current(), minutes * 60_000);
-  };
+  }, []);
   const sleepNowRef = useRef<() => void>(() => {});
   sleepNowRef.current = () => {
     pause();
     setSleepTimer(0);
   };
 
-  const togglePlayPause = () => (isPlayingRef.current ? pause() : play());
+  const togglePlayPause = useCallback(() => (isPlayingRef.current ? pause() : play()), [pause, play]);
 
-  const stop = () => {
+  /** Ends the session (e.g. on pause expiry) without resetting currentAyahIndex. */
+  const endSession = useCallback(() => {
     pause();
     setSleepTimer(0);
     if (audioRef.current) audioRef.current.currentTime = 0;
@@ -373,14 +374,19 @@ export function useQuranAudio({
     verseRepeatRef.current = 1;
     rangeLoopRef.current = 1;
     cumulativePhaseRef.current = 'verse_repeat';
-    currentAyahRef.current = startAyah;
-    setCurrentAyahIndex(startAyah);
     setCurrentVerseRepeat(1);
     setCurrentRangeLoop(1);
-  };
+  }, [pause, setSleepTimer]);
+
+  const stop = useCallback(() => {
+    endSession();
+    const start = latestRef.current.startAyah;
+    currentAyahRef.current = start;
+    setCurrentAyahIndex(start);
+  }, [endSession]);
 
   /** Moves to an ayah, and recites from it straight away if already playing. */
-  const selectAyah = (ayahNum: number) => {
+  const selectAyah = useCallback((ayahNum: number) => {
     verseRepeatRef.current = 1;
     cumulativePhaseRef.current = 'verse_repeat';
     currentAyahRef.current = ayahNum;
@@ -388,24 +394,24 @@ export function useQuranAudio({
     setCurrentVerseRepeat(1);
     if (isPlayingRef.current) {
       clearDelay();
-      playAyahTrack(ayahNum);
+      playAyahTrackRef.current(ayahNum);
     }
-  };
+  }, [clearDelay]);
 
-  const nextAyah = () => {
-    if (currentAyahRef.current < endAyah) selectAyah(currentAyahRef.current + 1);
-  };
+  const nextAyah = useCallback(() => {
+    if (currentAyahRef.current < latestRef.current.endAyah) selectAyah(currentAyahRef.current + 1);
+  }, [selectAyah]);
 
-  const prevAyah = () => {
-    if (currentAyahRef.current > startAyah) selectAyah(currentAyahRef.current - 1);
-  };
+  const prevAyah = useCallback(() => {
+    if (currentAyahRef.current > latestRef.current.startAyah) selectAyah(currentAyahRef.current - 1);
+  }, [selectAyah]);
 
-  const changePlaybackRate = (rate: number) => {
+  const changePlaybackRate = useCallback((rate: number) => {
     setPlaybackRate(rate);
     if (audioRef.current) {
       audioRef.current.playbackRate = rate;
     }
-  };
+  }, []);
 
   return {
     isPlaying,
@@ -422,6 +428,7 @@ export function useQuranAudio({
     pause,
     togglePlayPause,
     stop,
+    endSession,
     nextAyah,
     prevAyah,
     changePlaybackRate,

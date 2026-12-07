@@ -1,6 +1,7 @@
 package com.ghassanelgendy.lifeos;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertTrue;
 
 import org.json.JSONObject;
@@ -73,5 +74,14 @@ public class ScreenTimePayloadTest {
     @Test
     public void isoUtcIsUtc() {
         assertEquals("2026-11-28T08:30:00Z", ScreenTimePayload.isoUtc(1795854600000L));
+    }
+
+    @Test
+    public void osCategoryNameMapsKnownCategories() {
+        assertEquals("game", ScreenTimePayload.osCategoryName(0));
+        assertEquals("social", ScreenTimePayload.osCategoryName(4));
+        assertEquals("accessibility", ScreenTimePayload.osCategoryName(8));
+        assertNull(ScreenTimePayload.osCategoryName(-1));
+        assertNull(ScreenTimePayload.osCategoryName(99));
     }
 }

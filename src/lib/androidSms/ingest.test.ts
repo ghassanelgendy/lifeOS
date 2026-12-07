@@ -1,8 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { createSeenStore, matchesExistingRow, smsDedupKey, type ExistingSmsRow, type SmsIdentity } from './dedup';
-import { ingestPendingSms, SMS_PAGE_SIZE, type PendingSms, type SmsTransactionInsert } from './ingest';
+import { ingestPendingSms, resolvedKey, SMS_PAGE_SIZE, type PendingSms, type SmsTransactionInsert } from './ingest';
+import { createReviewStore } from './reviewStore';
 import { IGNORED_SAMPLES, TRANSACTION_SAMPLES, type SmsSample } from './smsSamples';
 import type { TransactionRule } from '../../../supabase/functions/_shared/smsParsing.ts';
+import type { SmsModel } from '../smsModel/model.ts';
+import type { PersonalPrediction } from '../smsModel/personal.ts';
 
 const AT = new Date(2026, 10, 12, 14, 32, 5).getTime();
 
@@ -23,12 +26,34 @@ function memoryStorage() {
   };
 }
 
+function fakeModel(predictedCategory: string, confidence = 0.99): SmsModel {
+  return {
+    predict: () =>
+      ({
+        kind: { value: 'transaction', confidence: 0.99 },
+        direction: { value: 'Out', confidence: 0.99 },
+        bank: { value: 'QNB', confidence: 0.99 },
+        amount: null,
+        balance: null,
+        party: null,
+        account: null,
+        category: { value: predictedCategory, confidence },
+        familiar: true,
+        ownerDirection: null,
+      }) as PersonalPrediction,
+  };
+}
+
 /** A fake device queue + database. */
-function world(options: { existing?: ExistingSmsRow[]; rules?: TransactionRule[] } = {}) {
+function world(options: { existing?: ExistingSmsRow[]; rules?: TransactionRule[]; model?: SmsModel } = {}) {
   let queue: PendingSms[] = [];
   const db: ExistingSmsRow[] = [...(options.existing ?? [])];
   const inserted: SmsTransactionInsert[] = [];
+  let saved: string | null = null;
+  const storage = { get: vi.fn(async () => saved), set: vi.fn(async (v: string) => void (saved = v)) };
+  const review = createReviewStore(storage);
   const deps = {
+    review,
     userId: 'user-1',
     readPending: vi.fn(async (limit: number) => queue.slice(0, limit)),
     acknowledge: vi.fn(async (ids: string[]) => {
@@ -40,8 +65,9 @@ function world(options: { existing?: ExistingSmsRow[]; rules?: TransactionRule[]
       db.push(...rows);
     }),
     seen: createSeenStore(memoryStorage(), 'user-1'),
+    ...(options.model ? { loadModel: vi.fn(async () => options.model!) } : {}),
   };
-  return { deps, inserted, push: (...m: PendingSms[]) => queue.push(...m), queued: () => queue.length };
+  return { deps, inserted, storage, listed: () => review.list('user-1'), push: (...m: PendingSms[]) => queue.push(...m), queued: () => queue.length };
 }
 
 describe('smsDedupKey', () => {
@@ -120,7 +146,7 @@ describe('ingestPendingSms', () => {
     );
     const result = await ingestPendingSms(w.deps);
 
-    expect(result).toEqual({ imported: 0, duplicates: 0, ignored: 2, foreign: 0 });
+    expect(result).toEqual({ imported: 0, duplicates: 0, ignored: 2, review: 0 });
     expect(w.deps.fetchContext).not.toHaveBeenCalled();
     expect(w.deps.insert).not.toHaveBeenCalled();
     expect(w.queued()).toBe(0);
@@ -194,5 +220,92 @@ describe('ingestPendingSms', () => {
     }
     expect(await ingestPendingSms(w.deps)).toMatchObject({ imported: count });
     expect(w.deps.insert).toHaveBeenCalledTimes(2);
+  });
+
+  it('keeps curated merchant category even when the model predicts another at high confidence', async () => {
+    const w = world({ model: fakeModel('shopping', 0.99) });
+    w.push(sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, 'a'));
+    await ingestPendingSms(w.deps);
+
+    expect(w.inserted).toHaveLength(1);
+    expect(w.inserted[0].entity).toBe('TALABAT');
+    expect(w.inserted[0].category).toBe('food');
+  });
+
+  it('never lets the model override a reversal category', async () => {
+    const w = world({ model: fakeModel('salary', 0.99) });
+    w.push({
+      id: 'rev-1',
+      userId: 'user-1',
+      sender: 'QNB',
+      body: 'Your Debit Card ****1473 transaction @ TALABAT with amount EGP 320.50 has been reversed',
+      timestamp: AT,
+    });
+    await ingestPendingSms(w.deps);
+
+    expect(w.inserted).toHaveLength(1);
+    expect(w.inserted[0].transaction_type).toBe('Reversal');
+    expect(w.inserted[0].type).toBe('income');
+    expect(w.inserted[0].category).toBe('other_income');
+  });
+});
+
+const UNSEEN: SmsSample = {
+  name: 'unseen bank',
+  sender: 'NILEVERA',
+  body: 'Nilevera: your standing order of EGP 2,500.00 to MAADI HEIGHTS COMPOUND went out from a/c *1198 today.',
+};
+const FOREIGN: SmsSample = {
+  name: 'foreign',
+  sender: 'CIB',
+  body: 'Your CIB credit card ending with 1234 was charged for USD 9.99 at SPOTIFY on 12/11/2026',
+};
+
+describe('ingestPendingSms: messages that need the owner', () => {
+  it('lists them with prefilled fields and records nothing', async () => {
+    const w = world();
+    w.push(sms(UNSEEN, 'a'), sms(FOREIGN, 'b', { timestamp: AT + 60_000 }));
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ imported: 0, review: 2 });
+    expect(w.deps.insert).not.toHaveBeenCalled();
+    expect(w.queued()).toBe(0);
+    const [foreign, unseen] = await w.listed();
+    expect(unseen).toMatchObject({ id: 'a', body: UNSEEN.body, amount: 2500, currency: 'EGP', direction: 'Out' });
+    expect(foreign).toMatchObject({ reason: 'foreign_currency', amount: null, originalAmount: 9.99, currency: 'USD' });
+  });
+
+  it('never lists the same message twice', async () => {
+    const w = world();
+    w.push(sms(UNSEEN, 'a'));
+    await ingestPendingSms(w.deps);
+    w.push(sms(UNSEEN, 'a'));
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ review: 0, duplicates: 1 });
+    expect(await w.listed()).toHaveLength(1);
+  });
+
+  it('does not list a message the owner already resolved', async () => {
+    const w = world();
+    w.deps.seen.add([resolvedKey('a')]);
+    w.push(sms(UNSEEN, 'a'));
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ review: 0, duplicates: 1 });
+  });
+
+  it('does not list a message that already has its row', async () => {
+    const first = world();
+    first.push(sms(UNSEEN, 'a'));
+    await ingestPendingSms(first.deps);
+    const [item] = await first.listed();
+    const again = world({ existing: [{ amount: 2500, date: '2026-11-12', processing_notes: item.key }] });
+    again.push(sms(UNSEEN, 'a'));
+    expect(await ingestPendingSms(again.deps)).toMatchObject({ review: 0, duplicates: 1 });
+    expect(await again.listed()).toEqual([]);
+  });
+
+  it('keeps the message queued when the list cannot be saved', async () => {
+    const w = world();
+    w.storage.set.mockRejectedValueOnce(new Error('secure store write failed'));
+    w.push(sms(UNSEEN, 'a'));
+    await expect(ingestPendingSms(w.deps)).rejects.toThrow('secure store');
+    expect(w.queued()).toBe(1);
+    expect(await ingestPendingSms(w.deps)).toMatchObject({ review: 1 });
   });
 });

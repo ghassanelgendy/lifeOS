@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 import { planWithFoods } from '../lib/nutrition';
+import { announcePlanChanged } from '../lib/planEvents';
 import type { DayOverride, PlanDay, TrainingPlan } from '../types/bioPlan';
 
 export const PLAN_KEY = ['bio-plan'];
@@ -56,7 +57,11 @@ export function usePlanWrite<T>(keys: string[][], write: (input: T, userId: stri
       const { error } = await write(input, user.id);
       if (error) throw error;
     },
-    onSuccess: () => Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey }))),
+    onSuccess: () => {
+      // Plan habits are rewritten from the changed plan.
+      announcePlanChanged();
+      return Promise.all(keys.map((queryKey) => queryClient.invalidateQueries({ queryKey })));
+    },
   });
 }
 

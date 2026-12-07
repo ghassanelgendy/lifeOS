@@ -22,8 +22,19 @@ import { AppJoyrideTour } from './AppJoyrideTour';
 import { OnboardingWizardModal } from './onboarding/OnboardingWizardModal';
 import { useAuth } from '../hooks/useAuth';
 import { UserBlobatar } from './ui/UserBlobatar';
+import { QuranPlayerProvider, useQuranSessionActive } from '../../lib/quran-memorizer/src/player/QuranPlayerProvider';
+import { QuranMiniPlayerButton } from './QuranMiniPlayerButton';
 
 export function AppShell() {
+  return (
+    <QuranPlayerProvider>
+      <AppShellInner />
+    </QuranPlayerProvider>
+  );
+}
+
+function AppShellInner() {
+  const quranSessionActive = useQuranSessionActive();
   const {
     isSidebarCollapsed,
     toggleSidebar,
@@ -483,6 +494,17 @@ export function AppShell() {
           {/* Rows are deliberately compact (44px, the accessibility touch-target floor) so all
               nav entries fit on a phone screen with little or no scrolling. */}
           <nav data-tour="sidebar-nav" className="flex-1 overflow-y-auto overflow-x-hidden py-2 flex flex-col px-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                setIsBrainDumpOpen(true);
+              }}
+              className="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary/50 min-h-[2.75rem] text-muted-foreground text-start"
+            >
+              <Brain size={19} className="shrink-0" />
+              <span className="min-w-0 break-words">Brain dump</span>
+            </button>
             {unpinnedDrawerItems.map((item) => {
               const isAnalytics = item.href === '/analytics';
               const showDot = isAnalytics && showWrappedTakeover;
@@ -687,7 +709,9 @@ export function AppShell() {
           </motion.span>
 
           <div className="absolute end-3 flex items-center gap-1.5">
-            {online ? (
+            {quranSessionActive ? (
+              <QuranMiniPlayerButton variant="ios" />
+            ) : online ? (
               <button
                 data-tour="mobile-brain-dump"
                 onClick={() => setIsBrainDumpOpen(true)}
@@ -697,9 +721,10 @@ export function AppShell() {
               >
                 <Brain size={18} />
               </button>
-            ) : (
+            ) : null}
+            {!online && (
               <button
-                data-tour="mobile-brain-dump"
+                data-tour={!quranSessionActive ? 'mobile-brain-dump' : undefined}
                 onClick={() =>
                   window.alert(
                     queueLength > 0

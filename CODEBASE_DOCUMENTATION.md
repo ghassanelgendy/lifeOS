@@ -199,8 +199,12 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [lib/quran-memorizer/src/components/KhatmahPlannerView.tsx](#lib-quran-memorizer-src-components-khatmahplannerview-tsx)
 - [lib/quran-memorizer/src/components/MutashabihatView.tsx](#lib-quran-memorizer-src-components-mutashabihatview-tsx)
 - [lib/quran-memorizer/src/components/QuranMemorizerMain.tsx](#lib-quran-memorizer-src-components-quranmemorizermain-tsx)
+- [lib/quran-memorizer/src/components/QuranPlayerSheet.tsx](#lib-quran-memorizer-src-components-quranplayersheet-tsx)
 - [lib/quran-memorizer/src/components/QuranReaderView.tsx](#lib-quran-memorizer-src-components-quranreaderview-tsx)
 - [lib/quran-memorizer/src/components/RevisionScheduler.tsx](#lib-quran-memorizer-src-components-revisionscheduler-tsx)
+
+### lib/quran-memorizer/src/player
+- [lib/quran-memorizer/src/player/QuranPlayerProvider.tsx](#lib-quran-memorizer-src-player-quranplayerprovider-tsx)
 
 ### lib/quran-memorizer/src/hooks
 - [lib/quran-memorizer/src/hooks/useQuranAudio.ts](#lib-quran-memorizer-src-hooks-usequranaudio-ts)
@@ -297,6 +301,8 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/components/PullToRefresh.ios.tsx](#src-components-pulltorefresh-ios-tsx)
 - [src/components/PullToRefresh.tsx](#src-components-pulltorefresh-tsx)
 - [src/components/PullToRefresh.web.tsx](#src-components-pulltorefresh-web-tsx)
+- [src/components/QuranDockButton.tsx](#src-components-qurandockbutton-tsx)
+- [src/components/QuranMiniPlayerButton.tsx](#src-components-quranminiplayerbutton-tsx)
 - [src/components/QuranOfflineDownloader.tsx](#src-components-quranofflinedownloader-tsx)
 - [src/components/SwipeableRow.ios.tsx](#src-components-swipeablerow-ios-tsx)
 - [src/components/SwipeableRow.tsx](#src-components-swipeablerow-tsx)
@@ -481,8 +487,8 @@ The `ota-android` job in `ota-deploy.yml` builds `--mode android` and uploads `u
 ### Google Play build
 `pnpm android:aab` builds the signed bundle (`lifeos-release-latest.aab`). The app does not request a battery-optimisation exemption (the permissions screen opens the system list) and has backup and device transfer turned off (`res/xml/data_extraction_rules.xml`).
 
-### Quran player dock, follow along and media controls
-`QuranMemorizerMain` publishes play state to `useQuranDockStore` in the `android` and `ios` modes; both shells render `QuranDockButton` beside their bottom bar, and `AudioPlayerBar` then renders only `QuranPlayerSheet` (web and desktop keep the docked bar, at `z-40` so app overlays cover it). `useQuranAudio` reuses one `Audio` element and reads the current selection from a ref, so changes apply mid-playback. `useQuranMediaSession` uses the Media Session API (iOS also needs `UIBackgroundModes: audio` and the playback audio session in `AppDelegate`); Android uses `MediaPlaybackService`, a `mediaPlayback` foreground service that sends button presses back as `mediaAction` events. Google Play requires that foreground service type to be declared in Play Console.
+### Persistent Quran player, dock, follow along and media controls
+`QuranPlayerProvider` (`lib/quran-memorizer/src/player/QuranPlayerProvider.tsx`) is mounted eagerly once inside each app shell (`AppShell.web.tsx`, `AppShell.ios.tsx`, `AppShell.android.tsx`) and standalone `lib/quran-memorizer/src/main.tsx`. It exposes a dedicated `useQuranSessionActive()` context so the three app shells subscribe only to `sessionActive` and do not re-render on every ayah advance. It owns surah/ayah selection, reciter, repeat settings, `useQuranAudio`, `useQuranMediaSession`, `lifeos:openQuran` selection deep links, one-shot pending reader page requests (`requestReaderPage` / `peekPendingReaderPage` / `clearPendingReaderPage`) and unmounted playback movement tracking, 20-minute paused-session expiry (one `setTimeout` + `visibilitychange` deadline check invoking `useQuranAudio.endSession()`, which clears the session, delay, sleep timer, and repeat counters while keeping `currentAyahIndex`), and the single lazy-loaded `QuranPlayerSheet` portalled to `document.body` with `useBackLayer`. `quran_last_position_v1` is read-merge-written independently by `QuranPlayerProvider` (selection fields) and `QuranMemorizerMain` (`activeTab`). While a session is active, `QuranMiniPlayerButton` (`src/components/QuranMiniPlayerButton.tsx`, reusing `usePressOrHold` from `QuranDockButton`) occupies the Brain Dump slot in the top bar (web mobile, iOS — beside the offline `!` indicator — and Android) and web desktop sidebar (tap/click toggles play/pause; long press or desktop right-click opens the sheet); Brain Dump stays reachable in the mobile drawer / Android More sheet and via shortcuts. `QuranMemorizerMain` continues publishing/clearing `useQuranDockStore` in `android` and `ios` modes only while mounted on `/quran` so the dock never replaces Android's Add button on other routes; `AudioPlayerBar` renders only the web/desktop floating/docked bar (no sheet). On mount, `QuranReaderView` honors any one-shot pending page request first (Khatmah open-reader, deep links), otherwise derives its page from the active session (using `getCachedAyahPage` + verse alignment) only if playback moved while the reader was unmounted, and keeps browsed pages while paused. When no session is active, `QuranReaderView` syncs `surahNumber` from the displayed page, skipping sync while a session is active and suppressing sync when a session merely ends. `QuranPlayerSheet` supports finger-following swipe-down dismissal (`SWIPE_DISMISS_THRESHOLD`) with snap-back below threshold while yielding to internal scroll, `[data-hscroll]` chip strips, and `<select>` controls. In-app deep links and quick-view navigations in `App.ios.tsx` and `DashboardQuickView.web.tsx` use React Router navigation instead of `window.location.href` so playback survives them. `useQuranAudio` reuses one `Audio` element and reads the current selection from a ref; `useQuranMediaSession` bridges Web/iOS Media Session API and Android's `MediaPlaybackService`.
 
 ### Android text size, font and Azkar fitting
 `useAndroidFont` (mounted in `ThemeSync`) sends `useUIStore.appFontScale` to the native `setTextZoom` and sets `--app-font` / `data-app-font` from `lib/appFont.ts`; the controls are `settings/AndroidFontSettings.tsx`. Text size needs an APK that has `setTextZoom`. `useFitText` shrinks the zekr in `Azkar.ios.tsx` (the file Android resolves) to fit its box, and `AppShell.android.tsx` gives `/azkar` a fixed-height layout. Format numbers with `'en-US'` or a `-u-nu-latn` locale.
@@ -1859,15 +1865,21 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 <a name="lib-quran-memorizer-src-components-audioplayerbar-tsx"></a>
 ### lib/quran-memorizer/src/components/AudioPlayerBar.tsx
 
-**File Purpose:** Source file. Part of the lifeOS application codebase.
+**File Purpose:** Floating mobile pill and docked desktop audio player bar rendered on the `/quran` reader tab for non-docked web/desktop builds. Opens the provider-managed `QuranPlayerSheet` via `onOpenSheet` (does not render the sheet itself). Uses `reciter.shortName ?? reciter.name` for compact labels.
 
-**Functions & Classes:**
-- `getSheikhLastName` (Function)
+---
 
-**Function Details:**
-- **`getSheikhLastName`** — Utility function for get sheikh last name.
+<a name="lib-quran-memorizer-src-components-quranplayersheet-tsx"></a>
+### lib/quran-memorizer/src/components/QuranPlayerSheet.tsx
 
-**Lines:** 534
+**File Purpose:** Lazy-loaded player controls bottom sheet (transport controls, ayah range, reciter selector, offline downloads, sleep timer, continue-to-next-surah, verse/range repeats, recitation delay, playback speed, cumulative memorization). Supports swipe-down dismissal (`SWIPE_DISMISS_THRESHOLD`) with finger tracking and snap-back while yielding to internal scroll, `[data-hscroll]` chip scrollers, and `<select>` controls.
+
+---
+
+<a name="lib-quran-memorizer-src-player-quranplayerprovider-tsx"></a>
+### lib/quran-memorizer/src/player/QuranPlayerProvider.tsx
+
+**File Purpose:** Persistent React context mounted once inside each app shell (`AppShell.{web,ios,android}.tsx`) and standalone `lib/quran-memorizer/src/main.tsx`. Exposes `useQuranSessionActive()` via a dedicated context so app shells subscribe only to `sessionActive` without re-rendering per ayah. Owns Quran playback selection, reciter, repeat settings, `useQuranAudio`, `useQuranMediaSession`, 20-minute pause expiry (`PAUSE_EXPIRY_MS` via single `setTimeout` + `visibilitychange`), `lifeos:openQuran` selection deep-link handling, one-shot pending reader page requests and unmounted playback movement tracking, read-merge-write persistence of selection fields to `quran_last_position_v1`, and the single lazy-loaded `document.body`-portalled `QuranPlayerSheet` with `useBackLayer`.
 
 ---
 
@@ -1907,11 +1919,7 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 <a name="lib-quran-memorizer-src-components-quranmemorizermain-tsx"></a>
 ### lib/quran-memorizer/src/components/QuranMemorizerMain.tsx
 
-**File Purpose:** Source file. Part of the lifeOS application codebase.
-
-**Functions & Classes:** None (configuration or re-export module)
-
-**Lines:** 819
+**File Purpose:** Top-level Quran Memorizer route container (Khatmah, Mushaf Reader, Live Recitation, Revision, Mutashabihat). Consumes `useQuranPlayer()` for persistent audio/selection state, owns and read-merge-writes `activeTab` in `quran_last_position_v1`, and publishes/clears `useQuranDockStore` in docked mobile modes while mounted on `/quran`.
 
 ---
 
@@ -3071,6 +3079,20 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - **`PullToRefresh`** — Utility function for pull to refresh.
 
 **Lines:** 127
+
+---
+
+<a name="src-components-qurandockbutton-tsx"></a>
+### src/components/QuranDockButton.tsx
+
+**File Purpose:** Circular play/pause + range-progress dock button rendered beside the mobile bottom bar on `/quran` (Android and iOS). Exports shared `usePressOrHold` (`LONG_PRESS_MS = 450`) gesture handling for tap play/pause, long-press sheet opening, and optional desktop right-click sheet opening.
+
+---
+
+<a name="src-components-quranminiplayerbutton-tsx"></a>
+### src/components/QuranMiniPlayerButton.tsx
+
+**File Purpose:** Compact persistent Quran player controls button reading `useQuranPlayer()` directly. Renders only while `sessionActive` is true, occupying the Brain Dump slot in the top bar (`web-mobile`, `ios`, `android`) and desktop web sidebar (`web-desktop`, expanded or collapsed). Reuses `usePressOrHold` so tap/click toggles play/pause while long press or desktop right-click opens `QuranPlayerSheet`.
 
 ---
 
@@ -5613,8 +5635,14 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 **Function Details:**
 - **`parseBankSms`** (`bankSms.ts`) — Shared parser plus sender-based bank detection, OTP/promotion/declined/foreign-currency filtering and fallbacks for merchant, direction and account.
+- **`money.ts`** — Currency tokens and the amounts beside them (`detectCurrency` returns `null` when unclear, `moneyMentions`, `movedAmount`, `hasCurrency`). `SmsQueue.isCandidate` must stay at least as wide.
+- **`triageSms`** (`triage.ts`) — Decides record, review or ignore; the table is in `docs/variety-loop/DESIGN-SMS-REVIEW.md`.
+- **`createReviewStore`** (`reviewStore.ts`), **`smsReviewStore`** (`reviewStorage.ts`) — The bounded review list, kept in the plugin's encrypted store (`demoReview.ts` seeds demo builds).
+- **`confirmReview`** / **`dismissReview`** (`reviewActions.ts`) — Record or reject a listed message, teach the on-device model, queue opt-in redacted samples.
+- **`buildTestExport`** (`testExport.ts`) — Masked JSON lines for local evaluation with `scripts/sms-bench/label.ts` and `gate.ts`.
+- **UI** — Route `/sms-review` (`routes/SmsReview.tsx`, `App.ios.tsx`, which Android starts from), `components/finance/{SmsReviewCard,SmsReviewLink,SmsTestExport}.tsx`, `hooks/useSmsReview.ts`.
 - **`smsDedupKey`** / **`matchesExistingRow`** / **`createSeenStore`** (`dedup.ts`) — Message identity, matching against existing rows, and the local seen list.
-- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, parses, dedups, inserts and acknowledges.
+- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, triages, dedups, inserts or lists for review, and acknowledges.
 - **`loadPersonalSmsModel` / `loadSmsModel`** (`../smsModel/`) — Lazy-load the on-device model that assists `parseBankSms`. `personal.ts` adds the learned correction and category layer, `learning.ts` stores messages and corrections on the device (recorded by `useUpdateTransaction`/`useDeleteTransaction`), `history.ts` builds first-use examples via `fetchSmsHistory`. Training and evaluation of the shipped weights are in `scripts/sms-model/`.
 - **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and `fetchSmsImportContext` live in `useFinance.ts`.
 - **`AndroidSmsBackfill`** (`components/integrations/`) — The one-time "Import last 60 days" button in `DeviceSyncHub`.
@@ -5762,7 +5790,11 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 **File Purpose:** Local reminders in the Android app, reusing the iOS scheduler.
 
 - **`lib/androidNotifications.ts`** — `REMINDER_CHANNELS`, `channelForExtra`, `routeForExtra`, `withAndroidOptions` (channel, status icon `ic_stat_lifeos`, exact alarm only if allowed), `snoozedExtra` / `replaceableReminders`. All are pass-throughs off Android; `lib/nativeBridge.ts` calls them.
-- **`components/AndroidNotifications.tsx`** — Mounted in `App.web.tsx` (renders nothing elsewhere and in demo mode). Creates channels, registers action buttons and the tap listener, runs `syncAllLocalNotifications` on data changes and resume, and clears reminders on sign-out.
+- **`components/AndroidNotifications.tsx`** — `AndroidNotifications` and `IosNotifications`, mounted in `App.ios.tsx` (the iOS and Android entry). Runs `syncAllLocalNotifications` on data changes, resume and midnight (`hooks/useResumeRevision.ts`), and clears reminders on sign-out. On Android it also creates channels and registers action buttons and the tap listener; iOS taps go through `components/NotificationTapRouter.tsx` and `hooks/useOpenReminderTap.ts`.
+- **`lib/notificationBudget.ts`** — Shares the pending-notification limit between kinds of reminder.
+- **`lib/reminderText.ts`**, **`lib/reminderSwitch.ts`** — Reminder wording in `en` / `ar` / `ar-EG`; the saved "reminders off" choice.
+- **`lib/offlineSync.ts`** — Also holds the idempotent writes for habit logs, meal logs and prayers (`writeHabitLog`, `writeMealLog`, `writePrayerDone`) and their queued forms.
+- **`lib/foregroundSync.ts`**, **`lib/openInAppRoute.ts`**, **`lib/postponeDue.ts`** — Queue draining and selective refresh; router navigation from outside React; local-date postponing.
 - **`components/settings/AndroidNotificationSettings.tsx`** — Replaces the web push section of Settings through the `androidNotifications` prop.
 - **Native** — `FinanceNotifications.java` posts "bank messages waiting" from `SmsHandoffWorker` when the activity isn't started; `openSettingsScreen({ screen: 'channel', channelId })` opens one channel's settings.
 
@@ -6627,6 +6659,10 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - `src/lib/allergens.ts`: name-based allergen guess (English and Arabic) for foods not in the pool, used by the swap modal.
 - `src/lib/foodNames.ts`: Arabic names and units for bundled foods; user-typed names are left as typed. Phrases for the meal screens are in `src/lib/i18n/phrases/meal-swap.json`.
 - Workout day skip & schedule shift: `useUIStore.skippedWorkoutDays` (`skipWorkoutDay`, `unskipWorkoutDay`, `clearSkippedWorkoutDays`, persisted and synced via `src/lib/userAppSettings.ts`) feeds `resolveDay` in `src/lib/bioPlan.ts` (returning `skipped` and `shift`, sliding workout/rest weekdays via `subDays(date, shift)` while keeping fasting and meals on the calendar date, with skipped taking precedence over per-date workout overrides). `src/components/health/TodayView.tsx` renders "Skipped" / "Undo skip", "Not going today" / "Mark as skipped" (gated on `useDayLogs` and 7-day window), the shift line with confirmed "Reset schedule", and week-strip "Skipped" labels; Arabic phrases live in `src/lib/i18n/phrases/skip-day.json`.
+- Plan habits: `src/lib/planHabits.ts` (fixed anchor ids, `habits.plan_schedule` shape, due dates, what may rewrite history), `planSync.ts` (reads the plan fresh and writes through `merge_plan_schedule`), `planEvents.ts`, `planReminders.ts`, `planActions.ts` (queued reminder button presses), `planCalendar.ts`, `planMeals.ts`; `components/PlanHabitSync.tsx` (mounted in `App.ios.tsx` and `App.web.tsx`), `components/health/PlanIntegrationCard.tsx`, `components/PlanDetail.tsx`; `hooks/usePlanHabits.ts`, `usePlanDay.ts`, `usePlanCalendar.ts`. Everything that asks whether a plan habit is due reads `plan_schedule`, never `week_days` (which holds `[-1]` so older builds ignore the row). Strings: `src/lib/i18n/phrases/plan-habits.json` and `src/lib/reminderText.ts`.
+- `supabase/migrations/20261206000000_plan_habits.sql`: `habits.plan_schedule`, `merge_plan_schedule` (caller's rows only), `habit_plan_days` (server only), and `analytics_daily_habits` counting plan habits by their saved dates. `supabase/functions/_shared/planDays.ts` is the server reading, used by `habit-notifications-dispatch` and `calendar-feed`.
+- `src/lib/settingsDirty.ts`, `applyRemoteUi.ts`: keep an unsaved settings change until `useUserAppSettingsSync` has sent it.
+- `src/components/health/RestTimer.tsx` (`useRestTimer`, `RestBar`) and `src/lib/restAlert.ts`: the rest countdown between sets; its notification is marked like a snooze so a reminder re-sync keeps it.
 
 <a name="src-routes-health-tsx"></a>
 ### src/routes/Health.tsx
@@ -7781,7 +7817,7 @@ Parsing and categorization rules come from `supabase/functions/_shared/smsParsin
 - `maxIso` (Function)
 - `extractDomain` (Function)
 - `isWebsiteItem` (Function)
-- `categorizeApp` (Function)
+- `uploadCategory` (from `_shared/appCategories.ts`)
 
 **Function Details:**
 - **`parseTimeToSeconds`** — Utility function for parse time to seconds.
@@ -8013,14 +8049,22 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 <a name="supabase-functions-shared-smsguard-ts"></a>
 ### supabase/functions/_shared/smsGuard.ts
 
-**File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
+**File Purpose:** Pure, dependency-free SMS guardrail module shared by the `process-sms` Deno edge function, `smsParsing.ts`, `src/lib/androidSms/bankSms.ts`, `src/lib/smsModel/history.ts`, `src/lib/finance/ledger.ts`, and the Finance paste parsers (`Finance.web.tsx`, `Finance.ios.tsx`). Exports `SmsVerdict`, `normalizeSms`, `normalizeDigits`, `unreverseWords`, and `classifySms` to detect `declined`, `reversal`, `refund`, and `unreadable` (reversed Arabic) bank SMS. Covered by `src/lib/finance/smsGuard.test.ts`.
 
 ---
 
 ## Screen Time Categories, Charts & Contrast
 
+**Smarter categorisation modules:**
+- `supabase/functions/_shared/appCategories.ts`: app classifier (`classifyApp`, `uploadCategory`, `appKeys`, `categoryForDomain`, `isBrowserApp`), shared by the app and `upload-screentime`.
+- `src/lib/screentimeClassify.ts` (read-time classification and the fallback from the user's own choices), `src/hooks/useAndroidAppCategories.ts` (on-device Android categories), `src/components/screentime/CategoryPickerModal.tsx`.
+- `supabase/functions/_shared/merchants.ts`: merchant list, keywords and learned-rule patterns; `_shared/quickCategory.ts`: rule and brand choice for `quick-expense`.
+- `src/lib/finance/learnRule.ts` (rules from corrections), `src/lib/finance/recategorize.ts` (history fetch, suggestions, guarded and reversible bulk updates), `src/components/finance/CategorySuggestions.tsx`, `useRecategorize` in `src/hooks/useFinance.ts`.
+- `src/lib/suggestFromHistory.ts`: on-device guesses from the user's own labels.
+- Release order: deploy the edge functions `process-sms` and `quick-expense` before shipping a client that saves learned rules; then `upload-screentime`.
+
 <a name="src-lib-screentimecategory-ts"></a>
 ### src/lib/screentimeCategory.ts
 
-**File Purpose:** Normalizes Screen Time app categories (`effectiveCategory`, mapping TikTok app names and Android package IDs to `Social`) and provides Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`. Used by `src/hooks/useScreentime.ts`, mirrored in `supabase/functions/upload-screentime/index.ts` and migration `supabase/migrations/20261205000000_tiktok_is_social.sql`, and unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
+**File Purpose:** `effectiveCategory` (a thin wrapper over `classifyApp` in `_shared/appCategories.ts`) and Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`, unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
 

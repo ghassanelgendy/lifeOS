@@ -8,6 +8,8 @@ import {
   resolveCashFlow,
   type TransactionRule,
 } from '../_shared/smsParsing.ts';
+import { normalizeDigits } from '../_shared/smsGuard.ts';
+import { unsafeAmount } from '../_shared/money.ts';
 
 type InsertedTransaction = { id: string; amount: number; category: string; type: string; entity?: string | null; bank?: string | null };
 
@@ -153,6 +155,20 @@ serve(async (req: Request) => {
       );
     }
 
+    // The ledger has no currency column: anything not read as an amount in pounds is not saved.
+    const amount = Number(parsed.amount ?? NaN);
+    const problem = amount > 0 ? unsafeAmount(normalizeDigits(message), amount) : 'not_amount';
+    if (problem) {
+      const reason =
+        problem === 'foreign_currency'
+          ? 'Not clearly in Egyptian pounds: not recorded. Add it by hand.'
+          : 'No amount found: not recorded.';
+      return new Response(
+        JSON.stringify({ success: true, skipped: true, reason, parsed: { bank: parsed.bank, type: parsed.type } }),
+        { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
+      );
+    }
+
     // ===== SMART CATEGORIZATION =====
 
     // Get user's categorization rules
@@ -161,7 +177,8 @@ serve(async (req: Request) => {
       .select('*')
       .eq('user_id', userId)
       .eq('is_active', true)
-      .order('priority', { ascending: false });
+      .order('priority', { ascending: false })
+      .order('updated_at', { ascending: false });
     const rules = (rulesData ?? []) as TransactionRule[];
 
     // Shared with the Android app's on-device parser (../_shared/smsParsing.ts).
@@ -198,7 +215,7 @@ serve(async (req: Request) => {
     // ===== INSERT TRANSACTION =====
     const cashFlow = resolveCashFlow(parsed, type);
 
-    const finalAmount = parsed.amount ? parseFloat(parsed.amount) : 0;
+    const finalAmount = amount;
     const finalBank = parsed.bank && parsed.bank.toLowerCase() !== 'unknown' ? parsed.bank : null;
     const finalDescription = parsed.entity || (finalBank ? `${parsed.type} - ${finalBank}` : parsed.type || 'Bank Transaction');
     const finalEntity = parsed.entity || null;

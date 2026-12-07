@@ -1,8 +1,12 @@
-import React from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Pause, Play, SkipBack, SkipForward, Sparkles, Square, X } from 'lucide-react';
 import type { Reciter, RepeatSettings } from '../types/quran';
 import { RECITERS } from '../services/quranData';
 import { ReciterDownloads } from './ReciterDownloads';
+
+/** Downward drag distance (px) past which releasing dismisses the player sheet. */
+export const SWIPE_DISMISS_THRESHOLD = 100;
+const DRAG_ACTIVATE_PX = 8;
 
 interface QuranPlayerSheetProps {
   surahName: string;
@@ -95,19 +99,136 @@ export const QuranPlayerSheet: React.FC<QuranPlayerSheetProps> = ({
   const cumulative = !!repeatSettings.cumulativeMemorizationMode;
   const round = 'flex shrink-0 items-center justify-center rounded-full transition-transform active:scale-90';
 
+  const cardRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
+
+  const [dragY, setDragY] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+  const [hasDragged, setHasDragged] = useState(false);
+
+  // Swipe-down dismiss: follows the finger past DRAG_ACTIVATE_PX, dismisses at SWIPE_DISMISS_THRESHOLD,
+  // snaps back below it, and yields to internal scroll, horizontal chip strips ([data-hscroll]) and selects.
+  useEffect(() => {
+    const card = cardRef.current;
+    if (!card) return;
+
+    let mode: 'idle' | 'pending' | 'dragging' | 'ignore' = 'idle';
+    let startX = 0;
+    let startY = 0;
+    let startedInScroll = false;
+    let currentDragY = 0;
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) {
+        mode = 'ignore';
+        return;
+      }
+      const target = e.target as HTMLElement | null;
+      if (target?.closest('select, option, input, textarea, [data-hscroll]')) {
+        mode = 'ignore';
+        return;
+      }
+      const scrollEl = scrollRef.current;
+      startedInScroll = !!(scrollEl && target && scrollEl.contains(target));
+      if (startedInScroll && scrollEl && scrollEl.scrollTop > 0) {
+        mode = 'ignore';
+        return;
+      }
+      startX = e.touches[0].clientX;
+      startY = e.touches[0].clientY;
+      currentDragY = 0;
+      mode = 'pending';
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (mode === 'idle' || mode === 'ignore' || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - startX;
+      const dy = e.touches[0].clientY - startY;
+
+      if (mode === 'pending') {
+        if (Math.max(Math.abs(dx), Math.abs(dy)) < DRAG_ACTIVATE_PX) return;
+        if (Math.abs(dx) > Math.abs(dy) || dy <= 0) {
+          mode = 'ignore';
+          return;
+        }
+        if (startedInScroll && (scrollRef.current?.scrollTop ?? 0) > 0) {
+          mode = 'ignore';
+          return;
+        }
+        mode = 'dragging';
+        setHasDragged(true);
+        setIsDragging(true);
+      }
+
+      if (mode === 'dragging') {
+        if (e.cancelable) e.preventDefault();
+        currentDragY = Math.max(0, dy);
+        setDragY(currentDragY);
+      }
+    };
+
+    const finishDrag = (allowDismiss: boolean) => {
+      if (mode === 'dragging') {
+        const shouldClose = allowDismiss && currentDragY >= SWIPE_DISMISS_THRESHOLD;
+        mode = 'idle';
+        currentDragY = 0;
+        setIsDragging(false);
+        if (shouldClose) {
+          onCloseRef.current();
+        } else {
+          setDragY(0);
+        }
+      } else {
+        mode = 'idle';
+      }
+    };
+
+    const onTouchEnd = () => finishDrag(true);
+    const onTouchCancel = () => finishDrag(false);
+
+    card.addEventListener('touchstart', onTouchStart, { passive: true });
+    card.addEventListener('touchmove', onTouchMove, { passive: false });
+    card.addEventListener('touchend', onTouchEnd, { passive: true });
+    card.addEventListener('touchcancel', onTouchCancel, { passive: true });
+    return () => {
+      card.removeEventListener('touchstart', onTouchStart);
+      card.removeEventListener('touchmove', onTouchMove);
+      card.removeEventListener('touchend', onTouchEnd);
+      card.removeEventListener('touchcancel', onTouchCancel);
+    };
+  }, []);
+
   return (
     <div
       className="fixed inset-0 z-[10002] flex items-end justify-center bg-black/60 animate-in fade-in duration-200"
+      style={
+        dragY > 0
+          ? { backgroundColor: `rgba(0, 0, 0, ${Math.max(0.15, 0.6 * (1 - dragY / 320))})` }
+          : undefined
+      }
       onClick={onClose}
     >
       <div
+        ref={cardRef}
         role="dialog"
         aria-modal="true"
         aria-label="مشغل التلاوة"
-        dir="rtl"
+        dir="rtl" data-rtl-authored
         data-lifeos-modal
         onClick={(e) => e.stopPropagation()}
-        className="flex max-h-[88dvh] w-full max-w-md flex-col rounded-t-[2rem] border-t border-border bg-card text-right text-foreground shadow-2xl animate-in slide-in-from-bottom duration-300 ease-out font-arabic-title"
+        style={
+          dragY > 0 || hasDragged
+            ? {
+                transform: `translateY(${dragY}px)`,
+                transition: isDragging ? 'none' : 'transform 200ms cubic-bezier(0.25, 1, 0.5, 1)',
+              }
+            : undefined
+        }
+        className={`flex max-h-[88dvh] w-full max-w-md flex-col rounded-t-[2rem] border-t border-border bg-card text-right text-foreground shadow-2xl font-arabic-title ${
+          hasDragged ? '' : 'animate-in slide-in-from-bottom duration-300 ease-out'
+        }`}
       >
         <div className="shrink-0 space-y-3 px-5 pt-3">
           <div className="mx-auto h-1.5 w-12 rounded-full bg-muted-foreground/30" />
@@ -150,7 +271,10 @@ export const QuranPlayerSheet: React.FC<QuranPlayerSheetProps> = ({
           </div>
         </div>
 
-        <div className="space-y-5 overflow-y-auto px-5 pt-4 pb-[calc(1.25rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]">
+        <div
+          ref={scrollRef}
+          className="space-y-5 overflow-y-auto overscroll-contain px-5 pt-4 pb-[calc(1.25rem+var(--safe-area-inset-bottom,env(safe-area-inset-bottom)))]"
+        >
           <div className="grid grid-cols-2 gap-3">
             <label className="space-y-2">
               <span className="text-xs font-bold text-muted-foreground">من الآية</span>

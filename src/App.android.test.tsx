@@ -24,7 +24,10 @@ vi.mock('./lib/androidAuth', async (original) => ({
 }));
 vi.mock('./components/AndroidAuthDeepLinks', () => ({ AndroidAuthDeepLinks: mark('auth') }));
 vi.mock('./components/AndroidBackNavigation', () => ({ AndroidBackNavigation: mark('back') }));
-vi.mock('./components/AndroidNotifications', () => ({ AndroidNotifications: mark('notifications') }));
+vi.mock('./components/AndroidNotifications', () => ({
+  AndroidNotifications: mark('notifications'),
+  IosNotifications: () => null,
+}));
 vi.mock('./hooks/useAndroidDynamicColor', () => ({ useAndroidDynamicColor: mark('colors') }));
 vi.mock('./hooks/useHaptics', async (original) => ({
   ...(await original<typeof import('./hooks/useHaptics')>()),

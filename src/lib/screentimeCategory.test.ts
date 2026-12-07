@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { effectiveCategory, categoryLabel } from './screentimeCategory';
+import { mergeOverrideMaps } from '../stores/useUIStore';
+import { parsePersistedUiFromRemote } from './userAppSettings';
 
 describe('screentimeCategory', () => {
   describe('effectiveCategory', () => {
@@ -35,13 +37,40 @@ describe('screentimeCategory', () => {
     it('translates Entertainment to Arabic in ar-EG and ar', () => {
       expect(categoryLabel('Entertainment', 'ar-EG')).toBe('ترفيه');
       expect(categoryLabel('Entertainment', 'ar')).toBe('ترفيه');
-      expect(categoryLabel('Social', 'ar-EG')).toBe('تواصل اجتماعي');
+      expect(categoryLabel('Social', 'ar-EG')).toBe('سوشيال ميديا');
+      expect(categoryLabel('Social', 'ar')).toBe('تواصل اجتماعي');
     });
 
     it('returns raw category name for English and unknown categories', () => {
       expect(categoryLabel('Entertainment', 'en')).toBe('Entertainment');
       expect(categoryLabel('Social', 'en')).toBe('Social');
+      expect(categoryLabel('Uncategorized', 'en')).toBe('Other');
       expect(categoryLabel('CustomCategory', 'ar-EG')).toBe('CustomCategory');
+    });
+  });
+
+  describe('mergeOverrideMaps', () => {
+    it('keeps a local-only key and lets remote win including empty string', () => {
+      expect(
+        mergeOverrideMaps(
+          { localOnly: 'Social', shared: 'Gaming', resetMe: 'Entertainment' },
+          { shared: 'Productivity', resetMe: '', remoteOnly: 'Finance' },
+        ),
+      ).toEqual({
+        localOnly: 'Social',
+        shared: 'Productivity',
+        resetMe: '',
+        remoteOnly: 'Finance',
+      });
+    });
+  });
+
+  describe('parsePersistedUiFromRemote', () => {
+    it('keeps only string entries in appCategoryOverrides including empty string', () => {
+      const patch = parsePersistedUiFromRemote({
+        appCategoryOverrides: { a: 'Social', b: 3, c: '' },
+      });
+      expect(patch?.appCategoryOverrides).toEqual({ a: 'Social', c: '' });
     });
   });
 });

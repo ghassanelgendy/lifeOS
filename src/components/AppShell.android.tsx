@@ -30,6 +30,8 @@ import { BottomSheet } from './m3/BottomSheet';
 import { useI18n } from '../lib/i18n';
 import { useQuranDockStore } from '../stores/useQuranDockStore';
 import { QuranDockButton } from './QuranDockButton';
+import { QuranPlayerProvider, useQuranSessionActive } from '../../lib/quran-memorizer/src/player/QuranPlayerProvider';
+import { QuranMiniPlayerButton } from './QuranMiniPlayerButton';
 
 const scrollRoot = () => document.querySelector<HTMLElement>('[data-lifeos-scroll-root]');
 
@@ -38,6 +40,15 @@ const scrollRoot = () => document.querySelector<HTMLElement>('[data-lifeos-scrol
  * destinations the user picks and a "More" bottom sheet for everything else.
  */
 export function AppShell() {
+  return (
+    <QuranPlayerProvider>
+      <AppShellInner />
+    </QuranPlayerProvider>
+  );
+}
+
+function AppShellInner() {
+  const quranSessionActive = useQuranSessionActive();
   const {
     desktopNavOrder,
     desktopNavVisible,
@@ -148,15 +159,19 @@ export function AppShell() {
         onBack={isPrimary ? undefined : goBack}
         actions={
           <>
-            <button
-              type="button"
-              data-tour="mobile-brain-dump"
-              onClick={() => setIsBrainDumpOpen(true)}
-              aria-label={t('nav.brainDump')}
-              className={clsx(APP_BAR_BUTTON, 'text-m3-on-surface-variant')}
-            >
-              <Brain size={24} aria-hidden />
-            </button>
+            {quranSessionActive ? (
+              <QuranMiniPlayerButton variant="android" />
+            ) : (
+              <button
+                type="button"
+                data-tour="mobile-brain-dump"
+                onClick={() => setIsBrainDumpOpen(true)}
+                aria-label={t('nav.brainDump')}
+                className={clsx(APP_BAR_BUTTON, 'text-m3-on-surface-variant')}
+              >
+                <Brain size={24} aria-hidden />
+              </button>
+            )}
             <Link to="/settings" aria-label={t('nav.settings')} className={APP_BAR_BUTTON}>
               <UserBlobatar identifier={user?.email || user?.id} size={32} />
             </Link>
@@ -234,6 +249,20 @@ export function AppShell() {
       <BottomSheet open={isMoreOpen} onOpenChange={(open) => setMoreOpenOn(open ? pathname : null)} title={t('nav.more')}>
         <nav aria-label={t('nav.more')}>
           <ul>
+            <li>
+              <button
+                type="button"
+                onClick={() => {
+                  setMoreOpenOn(null);
+                  setIsBrainDumpOpen(true);
+                }}
+                data-haptic="selection"
+                className="flex min-h-14 w-full items-center gap-3 rounded-m3-full px-4 text-start text-m3-label-large text-m3-on-surface-variant touch-manipulation active:bg-m3-on-surface/10"
+              >
+                <Brain size={24} className="shrink-0" aria-hidden />
+                <span className="min-w-0 flex-1 truncate">{t('nav.brainDump')}</span>
+              </button>
+            </li>
             {sheetItems.map(({ href, label, icon: Icon }) => {
               const active = pathname === href;
               return (

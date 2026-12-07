@@ -15,8 +15,6 @@ import {
 import type { Reciter, RepeatSettings } from '../types/quran';
 import { RECITERS } from '../services/quranData';
 import { useUIStore } from '../../../../src/stores/useUIStore';
-import { useBackLayer } from '../../../../src/lib/backStack';
-import { QuranPlayerSheet } from './QuranPlayerSheet';
 
 interface AudioPlayerBarProps {
   reciter: Reciter;
@@ -36,46 +34,7 @@ interface AudioPlayerBarProps {
   onChangeSpeed: (speed: number) => void;
   // Force the bar into its small/compact state (e.g. while full-screen reading)
   forceSmall?: boolean;
-  /** Android and iOS: the play button sits beside the bottom bar, so only the player sheet renders. */
-  docked?: boolean;
-  sheetOpen: boolean;
-  onSheetOpenChange: (open: boolean) => void;
-  surahName: string;
-  surahNumber: number;
-  sleepMinutes: number;
-  onSetSleepTimer: (minutes: number) => void;
-  versesCount: number;
-  startAyah: number;
-  endAyah: number;
-  onChangeRange: (startAyah: number, endAyah: number) => void;
-}
-
-function getSheikhLastName(reciter: Reciter): string {
-  const map: Record<string, string> = {
-    husary: 'الحصري',
-    alafasy: 'العفاسي',
-    minshawi: 'المنشاوي',
-    minshawi_mujawwad: 'المنشاوي',
-    abdulbasit: 'عبد الباسط',
-    shatri: 'الشاطري',
-    ghamadi: 'الغامدي',
-  };
-  if (map[reciter.id]) return map[reciter.id];
-  let cleanedName = '';
-  let insideParentheses = 0;
-  for (const char of reciter.name) {
-    if (char === '(') {
-      insideParentheses += 1;
-      continue;
-    }
-    if (char === ')') {
-      insideParentheses = Math.max(insideParentheses - 1, 0);
-      continue;
-    }
-    if (insideParentheses === 0) cleanedName += char;
-  }
-  const words = cleanedName.trim().split(/\s+/);
-  return words[words.length - 1] || reciter.name;
+  onOpenSheet: () => void;
 }
 
 export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
@@ -84,8 +43,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   isPlaying,
   isDelaying,
   currentAyahIndex,
-  currentVerseRepeat,
-  currentRangeLoop,
+  currentVerseRepeat: _currentVerseRepeat,
+  currentRangeLoop: _currentRangeLoop,
   playbackRate,
   repeatSettings,
   onChangeRepeatSettings,
@@ -95,19 +54,8 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   onPrev,
   onChangeSpeed,
   forceSmall = false,
-  docked = false,
-  sheetOpen: showSettingsDrawer,
-  onSheetOpenChange: setShowSettingsDrawer,
-  surahName,
-  surahNumber,
-  sleepMinutes,
-  onSetSleepTimer,
-  versesCount,
-  startAyah,
-  endAyah,
-  onChangeRange,
+  onOpenSheet,
 }) => {
-  useBackLayer(showSettingsDrawer, () => setShowSettingsDrawer(false)); // Android system back
   // Hide the floating bar on scroll-down (compact mobile UX), matching the main dashboard bottom bar
   const [isBarHidden, setIsBarHidden] = useState(false);
   const lastScrollTopRef = useRef(0);
@@ -146,26 +94,25 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   }
 
   const content = (
-    <>
-      {!docked && <div
-        dir="rtl"
-        className={`fixed z-40 font-arabic-title text-right
-          /* Smooth recede on scroll-down matching the dashboard bottom tab bar (shrink, don't fly away) */
-          transition-all duration-500 ease-[cubic-bezier(0.25,1,0.3,1)] will-change-transform
-          /* iOS Mobile: same floating glass pill as the bottom tab bar */
-          bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[440px] h-[68px]
-          rounded-[34px] px-2 flex items-center justify-between
-          border border-black/10 dark:border-white/[0.08]
-          bg-white/45 dark:bg-[rgba(20,20,22,0.6)]
-          shadow-[0_10px_35px_rgba(0,0,0,0.05)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]
-          ${isBarHidden || forceSmall
-            ? 'scale-75 translate-y-[12px] opacity-55 backdrop-blur-[15px] backdrop-saturate-150'
-            : 'scale-100 translate-y-0 opacity-100 backdrop-blur-[25px] backdrop-saturate-200'}
-          /* Desktop / MD+: Perfectly docked and aligned with the sidebar line */
-          md:bottom-0 md:translate-x-0 md:translate-y-0 md:scale-100 md:opacity-100 md:right-0 md:w-auto md:max-w-none md:h-14 md:rounded-none md:border-t md:border-x-0 md:border-b-0 md:border-border md:bg-card/95 md:dark:bg-card/95 md:shadow-md md:backdrop-blur-2xl md:bg-card/95 md:backdrop-blur-xl md:px-6 md:py-2
-          ${isSidebarCollapsed ? 'md:left-16' : 'md:left-64'}
-        `}
-      >
+    <div
+      dir="rtl" data-rtl-authored
+      className={`fixed z-40 font-arabic-title text-right
+        /* Smooth recede on scroll-down matching the dashboard bottom tab bar (shrink, don't fly away) */
+        transition-all duration-500 ease-[cubic-bezier(0.25,1,0.3,1)] will-change-transform
+        /* iOS Mobile: same floating glass pill as the bottom tab bar */
+        bottom-[calc(16px+env(safe-area-inset-bottom))] left-1/2 -translate-x-1/2 w-[calc(100%-24px)] max-w-[440px] h-[68px]
+        rounded-[34px] px-2 flex items-center justify-between
+        border border-black/10 dark:border-white/[0.08]
+        bg-white/45 dark:bg-[rgba(20,20,22,0.6)]
+        shadow-[0_10px_35px_rgba(0,0,0,0.05)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.35)]
+        ${isBarHidden || forceSmall
+          ? 'scale-75 translate-y-[12px] opacity-55 backdrop-blur-[15px] backdrop-saturate-150'
+          : 'scale-100 translate-y-0 opacity-100 backdrop-blur-[25px] backdrop-saturate-200'}
+        /* Desktop / MD+: Perfectly docked and aligned with the sidebar line */
+        md:bottom-0 md:translate-x-0 md:translate-y-0 md:scale-100 md:opacity-100 md:right-0 md:w-auto md:max-w-none md:h-14 md:rounded-none md:border-t md:border-x-0 md:border-b-0 md:border-border md:bg-card/95 md:dark:bg-card/95 md:shadow-md md:backdrop-blur-2xl md:bg-card/95 md:backdrop-blur-xl md:px-6 md:py-2
+        ${isSidebarCollapsed ? 'md:left-16' : 'md:left-64'}
+      `}
+    >
         <div className="w-full max-w-7xl mx-auto flex items-center justify-between gap-2 md:gap-4 text-foreground h-full">
           
           {/* Reciter & Current Ayah Badge */}
@@ -191,16 +138,16 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
 
             {/* Compact Mobile Sheikh & Ayah Pill */}
             <div
-              onClick={() => setShowSettingsDrawer(true)}
+              onClick={onOpenSheet}
               className="flex items-center gap-1.5 text-[10px] bg-secondary hover:bg-secondary/80 border border-border px-2 py-1 rounded-full cursor-pointer active:scale-95 transition-all truncate"
             >
               <span className="md:hidden text-emerald-600 dark:text-emerald-400 font-bold truncate max-w-[70px]">
-                {getSheikhLastName(reciter)}
+                {reciter.shortName ?? reciter.name}
               </span>
               <span className="text-foreground font-bold shrink-0">آية {currentAyahIndex}</span>
               {repeatSettings.verseRepeats > 1 && (
                 <span className="hidden md:inline text-[9px] text-emerald-600 dark:text-emerald-400 font-mono font-bold bg-emerald-500/15 px-1 py-0.2 rounded-md shrink-0">
-                  {currentVerseRepeat}/{repeatSettings.verseRepeats}
+                  {_currentVerseRepeat}/{repeatSettings.verseRepeats}
                 </span>
               )}
               {isPlaying && isDelaying && (
@@ -212,7 +159,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           </div>
 
           {/* Center Playback Controls (Ultra-Compact on Mobile) */}
-          <div dir="rtl" className="flex items-center gap-0.5 md:gap-2 shrink-0">
+          <div dir="rtl" data-rtl-authored className="flex items-center gap-0.5 md:gap-2 shrink-0">
             <button
               onClick={onPrev}
               className="size-10 md:size-auto md:p-1.5 flex items-center justify-center rounded-full hover:bg-secondary text-foreground active:scale-90 transition-all cursor-pointer"
@@ -326,7 +273,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           {/* Player sheet: range, reciter, downloads and sleep timer */}
           <div className="flex items-center">
             <button
-              onClick={() => setShowSettingsDrawer(true)}
+              onClick={onOpenSheet}
               className="flex items-center gap-1 px-2 py-1 rounded-full bg-secondary hover:bg-secondary/80 text-foreground text-[10px] font-bold border border-border active:scale-95 transition-all cursor-pointer"
               title="إعدادات الصوت والتكرار"
             >
@@ -336,36 +283,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
           </div>
 
         </div>
-      </div>}
-
-      {showSettingsDrawer && (
-        <QuranPlayerSheet
-          surahName={surahName}
-          surahNumber={surahNumber}
-          sleepMinutes={sleepMinutes}
-          onSetSleepTimer={onSetSleepTimer}
-          versesCount={versesCount}
-          startAyah={startAyah}
-          endAyah={endAyah}
-          onChangeRange={onChangeRange}
-          reciter={reciter}
-          onSelectReciter={onSelectReciter}
-          isPlaying={isPlaying}
-          currentAyahIndex={currentAyahIndex}
-          currentVerseRepeat={currentVerseRepeat}
-          currentRangeLoop={currentRangeLoop}
-          playbackRate={playbackRate}
-          repeatSettings={repeatSettings}
-          onChangeRepeatSettings={onChangeRepeatSettings}
-          onTogglePlayPause={onTogglePlayPause}
-          onStop={onStop}
-          onNext={onNext}
-          onPrev={onPrev}
-          onChangeSpeed={onChangeSpeed}
-          onClose={() => setShowSettingsDrawer(false)}
-        />
-      )}
-    </>
+      </div>
   );
 
   // Portaled to <body>: keep the bar's z-index below the app's drawers, sheets and dialogs (50+).

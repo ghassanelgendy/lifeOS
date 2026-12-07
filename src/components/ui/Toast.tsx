@@ -47,7 +47,7 @@ export function Toaster() {
     <div
       role="region"
       aria-label="Notifications"
-      className="pointer-events-none fixed inset-x-0 bottom-4 z-[100] flex flex-col items-center gap-2 px-4"
+      className="pointer-events-none fixed inset-x-0 bottom-[calc(6rem+env(safe-area-inset-bottom,0px))] z-[120] flex flex-col items-center gap-2 px-4 sm:bottom-4"
     >
       {toasts.map((t) => (
         <div

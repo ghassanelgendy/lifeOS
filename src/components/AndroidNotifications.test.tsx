@@ -2,10 +2,11 @@ import { act, render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { AndroidNotifications } from './AndroidNotifications';
+import { AndroidNotifications, IosNotifications } from './AndroidNotifications';
 
 const mocks = vi.hoisted(() => ({
   android: { current: true },
+  platform: { current: 'web' },
   user: { current: { id: 'u1' } as { id: string } | null },
   tasks: { current: undefined as unknown[] | undefined },
   empty: [] as unknown[],
@@ -16,6 +17,10 @@ const mocks = vi.hoisted(() => ({
   cancel: vi.fn(),
 }));
 
+vi.mock('@capacitor/core', async (original) => {
+  const core = await original<typeof import('@capacitor/core')>();
+  return { ...core, Capacitor: { ...core.Capacitor, getPlatform: () => mocks.platform.current } };
+});
 vi.mock('../lib/androidAuth', () => ({ isAndroidNative: () => mocks.android.current }));
 vi.mock('../hooks/useAuth', () => ({ useAuth: () => ({ user: mocks.user.current, loading: false }) }));
 vi.mock('../hooks/useTasks', () => ({ useTasks: () => ({ data: mocks.tasks.current }) }));
@@ -110,5 +115,39 @@ describe('AndroidNotifications', () => {
     await settle();
     expect(mocks.sync).not.toHaveBeenCalled();
     expect(mocks.getPending).not.toHaveBeenCalled();
+  });
+});
+
+describe('IosNotifications', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ now: new Date(2026, 11, 5, 23, 59) });
+    vi.clearAllMocks();
+    client = new QueryClient();
+    mocks.platform.current = 'ios';
+    mocks.android.current = false;
+    mocks.user.current = { id: 'u1' };
+    mocks.tasks.current = [];
+  });
+  afterEach(() => {
+    mocks.platform.current = 'web';
+    vi.useRealTimers();
+  });
+
+  it('re-syncs on resume and when the date changes, without any data change', async () => {
+    render(
+      <QueryClientProvider client={client}>
+        <IosNotifications />
+      </QueryClientProvider>,
+    );
+    await settle();
+    expect(mocks.sync).toHaveBeenCalledTimes(1);
+
+    await act(async () => mocks.resume.current());
+    await settle();
+    expect(mocks.sync).toHaveBeenCalledTimes(2);
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(61_000)));
+    await settle();
+    expect(mocks.sync).toHaveBeenCalledTimes(3);
   });
 });

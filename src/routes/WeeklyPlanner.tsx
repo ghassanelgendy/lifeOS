@@ -56,7 +56,8 @@ import {
   useUpdateNote,
   useCreateNoteFolder,
 } from '../hooks/useNotes';
-import { useHabits, isHabitScheduledForDate } from '../hooks/useHabits';
+import { useHabits, isHabitScheduledForDate, useLogHabit } from '../hooks/useHabits';
+import { planSourceOf } from '../lib/planHabits';
 import { getQuranWirdAndReviewSummary, advanceWirdOnHabitComplete } from '../../lib/quran-memorizer/src/services/quranData';
 import {
   harvestUnfinishedWeeklyTasks,
@@ -253,6 +254,7 @@ export default function WeeklyPlanner() {
 
   // 4. Direction/Trajectory Habits Tracker
   const { data: habits = [] } = useHabits();
+  const logHabit = useLogHabit();
 
   // Listen to Quran plan updates (when habits advance wird) to refresh UI
   const [, setQuranPlanTick] = useState(0);
@@ -583,6 +585,14 @@ Provide a brief, encouraging paragraph highlighting any correlations or trends. 
     const targetHabit = habits.find((h) => h.id === habitId);
     const existing = weekLogs.find((l) => l.habit_id === habitId && l.date === dateStr);
     const nextCompleted = !existing?.completed;
+
+    // Plan habits go through the shared tick: it mirrors meals and refuses days ahead.
+    if (planSourceOf(targetHabit)) {
+      if (dateStr > format(new Date(), 'yyyy-MM-dd')) return;
+      await logHabit.mutateAsync({ habitId, date: dateStr, completed: nextCompleted });
+      queryClient.invalidateQueries({ queryKey: ['weekly-planner-logs', sundayDateStr, user.id] });
+      return;
+    }
 
     // If completing a Quran habit, advance the Quran wird and broadcast update
     if (nextCompleted && targetHabit) {

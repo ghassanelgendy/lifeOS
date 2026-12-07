@@ -3,6 +3,7 @@ package com.ghassanelgendy.lifeos;
 import android.Manifest;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.ApplicationInfo;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
@@ -27,6 +28,7 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 import com.getcapacitor.annotation.Permission;
 import com.getcapacitor.annotation.PermissionCallback;
 
+import org.json.JSONException;
 import org.json.JSONObject;
 
 import java.lang.ref.WeakReference;
@@ -519,6 +521,48 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
             ret.put("triggered", true);
             call.resolve(ret);
         });
+    }
+
+    /** On-device Android app categories for the requested package names; stays on the device. */
+    @PluginMethod
+    @SuppressWarnings("deprecation") // FLAG_IS_GAME fallback when category is undefined
+    public void getAppCategories(PluginCall call) {
+        JSArray packages = call.getArray("packages");
+        if (packages == null) {
+            call.reject("packages is required");
+            return;
+        }
+        PackageManager pm = getContext().getPackageManager();
+        JSObject categories = new JSObject();
+        int limit = Math.min(packages.length(), 500);
+        try {
+            for (int i = 0; i < limit; i++) {
+                if (packages.isNull(i)) continue;
+                String pkg = trim(packages.getString(i));
+                if (pkg.isEmpty()) continue;
+                try {
+                    ApplicationInfo info = pm.getApplicationInfo(pkg, 0);
+                    String name = null;
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                        name = ScreenTimePayload.osCategoryName(info.category);
+                    }
+                    if (name == null && (info.flags & ApplicationInfo.FLAG_IS_GAME) != 0) {
+                        name = "game";
+                    }
+                    if (name != null) {
+                        categories.put(pkg, name);
+                    }
+                } catch (PackageManager.NameNotFoundException ignored) {
+                    // Not installed or not visible; skip.
+                }
+            }
+        } catch (JSONException e) {
+            call.reject("Invalid packages array", e);
+            return;
+        }
+        JSObject ret = new JSObject();
+        ret.put("categories", categories);
+        call.resolve(ret);
     }
 
     private static JSObject toJs(JSONObject o) {

@@ -9,6 +9,8 @@
 
 import { createClient } from 'npm:@supabase/supabase-js@2';
 import webpush from 'https://esm.sh/web-push@3.6.7';
+import { v5 as uuidv5 } from 'npm:uuid@11';
+import { nextDate, planPushes, planSourceFor, type PlanDaysRow } from '../_shared/planDays.ts';
 
 const supabaseUrl = Deno.env.get('SUPABASE_URL')!;
 const serviceRoleKey = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -213,6 +215,57 @@ function isPrayerTitle(title: string): boolean {
   return PRAYER_PREFIXES.some((name) => t === name || t.startsWith(`${name} (`));
 }
 
+const PLAN_TEXT = {
+  gym: 'Gym soon',
+  meals: 'Tick the meals you ate today',
+  eve: 'You are fasting tomorrow',
+  fast: 'Time to break your fast',
+} as const;
+
+/** Plan reminders due now. The text names no workout or fasting reason: it shows on a lock screen. */
+async function sendPlanReminders(
+  habits: HabitRow[],
+  planRows: Map<string, PlanDaysRow>,
+  local: { date: string; minuteOfDay: number },
+): Promise<void> {
+  const due = habits.flatMap((habit) => {
+    const source = planSourceFor(habit.id, habit.user_id, uuidv5);
+    if (!source) return [];
+    return planPushes(source, planRows.get(habit.id)!, habit.notify_time, local.date)
+      // Exact minute: nothing records a sent push, so a window would repeat it on every cron run.
+      .filter((push) => local.minuteOfDay === ((push.minute % 1440) + 1440) % 1440)
+      .map((push) => ({ habit, push }));
+  });
+  if (!due.length) return;
+
+  const { data: logs, error: logsError } = await (supabase.from('habit_logs').select('habit_id') as any)
+    .in('habit_id', due.map((d) => d.habit.id))
+    .eq('date', local.date)
+    .eq('completed', true);
+  if (logsError) throw logsError;
+  const done = new Set(((logs ?? []) as Array<{ habit_id: string }>).map((log) => log.habit_id));
+  const pending = due.filter((d) => d.push.date !== local.date || !done.has(d.habit.id));
+  if (!pending.length) return;
+
+  const { data: subs, error: subsError } = await (supabase.from('push_subscriptions').select('endpoint, p256dh, auth, user_id') as any)
+    .in('user_id', pending.map((d) => d.habit.user_id));
+  if (subsError) throw subsError;
+
+  for (const { habit, push } of pending) {
+    const payload = JSON.stringify({ kind: 'habit', habitId: habit.id, title: habit.title, body: PLAN_TEXT[push.kind], route: '/health' });
+    for (const sub of ((subs ?? []) as PushSubscriptionRow[]).filter((s) => s.user_id === habit.user_id)) {
+      try {
+        await webpush.sendNotification({ endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } }, payload);
+      } catch (error: any) {
+        console.error('Plan push failed', error?.statusCode);
+        if (error?.statusCode === 404 || error?.statusCode === 410) {
+          await supabase.from('push_subscriptions').delete().eq('endpoint', sub.endpoint);
+        }
+      }
+    }
+  }
+}
+
 Deno.serve(async (req: Request) => {
   const origin = req.headers.get('origin');
   const corsHeaders = corsHeadersFor(origin);
@@ -302,7 +355,31 @@ Deno.serve(async (req: Request) => {
 
         const prayerHabitIds = new Set(((prayerHabitRows ?? []) as Array<{ habit_id: string }>).map((row) => row.habit_id));
 
+        // Plan habits (gym, meals, fasting) follow their saved dates, not weekdays. Without the
+        // database function (migration not applied) there are none.
+        const planRows = new Map<string, PlanDaysRow>();
+        const habitIds = ((habitsRows ?? []) as HabitRow[]).map((habit) => habit.id);
+        if (habitIds.length) {
+          const { data: planData } = await (supabase as any).rpc('habit_plan_days', {
+            p_habit_ids: habitIds,
+            p_dates: [local.date, nextDate(local.date)],
+          });
+          for (const row of (planData ?? []) as PlanDaysRow[]) planRows.set(row.id, row);
+        }
+
+        // A plan reminder failure must not drop this timezone's ordinary habit reminders.
+        try {
+          await sendPlanReminders(
+            ((habitsRows ?? []) as HabitRow[]).filter((habit) => planRows.has(habit.id)),
+            planRows,
+            local,
+          );
+        } catch (planError) {
+          console.error('Plan reminders failed:', planError);
+        }
+
         const scheduledHabits = ((habitsRows ?? []) as HabitRow[])
+          .filter((habit) => !planRows.has(habit.id))
           .filter((habit) => habit.habit_type !== 'detox')          // ← Skip detox habits
           .filter((habit) => !prayerHabitIds.has(habit.id))         // ← Skip prayer-linked habits
           .filter((habit) => !isPrayerTitle(habit.title))            // ← Belt-and-suspenders prayer guard

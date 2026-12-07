@@ -6,6 +6,7 @@ import { LifeOSAndroidBridge } from '../../lib/androidNativeSession';
 import { ensureConsent } from '../../lib/consent';
 import { describeSmsImport } from '../../lib/androidSms/importStatus';
 import { Button } from '../ui';
+import { SmsReviewLink } from '../finance/SmsReviewLink';
 
 const BACKFILL_DAYS = 60;
 
@@ -59,6 +60,7 @@ export function AndroidSmsBackfill({ hasSmsPermission }: { hasSmsPermission: boo
             ? 'Bank SMS are read on this phone. Only the transaction details are uploaded, never the message text.'
             : 'Allow Bank SMS first to import past messages.')}
       </p>
+      <SmsReviewLink always />
     </div>
   );
 }
