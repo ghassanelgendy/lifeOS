@@ -743,7 +743,7 @@ export const TilawaRecitationView: React.FC<TilawaRecitationViewProps> = ({
           </p>
         ) : (
           <div
-            dir="rtl"
+            dir="rtl" data-rtl-authored
             className="font-arabic-quran text-2xl sm:text-[26px] leading-[2.45] text-right select-none text-foreground"
           >
             {visibleVerses.map((ayah) => {

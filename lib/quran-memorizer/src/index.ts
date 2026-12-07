@@ -3,6 +3,7 @@ export * from './services/quranData';
 export * from './services/quranApi';
 export * from './hooks/useQuranAudio';
 export * from './hooks/useQuranMemorizer';
+export * from './player/QuranPlayerProvider';
 export * from './components/AudioPlayerBar';
 export * from './components/BlindModeOverlay';
 export * from './components/MutashabihatView';

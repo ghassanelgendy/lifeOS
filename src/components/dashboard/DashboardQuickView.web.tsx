@@ -3,7 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { useAutoAnimate } from '@formkit/auto-animate/react';
 import { createPortal } from 'react-dom';
 import { AnimatedNumber, GrowBar, useRise } from './dashboardMotion';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { format, isToday, parseISO, subDays } from 'date-fns';
 import { Sparkles, ArrowRight, Coins, CheckCircle2, Check, ChevronDown, ChevronRight, MoreVertical, X, Trash2, Copy, BookOpen } from 'lucide-react';
 import { getSpecificSurahHabitTarget } from '../../../lib/quran-memorizer';
@@ -164,6 +164,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
   onToggleSubtask?: (id: string) => void;
   onContextMenu?: (e: React.MouseEvent) => void;
 }) {
+  const navigate = useNavigate();
   const [isExpanded, setIsExpanded] = useState(false);
   const [copied, setCopied] = useState(false);
   const kindLabel =
@@ -324,7 +325,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
                   data-compact-pill
                   onClick={(e) => {
                     e.stopPropagation();
-                    window.location.href = '/azkar';
+                    navigate('/azkar');
                   }}
                   className="ds-t inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight font-medium bg-sunken text-ink hover:bg-hover shrink-0 cursor-pointer"
                   title={`فتح ${azkarCategory} في قسم الأذكار`}
@@ -350,7 +351,7 @@ const ACCENT_DOT: Record<DueKind, string> = {
                         tab: 'reader',
                       }
                     }));
-                    window.location.href = `/quran?page=${quranTarget.page}&surah=${quranTarget.surahId}&ayah=${quranTarget.ayahNumber || 1}&mode=reading&tab=reader`;
+                    navigate(`/quran?page=${quranTarget.page}&surah=${quranTarget.surahId}&ayah=${quranTarget.ayahNumber || 1}&mode=reading&tab=reader`);
                   }}
                   className="ds-t inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] leading-tight font-medium bg-sunken text-ink hover:bg-hover shrink-0 cursor-pointer"
                   title={`فتح ${quranTarget.surahName} في المصحف`}

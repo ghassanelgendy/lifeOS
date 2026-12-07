@@ -113,4 +113,39 @@ describe('useQuranAudio', () => {
     act(() => result.current.stop());
     expect(result.current.sessionActive).toBe(false);
   });
+
+  it('endSession clears session, sleep timer and repeats without resetting currentAyahIndex', () => {
+    vi.useFakeTimers();
+    const { result } = renderHook(() =>
+      useQuranAudio({
+        reciter,
+        surahNumber: 2,
+        startAyah: 1,
+        endAyah: 5,
+        repeatSettings: { ...settings, verseRepeats: 3, delaySeconds: 2 },
+      }),
+    );
+    act(() => result.current.play());
+    act(() => result.current.selectAyah(3));
+    finishAyah(); // advances to repeat 2/3 and starts delay timer
+    expect(result.current.currentVerseRepeat).toBe(2);
+    expect(result.current.isDelaying).toBe(true);
+    act(() => result.current.setSleepTimer(15));
+    expect(result.current.sleepMinutes).toBe(15);
+
+    act(() => result.current.endSession());
+    expect(result.current.sessionActive).toBe(false);
+    expect(result.current.isPlaying).toBe(false);
+    expect(result.current.isDelaying).toBe(false);
+    expect(result.current.sleepMinutes).toBe(0);
+    expect(result.current.currentVerseRepeat).toBe(1);
+    expect(result.current.currentRangeLoop).toBe(1);
+    expect(result.current.currentAyahIndex).toBe(3);
+
+    // Resuming restarts the preserved ayah.
+    act(() => result.current.play());
+    expect(result.current.currentAyahIndex).toBe(3);
+    expect(FakeAudio.created[0].src).toContain('002003');
+    vi.useRealTimers();
+  });
 });

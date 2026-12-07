@@ -487,7 +487,7 @@ export const KhatmahPlannerView: React.FC<KhatmahPlannerViewProps> = ({
   const currentReadingSurah = getSurahForPage(readingWird.currentPage);
 
   return (
-    <div dir="rtl" className="space-y-6 font-arabic-body text-right">
+    <div dir="rtl" data-rtl-authored className="space-y-6 font-arabic-body text-right">
 
       {/* DUAL WIRDS DISPLAY: ورد الحفظ + ورد التلاوة والقراءة */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">

@@ -1,5 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
-import { BrowserRouter, Routes, Route, Navigate, Outlet } from 'react-router-dom';
+import { useEffect, useRef, useState, type MutableRefObject } from 'react';
+import { BrowserRouter, Routes, Route, Navigate, Outlet, useNavigate, type NavigateFunction } from 'react-router-dom';
 import { Analytics } from '@vercel/analytics/react';
 import { useUIStore } from './stores/useUIStore';
 import { useEffectiveTheme } from './lib/theme';
@@ -149,7 +149,19 @@ function ThemeSync() {
   return null;
 }
 
+function RouterNavigateBridge({ navigateRef }: { navigateRef: MutableRefObject<NavigateFunction | null> }) {
+  const navigate = useNavigate();
+  useEffect(() => {
+    navigateRef.current = navigate;
+    return () => {
+      navigateRef.current = null;
+    };
+  }, [navigate, navigateRef]);
+  return null;
+}
+
 function AppInner() {
+  const navigateRef = useRef<NavigateFunction | null>(null);
   const { user } = useAuth();
   useAndroidKeyboardInset(); // Android APK only
   useAndroidSmsImport(); // Android APK only: parse queued bank SMS on start and resume
@@ -274,7 +286,8 @@ function AppInner() {
               refresh_token: refreshToken || '',
             }).then(() => {
               void triggerHaptics('success');
-              window.location.href = '/dashboard';
+              if (navigateRef.current) navigateRef.current('/dashboard');
+              else window.location.href = '/dashboard';
             }).catch((err) => {
               console.error('Failed to set Supabase session from deep link:', err);
             });
@@ -282,25 +295,29 @@ function AppInner() {
           }
         }
 
+        const goInApp = (path: string) => {
+          if (navigateRef.current) navigateRef.current(path);
+          else window.location.href = path;
+        };
+
         // Handlers for deep link paths
         if (parsedUrl.host === 'dashboard') {
-          // Handled by router — app opens to dashboard route by default
-          window.location.href = '/dashboard';
+          goInApp('/dashboard');
         } else if (parsedUrl.host === 'tasks') {
           const params = new URLSearchParams(parsedUrl.search);
           if (params.get('quick') === 'add' || params.get('action') === 'new') {
-            window.location.href = '/tasks?quick=add';
+            goInApp('/tasks?quick=add');
           } else {
-            window.location.href = '/tasks';
+            goInApp('/tasks');
           }
         } else if (parsedUrl.host === 'calendar') {
-          window.location.href = '/calendar';
+          goInApp('/calendar');
         } else if (parsedUrl.host === 'finance') {
           const params = new URLSearchParams(parsedUrl.search);
           if (params.get('quick') === 'expense' || params.get('action') === 'new') {
-            window.location.href = '/finance?quick=expense';
+            goInApp('/finance?quick=expense');
           } else {
-            window.location.href = '/finance';
+            goInApp('/finance');
           }
         } else if (parsedUrl.host === 'quran') {
           const params = new URLSearchParams(parsedUrl.search);
@@ -322,7 +339,7 @@ function AppInner() {
           void triggerHaptics('light');
           window.dispatchEvent(new CustomEvent('lifeos:openQuran', { detail: { page, surah, mode, tab } }));
           if (window.location.pathname !== '/quran') {
-            window.location.href = '/quran';
+            goInApp('/quran');
           }
         } else if (parsedUrl.host === 'braindump' || parsedUrl.host === 'brain-dump') {
           const params = new URLSearchParams(parsedUrl.search);
@@ -618,6 +635,7 @@ function AppInner() {
       <I18nSync />
       <Analytics />
       <BrowserRouter>
+        <RouterNavigateBridge navigateRef={navigateRef} />
         <FaviconSync />
         {/* Android APK only; each renders nothing elsewhere. */}
         <AndroidAuthDeepLinks />

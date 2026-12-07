@@ -20,6 +20,8 @@ import { OnboardingWizardModal } from './onboarding/OnboardingWizardModal';
 import { useAuth } from '../hooks/useAuth';
 import { UserBlobatar } from './ui/UserBlobatar';
 import { IconButton } from './ui/IconButton';
+import { QuranPlayerProvider, useQuranSessionActive } from '../../lib/quran-memorizer/src/player/QuranPlayerProvider';
+import { QuranMiniPlayerButton } from './QuranMiniPlayerButton';
 
 function MobileNavLink({
   item,
@@ -83,6 +85,15 @@ function MobileNavLink({
 const SWIPE_EDGE_PX = 24;
 
 export function AppShell() {
+  return (
+    <QuranPlayerProvider>
+      <AppShellInner />
+    </QuranPlayerProvider>
+  );
+}
+
+function AppShellInner() {
+  const quranSessionActive = useQuranSessionActive();
   const {
     isSidebarCollapsed,
     toggleSidebar,
@@ -465,6 +476,17 @@ export function AppShell() {
           )}
           {/* Rows are deliberately compact (44px) so all nav entries fit on a phone screen with little or no scrolling */}
           <nav data-tour="sidebar-nav" className="flex-1 overflow-y-auto overflow-x-hidden py-2 flex flex-col px-2.5">
+            <button
+              type="button"
+              onClick={() => {
+                setMobileSidebarOpen(false);
+                setIsBrainDumpOpen(true);
+              }}
+              className="flex items-center gap-3 rounded-lg px-3 py-1.5 text-sm font-medium transition-colors hover:bg-secondary/50 min-h-[2.75rem] text-muted-foreground text-start cursor-pointer"
+            >
+              <Brain size={19} className="shrink-0" />
+              <span className="min-w-0 break-words">Brain dump</span>
+            </button>
             {unpinnedDrawerItems.map((item) => {
               const isAnalytics = item.href === '/analytics';
               const showDot = isAnalytics && showWrappedTakeover;
@@ -548,27 +570,31 @@ export function AppShell() {
         </div>
 
         <div className="px-2 pb-2">
-          <button
-            data-tour="brain-dump"
-            type="button"
-            onClick={() => setIsBrainDumpOpen(true)}
-            data-ds
-            className={cn(
-              "ds-t w-full flex items-center gap-3 rounded-control px-3 min-h-10 text-label font-medium",
-              "bg-sunken text-ink hover:bg-hover",
-              isSidebarCollapsed && "justify-center px-0 w-10 mx-auto"
-            )}
-            title="Brain dump (Alt+B)"
-            aria-label={isSidebarCollapsed ? "Brain dump" : undefined}
-          >
-            <Brain size={18} className="shrink-0 text-ink-2" />
-            {!isSidebarCollapsed && (
-              <div className="flex items-center justify-between w-full min-w-0">
-                <span className="truncate">Brain dump</span>
-                <kbd className="text-caption text-ink-3">Alt+B</kbd>
-              </div>
-            )}
-          </button>
+          {quranSessionActive ? (
+            <QuranMiniPlayerButton variant="web-desktop" collapsed={isSidebarCollapsed} />
+          ) : (
+            <button
+              data-tour="brain-dump"
+              type="button"
+              onClick={() => setIsBrainDumpOpen(true)}
+              data-ds
+              className={cn(
+                "ds-t w-full flex items-center gap-3 rounded-control px-3 min-h-10 text-label font-medium",
+                "bg-sunken text-ink hover:bg-hover",
+                isSidebarCollapsed && "justify-center px-0 w-10 mx-auto"
+              )}
+              title="Brain dump (Alt+B)"
+              aria-label={isSidebarCollapsed ? "Brain dump" : undefined}
+            >
+              <Brain size={18} className="shrink-0 text-ink-2" />
+              {!isSidebarCollapsed && (
+                <div className="flex items-center justify-between w-full min-w-0">
+                  <span className="truncate">Brain dump</span>
+                  <kbd className="text-caption text-ink-3">Alt+B</kbd>
+                </div>
+              )}
+            </button>
+          )}
         </div>
 
         <nav data-tour="sidebar-nav" className="flex-1 overflow-y-auto overflow-x-hidden py-2 gap-[2px] flex flex-col px-2">
@@ -707,14 +733,18 @@ export function AppShell() {
             </div>
           </div>
           <div className="flex items-center gap-1.5 shrink-0">
-            <button
-              data-tour="mobile-brain-dump"
-              onClick={() => setIsBrainDumpOpen(true)}
-              className="p-2 text-muted-foreground hover:text-foreground hover:bg-secondary/80 rounded-xl active:scale-95 transition-colors touch-manipulation flex items-center justify-center cursor-pointer"
-              title="Cognitive Brain Dump (Alt+B)"
-            >
-              <Brain size={19} />
-            </button>
+            {quranSessionActive ? (
+              <QuranMiniPlayerButton variant="web-mobile" />
+            ) : (
+              <button
+                data-tour="mobile-brain-dump"
+                onClick={() => setIsBrainDumpOpen(true)}
+                className="p-2 text-muted-foreground hover:text-foreground hover:bg-secondary/80 rounded-xl active:scale-95 transition-colors touch-manipulation flex items-center justify-center cursor-pointer"
+                title="Cognitive Brain Dump (Alt+B)"
+              >
+                <Brain size={19} />
+              </button>
+            )}
             <NavLink
               to="/settings"
               className="p-1 rounded-full active:scale-95 transition-transform touch-manipulation cursor-pointer flex items-center justify-center"
