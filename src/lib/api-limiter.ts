@@ -1,3 +1,5 @@
+import { RECITER_THUMBNAIL_BASE_URL } from './quranArtwork';
+
 /** ================================================================
  *  API EGRESS LIMITER — Emergency circuit breaker for Supabase
  *  ================================================================ */
@@ -24,10 +26,11 @@ const DEDUPE_MS = 4_000;
 /** Extra delay (ms) added to heavy-table reads during non-emergency. */
 const HEAVY_TABLE_THROTTLE_MS = 800;
 
-/** Hosts that serve only static media (exercise demo photos, Quran recitation audio). */
+/** Hosts that serve only static media (exercise demo photos, Quran recitation audio, reciter thumbnails). */
 const STATIC_MEDIA_PREFIXES = [
   'https://raw.githubusercontent.com/',
   'https://everyayah.com/data/',
+  RECITER_THUMBNAIL_BASE_URL,
 ];
 const isStaticMedia = (url: string) => STATIC_MEDIA_PREFIXES.some((prefix) => url.startsWith(prefix));
 

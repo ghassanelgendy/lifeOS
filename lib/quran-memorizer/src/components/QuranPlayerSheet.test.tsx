@@ -157,12 +157,55 @@ describe('QuranPlayerSheet offline indicators and artwork', () => {
     expect(keys).toHaveBeenCalledTimes(1);
   });
 
-  it('renders generated per-surah Arabic artwork with the lifeOS logo and no people photos', () => {
+  it('renders generated per-surah Arabic artwork with the lifeOS logo as fallback', () => {
     render(<QuranPlayerSheet {...baseProps()} />);
     const artwork = screen.getByTestId('quran-surah-artwork');
     expect(artwork.textContent).toContain('سورة الفاتحة');
     expect(artwork.textContent).toContain('مشاري راشد العفاسي');
-    const logo = artwork.querySelector('img');
+    const logo = artwork.querySelector('img[alt="lifeOS"]');
     expect(logo?.getAttribute('src')).toBe('/brand/lifeos-mark-outline.svg');
+  });
+
+  it('displays the loaded reciter thumbnail with bottom-third text and falls back cleanly on image error', async () => {
+    vi.stubGlobal('navigator', { ...navigator, userAgent: 'Mozilla/5.0 Chrome/120.0' });
+    vi.stubGlobal(
+      'Image',
+      class {
+        crossOrigin: string | null = null;
+        onload: (() => void) | null = null;
+        onerror: (() => void) | null = null;
+        set src(_v: string) {
+          queueMicrotask(() => this.onload?.());
+        }
+      },
+    );
+
+    render(
+      <QuranPlayerSheet
+        {...baseProps()}
+        reciter={{
+          id: 'husary_64',
+          name: 'محمود خليل الحصري (حجم أصغر)',
+          shortName: 'الحصري',
+          subfolder: 'Husary_64kbps',
+        }}
+      />,
+    );
+
+    const thumb = await screen.findByTestId('quran-reciter-thumbnail');
+    expect(thumb.getAttribute('src')).toContain('/quran/reciters/husary.png');
+    expect(thumb.getAttribute('crossorigin')).toBe('anonymous');
+
+    const artwork = screen.getByTestId('quran-surah-artwork');
+    expect(artwork.textContent).toContain('سورة الفاتحة');
+    expect(artwork.textContent).toContain('محمود خليل الحصري (حجم أصغر)');
+    expect(artwork.querySelector('img[alt="lifeOS"]')?.getAttribute('src')).toBe('/brand/lifeos-mark-outline.svg');
+
+    // Image render error immediately falls back to the generated geometric card.
+    fireEvent.error(thumb);
+    await waitFor(() => {
+      expect(screen.queryByTestId('quran-reciter-thumbnail')).toBeNull();
+    });
+    expect(screen.getByTestId('quran-surah-artwork').textContent).toContain('سورة الفاتحة');
   });
 });

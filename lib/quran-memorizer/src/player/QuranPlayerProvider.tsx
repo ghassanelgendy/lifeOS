@@ -267,6 +267,7 @@ export const QuranPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     void renderQuranArtworkDataUrl({
       surahNumber: selectedSurah,
       surahName: surahMeta.name,
+      reciterId: reciter.id,
       reciterName: reciter.name,
       size: isAndroidNative() ? 256 : 512,
     }).then((url) => {
@@ -275,7 +276,7 @@ export const QuranPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     return () => {
       cancelled = true;
     };
-  }, [audio.sessionActive, selectedSurah, surahMeta.name, reciter.name]);
+  }, [audio.sessionActive, selectedSurah, surahMeta.name, reciter.id, reciter.name]);
 
   // Lock-screen & notification controls follow the persistent session from any route.
   useQuranMediaSession(

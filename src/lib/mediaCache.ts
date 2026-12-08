@@ -3,6 +3,7 @@
  * Works the same on web, Android and iOS, with or without a service worker.
  */
 export const QURAN_AUDIO_CACHE = 'quran-audio';
+export const QURAN_RECITER_IMAGE_CACHE = 'quran-reciter-images';
 export const EXERCISE_DEMO_CACHE = 'exercise-demos';
 
 export const canStoreMedia = () => typeof caches !== 'undefined';
@@ -62,6 +63,19 @@ export async function cachedBlob(cacheName: string, url: string): Promise<Blob |
     return hit ? await hit.blob() : null;
   } catch {
     return null;
+  }
+}
+
+/** Stores a single response in a Cache API bucket for offline reuse, ignoring storage errors. */
+export async function cacheMediaResponse(cacheName: string, url: string, response: Response): Promise<boolean> {
+  if (!canStoreMedia()) return false;
+  try {
+    const cache = await caches.open(cacheName);
+    await cache.put(url, response);
+    emitMediaCacheChange(cacheName, { added: [absolute(url)] });
+    return true;
+  } catch {
+    return false;
   }
 }
 
