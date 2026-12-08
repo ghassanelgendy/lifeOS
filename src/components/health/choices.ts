@@ -1,7 +1,13 @@
 /** The lists offered by the Bio-Metrics forms. */
 import type { TrainingPlan } from '../../types/bioPlan';
 
-const WORKOUTS = ['Push', 'Pull', 'Shoulders and legs', 'Legs', 'Upper', 'Full body'];
+const WORKOUTS = [
+  'Push', 'Pull', 'Legs', 'Shoulders and legs',
+  'Upper', 'Lower', 'Upper A', 'Upper B', 'Lower A', 'Lower B',
+  'Full body', 'Full body A', 'Full body B', 'Full body C',
+  'Chest', 'Back', 'Shoulders', 'Arms',
+  'Cardio', 'HIIT', 'Mobility', 'Core',
+];
 
 /** The plan's own workout names first, then common ones. */
 export const workoutChoices = (plan: TrainingPlan) => {

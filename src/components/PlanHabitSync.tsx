@@ -26,6 +26,7 @@ function Sync({ userId }: { userId: string }) {
   const logHabit = useLogHabit();
   const ready = useUIStore((s) => s.isRemoteUiSettingsReady);
   const skipped = useUIStore((s) => s.skippedWorkoutDays).join();
+  const offDays = useUIStore((s) => s.offWorkoutDays).join();
   const place = useUIStore((s) => `${s.prayerLatitude},${s.prayerLongitude}`);
   const resumed = useResumeRevision();
   const today = format(new Date(), 'yyyy-MM-dd');
@@ -61,7 +62,7 @@ function Sync({ userId }: { userId: string }) {
         .catch((error) => console.warn('Plan habits were not updated', error));
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [userId, ready, anchors, today, skipped, place, changes, queryClient]);
+  }, [userId, ready, anchors, today, skipped, offDays, place, changes, queryClient]);
 
   const draining = useRef(false);
   const log = useRef(logHabit.mutateAsync);

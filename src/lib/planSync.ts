@@ -82,13 +82,19 @@ async function fetchInputs(userId: string, today: Date): Promise<PlanInputs | nu
 
   const remote = parsePersistedUiFromRemote(settings.data?.settings) ?? {};
   const dirty = dirtyBefore || settingsDirty(userId);
-  // Skips made on another device; an unsaved change made here is newer than the server copy.
-  if (!dirty && remote.skippedWorkoutDays) applyRemoteUiPatch({ skippedWorkoutDays: remote.skippedWorkoutDays });
+  // Skips & off days made on another device; an unsaved change made here is newer than the server copy.
+  if (!dirty && (remote.skippedWorkoutDays || remote.offWorkoutDays)) {
+    applyRemoteUiPatch({
+      ...(remote.skippedWorkoutDays ? { skippedWorkoutDays: remote.skippedWorkoutDays } : {}),
+      ...(remote.offWorkoutDays ? { offWorkoutDays: remote.offWorkoutDays } : {}),
+    });
+  }
   const local = useUIStore.getState();
   return {
     plan: plan.data as unknown as TrainingPlan,
     overrides: (overrides.data ?? []) as DayOverride[],
     skipped: (dirty ? undefined : remote.skippedWorkoutDays) ?? local.skippedWorkoutDays,
+    offDays: (dirty ? undefined : remote.offWorkoutDays) ?? local.offWorkoutDays,
     maghrib: maghribTime(local.prayerLatitude, local.prayerLongitude),
   };
 }

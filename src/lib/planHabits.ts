@@ -94,13 +94,14 @@ export interface PlanInputs {
   plan: TrainingPlan;
   overrides: readonly DayOverride[];
   skipped: readonly string[];
+  offDays?: readonly string[];
   /** Maghrib as HH:mm, or null where the location is unknown. */
   maghrib: (date: Date) => string | null;
 }
 
 export function buildPlanEntry(source: PlanSource, date: string, inputs: PlanInputs): PlanEntry {
   const day = parseISO(date);
-  const resolved = resolveDay(day, inputs.plan, inputs.overrides.find((o) => o.date === date), inputs.skipped);
+  const resolved = resolveDay(day, inputs.plan, inputs.overrides.find((o) => o.date === date), inputs.skipped, inputs.offDays);
   if (source === 'gym') {
     return resolved.workout
       ? { due: true, ...(resolved.gymTime ? { time: resolved.gymTime } : {}), label: resolved.workout }
@@ -162,11 +163,12 @@ export function scheduleChange(
 /** Something the user did to particular dates, which may therefore rewrite their past entries. */
 export type PlanEdit =
   | { kind: 'skip'; date: string }
+  | { kind: 'off'; date: string }
   | { kind: 'override'; date: string; before: DayOverride | null };
 
 /**
- * Past entries an explicit edit changes. A skip moves the gym on that date and after it; a changed
- * day moves only that date, and only for the items it actually changed.
+ * Past entries an explicit edit changes. A skip or off day moves the gym on that date and after it;
+ * a changed day moves only that date, and only for the items it actually changed.
  */
 export function editedEntries(
   source: PlanSource,
@@ -175,7 +177,9 @@ export function editedEntries(
   today: string,
 ): Record<string, PlanEntry> {
   if (edit.date >= today) return {}; // Today and later are rewritten anyway.
-  if (edit.kind === 'skip' && source !== 'gym') return {};
+  const isShiftEdit = edit.kind === 'skip' || edit.kind === 'off';
+  if (isShiftEdit && source !== 'gym') return {};
+  const offDays = inputs.offDays ?? [];
   const before: PlanInputs = edit.kind === 'skip'
     ? {
         ...inputs,
@@ -183,11 +187,18 @@ export function editedEntries(
           ? inputs.skipped.filter((d) => d !== edit.date)
           : [...inputs.skipped, edit.date],
       }
-    : {
-        ...inputs,
-        overrides: [...inputs.overrides.filter((o) => o.date !== edit.date), ...(edit.before ? [edit.before] : [])],
-      };
-  const last = edit.kind === 'skip' ? dayKey(subDays(parseISO(today), 1)) : edit.date;
+    : edit.kind === 'off'
+      ? {
+          ...inputs,
+          offDays: offDays.includes(edit.date)
+            ? offDays.filter((d) => d !== edit.date)
+            : [...offDays, edit.date],
+        }
+      : {
+          ...inputs,
+          overrides: [...inputs.overrides.filter((o) => o.date !== edit.date), ...(edit.before ? [edit.before] : [])],
+        };
+  const last = isShiftEdit ? dayKey(subDays(parseISO(today), 1)) : edit.date;
   const out: Record<string, PlanEntry> = {};
   for (const date of dateRange(edit.date, last)) {
     const { meals: _a, ...was } = buildPlanEntry(source, date, before);
