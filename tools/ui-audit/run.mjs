@@ -185,6 +185,7 @@ function skipReason(c, route) {
   if (c.shared && sharedTested.has(c.id)) return 'same menu control already tested';
   if (c.kind === 'input:file') return 'opens the system file picker';
   if (/sign ?out|log ?out|تسجيل الخروج/i.test(c.label)) return 'would sign out';
+  if (/try the demo account|جرّب الحساب التجريبي/i.test(c.label)) return 'would sign in; the tool does that itself';
   if (c.href && /^(https?:|mailto:|tel:)/.test(c.href) && !c.href.startsWith(base)) return 'leaves the app';
   return null;
 }
