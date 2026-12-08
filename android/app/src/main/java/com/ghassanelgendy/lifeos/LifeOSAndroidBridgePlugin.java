@@ -180,8 +180,12 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
     @PluginMethod
     public void updateMediaPlayback(PluginCall call) {
         try {
-            MediaPlaybackService.show(getContext(), call.getString("title", ""),
-                    call.getString("artist", ""), Boolean.TRUE.equals(call.getBoolean("playing", false)));
+            MediaPlaybackService.show(
+                    getContext(),
+                    call.getString("title", ""),
+                    call.getString("artist", ""),
+                    Boolean.TRUE.equals(call.getBoolean("playing", false)),
+                    call.getString("artworkBase64"));
             call.resolve();
         } catch (Exception e) {
             // Android refuses to start the service if the app is already in the background.

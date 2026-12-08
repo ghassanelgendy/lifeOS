@@ -4,7 +4,7 @@ import { clearNowPlaying, onMediaAction, showNowPlaying, type MediaAction } from
 /** Mirrors Quran playback onto the lock screen while a session is `active` (playing or paused). */
 export function useQuranMediaSession(
   active: boolean,
-  info: { title: string; artist: string; playing: boolean },
+  info: { title: string; artist: string; playing: boolean; artwork?: string },
   handlers: Record<MediaAction, () => void>,
 ): void {
   const handlersRef = useRef(handlers);
@@ -21,8 +21,8 @@ export function useQuranMediaSession(
     };
   }, [active]);
 
-  const { title, artist, playing } = info;
+  const { title, artist, playing, artwork } = info;
   useEffect(() => {
-    if (active) showNowPlaying({ title, artist, playing });
-  }, [active, title, artist, playing]);
+    if (active) showNowPlaying({ title, artist, playing, ...(artwork ? { artwork } : {}) });
+  }, [active, title, artist, playing, artwork]);
 }

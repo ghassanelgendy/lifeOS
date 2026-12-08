@@ -156,6 +156,9 @@ interface UIState {
   /** Show the "added at" time on task rows. Off by default. */
   showTaskCreatedTime: boolean;
   setShowTaskCreatedTime: (show: boolean) => void;
+  /** Per-device (not synced): auto-download the currently playing Quran surah audio on Wi-Fi. Off by default. */
+  quranAutoDownloadAudio: boolean;
+  setQuranAutoDownloadAudio: (enabled: boolean) => void;
 
   // Mobile Navigation Customization
   mobileNavItems: string[];
@@ -492,6 +495,8 @@ export const useUIStore = create<UIState>()(
       setShowAppFooter: (showAppFooter) => set({ showAppFooter }),
       showTaskCreatedTime: false,
       setShowTaskCreatedTime: (showTaskCreatedTime) => set({ showTaskCreatedTime }),
+      quranAutoDownloadAudio: false,
+      setQuranAutoDownloadAudio: (quranAutoDownloadAudio) => set({ quranAutoDownloadAudio }),
 
       // Mobile Navigation
       mobileNavItems: DEFAULT_MOBILE_NAV,
@@ -763,7 +768,11 @@ export const useUIStore = create<UIState>()(
           theme,
         };
       },
-      partialize: (state) => getPersistedUiSlice(state),
+      partialize: (state) => ({
+        ...getPersistedUiSlice(state),
+        // Per-device preference: persisted to localStorage, excluded from Supabase user_app_settings sync.
+        quranAutoDownloadAudio: state.quranAutoDownloadAudio,
+      }),
     }
   )
 );

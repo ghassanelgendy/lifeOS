@@ -19,4 +19,18 @@ describe('api limiter and static media', () => {
     expect(network).toHaveBeenCalledTimes(200);
     expect(getStatus()).toEqual(before);
   });
+
+  it('does not count Quran audio downloads toward the Supabase budget or trigger emergency mode', async () => {
+    const network = vi.fn(async () => new Response('mp3'));
+    globalThis.fetch = network as unknown as typeof fetch;
+    installApiLimiter();
+    const before = getStatus();
+    for (let ayah = 1; ayah <= 286; ayah++) {
+      const n = String(ayah).padStart(3, '0');
+      await fetch(`https://everyayah.com/data/Alafasy_128kbps/002${n}.mp3`);
+    }
+    expect(network).toHaveBeenCalledTimes(286);
+    expect(getStatus()).toEqual(before);
+    expect(getStatus().emergency).toBe(false);
+  });
 });

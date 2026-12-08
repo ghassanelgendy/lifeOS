@@ -690,6 +690,7 @@ export const QuranMemorizerMain: React.FC<LifeOSIntegrationProps> = ({
             QuranPlayerProvider across all routes. */}
         {!DOCKED && activeTab === 'reader' && !readerFullscreen && (
           <AudioPlayerBar
+            surahNumber={selectedSurah}
             onOpenSheet={openPlayerSheet}
             reciter={reciter}
             onSelectReciter={setReciter}

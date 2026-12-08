@@ -98,4 +98,25 @@ describe('Settings with the Android section', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Settings' })).toBeTruthy();
     expect(container.querySelector('[data-android-settings]')).toBeNull();
   });
+
+  it('disables auto-download Quran audio and explains why on iOS web/PWA', () => {
+    const origNav = globalThis.navigator;
+    vi.stubGlobal('navigator', {
+      ...origNav,
+      onLine: true,
+      userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_5 like Mac OS X) AppleWebKit/605.1.15',
+    });
+    try {
+      renderSettings();
+      fireEvent.click(screen.getByRole('button', { name: 'All Settings' }));
+      const toggle = screen.getByRole('switch', { name: 'Auto-download Quran audio' }) as HTMLButtonElement;
+      expect(toggle.disabled).toBe(true);
+      expect(toggle.getAttribute('aria-checked')).toBe('false');
+      expect(
+        screen.getByText(/Unavailable on iOS web\/PWA because network type cannot be detected/),
+      ).toBeTruthy();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 });
