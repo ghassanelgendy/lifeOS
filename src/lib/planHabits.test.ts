@@ -54,6 +54,11 @@ describe('plan habits', () => {
     const skip = editedEntries('gym', { kind: 'skip', date: '2026-04-06' }, skipped, TODAY);
     expect(skip['2026-04-06']?.due).toBe(false);
     expect(editedEntries('meals', { kind: 'skip', date: '2026-04-06' }, skipped, TODAY)).toEqual({});
+    const off = { ...inputs, offDays: ['2026-04-06'] };
+    const offEdit = editedEntries('gym', { kind: 'off', date: '2026-04-06' }, off, TODAY);
+    expect(offEdit['2026-04-06']?.due).toBe(false);
+    expect(offEdit['2026-04-07']).toMatchObject({ due: true, label: 'Push' });
+    expect(editedEntries('meals', { kind: 'off', date: '2026-04-06' }, off, TODAY)).toEqual({});
     const changed = { ...inputs, overrides: [{ date: '2026-04-07', fasting: true, workout_type: null, gym_time: null }] };
     const fasting = editedEntries('fasting', { kind: 'override', date: '2026-04-07', before: null }, changed, TODAY);
     expect(Object.keys(fasting)).toEqual(['2026-04-07']);

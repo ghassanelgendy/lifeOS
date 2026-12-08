@@ -34,3 +34,21 @@ export interface SetLog {
   reps: number;
   weight_kg: number;
 }
+
+export interface ExerciseMax {
+  weight_kg: number;
+  reps: number;
+  /** yyyy-MM-dd */
+  date: string;
+}
+
+export interface ExerciseStats {
+  max: ExerciseMax | null;
+  last: SetLog[];
+}
+
+export interface WarmupSet {
+  percent: number;
+  weight_kg: number;
+  reps: number;
+}

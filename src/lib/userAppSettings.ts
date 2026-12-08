@@ -180,6 +180,15 @@ export function parsePersistedUiFromRemote(remote: unknown): Partial<PersistedUi
       ),
     ).sort();
   }
+  if (Array.isArray(remote.offWorkoutDays)) {
+    patch.offWorkoutDays = Array.from(
+      new Set(
+        remote.offWorkoutDays.filter(
+          (d): d is string => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d),
+        ),
+      ),
+    ).sort();
+  }
   patch.androidNavItems = primaryItems(asStrArray(remote.androidNavItems, [...ANDROID_PRIMARY_HREFS])).map(
     (item) => item.href,
   );

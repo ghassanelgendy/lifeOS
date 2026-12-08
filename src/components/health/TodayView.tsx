@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { Card, SectionTitle } from '../ui/Card';
 import { IconButton } from '../ui/IconButton';
 import { Segmented } from '../ui/Segmented';
+import { Switch } from '../ui/Switch';
 import { cn } from '../ui/cn';
 import { useClearOverride, useDayOverrides, useSaveOverride } from '../../hooks/useBioPlan';
 import { useDayMeals, useResetDayMeal } from '../../hooks/useDayMeals';
@@ -36,11 +37,15 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const skippedWorkoutDays = useUIStore((s) => s.skippedWorkoutDays);
   const skipWorkoutDay = useUIStore((s) => s.skipWorkoutDay);
   const unskipWorkoutDay = useUIStore((s) => s.unskipWorkoutDay);
-  const clearSkippedWorkoutDays = useUIStore((s) => s.clearSkippedWorkoutDays);
+  const offWorkoutDays = useUIStore((s) => s.offWorkoutDays);
+  const addOffWorkoutDay = useUIStore((s) => s.addOffWorkoutDay);
+  const removeOffWorkoutDay = useUIStore((s) => s.removeOffWorkoutDay);
+  const setWorkoutScheduleShifts = useUIStore((s) => s.setWorkoutScheduleShifts);
   const [today] = useState(() => new Date());
   const [selected, setSelected] = useState(() => iso(today));
   const [editing, setEditing] = useState(false);
   const [swapMealId, setSwapMealId] = useState<string | null>(null);
+  const [lastReset, setLastReset] = useState<{ skipped: string[]; off: string[] } | null>(null);
 
   const date = parseISO(selected);
   const weekStart = startOfWeek(date, { weekStartsOn: 6 });
@@ -50,7 +55,7 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const resetDayMeal = useResetDayMeal();
   const overrideFor = (d: Date) => overrides.find((o) => o.date === iso(d));
   const override = overrideFor(date);
-  const day = resolveDay(date, plan, override, skippedWorkoutDays);
+  const day = resolveDay(date, plan, override, skippedWorkoutDays, offWorkoutDays);
   const dayLogs = useDayLogs(selected);
   const planDay = usePlanDay(selected);
   const { user } = useAuth();
@@ -60,16 +65,18 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
   const swapTargetMeal = swapMealId ? day.meals.find((m) => m.id === swapMealId) : undefined;
   const todayIso = iso(today);
   const isToday = isSameDay(date, today);
+  const isFuture = selected > todayIso;
   const canLog = selected <= todayIso;
   const gymHabit = Boolean(planDay.anchor('gym')) && Boolean(day.workout) && canLogDate(selected, today);
   const fastHabit = Boolean(planDay.anchor('fasting')) && day.fasting && canLogDate(selected, today);
-  const canSkip =
+  const unlogged = !dayLogs.isLoading && (dayLogs.data?.length ?? 0) === 0;
+  const canShiftDay =
     !day.skipped &&
+    !day.offDay &&
     !planDay.done('gym') &&
     Boolean(day.workout) &&
     selected >= iso(subDays(today, 7)) &&
-    !dayLogs.isLoading &&
-    (dayLogs.data?.length ?? 0) === 0;
+    unlogged;
   const mealLogs = useMealLogs(selected);
   const toggleMeal = useToggleMeal();
   const eatenIds = mealLogs.data ?? [];
@@ -117,9 +124,9 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
           </div>
 
           <p className="mt-6 text-display font-bold text-ink">
-            {day.skipped ? 'Skipped' : (day.workout ?? 'Rest day')}
+            {day.skipped ? 'Skipped' : day.offDay ? 'Off day' : (day.workout ?? 'Rest day')}
           </p>
-          {day.skipped && (
+          {(day.skipped || day.offDay) && (
             <p className="mt-1 text-label text-ink-3">The plan moved forward one day.</p>
           )}
           <ul className="mt-2 space-y-2 text-body text-ink-2">
@@ -148,11 +155,19 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
               </Button>
             )}
             {day.skipped && (
-              <Button variant="secondary" onClick={() => { unskipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>Undo skip</Button>
+              <Button variant="secondary" onClick={() => { setLastReset(null); unskipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>Undo skip</Button>
             )}
-            {canSkip && (
-              <Button variant="secondary" onClick={() => { skipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>
+            {day.offDay && (
+              <Button variant="secondary" onClick={() => { setLastReset(null); removeOffWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'off', date: selected }); }}>Undo off day</Button>
+            )}
+            {canShiftDay && !isFuture && (
+              <Button variant="secondary" onClick={() => { setLastReset(null); skipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>
                 {isToday ? 'Not going today' : 'Mark as skipped'}
+              </Button>
+            )}
+            {canShiftDay && (isToday || isFuture) && (
+              <Button variant="secondary" onClick={() => { setLastReset(null); addOffWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'off', date: selected }); }}>
+                {isFuture ? 'Mark as off day' : 'Take off day'}
               </Button>
             )}
             <Button variant="secondary" onClick={() => setEditing(true)}>Change this day</Button>
@@ -167,11 +182,28 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
                 onClick={() => {
                   const question = 'Put every workout back on its original weekday?';
                   if (window.confirm(translateUiPhrase(question, lang) ?? question)) {
-                    clearSkippedWorkoutDays();
+                    const prev = { skipped: [...skippedWorkoutDays], off: [...offWorkoutDays] };
+                    setLastReset(prev);
+                    setWorkoutScheduleShifts([], []);
                   }
                 }}
               >
                 Reset schedule
+              </button>
+            </p>
+          )}
+          {lastReset && skippedWorkoutDays.length === 0 && offWorkoutDays.length === 0 && (
+            <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-3">
+              <span>Schedule reset.</span>
+              <button
+                type="button"
+                className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink"
+                onClick={() => {
+                  setWorkoutScheduleShifts(lastReset.skipped, lastReset.off);
+                  setLastReset(null);
+                }}
+              >
+                Undo
               </button>
             </p>
           )}
@@ -183,22 +215,23 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
           <SectionTitle>This week</SectionTitle>
           <Card className="grid grid-cols-7 gap-1 p-1">
             {week.map((d) => {
-              const r = resolveDay(d, plan, overrideFor(d), skippedWorkoutDays);
+              const r = resolveDay(d, plan, overrideFor(d), skippedWorkoutDays, offWorkoutDays);
               const on = iso(d) === selected;
+              const statusLabel = r.skipped ? 'Skipped' : r.offDay ? 'Off day' : (r.workout ?? 'Rest');
               return (
                 <button
                   key={iso(d)}
                   type="button"
                   data-ds
                   aria-pressed={on}
-                  aria-label={`${format(d, 'EEEE d MMMM')}, ${r.skipped ? 'Skipped' : (r.workout ?? 'rest')}${r.fasting ? ', fasting' : ''}`}
+                  aria-label={`${format(d, 'EEEE d MMMM')}, ${r.skipped ? 'Skipped' : r.offDay ? 'Off day' : (r.workout ?? 'rest')}${r.fasting ? ', fasting' : ''}`}
                   onClick={() => setSelected(iso(d))}
                   className={cn('ds-t flex min-h-20 min-w-0 flex-col items-center justify-center gap-1 rounded-control px-0.5',
                     on ? 'bg-sunken text-ink' : 'text-ink-2 hover:bg-hover')}
                 >
                   <span className={cn('text-caption', isSameDay(d, today) && 'font-bold text-ink')}>{format(d, 'EEE')}</span>
                   <span className="line-clamp-2 w-full text-center text-caption font-semibold">
-                    {r.skipped ? 'Skipped' : (r.workout ?? 'Rest')}
+                    {statusLabel}
                   </span>
                   <Moon size={14} aria-hidden="true" className={cn(r.fasting ? 'text-warning' : 'invisible')} />
                 </button>
@@ -261,6 +294,8 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
           plan={plan}
           override={override}
           skipped={skippedWorkoutDays}
+          offDays={offWorkoutDays}
+          canMakeOffDay={unlogged && !planDay.done('gym') && selected >= iso(subDays(today, 7))}
           onClose={() => setEditing(false)}
         />
       )}
@@ -278,29 +313,46 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
 
 type Choice = 'plan' | 'yes' | 'no';
 
-function OverrideForm({ date, plan, override, skipped, onClose }: {
+function OverrideForm({ date, plan, override, skipped, offDays, canMakeOffDay, onClose }: {
   date: string;
   plan: TrainingPlan;
   override?: DayOverride;
   skipped: readonly string[];
+  offDays: readonly string[];
+  canMakeOffDay: boolean;
   onClose: () => void;
 }) {
   const save = useSaveOverride();
   const clear = useClearOverride();
+  const addOffWorkoutDay = useUIStore((s) => s.addOffWorkoutDay);
+  const removeOffWorkoutDay = useUIStore((s) => s.removeOffWorkoutDay);
   const { user } = useAuth();
+  const isSkipped = skipped.includes(date);
+  const wasOffDay = !isSkipped && offDays.includes(date);
   /** A changed past date is rewritten in the plan habits too; other dates are left as recorded. */
   const saved = () => {
     requestPlanSync(user?.id, { kind: 'override', date, before: override ?? null });
     onClose();
   };
-  const planned = resolveDay(parseISO(date), plan, null, skipped);
+  const planned = resolveDay(parseISO(date), plan, null, skipped, offDays.filter((d) => d !== date));
   const [fasting, setFasting] = useState<Choice>(override?.fasting == null ? 'plan' : override.fasting ? 'yes' : 'no');
-  const [workout, setWorkout] = useState(override?.workout_type ?? planned.workout ?? '');
+  const [workout, setWorkout] = useState(wasOffDay ? '' : (override?.workout_type ?? planned.workout ?? ''));
+  const [shiftFollowing, setShiftFollowing] = useState(wasOffDay);
   const [time, setTime] = useState(override?.gym_time?.slice(0, 5) ?? '');
+  const showShiftToggle =
+    workout.trim() === '' && (wasOffDay || (canMakeOffDay && !isSkipped && Boolean(planned.workout)));
 
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
-    const sameWorkout = workout.trim() === (planned.workout ?? '');
+    const makeOff = showShiftToggle && shiftFollowing;
+    if (makeOff && !wasOffDay) {
+      addOffWorkoutDay(date);
+      requestPlanSync(user?.id, { kind: 'off', date });
+    } else if (!makeOff && wasOffDay) {
+      removeOffWorkoutDay(date);
+      requestPlanSync(user?.id, { kind: 'off', date });
+    }
+    const sameWorkout = makeOff || workout.trim() === (planned.workout ?? '');
     const next = {
       date,
       fasting: fasting === 'plan' ? null : fasting === 'yes',
@@ -308,8 +360,12 @@ function OverrideForm({ date, plan, override, skipped, onClose }: {
       gym_time: time || null,
     };
     const empty = next.fasting === null && next.workout_type === null && next.gym_time === null;
-    if (empty) clear.mutate(date, { onSuccess: saved });
-    else save.mutate(next, { onSuccess: saved });
+    if (empty) {
+      if (override) clear.mutate(date, { onSuccess: saved });
+      else onClose();
+    } else {
+      save.mutate(next, { onSuccess: saved });
+    }
   };
 
   return (
@@ -325,13 +381,30 @@ function OverrideForm({ date, plan, override, skipped, onClose }: {
           />
         </div>
         <ChoiceField label="Workout" emptyLabel="Rest day" options={workoutChoices(plan)} value={workout} onChange={setWorkout} />
+        {showShiftToggle && (
+          <div className="flex items-center justify-between gap-3 rounded-control border border-separator bg-sunken/50 px-3 py-2.5">
+            <span className="text-label font-medium text-ink-2">Shift following days forward</span>
+            <Switch label="Shift following days forward" checked={shiftFollowing} onChange={setShiftFollowing} />
+          </div>
+        )}
         <Input label="Gym time (empty to follow the plan)" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
         <FormActions
           pending={save.isPending || clear.isPending}
           failed={save.isError || clear.isError}
           onCancel={onClose}
-          extra={override && (
-            <Button type="button" variant="outline" onClick={() => clear.mutate(date, { onSuccess: saved })}>
+          extra={(override || wasOffDay) && (
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => {
+                if (wasOffDay) {
+                  removeOffWorkoutDay(date);
+                  requestPlanSync(user?.id, { kind: 'off', date });
+                }
+                if (override) clear.mutate(date, { onSuccess: saved });
+                else onClose();
+              }}
+            >
               Reset to plan
             </Button>
           )}

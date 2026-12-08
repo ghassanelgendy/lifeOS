@@ -6,6 +6,7 @@ import { Switch } from '../ui/Switch';
 import { cn } from '../ui/cn';
 import { useSavePlan, useSavePlanDay } from '../../hooks/useBioPlan';
 import { formatTime, mealsFor, WEEK_ORDER, WEEKDAYS } from '../../lib/bioPlan';
+import { translateUiPhrase } from '../../lib/i18n';
 import { useUIStore } from '../../stores/useUIStore';
 import type { DayKind, PlanMeal, TrainingPlan } from '../../types/bioPlan';
 import { ChoiceField } from './ChoiceField';
@@ -27,11 +28,17 @@ const str = (n: number | null | undefined) => (n == null ? '' : String(n));
 
 export function PlanView({ plan }: { plan: TrainingPlan }) {
   const privacy = useUIStore((s) => s.privacyMode);
+  const lang = useUIStore((s) => s.language);
+  const skippedWorkoutDays = useUIStore((s) => s.skippedWorkoutDays);
+  const offWorkoutDays = useUIStore((s) => s.offWorkoutDays);
+  const setWorkoutScheduleShifts = useUIStore((s) => s.setWorkoutScheduleShifts);
   const [editing, setEditing] = useState<Editing>(null);
   const [swapMealId, setSwapMealId] = useState<string | null>(null);
+  const [lastReset, setLastReset] = useState<{ skipped: string[]; off: string[] } | null>(null);
   const close = () => setEditing(null);
   const swapMeal = swapMealId ? plan.plan_meals.find((m) => m.id === swapMealId) ?? null : null;
   const fastDays = WEEK_ORDER.filter((d) => plan.fasting_weekdays.includes(d)).map((d) => WEEKDAYS[d]);
+  const totalShift = new Set([...skippedWorkoutDays, ...offWorkoutDays]).size;
 
   return (
     <div className="grid items-start gap-6 lg:grid-cols-2">
@@ -53,6 +60,40 @@ export function PlanView({ plan }: { plan: TrainingPlan }) {
                 />
               );
             })}
+            {totalShift > 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator px-4 py-2.5 text-caption text-ink-3">
+                <span>{`Schedule shifted by ${totalShift} ${totalShift === 1 ? 'day' : 'days'}`}</span>
+                <button
+                  type="button"
+                  className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink"
+                  onClick={() => {
+                    const question = 'Put every workout back on its original weekday?';
+                    if (window.confirm(translateUiPhrase(question, lang) ?? question)) {
+                      const prev = { skipped: [...skippedWorkoutDays], off: [...offWorkoutDays] };
+                      setLastReset(prev);
+                      setWorkoutScheduleShifts([], []);
+                    }
+                  }}
+                >
+                  Reset schedule
+                </button>
+              </div>
+            )}
+            {lastReset && totalShift === 0 && (
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-separator px-4 py-2.5 text-caption text-ink-3">
+                <span>Schedule reset.</span>
+                <button
+                  type="button"
+                  className="font-medium text-ink-2 underline underline-offset-2 hover:text-ink"
+                  onClick={() => {
+                    setWorkoutScheduleShifts(lastReset.skipped, lastReset.off);
+                    setLastReset(null);
+                  }}
+                >
+                  Undo
+                </button>
+              </div>
+            )}
           </Card>
         </section>
 
