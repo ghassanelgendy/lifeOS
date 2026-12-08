@@ -22,7 +22,7 @@ window.__ui = (() => {
       const kind = el.getAttribute('role') || (el.tagName === 'INPUT' ? 'input:' + el.type : el.isContentEditable ? 'editable' : el.tagName.toLowerCase());
       const base = [kind, label(el), classes(el)].join('|');
       seen[base] = (seen[base] || 0) + 1;
-      return { el, kind, label: label(el), href: el.getAttribute('href'), id: base + '|' + seen[base] };
+      return { el, kind, label: label(el), href: el.getAttribute('href'), id: base + '|' + seen[base], group: classes(el) ? kind + '|' + classes(el) : '', shared: !!el.closest('nav, aside') };
     });
   }
 

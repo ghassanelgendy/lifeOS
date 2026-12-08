@@ -754,13 +754,13 @@ export default function Tasks() {
         return;
       }
 
-      if (e.key.toLowerCase() === 'n') {
+      if (e.key?.toLowerCase() === 'n') {
         e.preventDefault();
         handleOpenNewTaskSheet();
         return;
       }
 
-      if (e.key.toLowerCase() === 'q') {
+      if (e.key?.toLowerCase() === 'q') {
         e.preventDefault();
         setIsAddingTask((v) => !v);
         return;
@@ -773,7 +773,7 @@ export default function Tasks() {
         return;
       }
 
-      if (e.key.toLowerCase() === 's') {
+      if (e.key?.toLowerCase() === 's') {
         e.preventDefault();
         setTaskSort((prev) => {
           const idx = TASK_SORT_OPTIONS.findIndex((o) => o.value === prev);

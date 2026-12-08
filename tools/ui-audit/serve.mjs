@@ -9,7 +9,11 @@ const types = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/ja
 
 http.createServer((req, res) => {
   let file = path.join(root, path.normalize(new URL(req.url, 'http://x').pathname));
-  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) file = path.join(root, 'index.html');
+  if (!file.startsWith(root + path.sep) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+    // A missing script must be a 404. Answering with the page causes false syntax errors.
+    if (path.extname(file)) return res.writeHead(404).end();
+    file = path.join(root, 'index.html');
+  }
   res.writeHead(200, { 'content-type': types[path.extname(file)] ?? 'application/octet-stream', 'cache-control': 'no-cache' });
   if (file.endsWith('.html')) {
     // A function replacement keeps any "$" in the guard from being interpreted.

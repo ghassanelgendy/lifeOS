@@ -23,6 +23,9 @@ const errors = [];
 const coverage = [];
 let blockedWrites = 0;
 let driver;
+let signedIn = false;
+let baseline; // localStorage as first seen, so one tap (a language switch) cannot change later screens
+const sharedTested = new Set(); // controls in menus and side bars, tested once
 fs.mkdirSync(reportDir, { recursive: true });
 
 async function start() {
@@ -55,17 +58,42 @@ async function signIn() {
   const demo = By.xpath("//button[contains(., 'Try the demo account') or contains(., 'جرّب الحساب التجريبي')]");
   await (await driver.wait(until.elementLocated(demo), 30000)).click();
   await driver.wait(until.urlContains('/dashboard'), 30000);
+  signedIn = true;
 }
 
 async function load(route) {
+  // Put saved settings back (but not the sign-in token) so earlier taps do not carry over.
+  if (baseline) {
+    await js(`try {
+      const saved = new Map(arguments[0]);
+      Object.keys(localStorage).filter((k) => !k.startsWith('sb-') && !saved.has(k)).forEach((k) => localStorage.removeItem(k));
+      saved.forEach((v, k) => { if (!k.startsWith('sb-')) localStorage.setItem(k, v); });
+    } catch {}`, baseline);
+  }
   await driver.get(base + route);
   await sleep(2500);
-  if (appRoutes.includes(route) && (await path()) === '/login') {
+  const now = await path();
+  if (appRoutes.includes(route) && now === '/login') {
     await signIn();
+    await driver.get(base + route);
+    await sleep(2500);
+  } else if (publicRoutes.includes(route) && now !== route && signedIn) {
+    // Signed-in users are sent away from these screens, so sign out locally.
+    await js('localStorage.clear()');
+    signedIn = false;
+    baseline = undefined;
     await driver.get(base + route);
     await sleep(2500);
   }
   await install();
+  // The first-run setup covers every screen. Look at it once, then close it.
+  const skip = await js(`return [...document.querySelectorAll('button')].find((b) => b.innerText.trim() === 'Skip setup') ?? null`);
+  if (skip) {
+    await check(route, ['first-run setup'], 'settled');
+    await tap(skip);
+    await sleep(1500);
+  }
+  baseline ??= await js('return Object.entries(localStorage)');
 }
 
 async function check(route, steps, moment) {
@@ -74,11 +102,14 @@ async function check(route, steps, moment) {
   found.push(...state.errors.map((text) => ({ type: 'javascript-error', element: '', text: text.slice(0, 120) })));
   if (state.boundary) found.push({ type: 'screen-crashed', element: '', text: 'Error screen shown' });
   blockedWrites = Math.max(blockedWrites, state.blocked);
-  const fresh = found.filter((f) => !findings.has([route, f.type, f.element, f.text].join('|')));
+  // A menu or button that appears on many screens is one problem, listed once.
+  const key = (f) => [f.type, f.element, f.text].join('|');
+  const fresh = found.filter((f) => !findings.has(key(f)));
   if (!fresh.length) return;
-  const shot = `${String(findings.size).padStart(5, '0')}${route.replace(/\W+/g, '_')}.png`;
+  const screen = await path(); // a tap may have moved to another screen
+  const shot = `${String(findings.size).padStart(5, '0')}${screen.replace(/\W+/g, '_')}.png`;
   fs.writeFileSync(`${reportDir}/${shot}`, await driver.takeScreenshot(), 'base64');
-  for (const f of fresh) findings.set([route, f.type, f.element, f.text].join('|'), { route, steps: steps.join(' → '), shot, ...f });
+  for (const f of fresh) findings.set(key(f), { route: screen, steps: steps.join(' → '), shot, ...f });
 }
 
 // Set a value the way a user would, so React sees it and validation messages appear.
@@ -149,7 +180,9 @@ async function use(control, route, steps) {
   }
 }
 
-function skipReason(c) {
+function skipReason(c, route) {
+  if (c.href?.startsWith('/') && new URL(c.href, base).pathname !== route) return 'opens another screen, audited on its own';
+  if (c.shared && sharedTested.has(c.id)) return 'same menu control already tested';
   if (c.kind === 'input:file') return 'opens the system file picker';
   if (/sign ?out|log ?out|تسجيل الخروج/i.test(c.label)) return 'would sign out';
   if (c.href && /^(https?:|mailto:|tel:)/.test(c.href) && !c.href.startsWith(base)) return 'leaves the app';
@@ -167,10 +200,16 @@ async function crawl(route, routeDeadline) {
   // Each job is a control plus the taps needed to reveal it.
   const seen = new Set();
   const queue = [];
+  const alike = {};
   const discover = async (trail) => {
     for (const c of await list()) {
       if (seen.has(c.id)) continue;
       seen.add(c.id);
+      // Long lists repeat one control many times; three of each show how it behaves.
+      if (c.group && (alike[c.group] = (alike[c.group] ?? 0) + 1) > 3) {
+        stats.skipped.push(`${c.kind} "${c.label}": repeat of a tested control`);
+        continue;
+      }
       queue.push({ control: c, trail });
     }
   };
@@ -180,7 +219,7 @@ async function crawl(route, routeDeadline) {
     if (Date.now() > routeDeadline) break;
     const { control, trail } = queue.shift();
     const name = `${control.kind} "${control.label}"`;
-    const why = skipReason(control);
+    const why = skipReason(control, route);
     if (why) {
       stats.skipped.push(`${name}: ${why}`);
       continue;
@@ -197,6 +236,7 @@ async function crawl(route, routeDeadline) {
       const before = await js('return document.body.innerHTML.length');
       await use(control, route, [...trail.map((s) => s.label || s.kind), name]);
       stats.tested++;
+      if (control.shared) sharedTested.add(control.id);
       if ((await path()) === route) {
         if (trail.length < maxDepth) await discover([...trail, control]);
         // An untouched screen can be reused without reloading.
@@ -218,10 +258,15 @@ function writeReport() {
   const all = [...findings.values()];
   const total = (k) => coverage.reduce((n, c) => n + (Array.isArray(c[k]) ? c[k].length : c[k]), 0);
   const missed = routes.filter((r) => !coverage.some((c) => c.route === r));
+  // Worst first; small tap targets are real but numerous, so they go last.
+  const order = ['screen-crashed', 'javascript-error', 'page-scrolls-sideways', 'off-screen', 'text-cut-off', 'text-spills-out', 'broken-image', 'control-covered', 'animation-stuck', 'ios-zooms-on-focus', 'animation-moves-layout', 'control-without-name', 'tap-target-too-small'];
+  all.sort((a, b) => order.indexOf(a.type) - order.indexOf(b.type));
   const head = [
     `## UI audit on ${local ? 'local Chrome' : device.deviceName}: ${all.length} problems`,
     '',
     `Controls found ${total('found')}, tested ${total('tested')}, skipped ${total('skipped')}, failed ${total('failed')}, not reached ${total('untested')}. Screens not started: ${missed.join(', ') || 'none'}. Writes blocked in the last session: ${blockedWrites}.`,
+    '',
+    ...order.map((t) => [t, all.filter((f) => f.type === t).length]).filter(([, n]) => n).map(([t, n]) => `- **${t}**: ${n}`),
     '',
     '| Screen | Found | Tested | Skipped | Failed | Not reached |',
     '|---|---|---|---|---|---|',
@@ -240,25 +285,38 @@ function writeReport() {
 
 try {
   await start();
-  let signedIn = false;
-  for (const [index, route] of routes.entries()) {
-    if (Date.now() > deadline) break;
-    try {
-      if (appRoutes.includes(route) && !signedIn) {
-        await signIn();
-        signedIn = true;
+  // Signed-out screens first. In each group, look at every screen's content before
+  // tapping anything, so all content is checked even if time runs out.
+  const groups = [routes.filter((r) => publicRoutes.includes(r)), routes.filter((r) => !publicRoutes.includes(r))];
+  let left = routes.length;
+  run: for (const group of groups) {
+    for (const interact of [false, true]) {
+      for (const route of group) {
+        if (Date.now() > deadline) break run;
+        try {
+          if (appRoutes.includes(route) && !signedIn) {
+            await signIn();
+            baseline = undefined;
+          }
+          if (interact) {
+            // Share the time left between the screens left, so early screens cannot use it all.
+            await crawl(route, Date.now() + (deadline - Date.now()) / left--);
+          } else {
+            await load(route);
+            if ((await path()) === route) await check(route, [], 'settled');
+          }
+        } catch (e) {
+          errors.push(`${route}: ${oneLine(e)}`);
+          if (/write guard/.test(oneLine(e))) break run;
+          // BrowserStack ends long sessions; open a new one and carry on.
+          await driver.quit().catch(() => {});
+          await start();
+          signedIn = false;
+          baseline = undefined;
+        }
+        writeReport();
       }
-      // Share the time left between the screens left, so early screens cannot use it all.
-      await crawl(route, Date.now() + (deadline - Date.now()) / (routes.length - index));
-    } catch (e) {
-      errors.push(`${route}: ${oneLine(e)}`);
-      if (/write guard/.test(oneLine(e))) break;
-      // BrowserStack ends long sessions; open a new one and carry on.
-      await driver.quit().catch(() => {});
-      await start();
-      signedIn = false;
     }
-    writeReport();
   }
 } catch (e) {
   errors.push(oneLine(e));
