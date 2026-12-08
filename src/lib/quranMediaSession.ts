@@ -12,26 +12,48 @@ export interface NowPlaying {
   title: string;
   artist: string;
   playing: boolean;
+  /** Optional PNG data URL (`data:image/png;base64,...`) for lock screen / notification artwork. */
+  artwork?: string;
 }
 
 const WEB_ACTIONS = { play: 'play', pause: 'pause', nexttrack: 'next', previoustrack: 'previous', stop: 'stop' } as const;
+const PNG_DATA_URL_PREFIX = 'data:image/png;base64,';
+let lastAndroidArtwork: string | undefined;
 
 // An APK built before the media service rejects these calls; playback itself is unaffected.
 const ignore = () => undefined;
 
 export function showNowPlaying(info: NowPlaying): void {
   if (isAndroidNative()) {
-    void Promise.resolve(LifeOSAndroidBridge.updateMediaPlayback(info)).catch(ignore);
+    const payload: { title: string; artist: string; playing: boolean; artworkBase64?: string } = {
+      title: info.title,
+      artist: info.artist,
+      playing: info.playing,
+    };
+    if (info.artwork && info.artwork !== lastAndroidArtwork && info.artwork.startsWith(PNG_DATA_URL_PREFIX)) {
+      payload.artworkBase64 = info.artwork.slice(PNG_DATA_URL_PREFIX.length);
+      lastAndroidArtwork = info.artwork;
+    }
+    void Promise.resolve(LifeOSAndroidBridge.updateMediaPlayback(payload)).catch(ignore);
     return;
   }
   if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) return;
   if (typeof MediaMetadata !== 'undefined') {
-    navigator.mediaSession.metadata = new MediaMetadata({ title: info.title, artist: info.artist, album: 'lifeOS' });
+    const artwork: MediaImage[] | undefined = info.artwork
+      ? [{ src: info.artwork, sizes: '512x512', type: 'image/png' }]
+      : undefined;
+    navigator.mediaSession.metadata = new MediaMetadata({
+      title: info.title,
+      artist: info.artist,
+      album: 'lifeOS',
+      ...(artwork ? { artwork } : {}),
+    });
   }
   navigator.mediaSession.playbackState = info.playing ? 'playing' : 'paused';
 }
 
 export function clearNowPlaying(): void {
+  lastAndroidArtwork = undefined;
   if (isAndroidNative()) {
     void Promise.resolve(LifeOSAndroidBridge.stopMediaPlayback()).catch(ignore);
     return;

@@ -1,6 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react';
-import { describe, expect, it, vi } from 'vitest';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { QuranPlayerSheet, SWIPE_DISMISS_THRESHOLD } from './QuranPlayerSheet';
+import { SURAHS } from '../services/quranData';
+import { getAyahAudioUrl } from '../services/quranApi';
+import { resetQuranAudioIndex } from '../services/quranAudioIndex';
 
 vi.mock('./ReciterDownloads', () => ({
   ReciterDownloads: () => <div data-testid="reciter-downloads" />,
@@ -103,5 +106,63 @@ describe('QuranPlayerSheet swipe-down dismiss', () => {
 
     fireEvent.click(dialog.parentElement!);
     expect(props.onClose).toHaveBeenCalledTimes(2);
+  });
+});
+
+describe('QuranPlayerSheet offline indicators and artwork', () => {
+  afterEach(() => {
+    resetQuranAudioIndex();
+    vi.unstubAllGlobals();
+  });
+
+  it('shows surah and whole-mushaf saved indicators in the reciter picker and player without rescanning on reopen', async () => {
+    const cachedUrls: string[] = [];
+    // Surah 1 (Al-Fatiha, 7 ayahs) saved for Alafasy
+    for (let a = 1; a <= 7; a++) {
+      cachedUrls.push(getAyahAudioUrl('Alafasy_128kbps', 1, a));
+    }
+    // Whole mushaf saved for Husary
+    for (const s of SURAHS) {
+      for (let a = 1; a <= s.versesCount; a++) {
+        cachedUrls.push(getAyahAudioUrl('Husary_128kbps', s.id, a));
+      }
+    }
+
+    const keys = vi.fn(async () => cachedUrls.map((url) => ({ url } as Request)));
+    vi.stubGlobal('caches', { open: vi.fn(async () => ({ keys })) });
+
+    const { unmount } = render(<QuranPlayerSheet {...baseProps()} />);
+
+    await waitFor(() => {
+      expect(screen.getByTestId('player-offline-badge').textContent).toContain('السورة محفوظة');
+    });
+
+    const alafasyOpt = screen.getByRole('option', { name: /مشاري راشد العفاسي · السورة محفوظة/ });
+    const husaryOpt = screen.getByRole('option', { name: /محمود خليل الحصري · المصحف محفوظ/ });
+    const sudaisOpt = screen.getByRole('option', { name: 'عبد الرحمن السديس' });
+    expect(alafasyOpt).toBeTruthy();
+    expect(husaryOpt).toBeTruthy();
+    expect(sudaisOpt).toBeTruthy();
+    expect(keys).toHaveBeenCalledTimes(1);
+
+    // Reopening the sheet reuses the in-memory index with zero extra cache.keys() scans.
+    unmount();
+    render(
+      <QuranPlayerSheet
+        {...baseProps()}
+        reciter={{ id: 'husary', name: 'محمود خليل الحصري', shortName: 'الحصري', subfolder: 'Husary_128kbps' }}
+      />,
+    );
+    expect(screen.getByTestId('player-offline-badge').textContent).toContain('المصحف محفوظ');
+    expect(keys).toHaveBeenCalledTimes(1);
+  });
+
+  it('renders generated per-surah Arabic artwork with the lifeOS logo and no people photos', () => {
+    render(<QuranPlayerSheet {...baseProps()} />);
+    const artwork = screen.getByTestId('quran-surah-artwork');
+    expect(artwork.textContent).toContain('سورة الفاتحة');
+    expect(artwork.textContent).toContain('مشاري راشد العفاسي');
+    const logo = artwork.querySelector('img');
+    expect(logo?.getAttribute('src')).toBe('/brand/lifeos-mark-outline.svg');
   });
 });

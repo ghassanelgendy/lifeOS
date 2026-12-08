@@ -67,6 +67,7 @@ import { AISettingsSection } from '../components/AISettingsSection';
 import { AccountSecuritySection } from '../components/AccountSecuritySection';
 import { BankAccountsSettingsSection } from '../components/BankAccountsSettingsSection';
 import { QuranOfflineDownloader } from '../components/QuranOfflineDownloader';
+import { isIosWebAutoDownloadUnavailable } from '../../lib/quran-memorizer/src/services/quranAudioDownloader';
 import { DeviceSyncHub } from '../components/integrations/DeviceSyncHub';
 import { PageWidgetsSection } from '../components/settings/PageWidgetsSection';
 import { isAndroidNative } from '../lib/androidAuth';
@@ -97,7 +98,7 @@ const SETTINGS_NAV: SettingsNavItem[] = [
   { id: 'accounts', label: 'Bank accounts', category: 'Modules', icon: CreditCard, keywords: 'finance transactions balance banks cards currencies' },
   { id: 'privacy', label: 'Privacy & analytics', category: 'Modules', icon: Lock, keywords: 'blur sensitive numbers privacy tips wrap report' },
 
-  { id: 'data', label: 'Data & backup', category: 'System', icon: Database, keywords: 'export import backup restore clear json sync' },
+  { id: 'data', label: 'Data & backup', category: 'System', icon: Database, keywords: 'export import backup restore clear json sync quran audio offline download' },
   { id: 'extension', label: 'Browser Extension', category: 'System', icon: Puzzle, keywords: 'chrome extension screen time tracking' },
   { id: 'help', label: 'Help & Docs', category: 'System', icon: HelpCircle, keywords: 'wiki documentation tour guide assistant guide faq' },
   { id: 'about', label: 'About', category: 'System', icon: Info, keywords: 'version release storage local developer restart tour' },
@@ -135,10 +136,12 @@ function ToggleSwitch({
   checked,
   onChange,
   label,
+  disabled = false,
 }: {
   checked: boolean;
   onChange: () => void;
   label?: string;
+  disabled?: boolean;
 }) {
   return (
     <button
@@ -146,10 +149,12 @@ function ToggleSwitch({
       role="switch"
       aria-checked={checked}
       aria-label={label}
+      disabled={disabled}
       onClick={onChange}
       className={cn(
         "relative w-11 h-6 rounded-full shrink-0 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
-        checked ? "bg-primary" : "bg-secondary"
+        checked ? "bg-primary" : "bg-secondary",
+        disabled && "opacity-50 cursor-not-allowed"
       )}
     >
       <span
@@ -229,6 +234,8 @@ export default function SettingsPage({
     setShowAppFooter,
     showTaskCreatedTime,
     setShowTaskCreatedTime,
+    quranAutoDownloadAudio,
+    setQuranAutoDownloadAudio,
     mobileNavItems,
     setMobileNavItems,
     desktopNavOrder,
@@ -1520,6 +1527,35 @@ export default function SettingsPage({
         <div className="p-4 space-y-4">
           {/* Quran Offline Storage Downloader */}
           <QuranOfflineDownloader />
+
+          {/* Auto-download Quran audio */}
+          {(() => {
+            const iosWebUnavailable = isIosWebAutoDownloadUnavailable();
+            return (
+              <div className="space-y-1.5">
+                <SettingsRow
+                  icon={<Download size={20} />}
+                  title="Auto-download Quran audio"
+                  description="Save the surah you play on Wi-Fi for offline listening"
+                  control={
+                    <ToggleSwitch
+                      checked={!iosWebUnavailable && quranAutoDownloadAudio}
+                      disabled={iosWebUnavailable}
+                      onChange={() => {
+                        if (!iosWebUnavailable) setQuranAutoDownloadAudio(!quranAutoDownloadAudio);
+                      }}
+                      label="Auto-download Quran audio"
+                    />
+                  }
+                />
+                {iosWebUnavailable && (
+                  <p className="text-xs text-muted-foreground ps-8">
+                    Unavailable on iOS web/PWA because network type cannot be detected. Download manually in the player or use the native app.
+                  </p>
+                )}
+              </div>
+            );
+          })()}
 
           {/* Export */}
           <div className="flex items-center justify-between pt-2">

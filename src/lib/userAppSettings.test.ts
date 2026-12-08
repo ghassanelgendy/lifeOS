@@ -45,4 +45,13 @@ describe('parsePersistedUiFromRemote', () => {
       customized_location: false,
     });
   });
+
+  it('ignores quranAutoDownloadAudio from remote settings because it is per-device', () => {
+    const patch = parsePersistedUiFromRemote({
+      quranAutoDownloadAudio: true,
+    }) as Record<string, unknown> | null;
+
+    expect(patch).not.toBeNull();
+    expect('quranAutoDownloadAudio' in (patch ?? {})).toBe(false);
+  });
 });

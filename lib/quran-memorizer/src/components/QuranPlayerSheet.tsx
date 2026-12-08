@@ -1,7 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Pause, Play, SkipBack, SkipForward, Sparkles, Square, X } from 'lucide-react';
+import { Check, Pause, Play, SkipBack, SkipForward, Sparkles, Square, X } from 'lucide-react';
 import type { Reciter, RepeatSettings } from '../types/quran';
 import { RECITERS } from '../services/quranData';
+import {
+  formatReciterOptionLabel,
+  offlineStatusLabel,
+  useQuranAudioIndex,
+  verifySurahAudioCache,
+} from '../services/quranAudioIndex';
+import { getSurahArtworkPalette, LIFEOS_ARTWORK_LOGO_URL, toArabicIndic } from '../../../../src/lib/quranArtwork';
 import { ReciterDownloads } from './ReciterDownloads';
 
 /** Downward drag distance (px) past which releasing dismisses the player sheet. */
@@ -98,6 +105,14 @@ export const QuranPlayerSheet: React.FC<QuranPlayerSheetProps> = ({
   const ayahs = Array.from({ length: versesCount }, (_, i) => i + 1);
   const cumulative = !!repeatSettings.cumulativeMemorizationMode;
   const round = 'flex shrink-0 items-center justify-center rounded-full transition-transform active:scale-90';
+  const audioIndex = useQuranAudioIndex();
+  const currentOfflineBadge = offlineStatusLabel(audioIndex.getStatus(reciter.subfolder, surahNumber));
+  const artworkPalette = getSurahArtworkPalette(surahNumber);
+
+  // Re-verify the currently viewed surah against the Cache API when the player sheet opens or changes surah/reciter.
+  useEffect(() => {
+    void verifySurahAudioCache(reciter.subfolder, surahNumber);
+  }, [reciter.subfolder, surahNumber]);
 
   const cardRef = useRef<HTMLDivElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -237,15 +252,84 @@ export const QuranPlayerSheet: React.FC<QuranPlayerSheetProps> = ({
               <h3 className="truncate text-base font-extrabold">
                 سورة {surahName} · آية {currentAyahIndex}
               </h3>
-              <p className="truncate text-xs text-muted-foreground">
-                {reciter.name}
-                {repeatSettings.verseRepeats > 1 && ` · تكرار ${currentVerseRepeat}/${repeatSettings.verseRepeats}`}
-                {repeatSettings.rangeRepeats > 1 && ` · المقطع ${currentRangeLoop}/${repeatSettings.rangeRepeats}`}
-              </p>
+              <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                <p className="truncate">
+                  {reciter.name}
+                  {repeatSettings.verseRepeats > 1 && ` · تكرار ${currentVerseRepeat}/${repeatSettings.verseRepeats}`}
+                  {repeatSettings.rangeRepeats > 1 && ` · المقطع ${currentRangeLoop}/${repeatSettings.rangeRepeats}`}
+                </p>
+                {currentOfflineBadge && (
+                  <span
+                    data-testid="player-offline-badge"
+                    className="inline-flex shrink-0 items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400"
+                  >
+                    <Check className="size-3" aria-hidden />
+                    <span>{currentOfflineBadge}</span>
+                  </span>
+                )}
+              </div>
             </div>
             <button type="button" onClick={onClose} aria-label="إغلاق" className={`${round} size-11 bg-secondary`}>
               <X className="size-4" />
             </button>
+          </div>
+
+          {/* Generated per-surah calligraphic artwork (geometric frame + lifeOS mark, no photos) */}
+          <div
+            data-testid="quran-surah-artwork"
+            className="relative overflow-hidden rounded-2xl border px-4 py-3 text-center shadow-inner"
+            style={{
+              background: `linear-gradient(135deg, ${artworkPalette.bgStart}, ${artworkPalette.bgEnd})`,
+              borderColor: `${artworkPalette.accent}66`,
+            }}
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 120 120"
+              className="pointer-events-none absolute left-1/2 top-1/2 size-36 -translate-x-1/2 -translate-y-1/2 opacity-15"
+              fill="none"
+              stroke={artworkPalette.accent}
+              strokeWidth="1.2"
+            >
+              <rect x="26" y="26" width="68" height="68" />
+              <rect x="26" y="26" width="68" height="68" transform="rotate(45 60 60)" />
+              <rect x="37" y="37" width="46" height="46" />
+              <rect x="37" y="37" width="46" height="46" transform="rotate(45 60 60)" />
+            </svg>
+            <div
+              className="pointer-events-none absolute inset-1.5 rounded-xl border"
+              style={{ borderColor: `${artworkPalette.accent}40` }}
+            />
+            <div className="relative flex items-center justify-between gap-2">
+              <span
+                className="text-[11px] font-bold tracking-wide"
+                style={{ color: artworkPalette.accent }}
+              >
+                سورة · {toArabicIndic(surahNumber)}
+              </span>
+              <span className="inline-flex items-center gap-1 opacity-85" dir="ltr">
+                <img
+                  src={LIFEOS_ARTWORK_LOGO_URL}
+                  alt="lifeOS"
+                  className="size-4 shrink-0"
+                />
+                <span className="text-[10px] font-semibold" style={{ color: artworkPalette.textPrimary }}>
+                  lifeOS
+                </span>
+              </span>
+            </div>
+            <p
+              className="relative mt-0.5 truncate font-arabic-quran text-2xl font-bold leading-snug"
+              style={{ color: artworkPalette.textPrimary }}
+            >
+              سورة {surahName}
+            </p>
+            <p
+              className="relative mt-0.5 truncate text-xs font-semibold"
+              style={{ color: artworkPalette.textSecondary }}
+            >
+              {reciter.name}
+            </p>
           </div>
 
           <div className="flex items-center justify-center gap-4 border-b border-border/60 pb-4">
@@ -302,7 +386,15 @@ export const QuranPlayerSheet: React.FC<QuranPlayerSheetProps> = ({
           </div>
 
           <label className="block space-y-2">
-            <span className="text-xs font-bold text-muted-foreground">القارئ</span>
+            <span className="flex items-center justify-between gap-2 text-xs font-bold text-muted-foreground">
+              <span>القارئ</span>
+              {currentOfflineBadge && (
+                <span className="inline-flex items-center gap-1 text-[11px] text-emerald-600 dark:text-emerald-400">
+                  <Check className="size-3" aria-hidden />
+                  <span>{currentOfflineBadge}</span>
+                </span>
+              )}
+            </span>
             <select
               className={FIELD}
               value={reciter.id}
@@ -312,7 +404,9 @@ export const QuranPlayerSheet: React.FC<QuranPlayerSheetProps> = ({
               }}
             >
               {RECITERS.map((r) => (
-                <option key={r.id} value={r.id}>{r.name}</option>
+                <option key={r.id} value={r.id}>
+                  {formatReciterOptionLabel(r.name, audioIndex.getStatus(r.subfolder, surahNumber))}
+                </option>
               ))}
             </select>
           </label>
