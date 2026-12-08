@@ -1,8 +1,8 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { saveConsent } from '../consent';
+import { hasConsent, saveConsent } from '../consent';
 import { aggregate, type SharedRow } from './aggregate.ts';
 import { rememberMessages } from './learning.ts';
-import { disableSharing, flushSamples, queueSample, readShareState, retryPendingRevoke } from './sharing.ts';
+import { disableSharing, enableSharingByDefault, flushSamples, queueSample, readShareState, retryPendingRevoke } from './sharing.ts';
 import { VOCABULARY } from './vocab.ts';
 
 const native = vi.hoisted(() => ({ value: true }));
@@ -55,10 +55,33 @@ describe('shared samples', () => {
     saveConsent(USER, 'smsSharing');
     queueSample(USER, imported, label);
     expect(await disableSharing(USER, client({ message: 'offline' }))).toBe(false);
-    expect(readShareState(USER)).toEqual({ queue: [], revokePending: true });
+    expect(readShareState(USER)).toEqual({ queue: [], revokePending: true, optedOut: true });
     expect(queueSample(USER, imported, label)).toBe(false);
     expect(await retryPendingRevoke(USER, client(null))).toBe(true);
     expect(readShareState(USER).revokePending).toBe(false);
+  });
+});
+
+describe('default-on sharing', () => {
+  it('stays off until the bank SMS disclosure is agreed to', async () => {
+    await enableSharingByDefault(USER, client(null));
+    expect(hasConsent(USER, 'smsSharing')).toBe(false);
+    saveConsent(USER, 'sms');
+    await enableSharingByDefault(USER, client(null));
+    expect(hasConsent(USER, 'smsSharing')).toBe(true);
+  });
+
+  it('stays off after the user switches it off', async () => {
+    saveConsent(USER, 'sms');
+    await disableSharing(USER, client(null));
+    await enableSharingByDefault(USER, client(null));
+    expect(hasConsent(USER, 'smsSharing')).toBe(false);
+  });
+
+  it('does not count agreement to the older disclosure', async () => {
+    window.localStorage.setItem(`lifeos_consent:v1:${USER}:sms`, '2026-12-01');
+    await enableSharingByDefault(USER, client(null));
+    expect(hasConsent(USER, 'smsSharing')).toBe(false);
   });
 });
 

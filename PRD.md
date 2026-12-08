@@ -122,6 +122,7 @@ Simple by default, powerful by choice. Beginners see basic views. Power users un
 - **Branded Auth Emails:** The confirmation, password-reset, magic-link, email-change and invite emails share the welcome email's look (plain card, lifeOS wordmark, one dark button) with Arabic first and an English copy below. The templates live in `supabase/templates/` and are pasted into the Supabase dashboard (Authentication, Email Templates).
 - **Time Added on Tasks:** The created-at time on task rows is hidden by default and can be turned on in Settings ("Time added on tasks"). The task details sheet still shows it.
 - **Arabic on the Public Pages:** The landing, sign-in and sign-up pages are available in English and Arabic with a language switch (remembered on the device, defaulting to Arabic for Arabic browsers). Arabic renders right-to-left with its own copy, Hijri date and 12-hour time. The product UI shown inside the landing frames stays in English because the app itself is not translated yet.
+- **Legal Pages in Arabic:** `/privacy`, `/terms` and `/delete-account` follow the chosen language: Arabic (one Modern Standard Arabic text for both Arabic options) is shown right-to-left, with an Arabic/English switch on each page.
 - **Public Landing Page (Web):** Signed-out visitors at `/` get a dark page built from live lifeOS UI and organised around a Muslim’s day. Top to bottom: a nav that draws in to a floating dock on scroll and shows today’s Hijri date and local 12-hour time; a hero with a 3D dashboard frame (including the five prayers) that flattens as the page scrolls; four trust facts (row-level security, offline, privacy mode, public source); a pinned 3D prism that turns from Fajr to Isha through Prayers and qadaa, Tasks, Focus, Finance, Quran & Azkar and Sleep; six use cases; a working assistant demo where proposed actions run only on Execute; "Everything in one place", a feed of items that arrived on their own (with a pause control) beside the nine sources that feed lifeOS and the 12 modules; the XP sandbox; the wiki graph; and a footer with product links, downloads, the privacy policy, terms of service and the language switch. Buttons are keycaps and text links; section label pills are not used. All motion is disabled under reduced-motion settings.
 - **Strategic Mode:** Long-term view with configurable horizon (30/90/180 days), goal progress, and upcoming milestones
 - **Annual Review Mode:** Year-in-review with reflections, trends, and note-taking per year
@@ -569,8 +570,9 @@ Habit and meal ticks, and "Done" pressed on a reminder, are queued when they can
 
 ---
 
-### Shared SMS Learning (opt-in, Android)
-Users may share the redacted wording of bank messages they correct so the on-device model improves for everyone. Off by default; names, numbers, merchants and the original message never leave the phone; opting out deletes what was shared. The owner reviews pooled wording before retraining, and improved weights arrive with app updates.
+### Shared SMS Learning (on by default after SMS consent, Android)
+Agreeing to the bank SMS disclosure turns sharing on; the switch in Settings turns it off and it stays off.
+Users may share the redacted wording of bank messages they correct so the on-device model improves for everyone. Names, numbers, merchants and the original message never leave the phone; opting out deletes what was shared. The owner reviews pooled wording before retraining, and improved weights arrive with app updates.
 
 ## 8. Platform Strategy
 

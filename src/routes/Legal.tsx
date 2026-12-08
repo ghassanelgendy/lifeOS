@@ -1,7 +1,8 @@
 import { useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { LegalSections, PrivacyPolicyContent, TermsOfServiceContent } from '../components/legal/PrivacyPolicyContent';
-import { DELETION_SECTIONS } from '../lib/legal';
+import { AccountDeletionContent, PrivacyPolicyContent, TermsOfServiceContent } from '../components/legal/PrivacyPolicyContent';
+import { isRtlLanguage } from '../lib/i18n/types';
+import { useUIStore } from '../stores/useUIStore';
 
 export type LegalPage = 'privacy' | 'terms' | 'delete-account';
 
@@ -26,11 +27,20 @@ const PAGE_META: Record<LegalPage, { title: string; heading: string; navLabel: s
   },
 };
 
+const PAGE_META_AR: Record<LegalPage, { title: string; heading: string; navLabel: string }> = {
+  privacy: { title: 'سياسة الخصوصية — lifeOS', heading: 'سياسة الخصوصية في lifeOS', navLabel: 'سياسة الخصوصية' },
+  terms: { title: 'شروط الخدمة — lifeOS', heading: 'شروط الخدمة في lifeOS', navLabel: 'شروط الخدمة' },
+  'delete-account': { title: 'حذف حسابك — lifeOS', heading: 'حذف حسابك في lifeOS', navLabel: 'حذف حسابك' },
+};
+
 const NAV_PAGES: LegalPage[] = ['privacy', 'terms', 'delete-account'];
 
 /** Public pages (no sign-in): /privacy, /terms and /delete-account. Their URLs go in Google Console and Play Console. */
 export default function Legal({ page }: { page: LegalPage }) {
-  const meta = PAGE_META[page];
+  const rtl = useUIStore((s) => isRtlLanguage(s.language));
+  const setLanguage = useUIStore((s) => s.setLanguage);
+  const metaFor = (item: LegalPage) => (rtl ? { ...PAGE_META[item], ...PAGE_META_AR[item] } : PAGE_META[item]);
+  const meta = metaFor(page);
 
   useEffect(() => {
     const prevTitle = document.title;
@@ -41,12 +51,12 @@ export default function Legal({ page }: { page: LegalPage }) {
   }, [meta.title]);
 
   return (
-    <main dir="ltr" lang="en" className="h-dvh select-text overflow-y-auto bg-background text-foreground">
+    <main dir={rtl ? 'rtl' : 'ltr'} lang={rtl ? 'ar' : 'en'} className="h-dvh select-text overflow-y-auto bg-background text-foreground">
       <div className="mx-auto max-w-2xl px-5 pb-12 pt-[calc(1.5rem+env(safe-area-inset-top))]">
         <nav className="flex flex-wrap gap-x-5 text-sm font-medium">
           <Link to="/" className="inline-flex min-h-11 items-center underline underline-offset-4">lifeOS</Link>
           {NAV_PAGES.map((item) => {
-            const itemMeta = PAGE_META[item];
+            const itemMeta = metaFor(item);
             const isCurrent = item === page;
             return (
               <Link
@@ -63,11 +73,19 @@ export default function Legal({ page }: { page: LegalPage }) {
               </Link>
             );
           })}
+          <button
+            type="button"
+            lang={rtl ? 'en' : 'ar'}
+            onClick={() => setLanguage(rtl ? 'en' : 'ar')}
+            className="ms-auto inline-flex min-h-11 items-center underline underline-offset-4"
+          >
+            {rtl ? 'English' : 'العربية'}
+          </button>
         </nav>
         <h1 className="pb-4 pt-4 text-3xl font-bold">{meta.heading}</h1>
         {page === 'privacy' && <PrivacyPolicyContent />}
         {page === 'terms' && <TermsOfServiceContent />}
-        {page === 'delete-account' && <LegalSections sections={DELETION_SECTIONS} />}
+        {page === 'delete-account' && <AccountDeletionContent />}
       </div>
     </main>
   );

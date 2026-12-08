@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import { useAuth } from '../../hooks/useAuth';
 import { useBackLayer } from '../../lib/backStack';
 import { CONSENT_COPY, hasConsent, registerConsentPrompt, saveConsent, type ConsentKind } from '../../lib/consent';
+import { enableSharingByDefault } from '../../lib/smsModel/sharing';
 import { Button } from '../ui';
 import { PrivacyPolicyContent } from './PrivacyPolicyContent';
 
@@ -39,11 +40,12 @@ export function ConsentHost() {
       const shown = queueRef.current[0];
       if (!shown) return;
       if (agreed) saveConsent(userId, shown.kind);
+      if (agreed && shown.kind === 'sms' && user) void enableSharingByDefault(user.id);
       queueRef.current.filter((p) => p.kind === shown.kind).forEach((p) => p.resolve(agreed));
       setQueue((q) => q.filter((p) => p.kind !== shown.kind));
       setShowPolicy(false);
     },
-    [userId],
+    [userId, user],
   );
 
   useBackLayer(current != null, () => (showPolicy ? setShowPolicy(false) : answer(false)));

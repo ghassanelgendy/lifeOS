@@ -12,7 +12,7 @@ import { ingestPendingSms, type SmsIngestResult } from '../lib/androidSms/ingest
 import { smsReviewStore } from '../lib/androidSms/reviewStorage';
 import { loadPersonalSmsModel } from '../lib/smsModel';
 import { rememberMessages, trustedDirection } from '../lib/smsModel/learning';
-import { flushSamples, retryPendingRevoke } from '../lib/smsModel/sharing';
+import { enableSharingByDefault, flushSamples, retryPendingRevoke } from '../lib/smsModel/sharing';
 import { DEMO_MODE } from '../lib/demo/demoMode';
 import { isOnline } from '../lib/offlineSync';
 import { useAuth } from './useAuth';
@@ -40,8 +40,10 @@ export function useRunSmsImport() {
   return useCallback((): Promise<SmsIngestResult | null> => {
     return withSmsImportLock(async () => {
       if (!userId || !enabled() || !isOnline()) return null;
-      // Opt-in sharing: finish an earlier opt-out, or send corrections that were made offline.
-      void retryPendingRevoke(userId).then(() => flushSamples(userId));
+      // Sharing: finish an earlier opt-out, apply the default, send corrections made offline.
+      void retryPendingRevoke(userId)
+        .then(() => enableSharingByDefault(userId))
+        .then(() => flushSamples(userId));
       return ingestPendingSms({
         userId,
         readPending: async (limit) => (await LifeOSAndroidBridge.getPendingSms({ limit })).messages,

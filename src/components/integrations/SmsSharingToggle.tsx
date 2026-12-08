@@ -1,15 +1,22 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAuth } from '../../hooks/useAuth';
 import { isAndroidNative } from '../../lib/androidAuth';
 import { ensureConsent, hasConsent } from '../../lib/consent';
-import { disableSharing, enableSharing } from '../../lib/smsModel/sharing';
+import { disableSharing, enableSharing, SHARING_CHANGED } from '../../lib/smsModel/sharing';
 
-/** Android only, off by default: share redacted wording of corrected bank messages. */
+/** Android only, on by default after bank SMS consent: share redacted wording of corrected bank messages. */
 export function SmsSharingToggle() {
   const { user } = useAuth();
   const [on, setOn] = useState(() => !!user && hasConsent(user.id, 'smsSharing'));
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    const sync = () => setOn(!!user && hasConsent(user.id, 'smsSharing'));
+    window.addEventListener(SHARING_CHANGED, sync);
+    return () => window.removeEventListener(SHARING_CHANGED, sync);
+  }, [user]);
+
   if (!user || !isAndroidNative()) return null;
 
   const change = async (next: boolean) => {

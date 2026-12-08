@@ -3732,7 +3732,7 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 <a name="src-lib-i18n"></a>
 ### src/lib/smsModel/{redact,vocab,sharing,aggregate}.ts
 
-**File Purpose:** Opt-in shared SMS learning. `redact.ts` turns a message into an allow-listed template (`vocab.ts`); `sharing.ts` queues, uploads and deletes samples (`queueSample`, `previewSample`, `flushSamples`, `enableSharing`, `disableSharing`, `retryPendingRevoke`); `aggregate.ts` pools rows for review. UI: `SmsSharingToggle.tsx`, `ReportSmsButtons.tsx`. Owner scripts: `scripts/sms-model/{aggregate,expand,gate}.ts` and `train.ts --templates`.
+**File Purpose:** Shared SMS learning, on by default after bank SMS consent (`enableSharingByDefault`). `redact.ts` turns a message into an allow-listed template (`vocab.ts`); `sharing.ts` queues, uploads and deletes samples (`queueSample`, `previewSample`, `flushSamples`, `enableSharing`, `disableSharing`, `retryPendingRevoke`); `aggregate.ts` pools rows for review. UI: `SmsSharingToggle.tsx`, `ReportSmsButtons.tsx`. Owner scripts: `scripts/sms-model/{aggregate,expand,gate}.ts` and `train.ts --templates`.
 
 ### src/lib/i18n/phrases/
 

@@ -12,6 +12,8 @@ export type ConsentKind = 'sms' | 'usageAccess' | 'healthConnect' | 'ai' | 'smsS
 
 /** Bump when a disclosure starts covering more data, so everyone is asked again. */
 const CONSENT_VERSION = 1;
+/** The bank SMS disclosure now also covers sharing, which agreeing turns on. */
+const KIND_VERSION: Partial<Record<ConsentKind, number>> = { sms: 2 };
 
 export interface ConsentCopy {
   title: string;
@@ -30,11 +32,15 @@ export const CONSENT_COPY: Record<ConsentKind, ConsentCopy> = {
       },
       {
         heading: 'What stays on this phone',
-        text: 'The message text. It is processed on this phone and the Android app does not upload it. Messages the app is unsure about are kept on this phone until you add or dismiss them.',
+        text: 'The original message. It is processed on this phone and the Android app does not upload it. Messages the app is unsure about are kept on this phone until you add or dismiss them.',
       },
       {
         heading: 'What is uploaded',
         text: 'The transaction details: amount, date and time, bank and sender name, merchant or person named, account or card digits, direction and category. They are saved to your lifeOS account.',
+      },
+      {
+        heading: 'Improving SMS reading (on by default)',
+        text: 'Agreeing also turns on sharing: when you correct an SMS transaction, the bank name, your correction and the wording with names, numbers, links and unknown words removed are saved under your account to improve SMS reading for everyone. You can turn this off in Settings.',
       },
       {
         heading: 'How it is used',
@@ -82,7 +88,7 @@ export const CONSENT_COPY: Record<ConsentKind, ConsentCopy> = {
         heading: 'Linked to you',
         text: 'Samples are stored under your account, so they are redacted, not anonymous.',
       },
-      { heading: 'Your choice', text: 'It is off unless you turn it on. Turning it off deletes what you shared.' },
+      { heading: 'Your choice', text: 'It turns on when you allow bank SMS access. Turning it off deletes what you shared.' },
     ],
   },
   ai: {
@@ -115,7 +121,7 @@ export function registerConsentPrompt(next: ConsentPrompt): () => void {
 }
 
 const storageKey = (userId: string, kind: ConsentKind) =>
-  `lifeos_consent:v${CONSENT_VERSION}:${userId}:${kind}`;
+  `lifeos_consent:v${KIND_VERSION[kind] ?? CONSENT_VERSION}:${userId}:${kind}`;
 
 export function hasConsent(userId: string, kind: ConsentKind): boolean {
   try {

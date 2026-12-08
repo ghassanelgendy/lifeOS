@@ -1,6 +1,6 @@
 /**
- * Opt-in sharing of corrected bank messages, redacted on the phone (see redact.ts). Android only,
- * only after consent, and only from the text this phone remembered at import. Free of model code.
+ * Sharing of corrected bank messages, redacted on the phone (see redact.ts). Android only, on by
+ * default once the user agrees to the bank SMS disclosure, off once they switch it off, and only from the text this phone remembered at import. Free of model code.
  */
 import { isAndroidNative } from '../androidAuth';
 import { hasConsent, revokeConsent, saveConsent } from '../consent';
@@ -22,7 +22,12 @@ interface State {
   queue: Sample[];
   /** The user opted out and the server copy still has to be deleted. */
   revokePending: boolean;
+  /** The user switched sharing off, so the default must not turn it back on. */
+  optedOut?: boolean;
 }
+
+/** Fired when sharing is switched on or off, so an open settings switch can follow. */
+export const SHARING_CHANGED = 'lifeos-sms-sharing-changed';
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
 type Client = Pick<typeof supabase, 'from'>;
@@ -33,7 +38,7 @@ const same = (a: Sample, b: Sample) => a.sender === b.sender && a.template === b
 export function readShareState(userId: string, store: Store = window.localStorage): State {
   try {
     const saved = JSON.parse(store.getItem(keyFor(userId)) ?? '{}') as Partial<State>;
-    return { queue: saved.queue ?? [], revokePending: !!saved.revokePending };
+    return { queue: saved.queue ?? [], revokePending: !!saved.revokePending, ...(saved.optedOut && { optedOut: true }) };
   } catch {
     return { queue: [], revokePending: false };
   }
@@ -101,6 +106,8 @@ export async function enableSharing(userId: string, client: Client = supabase, s
     const { error } = await client.from('sms_sharing_consent').insert({ user_id: userId });
     if (error && error.code !== '23505') throw error;
     saveConsent(userId, 'smsSharing');
+    write(userId, { queue: readShareState(userId, store).queue, revokePending: false }, store);
+    window.dispatchEvent(new Event(SHARING_CHANGED));
     return true;
   } catch {
     revokeConsent(userId, 'smsSharing');
@@ -110,8 +117,16 @@ export async function enableSharing(userId: string, client: Client = supabase, s
 
 export async function disableSharing(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<boolean> {
   revokeConsent(userId, 'smsSharing');
-  write(userId, { queue: [], revokePending: true }, store);
+  write(userId, { queue: [], revokePending: true, optedOut: true }, store);
+  window.dispatchEvent(new Event(SHARING_CHANGED));
   return retryPendingRevoke(userId, client, store);
+}
+
+/** Turns sharing on for someone who agreed to the bank SMS disclosure and has not switched it off. */
+export async function enableSharingByDefault(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<void> {
+  if (!isAndroidNative() || !hasConsent(userId, 'sms')) return;
+  if (hasConsent(userId, 'smsSharing') || readShareState(userId, store).optedOut) return;
+  await enableSharing(userId, client, store);
 }
 
 /** True when no opt-out is left to finish. */
@@ -125,6 +140,6 @@ export async function retryPendingRevoke(userId: string, client: Client = supaba
   } catch {
     return false;
   }
-  write(userId, { queue: [], revokePending: false }, store);
+  write(userId, { queue: [], revokePending: false, ...(readShareState(userId, store).optedOut && { optedOut: true }) }, store);
   return true;
 }
