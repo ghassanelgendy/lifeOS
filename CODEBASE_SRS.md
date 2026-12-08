@@ -91,7 +91,8 @@ lifeOS functions as a unified personal dashboard where a user's **intent** (plan
 
 ### 2.4 Operating Environment
 - **Web:** Modern browsers (Chrome, Safari, Firefox, Edge) supporting ES2022+
-- **iOS:** iOS 13+ (Safari 13+ target), native via Capacitor 8
+- **iOS:** iOS 16.0+, native via Capacitor 9 (iOS 15 devices stay on their last compatible version)
+- **Android:** Android 8.0+ (API 26+, compileSdk/targetSdk 37), native via Capacitor 9 (Android 7 devices stay on their last compatible version)
 - **Desktop:** Windows and Linux via Tauri (`src-tauri/`)
 - **Backend:** Supabase (PostgreSQL + Edge Functions on Deno), Vercel serverless
 
@@ -136,8 +137,10 @@ In the iOS app, while the on-screen keyboard is open, the app and sign-in layout
 #### FR-ANDROID-SET-001: Android Settings and Bottom Bar
 The Android app's Settings shall show a searchable list of sections grouped by category and open one section at a time, with Back returning to the list. The user shall be able to choose and order four bottom bar destinations; "More" stays last and holds all other pages. The choice shall persist and sync with the account.
 
-#### FR-ANDROID-OTA-001: Over-the-Air Updates on Android
-The Android app shall check `app-updates/version-android.json` at startup and apply a newer Android web bundle after verifying its checksum. It shall not apply a bundle whose `minNativeVersion` is newer than the installed app, nor one older than the installed app.
+#### FR-ANDROID-OTA-001: Over-the-Air Updates on Android and iOS
+The Android app shall check `app-updates/version-android.json` and the iOS app shall check `app-updates/version.json` at startup, applying a newer platform web bundle after verifying its checksum. Neither platform shall apply a bundle whose `minNativeVersion` is newer than the installed native app, nor one older than the installed app. `scripts/ota-native-floor` sets the minimum native floor for both platforms (`version.json` uses the floor directly; Android `scripts/android/ota-min-native.sh` emits the higher of git history and the floor), and both OTA deploy jobs fail if `package.json` version is below the floor.
+
+**Raising the floor:** the iOS manifest takes `minNativeVersion` only from `scripts/ota-native-floor`. Any change to the iOS native project, the Capacitor config or a native plugin must raise that file to the version that first ships it.
 
 #### FR-IOS-SAFE-001: Notch Clearance and Bundled Fonts
 In the iOS app, the area on both sides of the notch shall have the colour of the top bar. The Cairo font, used as the primary app font, and the Arabic Quran fonts shall ship inside the app bundle.
@@ -1373,7 +1376,7 @@ The Android application shall provide a custom Capacitor plugin `LifeOSAndroidBr
 On the native Android app (`Capacitor.getPlatform() === 'android'`), `/` shall redirect to the dashboard (or the user's default tab) when a session exists, and to `/login` otherwise. The web build shall keep the marketing landing page. Google OAuth shall redirect to `lifeos://auth/callback`. The app shall handle that link from `appUrlOpen` and from `App.getLaunchUrl()` on cold start, set up the session (`exchangeCodeForSession` for `?code=`, `setSession` for implicit-flow tokens), and then open `/dashboard`. Each callback URL shall be handled only once. Sessions shall persist across restarts through WebView localStorage.
 
 #### FR-AND-006: Android Edge-to-Edge System Bars
-The native Android app shall run edge-to-edge on all API levels (`EdgeToEdge.enable` in `MainActivity`). It shall use Capacitor 8 core `SystemBars` with `insetsHandling: "css"`, so the bar insets reach the page as `env(safe-area-inset-*)` and `--safe-area-inset-*`; it shall not rely on `@capacitor/status-bar` `overlaysWebView`/`backgroundColor`. No interactive content shall sit under the status or navigation bar. Status and navigation bar icon colours shall follow the effective in-app theme (`SystemBars.setStyle`), and the native window background shall use the M3 surface colour for the system theme. The activity shall use `windowSoftInputMode="adjustResize"` so the keyboard never covers the focused input. Android-only CSS shall live in `src/index.android.css`; web, iOS and pake styling shall not change.
+The native Android app shall run edge-to-edge on all API levels (`EdgeToEdge.enable` in `MainActivity`). It shall use Capacitor 9 core `SystemBars` with `insetsHandling: "css"`, so the bar insets reach the page as `env(safe-area-inset-*)` and `--safe-area-inset-*`; it shall not rely on `@capacitor/status-bar` `overlaysWebView`/`backgroundColor`. No interactive content shall sit under the status or navigation bar. Status and navigation bar icon colours shall follow the effective in-app theme (`SystemBars.setStyle`), and the native window background shall use the M3 surface colour for the system theme. The activity shall use `windowSoftInputMode="adjustResize"` so the keyboard never covers the focused input. Android-only CSS shall live in `src/index.android.css`; web, iOS and pake styling shall not change.
 
 #### FR-AND-007: Android Material 3 Design Tokens
 The Android build shall load Material 3 design tokens that `scripts/android/gen-m3-tokens.mjs` generates into `src/styles/m3-tokens.css`. The generator shall use `@material/material-color-utilities` (scheme TonalSpot) and the seed color in `DESIGN.md`. The tokens shall cover every M3 color role (`--md-sys-color-*`) for light and dark. Dark shall apply under `prefers-color-scheme: dark` unless the in-app theme is light, and always under the `.dark` class. The tokens shall also cover the M3 type scale, shape corners and motion easing and duration. They shall be mapped into Tailwind 4 `@theme` as `m3-`-namespaced utilities, in android mode only. Web, iOS and pake styling shall not change. A unit test shall fail if the committed stylesheet differs from the generator output.

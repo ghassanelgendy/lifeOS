@@ -6,7 +6,8 @@ workflows:
     environment:
       groups:
         - lifeOSv2
-      node: latest
+      xcode: 27.0
+      node: 24
     triggering:
       events:
         - push
@@ -60,7 +61,7 @@ workflows:
     environment:
       groups:
         - lifeOSv2
-      node: latest
+      node: 24
       java: 21
     triggering:
       events:

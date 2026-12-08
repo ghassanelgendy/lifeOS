@@ -27,7 +27,7 @@ object HealthConnect {
     private const val PROVIDER = "com.google.android.apps.healthdata"
     private const val MIN_SDK = Build.VERSION_CODES.P
 
-    // Lazy: the record classes need java.time, so they must not load on Android 7.
+    // Lazy: the record classes need java.time, so they must not load before they are needed.
     val STEPS by lazy { HealthPermission.getReadPermission(StepsRecord::class) }
     val SLEEP by lazy { HealthPermission.getReadPermission(SleepSessionRecord::class) }
     val WEIGHT by lazy { HealthPermission.getReadPermission(WeightRecord::class) }

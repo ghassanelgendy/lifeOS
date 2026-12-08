@@ -8,7 +8,7 @@
 set -euo pipefail
 
 TOOLCHAIN="${TOOLCHAIN:-/mnt/data/toolchain}"
-ANDROID_PLATFORM="${ANDROID_PLATFORM:-android-36}"
+ANDROID_PLATFORM="${ANDROID_PLATFORM:-android-37.0}"
 ANDROID_BUILD_TOOLS="${ANDROID_BUILD_TOOLS:-36.0.0}"
 NODE_MAJOR=24
 mkdir -p "$TOOLCHAIN"/{dl,gradle,pnpm-store}

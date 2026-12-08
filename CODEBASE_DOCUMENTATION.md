@@ -476,7 +476,9 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/wrapHelpers.ts](#src-lib-wraphelpers-ts)
 
 ### Android over-the-air updates
-The `ota-android` job in `ota-deploy.yml` builds `--mode android` and uploads `update-android-<version>.zip` and `version-android.json`. `scripts/android/ota-min-native.sh` sets `minNativeVersion` from git history. `lib/otaUpdater.ts` picks the manifest by platform.
+The `ota` (iOS) and `ota-android` jobs in `ota-deploy.yml` build `--mode ios` / `--mode android` and upload their platform bundle zips and manifests (`version.json` and `version-android.json`). Both jobs verify that `package.json` version meets `scripts/ota-native-floor`. iOS sets `minNativeVersion` from `scripts/ota-native-floor`, while `scripts/android/ota-min-native.sh` sets Android's `minNativeVersion` to the higher of git history and `scripts/ota-native-floor`. `lib/otaUpdater.ts` picks the manifest by platform and skips bundles requiring a newer native binary (Android 7 and iOS 15 devices stay on their last compatible version).
+
+**Raising the floor:** the iOS manifest takes `minNativeVersion` only from `scripts/ota-native-floor`. Any change to the iOS native project, the Capacitor config or a native plugin must raise that file to the version that first ships it.
 
 ### Finance ledger (accounts and own-account transfers)
 `lib/finance/ledger.ts` annotates transactions on read (`useTransactions` select): resolved `bank`, `account_key`, `is_self_transfer`, `transfer_partner_id`, `is_notice`. Nothing is written back. User choices live in `useUIStore.financeAccountLinks` / `financeTransferOverrides`. `cashFlowFilter` decides what counts as income or spending; `adjustDailyTotals` / `adjustCategoryTotals` correct the analytics views in `useReport`. Sender IDs, payment networks and bill reminders are defined in `supabase/functions/_shared/banks.ts` (shared by `process-sms` and the Android parser). UI: `components/finance/BankAccountList.tsx`, `TransferControls.tsx`.
@@ -5726,7 +5728,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="src-lib-androidsystembars-ts"></a>
 ### src/lib/androidSystemBars.ts
 
-**File Purpose:** Android edge-to-edge system bars. `MainActivity` calls `EdgeToEdge.enable`, and Capacitor 8 core `SystemBars` (`insetsHandling: "css"` in `capacitor.config.json`) passes the bar sizes to the page as `env(safe-area-inset-*)` and `--safe-area-inset-*`. `src/index.android.css` (Android-only stylesheet that imports `index.web.css`) removes the PWA body padding so insets aren't counted twice. The native window background follows the system theme (`res/values{,-night}/colors.xml`, M3 surface). The activity uses `adjustResize`, so the keyboard shrinks the WebView instead of covering inputs.
+**File Purpose:** Android edge-to-edge system bars. `MainActivity` calls `EdgeToEdge.enable`, and Capacitor 9 core `SystemBars` (`insetsHandling: "css"` in `capacitor.config.json`) passes the bar sizes to the page as `env(safe-area-inset-*)` and `--safe-area-inset-*`. `src/index.android.css` (Android-only stylesheet that imports `index.web.css`) removes the PWA body padding so insets aren't counted twice. The native window background follows the system theme (`res/values{,-night}/colors.xml`, M3 surface). The activity uses `adjustResize`, so the keyboard shrinks the WebView instead of covering inputs.
 
 **Function Details:**
 - **`systemBarsStyleForTheme`** — Dark app theme → `DARK` (light icons); light → `LIGHT` (dark icons).

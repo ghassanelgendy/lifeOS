@@ -89,8 +89,8 @@ export default defineConfig(({ mode }) => {
       },
     },
     build: {
-      // iOS WKWebView follows the OS version (deployment target iOS 15): transpile for Safari 15.
-      target: isIos6Legacy ? 'es5' : platform === 'ios' ? ['es2022', 'safari15'] : 'es2022',
+      // iOS WKWebView follows the OS version (deployment target iOS 16): transpile for Safari 16.
+      target: isIos6Legacy ? 'es5' : platform === 'ios' ? ['es2022', 'safari16'] : 'es2022',
       minify: 'esbuild',
       sourcemap: false,
       rollupOptions: {

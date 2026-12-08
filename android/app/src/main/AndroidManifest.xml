@@ -2,9 +2,6 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- connect-client needs API 26; HealthConnect.kt only calls it from API 28. -->
-    <uses-sdk tools:overrideLibrary="androidx.health.connect.client" />
-
     <application
         android:allowBackup="false"
         android:dataExtractionRules="@xml/data_extraction_rules"

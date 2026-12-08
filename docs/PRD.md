@@ -375,7 +375,7 @@ On Reconnect:
 - Base URL: `/`
 
 ### 8.2 iOS Native (Capacitor)
-- Target: iOS 13+
+- Target: iOS 16+
 - Router: BrowserRouter (with native navigation)
 - Push: Capacitor Push Notifications (APNs)
 - Local Notifications: Capacitor Local Notifications
