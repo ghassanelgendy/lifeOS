@@ -165,7 +165,25 @@ describe('skipped workout days', () => {
     const skipped = ['2026-11-29'];
     const override = { id: 'o2', date: '2026-11-29', fasting: true, workout_type: 'Full body', gym_time: '17:30:00' };
     expect(resolveDay(d(2026, 11, 29), pplPlan, override, skipped)).toMatchObject({
-      workout: null, gymTime: null, skipped: true, shift: 0, fasting: true, reason: 'Changed for this day', kind: 'fasting',
+      workout: null, gymTime: null, skipped: true, offDay: false, shift: 0, fasting: true, reason: 'Changed for this day', kind: 'fasting',
+    });
+  });
+
+  it('re-propagates following days for a one-off off day and stacks with skips without double-counting', () => {
+    const offDays = ['2026-11-29'];
+    expect(resolveDay(d(2026, 11, 29), pplPlan, null, [], offDays)).toMatchObject({
+      workout: null, gymTime: null, skipped: false, offDay: true, shift: 0,
+    });
+    expect(resolveDay(d(2026, 11, 30), pplPlan, null, [], offDays)).toMatchObject({
+      workout: 'Push', skipped: false, offDay: false, shift: 1,
+    });
+    // Stacking a skip on Dec 1 after an off day on Nov 29 shifts Dec 2 by 2 days (Push -> Nov 30, Pull -> Dec 2)
+    expect(resolveDay(d(2026, 12, 2), pplPlan, null, ['2026-12-01'], offDays)).toMatchObject({
+      workout: 'Pull', skipped: false, offDay: false, shift: 2,
+    });
+    // Duplicate date across both lists is never double-counted
+    expect(resolveDay(d(2026, 11, 30), pplPlan, null, ['2026-11-29'], ['2026-11-29'])).toMatchObject({
+      workout: 'Push', shift: 1,
     });
   });
 });

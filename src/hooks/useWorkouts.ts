@@ -4,15 +4,121 @@ import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 import { usePlanWrite } from './useBioPlan';
 import { addToOfflineQueue, isOnline, writeSetSession, type SetSession } from '../lib/offlineSync';
-import { sameWorkout } from '../lib/workout';
+import { lastSession, maxWeightSet, mergeExerciseMax, pickLatestSession, sameWorkout } from '../lib/workout';
 import type { CatalogExercise } from '../data/exerciseCatalog';
-import type { Exercise, PlanExercise, SetLog } from '../types/workout';
+import type { Exercise, ExerciseMax, ExerciseStats, PlanExercise, SetLog } from '../types/workout';
 
 // Shared prefix: deleting an exercise also removes its workout slots.
 const EXERCISE_KEY = ['bio-exercises'];
 const LIBRARY_KEY = [...EXERCISE_KEY, 'library'];
 const SLOTS_KEY = [...EXERCISE_KEY, 'slots'];
 const LOGS_KEY = ['bio-set-logs'];
+
+export interface ExerciseStatsRow {
+  id: string;
+  max_set?: Pick<SetLog, 'date' | 'reps' | 'weight_kg' | 'set_number'>[] | null;
+  recent?: SetLog[] | null;
+}
+
+/** Converts PostgREST embedded `max_set` + `recent` rows into per-exercise all-time stats. */
+export function parseExerciseStatsRows(rows: readonly ExerciseStatsRow[]): Record<string, ExerciseStats> {
+  const out: Record<string, ExerciseStats> = {};
+  for (const row of rows) {
+    const rawMax = row.max_set?.[0];
+    const max = rawMax
+      ? {
+          weight_kg: Number(rawMax.weight_kg) || 0,
+          reps: Number(rawMax.reps) || 0,
+          date: String(rawMax.date),
+        }
+      : null;
+    const recent = (row.recent ?? []).map((s) => ({
+      ...s,
+      exercise_id: s.exercise_id ?? row.id,
+      weight_kg: Number(s.weight_kg) || 0,
+      reps: Number(s.reps) || 0,
+      set_number: Number(s.set_number) || 0,
+    }));
+    const latestDate = recent[0]?.date;
+    const last = latestDate
+      ? recent.filter((s) => s.date === latestDate).sort((a, b) => a.set_number - b.set_number)
+      : [];
+    out[row.id] = { max, last };
+  }
+  return out;
+}
+
+function cachedStats(
+  client: QueryClient,
+  userId: string | undefined,
+  ids: string[] | undefined,
+  beforeDate?: string,
+): Record<string, ExerciseStats> {
+  const out: Record<string, ExerciseStats> = {};
+  const allow = ids ? new Set(ids) : null;
+  for (const [key, data] of client.getQueriesData<Record<string, ExerciseStats>>({ queryKey: [...LOGS_KEY, 'stats'] })) {
+    if (key[2] !== userId || !data) continue;
+    for (const [id, entry] of Object.entries(data)) {
+      if (allow && !allow.has(id)) continue;
+      const cur = out[id] ?? { max: null, last: [] };
+      const validLast = beforeDate ? entry.last.filter((s) => s.date < beforeDate) : entry.last;
+      out[id] = {
+        max: mergeExerciseMax(cur.max, entry.max),
+        last: pickLatestSession(cur.last, validLast),
+      };
+    }
+  }
+  for (const [key, data] of client.getQueriesData<SetLog[]>({ queryKey: LOGS_KEY })) {
+    if (key[1] !== userId || !Array.isArray(data)) continue;
+    for (const log of data) {
+      if (allow && !allow.has(log.exercise_id)) continue;
+      if (beforeDate && log.date >= beforeDate) continue;
+      const cur = out[log.exercise_id] ?? { max: null, last: [] };
+      const sameDateLogs = data.filter((l) => l.exercise_id === log.exercise_id && l.date === log.date);
+      out[log.exercise_id] = {
+        max: cur.max,
+        last: pickLatestSession(cur.last, sameDateLogs),
+      };
+    }
+  }
+  return out;
+}
+
+/**
+ * All-time max weight (with reps & date) and true last-session sets across all history,
+ * fetched in a single low-egress PostgREST query using embedded resource limits.
+ * When `beforeDate` is omitted, `last` is the most recent session overall; when given, strictly before `beforeDate`.
+ */
+export function useExerciseStats(exerciseIds?: string[], beforeDate?: string) {
+  const { user } = useAuth();
+  const queryClient = useQueryClient();
+  const ids = exerciseIds ? [...new Set(exerciseIds)].sort() : undefined;
+  return useQuery({
+    queryKey: [...LOGS_KEY, 'stats', user?.id, beforeDate ?? 'all', ids ?? 'all'],
+    queryFn: async () => {
+      let query = supabase
+        .from('exercises')
+        .select(
+          'id, max_set:set_logs(date, reps, weight_kg, set_number), recent:set_logs(date, exercise_id, plan_exercise_id, set_number, reps, weight_kg)',
+        )
+        .eq('user_id', user!.id)
+        .order('weight_kg', { referencedTable: 'max_set', ascending: false })
+        .order('reps', { referencedTable: 'max_set', ascending: false })
+        .order('date', { referencedTable: 'max_set', ascending: false })
+        .limit(1, { referencedTable: 'max_set' })
+        .order('date', { referencedTable: 'recent', ascending: false })
+        .order('set_number', { referencedTable: 'recent', ascending: true })
+        .limit(20, { referencedTable: 'recent' });
+      if (ids) query = query.in('id', ids);
+      if (beforeDate) query = query.lt('recent.date', beforeDate);
+      const { data, error } = await query;
+      if (error) throw error;
+      return parseExerciseStatsRows((data ?? []) as ExerciseStatsRow[]);
+    },
+    enabled: !!user?.id && (ids === undefined || ids.length > 0),
+    placeholderData: () => (isOnline() ? undefined : cachedStats(queryClient, user?.id, ids, beforeDate)),
+  });
+}
 
 export function useExercises() {
   const { user } = useAuth();
@@ -70,7 +176,7 @@ export function useSetLogs(exerciseIds: string[], date: string) {
 function cachedLogs(client: QueryClient, userId: string | undefined, ids: string[], date: string): SetLog[] {
   const seen = new Map<string, SetLog>();
   for (const [key, data] of client.getQueriesData<SetLog[]>({ queryKey: LOGS_KEY })) {
-    if (key[1] !== userId) continue;
+    if (key[1] !== userId || !Array.isArray(data)) continue;
     for (const log of data ?? []) {
       if (ids.includes(log.exercise_id) && log.date <= date) {
         seen.set(`${log.date}:${log.exercise_id}:${log.set_number}`, log);
@@ -156,6 +262,9 @@ export const useDeleteSlot = () =>
 
 export type SessionInput = Omit<SetSession, 'user_id'>;
 
+const isAtLeastMax = (a: ExerciseMax | null, b: ExerciseMax): boolean =>
+  !!a && (a.weight_kg > b.weight_kg || (a.weight_kg === b.weight_kg && a.reps >= b.reps));
+
 /** Shows an offline save at once, in the cache that is kept on the device. */
 function applyOffline(client: QueryClient, { sets, ...session }: SetSession) {
   const rows: SetLog[] = sets.map((s, i) => ({
@@ -165,6 +274,7 @@ function applyOffline(client: QueryClient, { sets, ...session }: SetSession) {
   const others = (log: Pick<SetLog, 'exercise_id'> & { date?: string }) =>
     log.exercise_id !== session.exercise_id || (log.date !== undefined && log.date !== session.date);
   for (const [key, data] of client.getQueriesData<SetLog[]>({ queryKey: LOGS_KEY })) {
+    if (key[1] === 'stats') continue;
     if (key[1] === 'day') {
       if (key[2] === session.user_id && key[3] === session.date) {
         client.setQueryData(key, [...(data ?? []).filter(others), ...rows]);
@@ -174,6 +284,64 @@ function applyOffline(client: QueryClient, { sets, ...session }: SetSession) {
       client.setQueryData(key, [...(data ?? []).filter(others), ...rows]
         .sort((a, b) => b.date.localeCompare(a.date)));
     }
+  }
+
+  const cachedByKey = new Map<string, SetLog>();
+  const coveringByKey = new Map<string, SetLog>();
+  let hasCoveringLogQuery = false;
+  for (const [key, data] of client.getQueriesData<SetLog[]>({ queryKey: LOGS_KEY })) {
+    if (key[1] !== session.user_id || !Array.isArray(data)) continue;
+    const queryDate = String(key[2]);
+    const windowStart = format(subDays(parseISO(queryDate), 180), 'yyyy-MM-dd');
+    const coversSession =
+      queryDate >= session.date &&
+      windowStart <= session.date &&
+      Array.isArray(key[3]) &&
+      (key[3] as string[]).includes(session.exercise_id);
+    if (coversSession) hasCoveringLogQuery = true;
+    for (const log of data) {
+      if (log.exercise_id !== session.exercise_id || log.date === session.date) continue;
+      const k = `${log.date}:${log.set_number}`;
+      cachedByKey.set(k, log);
+      if (coversSession) coveringByKey.set(k, log);
+    }
+  }
+  const cachedRows = [...cachedByKey.values(), ...rows];
+  const coveringRows = [...coveringByKey.values(), ...rows];
+  const cachedMax = maxWeightSet(cachedRows, session.exercise_id);
+  const sessionMax = maxWeightSet(rows, session.exercise_id);
+  const hasOtherCachedDates = cachedByKey.size > 0;
+
+  for (const [key, data] of client.getQueriesData<Record<string, ExerciseStats>>({ queryKey: [...LOGS_KEY, 'stats'] })) {
+    if (key[2] !== session.user_id || !data) continue;
+    const beforeDate = key[3] === 'all' ? undefined : String(key[3]);
+    const idFilter = key[4];
+    if (Array.isArray(idFilter) && !idFilter.includes(session.exercise_id)) continue;
+    const prev = data[session.exercise_id] ?? { max: null, last: [] };
+
+    let nextMax: ExerciseMax | null;
+    if (!prev.max) {
+      nextMax = prev.last.length > 0 || hasOtherCachedDates ? null : sessionMax;
+    } else if (prev.max.date !== session.date) {
+      nextMax = mergeExerciseMax(prev.max, sessionMax);
+    } else if (isAtLeastMax(cachedMax, prev.max)) {
+      nextMax = cachedMax;
+    } else {
+      nextMax = null;
+    }
+
+    let nextLast = prev.last;
+    if (!beforeDate || session.date < beforeDate) {
+      if (rows.length > 0) {
+        nextLast = prev.last[0]?.date === session.date ? rows : pickLatestSession(prev.last, rows);
+      } else if (prev.last[0]?.date === session.date) {
+        nextLast = hasCoveringLogQuery
+          ? lastSession(coveringRows, session.exercise_id, session.date)
+          : [];
+      }
+    }
+
+    client.setQueryData(key, { ...data, [session.exercise_id]: { max: nextMax, last: nextLast } });
   }
 }
 

@@ -69,7 +69,7 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
     listener: (data: { action: 'play' | 'pause' | 'next' | 'previous' | 'stop' }) => void,
   ): Promise<{ remove: () => Promise<void> }>;
   /** Shows or updates the media notification and keeps playback alive in the background. */
-  updateMediaPlayback(options: { title: string; artist: string; playing: boolean }): Promise<void>;
+  updateMediaPlayback(options: { title: string; artist: string; playing: boolean; artworkBase64?: string }): Promise<void>;
   stopMediaPlayback(): Promise<void>;
   /** Live granted state for the permissions screen. */
   getPermissionSnapshot(): Promise<PermissionSnapshot>;

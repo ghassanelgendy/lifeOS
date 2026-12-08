@@ -14,6 +14,11 @@ describe('exercise database', () => {
 
   it('contains every exercise the ready-made programs use, once per workout', async () => {
     const keys = new Set((await loadExerciseDb()).map(exerciseKey));
+    const slugs = WORKOUT_PROGRAMS.map((p) => p.slug);
+    expect(slugs).toEqual(expect.arrayContaining([
+      'ppl-machines', 'upper-lower', 'full-body', 'full-body-3day',
+      'upper-lower-4day', 'bro-split', 'cardio-hiit', 'mobility',
+    ]));
     for (const program of WORKOUT_PROGRAMS) {
       for (const day of program.days) {
         const ids = day.items.map((i) => i.id);

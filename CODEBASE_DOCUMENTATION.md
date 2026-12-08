@@ -212,6 +212,8 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 
 ### lib/quran-memorizer/src/services
 - [lib/quran-memorizer/src/services/quranApi.ts](#lib-quran-memorizer-src-services-quranapi-ts)
+- [lib/quran-memorizer/src/services/quranAudioDownloader.ts](#lib-quran-memorizer-src-services-quranaudiodownloader-ts)
+- [lib/quran-memorizer/src/services/quranAudioIndex.ts](#lib-quran-memorizer-src-services-quranaudioindex-ts)
 - [lib/quran-memorizer/src/services/quranData.ts](#lib-quran-memorizer-src-services-qurandata-ts)
 
 ### lib/quran-memorizer/src/types
@@ -455,6 +457,7 @@ Generated comprehensive documentation covering every source file in the lifeOS p
 - [src/lib/prayerStatus.ts](#src-lib-prayerstatus-ts)
 - [src/lib/push.ts](#src-lib-push-ts)
 - [src/lib/queryClient.ts](#src-lib-queryclient-ts)
+- [src/lib/quranArtwork.ts](#src-lib-quranartwork-ts)
 - [src/lib/reportSuggestions.ts](#src-lib-reportsuggestions-ts)
 - [src/lib/screentimePlatform.ts](#src-lib-screentimeplatform-ts)
 - [src/lib/smartTaskScheduler.test.ts](#src-lib-smarttaskscheduler-test-ts)
@@ -1865,21 +1868,21 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 <a name="lib-quran-memorizer-src-components-audioplayerbar-tsx"></a>
 ### lib/quran-memorizer/src/components/AudioPlayerBar.tsx
 
-**File Purpose:** Floating mobile pill and docked desktop audio player bar rendered on the `/quran` reader tab for non-docked web/desktop builds. Opens the provider-managed `QuranPlayerSheet` via `onOpenSheet` (does not render the sheet itself). Uses `reciter.shortName ?? reciter.name` for compact labels.
+**File Purpose:** Floating mobile pill and docked desktop audio player bar rendered on the `/quran` reader tab for non-docked web/desktop builds. Opens the provider-managed `QuranPlayerSheet` via `onOpenSheet` (does not render the sheet itself). Uses `reciter.shortName ?? reciter.name` for compact labels and displays Arabic offline availability indicators (`السورة محفوظة` / `المصحف محفوظ`) from `quranAudioIndex.ts`.
 
 ---
 
 <a name="lib-quran-memorizer-src-components-quranplayersheet-tsx"></a>
 ### lib/quran-memorizer/src/components/QuranPlayerSheet.tsx
 
-**File Purpose:** Lazy-loaded player controls bottom sheet (transport controls, ayah range, reciter selector, offline downloads, sleep timer, continue-to-next-surah, verse/range repeats, recitation delay, playback speed, cumulative memorization). Supports swipe-down dismissal (`SWIPE_DISMISS_THRESHOLD`) with finger tracking and snap-back while yielding to internal scroll, `[data-hscroll]` chip scrollers, and `<select>` controls.
+**File Purpose:** Lazy-loaded player controls bottom sheet (reciter thumbnail artwork card loaded lazily for the current reciter only from Cloudflare R2 / Cache API with bottom-third readability gradient, surah name, reciter name, and lifeOS mark, falling back to generated per-surah Arabic calligraphic artwork; transport controls, ayah range, reciter selector with Arabic surah/mushaf downloaded indicators, offline downloads, sleep timer, continue-to-next-surah, verse/range repeats, recitation delay, playback speed, cumulative memorization). Supports swipe-down dismissal (`SWIPE_DISMISS_THRESHOLD`) with finger tracking and snap-back while yielding to internal scroll, `[data-hscroll]` chip scrollers, and `<select>` controls.
 
 ---
 
 <a name="lib-quran-memorizer-src-player-quranplayerprovider-tsx"></a>
 ### lib/quran-memorizer/src/player/QuranPlayerProvider.tsx
 
-**File Purpose:** Persistent React context mounted once inside each app shell (`AppShell.{web,ios,android}.tsx`) and standalone `lib/quran-memorizer/src/main.tsx`. Exposes `useQuranSessionActive()` via a dedicated context so app shells subscribe only to `sessionActive` without re-rendering per ayah. Owns Quran playback selection, reciter, repeat settings, `useQuranAudio`, `useQuranMediaSession`, 20-minute pause expiry (`PAUSE_EXPIRY_MS` via single `setTimeout` + `visibilitychange`), `lifeos:openQuran` selection deep-link handling, one-shot pending reader page requests and unmounted playback movement tracking, read-merge-write persistence of selection fields to `quran_last_position_v1`, and the single lazy-loaded `document.body`-portalled `QuranPlayerSheet` with `useBackLayer`.
+**File Purpose:** Persistent React context mounted once inside each app shell (`AppShell.{web,ios,android}.tsx`) and standalone `lib/quran-memorizer/src/main.tsx`. Exposes `useQuranSessionActive()` via a dedicated context so app shells subscribe only to `sessionActive` without re-rendering per ayah. Owns Quran playback selection, reciter, repeat settings, `useQuranAudio`, `useQuranMediaSession` (with generated per-surah PNG artwork from `src/lib/quranArtwork.ts`), opt-in background single-surah auto-downloading via `quranAudioDownloader.ts` (driven by `useUIStore.quranAutoDownloadAudio`), 20-minute pause expiry (`PAUSE_EXPIRY_MS` via single `setTimeout` + `visibilitychange`), `lifeos:openQuran` selection deep-link handling, one-shot pending reader page requests and unmounted playback movement tracking, read-merge-write persistence of selection fields to `quran_last_position_v1`, and the single lazy-loaded `document.body`-portalled `QuranPlayerSheet` with `useBackLayer`.
 
 ---
 
@@ -2013,6 +2016,50 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 - **`getAyahAudioUrl`** — Utility function for get ayah audio url.
 
 **Lines:** 233
+
+---
+
+<a name="lib-quran-memorizer-src-services-quranaudiodownloader-ts"></a>
+### lib/quran-memorizer/src/services/quranAudioDownloader.ts
+
+**File Purpose:** Single-flight download coordinator for Quran ayah audio (Cache API `quran-audio`) shared between manual downloads (`ReciterDownloads.tsx`) and per-device opt-in background single-surah auto-downloads (`QuranPlayerProvider.tsx` driven by `useUIStore.quranAutoDownloadAudio`). Uses `@capacitor/network` on native Capacitor iOS/Android (downloading only when `connectionType === 'wifi'` and aborting immediately on `networkStatusChange`), blocks auto-download on iOS web/PWA where network type cannot be detected, allows desktop browsers and the Tauri desktop app (respecting `onLine`, `saveData`, and `cellular`/`none`), never silently replaces a running manual download, treats aborted jobs as non-live, suppresses auto-re-download for stopped or deleted surahs/reciters for the session, aborts an overlapping reciter mushaf job before deleting a surah, and pauses auto-download for the session with a one-time error toast on storage quota errors (`QuotaExceededError`).
+
+**Functions & Classes:**
+- `surahDownloadKey` / `mushafDownloadKey` / `targetDownloadKey` (Functions)
+- `getSurahAudioUrls` / `getMushafAudioUrls` (Functions)
+- `isIosDevice` / `isIosWebAutoDownloadUnavailable` (Functions)
+- `canAutoDownloadAudio` / `checkCanAutoDownloadAudio` (Functions)
+- `getQuranDownloadState` / `subscribeQuranDownloadState` / `useQuranDownloadState` (Functions)
+- `startManualDownload` / `startAutoDownloadSurah` (Functions)
+- `cancelDownload` / `cancelAutoDownload` / `removeDownloadedAudio` (Functions)
+- `resetQuranAudioDownloader` (Function)
+- `QuranDownloadTarget` / `QuranDownloadMode` / `QuranDownloadState` (Types/Interfaces)
+
+**Function Details:**
+- **`checkCanAutoDownloadAudio`** — Async platform/network eligibility check using `@capacitor/network` (`wifi` only) on native Capacitor and `canAutoDownloadAudio` on web/desktop (always `false` on iOS web/PWA).
+- **`startManualDownload`** — Adopts a matching live auto-download into manual mode, refuses to silently abort another running or pending manual download, and restarts cleanly after a cancelled job finishes draining.
+- **`startAutoDownloadSurah`** — Downloads only the playing surah when eligible, not suppressed, not quota-paused, and no manual download is active; handles `QuotaExceededError` by pausing auto-downloads for the session and notifying once.
+- **`removeDownloadedAudio`** — Stops any overlapping download (including a reciter's whole-mushaf job when deleting one of its surahs), deletes the Cache API entries, and suppresses automatic re-download for the session.
+
+---
+
+<a name="lib-quran-memorizer-src-services-quranaudioindex-ts"></a>
+### lib/quran-memorizer/src/services/quranAudioIndex.ts
+
+**File Purpose:** Single-pass, incrementally updated in-memory index of cached Quran audio in Cache API `quran-audio`. Scans `cache.keys()` once on first load (honoring any removals that occur while the initial scan is in flight), stays synchronized incrementally via `subscribeMediaCache` in `src/lib/mediaCache.ts`, and provides targeted single-surah re-verification (`verifySurahAudioCache`) using `cache.match()` when `QuranPlayerSheet` or `ReciterDownloads` opens (no polling, no full rescan) to reconcile cross-tab changes or browser eviction. Powers O(1) Arabic offline availability badges (`السورة محفوظة` / `المصحف محفوظ`).
+
+**Functions & Classes:**
+- `parseAyahAudioUrl` (Function)
+- `loadQuranAudioIndex` / `verifySurahAudioCache` (Functions)
+- `getQuranAudioIndexSnapshot` / `subscribeQuranAudioIndex` / `useQuranAudioIndex` (Functions)
+- `offlineStatusLabel` / `formatReciterOptionLabel` (Functions)
+- `resetQuranAudioIndex` (Function)
+- `ReciterOfflineStatus` / `QuranAudioIndexSnapshot` (Types/Interfaces)
+
+**Function Details:**
+- **`loadQuranAudioIndex`** — Performs a single-pass `cache.keys()` scan once per `CacheStorage` instance, skipping entries deleted mid-scan via `subscribeMediaCache`.
+- **`verifySurahAudioCache`** — Re-verifies only the specified reciter and surah via `cache.match()` (deduplicated in-flight, race-safe against concurrent local writes) without scanning all cached keys.
+- **`useQuranAudioIndex`** — React `useSyncExternalStore` hook returning the current O(1) snapshot for surah/mushaf saved counts and offline status.
 
 ---
 
@@ -5976,6 +6023,26 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 ---
 
+<a name="src-lib-quranartwork-ts"></a>
+### src/lib/quranArtwork.ts
+
+**File Purpose:** Generates per-surah Quran listening artwork as deterministic palettes and 2D canvas PNG data URLs for Web/iOS Media Session metadata and Android's `MediaPlaybackService`, plus reciter thumbnail resolution for `QuranPlayerSheet.tsx`. Loads only the current reciter's square 1024×1024 thumbnail from Cloudflare R2 via the single `RECITER_THUMBNAIL_BASE_URL` constant (mapping recitation/bitrate variants like `husary_muallim`, `husary_64`, `abdulbasit_mujawwad`, `minshawi_mujawwad`, and `alafasy_64` to the 22 base sheikh keys while preserving `ali_jaber`), using `crossOrigin="anonymous"`, a short timeout (`RECITER_IMAGE_TIMEOUT_MS`), and offline Cache API persistence (`QURAN_RECITER_IMAGE_CACHE` in `src/lib/mediaCache.ts`). When the reciter image loads, draws it full-bleed with a bottom readability gradient, Arabic surah name, reciter name, and the `lifeOS` mark (`public/brand/lifeos-mark-outline.svg`) in the bottom third; on missing/CORS/offline/timeout/tainted-canvas failure, falls back to the generated geometric calligraphic card without permanently caching fallback renders. Explicitly awaits `document.fonts.load` for `"Amiri"` and `"Cairo"` with a timeout so offline launches never stall.
+
+**Functions & Classes:**
+- `LIFEOS_ARTWORK_LOGO_URL` / `RECITER_THUMBNAIL_BASE_URL` / `RECITER_THUMBNAIL_KEYS` / `RECITER_IMAGE_TIMEOUT_MS` (Constants)
+- `resolveReciterThumbnailKey` / `getReciterThumbnailUrl` / `loadReciterThumbnailSrc` (Functions)
+- `getSurahArtworkPalette` / `toArabicIndic` (Functions)
+- `renderQuranArtworkDataUrl` / `clearQuranArtworkCache` (Functions)
+- `SurahArtworkPalette` / `QuranArtworkInput` / `ResolvedReciterThumbnail` (Interfaces)
+
+**Function Details:**
+- **`resolveReciterThumbnailKey` / `getReciterThumbnailUrl`** — Maps any reciter ID (including variants) to its base sheikh key in `RECITER_THUMBNAIL_KEYS` and builds the Cloudflare R2 PNG URL.
+- **`loadReciterThumbnailSrc`** — Loads only the requested reciter's thumbnail from `QURAN_RECITER_IMAGE_CACHE` or over CORS with timeout and `AbortSignal` support (no polling, no caching failures), returning an object URL + `revoke` handle.
+- **`getSurahArtworkPalette`** — Returns a deterministic jewel-tone color palette for a given surah number.
+- **`renderQuranArtworkDataUrl`** — Loads the brand logo, `"Amiri"`/`"Cairo"` fonts (with timeout), and only the current reciter's thumbnail in parallel; draws the reciter photo + bottom-third gradient/text/logo or falls back to generated calligraphic art (including fresh-canvas fallback on taint), caching the PNG data URL (LRU max 8) only when fonts loaded and no expected reciter image fell back.
+
+---
+
 <a name="src-lib-reportsuggestions-ts"></a>
 ### src/lib/reportSuggestions.ts
 
@@ -6635,11 +6702,11 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - `src/lib/bioPlan.ts`: pure Hijri and fasting rules, day resolution, macro totals. Tests in `bioPlan.test.ts`.
 - `src/types/bioPlan.ts`: plan types.
 - `supabase/migrations/20261125000000_biometrics_plan.sql`: owner-only tables for the plan.
-- `src/components/health/WorkoutSection.tsx`: the selected day's exercises, last-session values, swap and set logging.
-- `src/components/health/ExercisePlan.tsx`, `ExerciseCatalogModal.tsx`: searchable, muscle-filterable exercise library, the full exercise database with demos, equipment filter and variants, and workout exercise slots.
-- `src/data/exerciseCatalog.ts` (curated entries and search), `exerciseDb.ts` + `exerciseDb.json` (database loaded as a lazy chunk, `variantsOf`; regenerate with `node scripts/build-exercise-db.mjs`; tests in `exerciseDb.test.ts`), `workoutPrograms.ts` with `ProgramsModal.tsx` (ready-made programs).
+- `src/components/health/WorkoutSection.tsx`: the selected day's exercises, muscle-matched dismissable warm-up block (`suggestWarmupBlock`), all-time max weight and last-session values across all history (`useExerciseStats`), swap, percentage-based dismissable warm-up sets in `LogForm` (`suggestWarmupSets`, never saved to `set_logs`), and set logging (tests in `WorkoutSection.test.tsx`).
+- `src/components/health/ExercisePlan.tsx`, `ExerciseCatalogModal.tsx`: searchable, muscle-filterable exercise library and workout exercise slots displaying per-exercise all-time max weight and last-session sets (`useExerciseStats`), the full exercise database with demos, equipment filter and variants.
+- `src/data/exerciseCatalog.ts` (curated entries and search), `exerciseDb.ts` + `exerciseDb.json` (database loaded as a lazy chunk, `variantsOf`; regenerate with `node scripts/build-exercise-db.mjs`; tests in `exerciseDb.test.ts`), `workoutPrograms.ts` with `ProgramsModal.tsx` (ready-made programs: PPL, Upper/Lower 2-day & 4-day A/B, Full body 2-day & 3-day A/B/C, 5x5 strength, 5-day Bro split, Dumbbells, Bodyweight, Cardio & HIIT, Mobility & recovery).
 - `src/lib/mediaCache.ts`, `src/hooks/useMediaDownload.ts`, `useCachedImage.ts`, `DemoImage.tsx`, `OfflineDemos.tsx`: offline copies of exercise demos. Sets logged offline go through the `set_logs` entry in `src/lib/offlineSync.ts` (test in `useWorkouts.test.tsx`).
-- `src/hooks/useWorkouts.ts`, `src/lib/workout.ts` (tests in `workout.test.ts`), `src/types/workout.ts`: queries, progression rules, types.
+- `src/hooks/useWorkouts.ts`, `src/lib/workout.ts` (tests in `workout.test.ts`), `src/types/workout.ts`, `src/stores/useWarmupStore.ts`: queries (including low-egress all-time `useExerciseStats` using PostgREST embedded limits `max_set.limit=1` and `recent.limit=20`, with offline cache updates that recompute from cached rows or drop unknown values rather than showing stale numbers), progression rules, max-weight, date, and warm-up helpers (`maxWeightSet`, `describeMax`, `formatSetDate`, `suggestWarmupSets`, `suggestWarmupBlock`), local warm-up dismissal/tick persistence (30-day pruning), and types.
 - `supabase/migrations/20261125010000_biometrics_exercises.sql`: owner-only `exercises`, `plan_exercises`, `set_logs`.
 - `src/components/health/FoodLibrary.tsx`, `FoodSearchModal.tsx`, `RecipeBuilderModal.tsx`, `MealForm.tsx`: searchable food library, live USDA FoodData Central / Open Food Facts / offline staples lookup (`src/lib/nutritionLookup.ts`, `src/data/foodCatalog.ts`), composed dish builder with cooked-weight yield math (`cookedPer100g`, `perServingMacros`), and meal builder.
 - `src/hooks/useFood.ts`, `src/lib/nutrition.ts` (tests in `nutrition.test.ts`): food, meal and meal-tick queries; macro calculation.
@@ -6658,7 +6725,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - `supabase/migrations/20261205020000_biometrics_meal_history.sql`, `src/lib/mealHistory.ts`: `keepHistory` calls `snapshot_meal_history` / `snapshot_food_history` from `useSaveMeal` and `useSaveFood` before an edit that can change totals, so ticked days keep their old figures. Without the migration the edit proceeds unprotected.
 - `src/lib/allergens.ts`: name-based allergen guess (English and Arabic) for foods not in the pool, used by the swap modal.
 - `src/lib/foodNames.ts`: Arabic names and units for bundled foods; user-typed names are left as typed. Phrases for the meal screens are in `src/lib/i18n/phrases/meal-swap.json`.
-- Workout day skip & schedule shift: `useUIStore.skippedWorkoutDays` (`skipWorkoutDay`, `unskipWorkoutDay`, `clearSkippedWorkoutDays`, persisted and synced via `src/lib/userAppSettings.ts`) feeds `resolveDay` in `src/lib/bioPlan.ts` (returning `skipped` and `shift`, sliding workout/rest weekdays via `subDays(date, shift)` while keeping fasting and meals on the calendar date, with skipped taking precedence over per-date workout overrides). `src/components/health/TodayView.tsx` renders "Skipped" / "Undo skip", "Not going today" / "Mark as skipped" (gated on `useDayLogs` and 7-day window), the shift line with confirmed "Reset schedule", and week-strip "Skipped" labels; Arabic phrases live in `src/lib/i18n/phrases/skip-day.json`.
+- Workout day skip, one-off off day & schedule shift: `useUIStore.skippedWorkoutDays` and `useUIStore.offWorkoutDays` (`skipWorkoutDay`, `unskipWorkoutDay`, `addOffWorkoutDay`, `removeOffWorkoutDay`, `clearSkippedWorkoutDays`, `clearOffWorkoutDays`, `setWorkoutScheduleShifts`, persisted and synced via `src/lib/userAppSettings.ts`) feed `resolveDay` in `src/lib/bioPlan.ts` (returning `skipped`, `offDay`, and deduplicated `shift`, sliding workout/rest weekdays via `subDays(date, shift)` while keeping fasting and meals on the calendar date, with skipped/off taking precedence over per-date workout overrides). `src/components/health/TodayView.tsx` (tests in `TodayView.test.tsx`) renders "Skipped" / "Undo skip", "Off day" / "Undo off day", "Not going today" / "Mark as skipped" / "Take off day" / "Mark as off day" (gated on `useDayLogs` and 7-day window), the "Shift following days forward" toggle in `OverrideForm` when selecting Rest day (staying visible for existing off days so editing other fields never drops an off day), the shift line with confirmed "Reset schedule" and inline "Undo" (also surfaced in `PlanView.tsx`, clearing/restoring only the two lists so normal sync rewrites today and future without altering past plan history), and week-strip "Skipped"/"Off day" labels; `planHabits.ts`, `planSync.ts`, and `PlanHabitSync.tsx` propagate per-date `{ kind: 'skip' }` and `{ kind: 'off' }` edits. Arabic phrases live in `src/lib/i18n/phrases/skip-day.json` and `src/lib/i18n/phrases/workouts-upgrade.json`.
 - Plan habits: `src/lib/planHabits.ts` (fixed anchor ids, `habits.plan_schedule` shape, due dates, what may rewrite history), `planSync.ts` (reads the plan fresh and writes through `merge_plan_schedule`), `planEvents.ts`, `planReminders.ts`, `planActions.ts` (queued reminder button presses), `planCalendar.ts`, `planMeals.ts`; `components/PlanHabitSync.tsx` (mounted in `App.ios.tsx` and `App.web.tsx`), `components/health/PlanIntegrationCard.tsx`, `components/PlanDetail.tsx`; `hooks/usePlanHabits.ts`, `usePlanDay.ts`, `usePlanCalendar.ts`. Everything that asks whether a plan habit is due reads `plan_schedule`, never `week_days` (which holds `[-1]` so older builds ignore the row). Strings: `src/lib/i18n/phrases/plan-habits.json` and `src/lib/reminderText.ts`.
 - `supabase/migrations/20261206000000_plan_habits.sql`: `habits.plan_schedule`, `merge_plan_schedule` (caller's rows only), `habit_plan_days` (server only), and `analytics_daily_habits` counting plan habits by their saved dates. `supabase/functions/_shared/planDays.ts` is the server reading, used by `habit-notifications-dispatch` and `calendar-feed`.
 - `src/lib/settingsDirty.ts`, `applyRemoteUi.ts`: keep an unsaved settings change until `useUserAppSettingsSync` has sent it.
@@ -6810,7 +6877,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 
 **File Purpose:** Page-level route component for the Quran.tsx module. Renders `QuranMemorizerMain` across Web, iOS, and Android, including the Khatmah Planner, Mushaf Reader, Revision Scheduler, Mutashabihat Explorer, and the **Live Offline Recitation (`التسميع`)** tab (`lib/quran-memorizer/src/components/TilawaRecitationView.tsx`) powered by `src/lib/tilawaRecitation.ts` (`@tilawa/core/web` + `onnxruntime-web@1.30.0`, lazy-loaded, Cache API offline model storage, iOS-safe synchronous `prepareMicrophone()`, Android `RECORD_AUDIO`, and word-by-word mistake tracking).
 
-**Offline Listening:** `lib/quran-memorizer/src/hooks/useQuranAudio.ts` plays downloaded ayahs when the network one cannot start (keeping the next ones ready), and holds the sleep timer and the end-of-range callback used to continue into the next surah. `components/ReciterDownloads.tsx` downloads a surah or the whole Mushaf through `src/lib/mediaCache.ts`.
+**Offline Listening:** `lib/quran-memorizer/src/hooks/useQuranAudio.ts` plays downloaded ayahs when the network one cannot start (keeping the next ones ready), and holds the sleep timer and the end-of-range callback used to continue into the next surah. `lib/quran-memorizer/src/services/quranAudioIndex.ts` builds a single-pass, incrementally updated offline index over Cache API `quran-audio` (via `subscribeMediaCache` in `src/lib/mediaCache.ts`, honoring mid-scan removals and re-verifying the current surah via `cache.match()` when the player sheet or download list opens) to power Arabic `السورة محفوظة` / `المصحف محفوظ` indicators in `QuranPlayerSheet.tsx` and `AudioPlayerBar.tsx`. `lib/quran-memorizer/src/services/quranAudioDownloader.ts` coordinates manual (`ReciterDownloads.tsx`, which always shows any active download with target, progress, and stop control and never silently replaces a running manual download) and per-device opt-in background single-surah auto-downloads (`useUIStore.quranAutoDownloadAudio`, localStorage-only and never synced to `user_app_settings`, toggled in `Settings.{web,ios,android}.tsx`) with single-flight concurrency, `@capacitor/network` Wi-Fi-only guards on native iOS/Android, iOS web/PWA opt-out with explanation, desktop browser/app support, session suppression after stop/delete, mushaf-job cancellation on surah delete, one-time quota-exceeded pause notice, zero polling, and `https://everyayah.com/data/` plus Cloudflare R2 reciter thumbnails (`RECITER_THUMBNAIL_BASE_URL`) allowlisted in `src/lib/api-limiter.ts`. `src/lib/quranArtwork.ts` loads only the current reciter's square 1024×1024 thumbnail from Cloudflare R2 (mapping recitation/bitrate variants to the 22 base sheikh keys, `crossOrigin="anonymous"`, short timeout, cached offline via `QURAN_RECITER_IMAGE_CACHE` in `src/lib/mediaCache.ts`) to draw the reciter background with a bottom readability gradient, Arabic surah name, reciter name, and the lifeOS mark (`public/brand/lifeos-mark-outline.svg`) in the bottom third—falling back cleanly to generated geometric calligraphic artwork on error/CORS/offline/timeout without blocking playback or permanently caching fallback renders, while awaiting `document.fonts.load` with a timeout—for `QuranPlayerSheet.tsx`, Web/iOS Media Session metadata (`src/lib/quranMediaSession.ts`), and Android `MediaPlaybackService.java`.
 
 **Android Navigation & Compact Sync Strips:**
 - `src/components/m3/NavigationBar.tsx` + `src/components/AppShell.android.tsx`: Centered `64dp` floating pill navigation dock with an optional `64dp` circular lavender `+` sibling button (`10px` gap) rendered beside the pill on `/finance` and `/habits` (dispatching `lifeos:finance:add` / `lifeos:habits:add` while hiding redundant header `+` controls via `data-android-hide-add`).

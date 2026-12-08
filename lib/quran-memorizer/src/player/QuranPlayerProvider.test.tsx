@@ -11,6 +11,15 @@ import {
 import { QuranReaderView } from '../components/QuranReaderView';
 import { QuranMemorizerMain } from '../components/QuranMemorizerMain';
 import { topBackLayer } from '../../../../src/lib/backStack';
+import { useUIStore } from '../../../../src/stores/useUIStore';
+import {
+  cancelDownload,
+  getQuranDownloadState,
+  removeDownloadedAudio,
+  resetQuranAudioDownloader,
+  surahDownloadKey,
+} from '../services/quranAudioDownloader';
+import { resetQuranAudioIndex } from '../services/quranAudioIndex';
 import type { Ayah } from '../types/quran';
 
 const mediaMocks = vi.hoisted(() => ({
@@ -163,6 +172,9 @@ const renderRouter = (initialPath = '/quran') =>
 describe('QuranPlayerProvider', () => {
   beforeEach(() => {
     localStorage.clear();
+    useUIStore.setState({ quranAutoDownloadAudio: false });
+    resetQuranAudioDownloader();
+    resetQuranAudioIndex();
     FakeAudio.created = [];
     mediaMocks.showNowPlaying.mockClear();
     mediaMocks.clearNowPlaying.mockClear();
@@ -653,5 +665,97 @@ describe('QuranPlayerProvider', () => {
       window.dispatchEvent(new Event('quran_active_page_updated'));
     });
     expect(onSelectSurahSession).toHaveBeenCalledWith(74);
+  });
+
+  it('auto-downloads only the playing surah when quranAutoDownloadAudio is enabled and does nothing when OFF', async () => {
+    const store = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      open: vi.fn(async () => ({
+        keys: vi.fn(async () => Array.from(store.keys(), (url) => ({ url } as Request))),
+        match: vi.fn(async (url: string) => store.get(url)?.clone()),
+        put: vi.fn(async (url: string, res: Response) => {
+          store.set(url, res);
+        }),
+        delete: vi.fn(async () => true),
+      })),
+    });
+    const fetchMock = vi.fn(async () => new Response('mp3', { status: 200, headers: { 'content-type': 'audio/mpeg' } }));
+    vi.stubGlobal('fetch', fetchMock);
+
+    // Default OFF: playing Surah 1 (7 ayahs) triggers zero background downloads.
+    renderRouter('/quran');
+    fireEvent.click(screen.getByText('play'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock).not.toHaveBeenCalled();
+
+    // Turning the setting ON triggers background download for Surah 1 only (7 ayahs).
+    act(() => {
+      useUIStore.getState().setQuranAutoDownloadAudio(true);
+    });
+    await waitFor(() => {
+      expect(store.size).toBe(7);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(7);
+    expect(Array.from(store.keys()).every((u) => u.includes('/001'))).toBe(true);
+  });
+
+  it('does not automatically re-download the playing surah on next play after stopping or deleting it in the same session', async () => {
+    const store = new Map<string, Response>();
+    vi.stubGlobal('caches', {
+      open: vi.fn(async () => ({
+        keys: vi.fn(async () => Array.from(store.keys(), (url) => ({ url } as Request))),
+        match: vi.fn(async (url: string) => store.get(url)?.clone()),
+        put: vi.fn(async (url: string, res: Response) => {
+          store.set(url, res);
+        }),
+        delete: vi.fn(async (url: string) => store.delete(url)),
+      })),
+    });
+
+    let blockFirst = true;
+    const fetchMock = vi.fn((_input: RequestInfo | URL, init?: RequestInit) => {
+      if (blockFirst) {
+        blockFirst = false;
+        return new Promise<Response>((_resolve, reject) => {
+          init?.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')));
+        });
+      }
+      return Promise.resolve(new Response('mp3', { status: 200, headers: { 'content-type': 'audio/mpeg' } }));
+    });
+    vi.stubGlobal('fetch', fetchMock);
+    useUIStore.setState({ quranAutoDownloadAudio: true });
+
+    renderRouter('/quran');
+
+    // Start playing Surah 1 -> auto-download begins.
+    fireEvent.click(screen.getByText('play'));
+    await waitFor(() =>
+      expect(getQuranDownloadState().activeKey).toBe(surahDownloadKey('Alafasy_128kbps', 1)),
+    );
+
+    // User stops the download, pauses, and plays again -> must NOT re-download Surah 1 in this session.
+    act(() => {
+      cancelDownload(surahDownloadKey('Alafasy_128kbps', 1));
+    });
+    await waitFor(() => expect(getQuranDownloadState().activeKey).toBeNull());
+
+    const callsAfterStop = fetchMock.mock.calls.length;
+    fireEvent.click(screen.getByText('pause'));
+    fireEvent.click(screen.getByText('play'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock.mock.calls.length).toBe(callsAfterStop);
+
+    // Switch to Surah 2, let auto-download complete or delete it, then pause -> play -> must NOT re-download.
+    fireEvent.click(screen.getByText('pick-baqarah'));
+    await waitFor(() => expect(fetchMock.mock.calls.length).toBeGreaterThan(callsAfterStop));
+    await act(async () => {
+      await removeDownloadedAudio({ kind: 'surah', subfolder: 'Alafasy_128kbps', surahNumber: 2 });
+    });
+
+    const callsAfterDelete = fetchMock.mock.calls.length;
+    fireEvent.click(screen.getByText('pause'));
+    fireEvent.click(screen.getByText('play'));
+    await new Promise((r) => setTimeout(r, 20));
+    expect(fetchMock.mock.calls.length).toBe(callsAfterDelete);
   });
 });

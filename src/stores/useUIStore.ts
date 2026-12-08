@@ -156,6 +156,9 @@ interface UIState {
   /** Show the "added at" time on task rows. Off by default. */
   showTaskCreatedTime: boolean;
   setShowTaskCreatedTime: (show: boolean) => void;
+  /** Per-device (not synced): auto-download the currently playing Quran surah audio on Wi-Fi. Off by default. */
+  quranAutoDownloadAudio: boolean;
+  setQuranAutoDownloadAudio: (enabled: boolean) => void;
 
   // Mobile Navigation Customization
   mobileNavItems: string[];
@@ -176,6 +179,12 @@ interface UIState {
   skipWorkoutDay: (date: string) => void;
   unskipWorkoutDay: (date: string) => void;
   clearSkippedWorkoutDays: () => void;
+  /** Dates (`yyyy-MM-dd`, sorted, unique) marked as one-off off days, sliding later days forward. */
+  offWorkoutDays: string[];
+  addOffWorkoutDay: (date: string) => void;
+  removeOffWorkoutDay: (date: string) => void;
+  clearOffWorkoutDays: () => void;
+  setWorkoutScheduleShifts: (skipped: string[], offDays: string[]) => void;
   /** Items pinned to the horizontal icon-only row at the top of the iOS drawer (4 max). */
   pinnedNavItems: string[];
   setPinnedNavItems: (items: string[]) => void;
@@ -346,6 +355,7 @@ export type PersistedUiSlice = {
   financeTransferOverrides: Record<string, TransferOverride>;
   appCategoryOverrides: Record<string, string>;
   skippedWorkoutDays: string[];
+  offWorkoutDays: string[];
   pinnedNavItems: string[];
   desktopNavOrder: string[];
   desktopNavVisible: Record<string, boolean>;
@@ -492,6 +502,8 @@ export const useUIStore = create<UIState>()(
       setShowAppFooter: (showAppFooter) => set({ showAppFooter }),
       showTaskCreatedTime: false,
       setShowTaskCreatedTime: (showTaskCreatedTime) => set({ showTaskCreatedTime }),
+      quranAutoDownloadAudio: false,
+      setQuranAutoDownloadAudio: (quranAutoDownloadAudio) => set({ quranAutoDownloadAudio }),
 
       // Mobile Navigation
       mobileNavItems: DEFAULT_MOBILE_NAV,
@@ -516,12 +528,29 @@ export const useUIStore = create<UIState>()(
       skipWorkoutDay: (date) =>
         set((state) => ({
           skippedWorkoutDays: Array.from(new Set([...state.skippedWorkoutDays, date])).sort(),
+          offWorkoutDays: state.offWorkoutDays.filter((d) => d !== date),
         })),
       unskipWorkoutDay: (date) =>
         set((state) => ({
           skippedWorkoutDays: state.skippedWorkoutDays.filter((d) => d !== date),
         })),
       clearSkippedWorkoutDays: () => set({ skippedWorkoutDays: [] }),
+      offWorkoutDays: [],
+      addOffWorkoutDay: (date) =>
+        set((state) => ({
+          offWorkoutDays: Array.from(new Set([...state.offWorkoutDays, date])).sort(),
+          skippedWorkoutDays: state.skippedWorkoutDays.filter((d) => d !== date),
+        })),
+      removeOffWorkoutDay: (date) =>
+        set((state) => ({
+          offWorkoutDays: state.offWorkoutDays.filter((d) => d !== date),
+        })),
+      clearOffWorkoutDays: () => set({ offWorkoutDays: [] }),
+      setWorkoutScheduleShifts: (skipped, offDays) =>
+        set({
+          skippedWorkoutDays: Array.from(new Set(skipped)).sort(),
+          offWorkoutDays: Array.from(new Set(offDays.filter((d) => !skipped.includes(d)))).sort(),
+        }),
       pinnedNavItems: [...DEFAULT_PINNED_NAV],
       setPinnedNavItems: (items) => set({ pinnedNavItems: items }),
       desktopNavOrder: [...DEFAULT_DESKTOP_NAV],
@@ -763,7 +792,11 @@ export const useUIStore = create<UIState>()(
           theme,
         };
       },
-      partialize: (state) => getPersistedUiSlice(state),
+      partialize: (state) => ({
+        ...getPersistedUiSlice(state),
+        // Per-device preference: persisted to localStorage, excluded from Supabase user_app_settings sync.
+        quranAutoDownloadAudio: state.quranAutoDownloadAudio,
+      }),
     }
   )
 );
@@ -795,6 +828,7 @@ export function getPersistedUiSlice(state: UIState): PersistedUiSlice {
     financeTransferOverrides: state.financeTransferOverrides,
     appCategoryOverrides: state.appCategoryOverrides,
     skippedWorkoutDays: state.skippedWorkoutDays,
+    offWorkoutDays: state.offWorkoutDays,
     pinnedNavItems: state.pinnedNavItems,
     desktopNavOrder: state.desktopNavOrder,
     desktopNavVisible: state.desktopNavVisible,

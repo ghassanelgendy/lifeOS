@@ -11,12 +11,15 @@ import {
   Volume2,
   Sparkles,
   SlidersHorizontal,
+  Check,
 } from 'lucide-react';
 import type { Reciter, RepeatSettings } from '../types/quran';
 import { RECITERS } from '../services/quranData';
+import { formatReciterOptionLabel, offlineStatusLabel, useQuranAudioIndex } from '../services/quranAudioIndex';
 import { useUIStore } from '../../../../src/stores/useUIStore';
 
 interface AudioPlayerBarProps {
+  surahNumber?: number;
   reciter: Reciter;
   onSelectReciter: (reciter: Reciter) => void;
   isPlaying: boolean;
@@ -38,6 +41,7 @@ interface AudioPlayerBarProps {
 }
 
 export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
+  surahNumber = 1,
   reciter,
   onSelectReciter,
   isPlaying,
@@ -56,6 +60,10 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
   forceSmall = false,
   onOpenSheet,
 }) => {
+  const audioIndex = useQuranAudioIndex();
+  const currentOfflineStatus = audioIndex.getStatus(reciter.subfolder, surahNumber);
+  const currentOfflineBadge = offlineStatusLabel(currentOfflineStatus);
+
   // Hide the floating bar on scroll-down (compact mobile UX), matching the main dashboard bottom bar
   const [isBarHidden, setIsBarHidden] = useState(false);
   const lastScrollTopRef = useRef(0);
@@ -122,6 +130,7 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
               <Volume2 className="size-4 text-emerald-600 dark:text-emerald-400 shrink-0" />
               <select
                 value={reciter.id}
+                aria-label="القارئ"
                 onChange={(e) => {
                   const found = RECITERS.find((r) => r.id === e.target.value);
                   if (found) onSelectReciter(found);
@@ -130,10 +139,19 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
               >
                 {RECITERS.map((r) => (
                   <option key={r.id} value={r.id} className="bg-card text-foreground">
-                    {r.name}
+                    {formatReciterOptionLabel(r.name, audioIndex.getStatus(r.subfolder, surahNumber))}
                   </option>
                 ))}
               </select>
+              {currentOfflineBadge && (
+                <span
+                  title={currentOfflineBadge}
+                  className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-bold text-emerald-600 dark:text-emerald-400 shrink-0"
+                >
+                  <Check className="size-3" aria-hidden />
+                  <span>{currentOfflineBadge}</span>
+                </span>
+              )}
             </div>
 
             {/* Compact Mobile Sheikh & Ayah Pill */}
@@ -141,6 +159,12 @@ export const AudioPlayerBar: React.FC<AudioPlayerBarProps> = ({
               onClick={onOpenSheet}
               className="flex items-center gap-1.5 text-[10px] bg-secondary hover:bg-secondary/80 border border-border px-2 py-1 rounded-full cursor-pointer active:scale-95 transition-all truncate"
             >
+              {currentOfflineBadge && (
+                <Check
+                  className="md:hidden size-3 shrink-0 text-emerald-600 dark:text-emerald-400"
+                  aria-label={currentOfflineBadge}
+                />
+              )}
               <span className="md:hidden text-emerald-600 dark:text-emerald-400 font-bold truncate max-w-[70px]">
                 {reciter.shortName ?? reciter.name}
               </span>

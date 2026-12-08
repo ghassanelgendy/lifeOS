@@ -6,13 +6,14 @@ import { Button } from '../ui/Button';
 import { Card, ListRow, SectionTitle } from '../ui/Card';
 import { cn } from '../ui/cn';
 import {
-  useDeleteExercise, useDeleteSlot, useExercises, usePlanExercises, useSaveExercise, useSaveSlot,
+  useDeleteExercise, useDeleteSlot, useExercises, useExerciseStats, usePlanExercises, useSaveExercise, useSaveSlot,
 } from '../../hooks/useWorkouts';
-import { describeSlot, sameWorkout, slotsFor } from '../../lib/workout';
+import { describeMax, describeSets, describeSlot, formatSetDate, sameWorkout, slotsFor } from '../../lib/workout';
 import { WEEK_ORDER } from '../../lib/bioPlan';
 import { useDaySwapStore } from '../../stores/useDaySwapStore';
+import { useUIStore } from '../../stores/useUIStore';
 import type { TrainingPlan } from '../../types/bioPlan';
-import type { Exercise, PlanExercise } from '../../types/workout';
+import type { Exercise, ExerciseStats, PlanExercise } from '../../types/workout';
 import { ChoiceField } from './ChoiceField';
 import { DemoImage } from './DemoImage';
 import { MUSCLE_GROUPS } from './choices';
@@ -30,8 +31,10 @@ type Editing =
 
 /** Plan tab: the exercises of each workout, and the searchable exercise library + starter catalog. */
 export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
+  const privacy = useUIStore((s) => s.privacyMode);
   const library = useExercises();
   const planned = usePlanExercises();
+  const stats = useExerciseStats();
   const [editing, setEditing] = useState<Editing>(null);
   const [catalogOpen, setCatalogOpen] = useState(false);
   const [programsOpen, setProgramsOpen] = useState(false);
@@ -40,6 +43,7 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
   const close = () => setEditing(null);
   const exercises = library.data ?? [];
   const slots = planned.data ?? [];
+  const statsByExercise = !stats.isError ? (stats.data ?? {}) : {};
 
   const muscleOptions = useMemo(() => {
     const unique = new Set<string>();
@@ -84,14 +88,32 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
           <section key={workout}>
             <SectionTitle>{workout} exercises</SectionTitle>
             <Card className="overflow-hidden">
-              {slotsFor(slots, workout).map((slot) => (
-                <ListRow
-                  key={slot.id}
-                  title={exercises.find((e) => e.id === slot.exercise_id)?.name ?? 'Exercise'}
-                  subtitle={`${describeSlot(slot)}, rest ${slot.rest_seconds} s`}
-                  onPress={() => setEditing({ type: 'slot', workout, slot })}
-                />
-              ))}
+              {slotsFor(slots, workout).map((slot) => {
+                const stat = statsByExercise[slot.exercise_id];
+                return (
+                  <ListRow
+                    key={slot.id}
+                    className="py-2.5"
+                    title={exercises.find((e) => e.id === slot.exercise_id)?.name ?? 'Exercise'}
+                    subtitle={
+                      <span className="block whitespace-normal tabular-nums">
+                        <span className="block">{describeSlot(slot)}, rest {slot.rest_seconds} s</span>
+                        {(stat?.max || (stat?.last.length ?? 0) > 0) && (
+                          <span className={cn('block text-ink-2', privacy && 'blur-sm')}>
+                            {stat?.max && <span className="block">Max: {describeMax(stat.max)}</span>}
+                            {stat && stat.last.length > 0 && (
+                              <span className="block">
+                                Last, {formatSetDate(stat.last[0].date)}: {describeSets(stat.last)}
+                              </span>
+                            )}
+                          </span>
+                        )}
+                      </span>
+                    }
+                    onPress={() => setEditing({ type: 'slot', workout, slot })}
+                  />
+                );
+              })}
               <div className="border-t border-separator p-3 first:border-t-0">
                 <Button variant="secondary" disabled={exercises.length === 0}
                   onClick={() => setEditing({ type: 'slot', workout })}>
@@ -154,17 +176,37 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
           {exercises.length > 0 && filteredExercises.length === 0 && (
             <ListRow title="No matching exercises" />
           )}
-          {filteredExercises.map((exercise) => (
-            <ListRow
-              key={exercise.id}
-              leading={exercise.image_urls?.[0] && (
-                <DemoImage src={exercise.image_urls[0]} className="h-12 w-12 rounded-control bg-sunken object-cover" />
-              )}
-              title={exercise.name}
-              subtitle={exercise.muscle_group ?? undefined}
-              onPress={() => setEditing({ type: 'exercise', exercise })}
-            />
-          ))}
+          {filteredExercises.map((exercise) => {
+            const stat = statsByExercise[exercise.id];
+            return (
+              <ListRow
+                key={exercise.id}
+                className="py-2.5"
+                leading={exercise.image_urls?.[0] && (
+                  <DemoImage src={exercise.image_urls[0]} className="h-12 w-12 rounded-control bg-sunken object-cover" />
+                )}
+                title={exercise.name}
+                subtitle={
+                  exercise.muscle_group || stat?.max || (stat?.last.length ?? 0) > 0 ? (
+                    <span className="block whitespace-normal tabular-nums">
+                      {exercise.muscle_group && <span className="block">{exercise.muscle_group}</span>}
+                      {(stat?.max || (stat?.last.length ?? 0) > 0) && (
+                        <span className={cn('block text-ink-2', privacy && 'blur-sm')}>
+                          {stat?.max && <span className="block">Max: {describeMax(stat.max)}</span>}
+                          {stat && stat.last.length > 0 && (
+                            <span className="block">
+                              Last, {formatSetDate(stat.last[0].date)}: {describeSets(stat.last)}
+                            </span>
+                          )}
+                        </span>
+                      )}
+                    </span>
+                  ) : undefined
+                }
+                onPress={() => setEditing({ type: 'exercise', exercise })}
+              />
+            );
+          })}
         </Card>
         <div className="mt-3 flex flex-wrap gap-2">
           <Button variant="default" onClick={() => setProgramsOpen(true)}>
@@ -193,16 +235,23 @@ export function ExercisePlan({ plan }: { plan: TrainingPlan }) {
 
       {programsOpen && <ProgramsModal plan={plan} onClose={() => setProgramsOpen(false)} />}
 
-      {editing?.type === 'exercise' && <ExerciseForm exercise={editing.exercise} onClose={close} />}
+      {editing?.type === 'exercise' && (
+        <ExerciseForm
+          exercise={editing.exercise}
+          stat={editing.exercise ? statsByExercise[editing.exercise.id] : undefined}
+          onClose={close}
+        />
+      )}
       {editing?.type === 'slot' && (
         <SlotForm plan={plan} workout={editing.workout} slot={editing.slot}
-          exercises={exercises} slots={slotsFor(slots, editing.workout)} onClose={close} />
+          exercises={exercises} slots={slotsFor(slots, editing.workout)} statsByExercise={statsByExercise} onClose={close} />
       )}
     </div>
   );
 }
 
-function ExerciseForm({ exercise, onClose }: { exercise?: Exercise; onClose: () => void }) {
+function ExerciseForm({ exercise, stat, onClose }: { exercise?: Exercise; stat?: ExerciseStats; onClose: () => void }) {
+  const privacy = useUIStore((s) => s.privacyMode);
   const save = useSaveExercise();
   const remove = useDeleteExercise();
   const [name, setName] = useState(exercise?.name ?? '');
@@ -223,6 +272,14 @@ function ExerciseForm({ exercise, onClose }: { exercise?: Exercise; onClose: () 
         }}
       >
         {exercise && <ExerciseGuide exercise={exercise} />}
+        {(stat?.max || (stat?.last.length ?? 0) > 0) && (
+          <div className={cn('space-y-1 text-label tabular-nums text-ink-2', privacy && 'blur-sm')}>
+            {stat?.max && <p>All-time max: {describeMax(stat.max)}</p>}
+            {stat && stat.last.length > 0 && (
+              <p>Last time, {formatSetDate(stat.last[0].date)}: {describeSets(stat.last)}</p>
+            )}
+          </div>
+        )}
         <Input label="Name" required value={name} onChange={(e) => setName(e.target.value)} />
         <ChoiceField label="Muscle group" emptyLabel="Not set" options={MUSCLE_GROUPS} value={group} onChange={setGroup} />
         <Input label="Weight step (kg)" type="number" min={0.25} step="0.25" value={step}
@@ -247,14 +304,16 @@ function ExerciseForm({ exercise, onClose }: { exercise?: Exercise; onClose: () 
   );
 }
 
-function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
+function SlotForm({ plan, workout, slot, exercises, slots, statsByExercise, onClose }: {
   plan: TrainingPlan;
   workout: string;
   slot?: PlanExercise;
   exercises: Exercise[];
   slots: PlanExercise[];
+  statsByExercise: Record<string, ExerciseStats>;
   onClose: () => void;
 }) {
+  const privacy = useUIStore((s) => s.privacyMode);
   const save = useSaveSlot();
   const remove = useDeleteSlot();
   const clearSwapsFrom = useDaySwapStore((s) => s.clearSwapsFrom);
@@ -345,6 +404,19 @@ function SlotForm({ plan, workout, slot, exercises, slots, onClose }: {
           <Button type="button" variant="outline" disabled={!savable} onClick={() => setShowAlternatives(true)}>
             Find alternatives
           </Button>
+        )}
+        {exerciseId && (statsByExercise[exerciseId]?.max || (statsByExercise[exerciseId]?.last.length ?? 0) > 0) && (
+          <div className={cn('space-y-1 text-label tabular-nums text-ink-2', privacy && 'blur-sm')}>
+            {statsByExercise[exerciseId]?.max && (
+              <p>All-time max: {describeMax(statsByExercise[exerciseId].max!)}</p>
+            )}
+            {statsByExercise[exerciseId]?.last.length > 0 && (
+              <p>
+                Last time, {formatSetDate(statsByExercise[exerciseId].last[0].date)}:{' '}
+                {describeSets(statsByExercise[exerciseId].last)}
+              </p>
+            )}
+          </div>
         )}
         <div className="grid grid-cols-2 gap-3">
           {field('sets', 'Sets', 1, 20)}

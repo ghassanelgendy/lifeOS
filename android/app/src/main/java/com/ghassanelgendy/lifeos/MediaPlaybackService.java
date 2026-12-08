@@ -8,12 +8,15 @@ import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ServiceInfo;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
 import android.media.MediaMetadata;
 import android.media.session.MediaSession;
 import android.media.session.PlaybackState;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.util.Base64;
 import androidx.annotation.Nullable;
 import androidx.core.app.ServiceCompat;
 import androidx.core.content.ContextCompat;
@@ -32,11 +35,24 @@ public class MediaPlaybackService extends Service {
     private static final String EXTRA_SHUTDOWN = "shutdown";
     /** Longest the CPU is held for one stretch of playback; renewed on every ayah. */
     private static final long WAKE_LOCK_MS = 10 * 60 * 1000L;
+    /** Cap decoded artwork payloads so IPC/memory stay small; stored in-process, never in Intent extras. */
+    private static final int MAX_ARTWORK_BASE64_CHARS = 256 * 1024;
+
+    private static volatile Bitmap currentArtwork;
 
     private MediaSession session;
     private PowerManager.WakeLock wakeLock;
 
-    static void show(Context context, String title, String artist, boolean playing) {
+    static void show(Context context, String title, String artist, boolean playing, @Nullable String artworkBase64) {
+        if (artworkBase64 != null && !artworkBase64.isEmpty() && artworkBase64.length() <= MAX_ARTWORK_BASE64_CHARS) {
+            try {
+                byte[] bytes = Base64.decode(artworkBase64, Base64.DEFAULT);
+                Bitmap decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (decoded != null) currentArtwork = decoded;
+            } catch (Exception | OutOfMemoryError ignored) {
+                // Bad or oversized artwork must never disrupt playback controls.
+            }
+        }
         Intent intent = new Intent(context, MediaPlaybackService.class)
                 .putExtra(EXTRA_TITLE, title)
                 .putExtra(EXTRA_ARTIST, artist)
@@ -116,10 +132,14 @@ public class MediaPlaybackService extends Service {
         String artist = intent.getStringExtra(EXTRA_ARTIST);
         boolean playing = intent.getBooleanExtra(EXTRA_PLAYING, false);
 
-        session.setMetadata(new MediaMetadata.Builder()
+        Bitmap artwork = currentArtwork;
+        MediaMetadata.Builder metadata = new MediaMetadata.Builder()
                 .putString(MediaMetadata.METADATA_KEY_TITLE, title)
-                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist)
-                .build());
+                .putString(MediaMetadata.METADATA_KEY_ARTIST, artist);
+        if (artwork != null) {
+            metadata.putBitmap(MediaMetadata.METADATA_KEY_ALBUM_ART, artwork);
+        }
+        session.setMetadata(metadata.build());
         session.setPlaybackState(new PlaybackState.Builder()
                 .setActions(PlaybackState.ACTION_PLAY | PlaybackState.ACTION_PAUSE
                         | PlaybackState.ACTION_PLAY_PAUSE | PlaybackState.ACTION_STOP
@@ -128,7 +148,7 @@ public class MediaPlaybackService extends Service {
                         PlaybackState.PLAYBACK_POSITION_UNKNOWN, playing ? 1f : 0f)
                 .build());
 
-        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(title, artist, playing),
+        ServiceCompat.startForeground(this, NOTIFICATION_ID, notification(title, artist, playing, artwork),
                 Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
                         ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK : 0);
 
@@ -138,13 +158,14 @@ public class MediaPlaybackService extends Service {
     }
 
     @SuppressWarnings("deprecation")
-    private Notification notification(String title, String artist, boolean playing) {
+    private Notification notification(String title, String artist, boolean playing, @Nullable Bitmap artwork) {
         Notification.Builder builder = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O
                 ? new Notification.Builder(this, CHANNEL_ID)
                 : new Notification.Builder(this);
         PendingIntent open = PendingIntent.getActivity(this, 0,
                 new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP),
                 PendingIntent.FLAG_IMMUTABLE);
+        if (artwork != null) builder.setLargeIcon(artwork);
         return builder
                 .setSmallIcon(android.R.drawable.ic_media_play)
                 .setContentTitle(title)
@@ -180,6 +201,7 @@ public class MediaPlaybackService extends Service {
 
     @Override
     public void onDestroy() {
+        currentArtwork = null;
         if (wakeLock.isHeld()) wakeLock.release();
         session.release();
         super.onDestroy();

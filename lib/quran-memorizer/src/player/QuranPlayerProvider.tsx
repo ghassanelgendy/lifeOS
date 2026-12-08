@@ -15,6 +15,10 @@ import { RECITERS, SURAHS } from '../services/quranData';
 import { useQuranAudio } from '../hooks/useQuranAudio';
 import { useBackLayer } from '../../../../src/lib/backStack';
 import { useQuranMediaSession } from '../../../../src/hooks/useQuranMediaSession';
+import { useUIStore } from '../../../../src/stores/useUIStore';
+import { renderQuranArtworkDataUrl } from '../../../../src/lib/quranArtwork';
+import { isAndroidNative } from '../../../../src/lib/androidAuth';
+import { cancelAutoDownload, startAutoDownloadSurah } from '../services/quranAudioDownloader';
 
 export const QURAN_LAST_POSITION_KEY = 'quran_last_position_v1';
 export const QURAN_SETTINGS_KEY = 'quran_audio_settings_v1';
@@ -241,6 +245,39 @@ export const QuranPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
     [selectedSurah],
   );
 
+  const quranAutoDownloadAudio = useUIStore((s) => s.quranAutoDownloadAudio);
+
+  // When auto-download is enabled, playing a surah saves only that surah in the background.
+  useEffect(() => {
+    if (!quranAutoDownloadAudio) {
+      cancelAutoDownload();
+      return;
+    }
+    if (!audio.isPlaying) return;
+    void startAutoDownloadSurah(reciter.subfolder, selectedSurah);
+  }, [quranAutoDownloadAudio, audio.isPlaying, reciter.subfolder, selectedSurah]);
+
+  const [mediaArtwork, setMediaArtwork] = useState<string | undefined>(undefined);
+  useEffect(() => {
+    if (!audio.sessionActive) {
+      setMediaArtwork(undefined);
+      return;
+    }
+    let cancelled = false;
+    void renderQuranArtworkDataUrl({
+      surahNumber: selectedSurah,
+      surahName: surahMeta.name,
+      reciterId: reciter.id,
+      reciterName: reciter.name,
+      size: isAndroidNative() ? 256 : 512,
+    }).then((url) => {
+      if (!cancelled) setMediaArtwork(url ?? undefined);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [audio.sessionActive, selectedSurah, surahMeta.name, reciter.id, reciter.name]);
+
   // Lock-screen & notification controls follow the persistent session from any route.
   useQuranMediaSession(
     audio.sessionActive,
@@ -248,6 +285,7 @@ export const QuranPlayerProvider: React.FC<{ children: React.ReactNode }> = ({ c
       title: `سورة ${surahMeta.name} · آية ${audio.currentAyahIndex}`,
       artist: reciter.name,
       playing: audio.isPlaying,
+      artwork: mediaArtwork,
     },
     {
       play: audio.play,
