@@ -80,3 +80,9 @@ supabase/supabase_logs (1).json
 
 # android-loop
 __pycache__/
+
+# SMS encoder: private labelled messages and local training output never leave the machine
+/scripts/sms-encoder/real/
+/scripts/sms-encoder/work/
+/scripts/sms-encoder/.venv/
+!/scripts/sms-encoder/requirements.txt
