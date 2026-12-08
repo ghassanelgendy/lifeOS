@@ -33,7 +33,7 @@ export function CommandPalette() {
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
-      const key = e.key.toLowerCase();
+      const key = e.key?.toLowerCase();
       if ((key === 'k' && (e.metaKey || e.ctrlKey)) || ((key === 'p' || key === '/') && (e.metaKey || e.ctrlKey))) {
         e.preventDefault();
         setOpen((open) => !open);

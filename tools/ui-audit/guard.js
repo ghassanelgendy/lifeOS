@@ -41,6 +41,6 @@
   window.print = () => {};
   window.open = () => null;
 
-  window.addEventListener('error', (e) => state.errors.push(String(e.message || 'resource error')));
+  window.addEventListener('error', (e) => state.errors.push(`${e.message || 'resource error'} (${String(e.filename || '').split('/').pop()}:${e.lineno || 0})`));
   window.addEventListener('unhandledrejection', (e) => state.errors.push(String((e.reason && e.reason.message) || e.reason)));
 })();
