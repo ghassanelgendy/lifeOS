@@ -492,6 +492,15 @@ The system shall provide a smart next-week scheduling engine integrated into the
 #### FR-FIN-001: Transaction Recording
 Users shall be able to record income and expense transactions with amount, category, description, date, time, and direction (In/Out).
 
+#### FR-FIN-FEE-001: Dynamic Transaction Fees
+Every outgoing transaction shall carry a derived `fee`, computed on read by `computeFee` (`src/lib/finance/fees.ts`) from the user's fee rules (`useFeeRulesStore`, persisted on the device as `lifeos-fee-rules`; default: InstaPay 0.1% with a 0.5 minimum and a 20 maximum). A rule may name a bank and words (`a|b`) from the transaction type, entity or description, a percentage, a fixed part, a minimum and a maximum (0 = no ceiling); the most specific enabled rule wins. Income, bill notices, voided rows, transfers between the user's own accounts and rows that are themselves fees shall have no fee. The fee is never stored: changing a rule re-prices every transaction. Spending totals (month, day, bank, category, `adjustDailyTotals`, `adjustCategoryTotals`, Chat summary) shall count `amount + fee` through `flowAmount`, and transaction rows shall show the fee. Rules are edited in Finance › Fees & data (`FinanceDataTools`).
+
+#### FR-FIN-DEL-001: Delete All Transactions
+Finance › Fees & data shall offer "Delete all transactions", confirmed by typing `DELETE`, which deletes the signed-in user's rows from `transactions` only (`useDeleteAllTransactions`, online only). It shall not touch `sms_ai_corpus` or `sms_training_samples` and shall not record an owner correction, so data already shared for AI training is unaffected and only what the user sees is removed.
+
+#### FR-AND-OTA-002: Manual Update Check
+Settings › About shall show "Check for updates" in the installed (Capacitor) app. It calls `checkAndApplyUpdates()` at once, which returns a result (`updated`, `up-to-date`, `needs-app-update`, `unsupported`, `error`) with a message shown to the user; the same manifest, version and `minNativeVersion` rules as the launch check apply.
+
 #### FR-FIN-002: Transaction Categories
 The system shall provide predefined categories (Food, Transport, Shopping, Bills, etc.) and allow custom categories.
 

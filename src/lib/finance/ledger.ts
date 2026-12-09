@@ -9,6 +9,7 @@ import { bankFromSender, isPaymentNetwork } from '../../../supabase/functions/_s
 import { classifySms, normalizeSms } from '../../../supabase/functions/_shared/smsGuard.ts';
 import { normalizeBankName } from '../bankDetection';
 import type { Transaction } from '../../types/schema';
+import { computeFee, type FeeRule } from './fees';
 
 export type TransferOverride = 'transfer' | 'normal';
 
@@ -18,6 +19,8 @@ export interface LedgerOptions {
   overrides?: Record<string, TransferOverride>;
   /** The user's name(s), e.g. from their profile. */
   ownerNames?: string[];
+  /** The user's transaction fee rules; each outgoing row gets its `fee` from them. */
+  feeRules?: FeeRule[];
 }
 
 export interface BankAccount {
@@ -425,7 +428,7 @@ function withBanks(rows: Transaction[]): Transaction[] {
 
 export function analyzeLedger(
   rows: Transaction[],
-  { links = {}, overrides = {}, ownerNames = [] }: LedgerOptions = {},
+  { links = {}, overrides = {}, ownerNames = [], feeRules = [] }: LedgerOptions = {},
 ): { transactions: Transaction[]; accounts: BankAccount[] } {
   const placed = applyGuards(
     withBanks(rows).map((t) =>
@@ -455,12 +458,13 @@ export function analyzeLedger(
       partner.has(t.id) ||
       // The other account sends no SMS: three matching words of the user's own name are enough.
       (!overrides[t.id] && !t.is_notice && isTransferUse(t) && owners.some((o) => namesMatch(t.entity, o, 3)));
-    return {
+    const row = {
       ...t,
       is_self_transfer: toSelf,
       transfer_partner_id: partner.get(t.id),
       account_key: t.bank && id ? `${t.bank}|${index.root(t.bank, id)}` : undefined,
     };
+    return { ...row, fee: computeFee(row, feeRules) };
   });
   return { transactions, accounts: index.accounts };
 }
@@ -488,6 +492,7 @@ export function adjustDailyTotals<
 >(days: T[], transactions: Transaction[]): T[] {
   const counts = cashFlowFilter(transactions);
   const excluded = transactions.filter((t) => !counts(t));
+  const fees = transactions.filter((t) => counts(t) && (t.fee ?? 0) > 0);
   return days.map((day) => {
     let { income, expense, balance } = { income: Number(day.income) || 0, expense: Number(day.expense) || 0, balance: Number(day.balance) || 0 };
     for (const t of excluded) {
@@ -497,6 +502,12 @@ export function adjustDailyTotals<
       if (into) income -= amount;
       else expense -= amount;
       if (t.is_notice) balance += into ? -amount : amount;
+    }
+    // The database views know nothing of fees: what a transfer cost comes on top of the amount.
+    for (const t of fees) {
+      if (t.date.slice(0, 10) !== day.date.slice(0, 10)) continue;
+      expense += t.fee ?? 0;
+      balance -= t.fee ?? 0;
     }
     return { ...day, income, expense, balance };
   });
@@ -513,12 +524,16 @@ export function adjustCategoryTotals<T extends { category: string; amount: numbe
   const excluded = transactions.filter(
     (t) => !counts(t) && cashDirection(t) === 'Out' && t.date.slice(0, 10) >= from && t.date.slice(0, 10) <= to,
   );
+  const fees = transactions.filter(
+    (t) => counts(t) && (t.fee ?? 0) > 0 && t.date.slice(0, 10) >= from && t.date.slice(0, 10) <= to,
+  );
   return totals
     .map((total) => {
       const rows = excluded.filter((t) => t.category === total.category);
+      const fee = fees.filter((t) => t.category === total.category).reduce((sum, t) => sum + (t.fee ?? 0), 0);
       return {
         ...total,
-        amount: Number(total.amount) - rows.reduce((sum, t) => sum + Number(t.amount), 0),
+        amount: Number(total.amount) - rows.reduce((sum, t) => sum + Number(t.amount), 0) + fee,
         tx_count: total.tx_count - rows.length,
       };
     })

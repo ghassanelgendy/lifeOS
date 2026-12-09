@@ -412,6 +412,8 @@ export interface Transaction {
   created_at: string;
   updated_at: string;
   // Derived on read by lib/finance/ledger.ts; never stored.
+  /** Transaction fee charged on top of `amount` for money that left, from the user's fee rules. */
+  fee?: number;
   /** Money moving between the user's own accounts: not income and not spending. */
   is_self_transfer?: boolean;
   /** The other side of that transfer, when its message was captured too. */

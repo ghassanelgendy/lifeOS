@@ -39,8 +39,15 @@ function resolveOtaBundleUrl(url: string, base: string): string | null {
   }
 }
 
-export async function checkAndApplyUpdates() {
-  if (!Capacitor.isNativePlatform()) return;
+export type OtaResult =
+  | { status: 'unsupported' | 'up-to-date' | 'updated' | 'error'; message: string }
+  | { status: 'needs-app-update'; message: string };
+
+/** Checks the published bundle now and applies it. The result is what Settings tells the user. */
+export async function checkAndApplyUpdates(): Promise<OtaResult> {
+  if (!Capacitor.isNativePlatform()) {
+    return { status: 'unsupported', message: 'Over-the-air updates only apply to the installed app.' };
+  }
 
   try {
     // 1. Always notify CapacitorUpdater that the app booted cleanly.
@@ -50,7 +57,7 @@ export async function checkAndApplyUpdates() {
 
     if (!SUPABASE_URL) {
       addSystemLog('OTA check: VITE_SUPABASE_URL is empty! OTA updates are disabled.', 'warn');
-      return;
+      return { status: 'error', message: 'Updates are not configured in this build.' };
     }
 
     // 2. Fetch this platform's manifest from Supabase Storage
@@ -59,7 +66,7 @@ export async function checkAndApplyUpdates() {
     const response = await fetch(versionUrl, { cache: 'no-store' });
     if (!response.ok) {
       addSystemLog(`OTA check: version.json returned HTTP ${response.status}`, 'error');
-      return;
+      return { status: 'error', message: `Update server answered ${response.status}.` };
     }
 
     const latest = await response.json();
@@ -80,7 +87,7 @@ export async function checkAndApplyUpdates() {
         `OTA check: Published bundle ${latest.version} is older than the installed build ${packageJson.version}. Skipping.`,
         'info'
       );
-      return;
+      return { status: 'up-to-date', message: `You have the latest version (${packageJson.version}).` };
     }
 
     // A bundle that relies on newer native code has to wait for the app itself to be updated.
@@ -91,7 +98,7 @@ export async function checkAndApplyUpdates() {
           `OTA check: Bundle ${latest.version} needs app ${latest.minNativeVersion} or newer (installed ${native}). Skipping.`,
           'warn'
         );
-        return;
+        return { status: 'needs-app-update', message: `Version ${latest.version} needs a newer app. Install the latest APK.` };
       }
     }
 
@@ -99,7 +106,7 @@ export async function checkAndApplyUpdates() {
       const bundleUrl = resolveOtaBundleUrl(latest.url, versionUrl);
       if (!bundleUrl) {
         addSystemLog(`OTA check: Invalid bundle URL in manifest: ${String(latest.url)}`, 'error');
-        return;
+        return { status: 'error', message: 'The update could not be located.' };
       }
 
       addSystemLog(
@@ -144,6 +151,7 @@ export async function checkAndApplyUpdates() {
       try {
         await CapacitorUpdater.set({ id: updateBundle.id });
         addSystemLog('OTA check: Update applied successfully. WebView reloading...', 'info');
+        return { status: 'updated', message: `Updated to ${latest.version ?? 'the latest version'}. Reloading…` };
       } catch (setErr) {
         // Restore markers if applying the bundle failed
         if (prevVersion === null) localStorage.removeItem(CURRENT_VERSION_KEY);
@@ -154,10 +162,12 @@ export async function checkAndApplyUpdates() {
       }
     } else {
       addSystemLog(`OTA check: App is up-to-date. (Version: ${currentVersion})`, 'info');
+      return { status: 'up-to-date', message: `You have the latest version (${currentVersion}).` };
     }
   } catch (err) {
     const errorMsg = err instanceof Error ? `${err.name}: ${err.message}\n${err.stack || ''}` : String(err);
     addSystemLog(`OTA check exception: ${errorMsg}`, 'error');
     console.error('OTA Update check failed:', err);
+    return { status: 'error', message: 'Could not check for updates. Try again later.' };
   }
 }

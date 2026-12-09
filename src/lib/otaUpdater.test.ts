@@ -53,6 +53,20 @@ describe('otaUpdater', () => {
     fetchSpy.mockRestore();
   });
 
+  it('tells the caller what happened', async () => {
+    vi.stubEnv('VITE_SUPABASE_URL', 'https://project.invalid');
+    vi.resetModules();
+    const { checkAndApplyUpdates } = await import('./otaUpdater');
+    updaterMock.download.mockResolvedValue({ id: 'new' });
+    const fetchSpy = publish(update);
+    expect((await checkAndApplyUpdates()).status).toBe('updated');
+    fetchSpy.mockResolvedValue(new Response('no', { status: 500 }));
+    expect((await checkAndApplyUpdates()).status).toBe('error');
+    platformState.native = false;
+    expect((await checkAndApplyUpdates()).status).toBe('unsupported');
+    fetchSpy.mockRestore();
+  });
+
   it('skips a bundle that needs a newer app than the installed one', async () => {
     updaterMock.current.mockResolvedValue({ bundle: { id: 'builtin' }, native: '3.2.6' });
     const fetchSpy = publish({ ...update, minNativeVersion: '3.3.0' });

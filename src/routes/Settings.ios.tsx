@@ -39,6 +39,7 @@ import {
   Clock,
 } from 'lucide-react';
 import packageJson from '../../package.json';
+import { CheckForUpdatesButton } from '../components/settings/CheckForUpdatesButton';
 import { cn } from '../lib/utils';
 import { useUIStore, DASHBOARD_MODES, DASHBOARD_MODE_LABELS, DEFAULT_DESKTOP_NAV, DEFAULT_PINNED_NAV, ACCENT_THEMES, ACCENT_THEME_LABELS, type AccentTheme, type DashboardMode } from '../stores/useUIStore';
 import { useAuth } from '../hooks/useAuth';
@@ -1941,6 +1942,7 @@ export default function SettingsPage() {
                   <p className="text-sm text-muted-foreground">Version {packageJson.version}</p>
                 </div>
               </div>
+          <CheckForUpdatesButton />
               <p className="text-sm text-muted-foreground">
                 A unified, privacy-conscious operating system for tracking your habits, routines, schedule, and productivity.
                 Synchronized securely to your account with local offline support.

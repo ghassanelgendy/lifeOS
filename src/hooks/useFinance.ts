@@ -18,6 +18,8 @@ import { saveLearnedRule } from '../lib/finance/learnRule';
 import { applyCategories, fetchRecatHistory, type CategoryChange } from '../lib/finance/recategorize';
 import { toast } from '../components/ui/Toast';
 import { useUIStore } from '../stores/useUIStore';
+import { useFeeRulesStore } from '../stores/useFeeRulesStore';
+import { flowAmount } from '../lib/finance/fees';
 
 const TRANSACTIONS_KEY = ['transactions'];
 
@@ -84,10 +86,11 @@ function useLedgerSelect() {
   const overrides = useUIStore((s) => s.financeTransferOverrides);
   const metadata = user?.user_metadata as { full_name?: string; name?: string } | undefined;
   const ownerName = metadata?.full_name || metadata?.name || '';
+  const feeRules = useFeeRulesStore((s) => s.rules);
   return useCallback(
     (rows: Transaction[]) =>
-      analyzeLedger(rows, { links, overrides, ownerNames: ownerName ? [ownerName] : [] }),
-    [links, overrides, ownerName],
+      analyzeLedger(rows, { links, overrides, ownerNames: ownerName ? [ownerName] : [], feeRules }),
+    [links, overrides, ownerName, feeRules],
   );
 }
 
@@ -429,6 +432,33 @@ export function useDeleteTransaction() {
 
 
 
+/**
+ * Clears the user's transactions from what the app shows. Only the `transactions` table is touched:
+ * the SMS training corpus (`sms_ai_corpus`, `sms_training_samples`) is deliberately left alone, and no
+ * owner correction is recorded, so deleting here never teaches the model that a message was not a transaction.
+ * Needs a connection: the offline queue has no bulk delete.
+ */
+export function useDeleteAllTransactions() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const key = transactionsKey(user?.id);
+
+  return useMutation({
+    mutationFn: async () => {
+      if (!user?.id) throw new Error('Sign in to delete transactions.');
+      if (!isOnline()) throw new Error('Go online to delete all transactions.');
+      const { error } = await supabase.from('transactions').delete().eq('user_id', user.id);
+      if (error) throw error;
+      await idbSaveTransactions([]);
+      return true;
+    },
+    onSuccess: () => {
+      queryClient.setQueryData(key, []);
+      queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
 // Category breakdown for current month (optionally from a pre-filtered list)
 function computeBreakdownFromTransactions(transactions: Transaction[], scoped = false) {
   const now = new Date();
@@ -447,7 +477,7 @@ function computeBreakdownFromTransactions(transactions: Transaction[], scoped = 
   const incomeByCategory: Record<string, number> = {};
 
   monthlyTransactions.filter(counts).forEach((t) => {
-    const amt = Number(t.amount) || 0;
+    const amt = flowAmount(t);
     if (isCashOut(t)) {
       expensesByCategory[t.category] = (expensesByCategory[t.category] || 0) + amt;
       return;

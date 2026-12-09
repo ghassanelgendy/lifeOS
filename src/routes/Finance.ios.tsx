@@ -57,6 +57,8 @@ import { FinanceHeroCard } from '../components/FinanceHeroCard';
 import { useUserBanks, useSyncDetectedBanks } from '../hooks/useUserBanks';
 import { useBankAccounts } from '../hooks/useFinance';
 import { cashFlowFilter } from '../lib/finance/ledger';
+import { flowAmount } from '../lib/finance/fees';
+import { FinanceDataTools } from '../components/finance/FinanceDataTools';
 import { LedgerBadge, TransferToggle } from '../components/finance/TransferControls';
 import { ReportSmsButtons } from '../components/finance/ReportSmsButtons';
 import { BankAccountList, accountLabel } from '../components/finance/BankAccountList';
@@ -223,7 +225,7 @@ export default function Finance() {
     filteredTransactions.forEach((t) => {
       if (t.is_notice) return;
       const dateStr = t.date || '';
-      const amt = Number(t.amount) || 0;
+      const amt = flowAmount(t);
       const dir =
         t.direction === 'In' || t.direction === 'Out'
           ? t.direction
@@ -273,7 +275,7 @@ export default function Finance() {
     let total = 0;
     for (const t of transactions) {
       if (t.is_notice || !matchesIdentity(t)) continue;
-      const amt = Number(t.amount) || 0;
+      const amt = flowAmount(t);
       const dir =
         t.direction === 'In' || t.direction === 'Out'
           ? t.direction
@@ -421,7 +423,7 @@ export default function Finance() {
       if (!counted.has(t)) return;
       const bank = (t.bank || '').trim() || '—';
       if (!byBank[bank]) byBank[bank] = { cashIn: 0, cashOut: 0, cashflow: 0 };
-      const amt = Number(t.amount) || 0;
+      const amt = flowAmount(t);
       const dir =
         t.direction === 'In' || t.direction === 'Out'
           ? t.direction
@@ -596,7 +598,7 @@ Return ONLY raw JSON object.`;
         let income = 0;
         let expense = 0;
         inRange.filter(countsAsFlow).forEach((t) => {
-          const amt = Number(t.amount) || 0;
+          const amt = flowAmount(t);
           const dir =
             t.direction === 'In' || t.direction === 'Out'
               ? t.direction
@@ -639,7 +641,7 @@ Return ONLY raw JSON object.`;
       let income = 0;
       let expense = 0;
       inRange.filter(countsAsFlow).forEach((t) => {
-        const amt = Number(t.amount) || 0;
+        const amt = flowAmount(t);
         const dir =
           t.direction === 'In' || t.direction === 'Out'
             ? t.direction
@@ -665,7 +667,7 @@ Return ONLY raw JSON object.`;
     filteredTransactions.filter(countsAsFlow).forEach((t) => {
       const bank = (t.bank || '').trim() || '—';
       if (!byBank[bank]) byBank[bank] = { income: 0, expense: 0 };
-      const amt = Number(t.amount) || 0;
+      const amt = flowAmount(t);
       const dir =
         t.direction === 'In' || t.direction === 'Out'
           ? t.direction
@@ -1538,6 +1540,7 @@ Return ONLY raw JSON object.`;
                       privacyMode && "blur-sm"
                     )}>
                       {transaction.type === 'income' ? '+' : '-'}{formatCurrency(transaction.amount)}
+{!!transaction.fee && <span className="block text-xs font-normal text-muted-foreground">+{formatCurrency(transaction.fee)} fee</span>}
                     </td>
                     <td className="px-4 py-3 text-muted-foreground">{transaction.bank || '-'}</td>
                     <td className="px-4 py-3 text-muted-foreground">{transaction.transaction_type || '-'}</td>
@@ -1637,6 +1640,7 @@ Return ONLY raw JSON object.`;
                     )}
                   >
                     {transaction.type === 'income' ? '+' : '−'}{formatCurrency(transaction.amount)}
+{!!transaction.fee && <span className="block text-xs font-normal text-muted-foreground">+{formatCurrency(transaction.fee)} fee</span>}
                   </p>
                   <p className="text-[11px] text-muted-foreground mt-0.5">
                     {format(new Date(transaction.date), 'MMM d')}
@@ -1934,6 +1938,7 @@ Return ONLY raw JSON object.`;
           </div>
         </form>
       </DetailsSheet>
+      <FinanceDataTools />
         </>
       )}
 

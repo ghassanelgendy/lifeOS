@@ -3,6 +3,7 @@ import { adjustDailyTotals, analyzeLedger, cashFlowFilter, namesMatch } from './
 import { parseBankSms } from '../androidSms/bankSms';
 import { TransactionParser } from '../../../supabase/functions/_shared/smsParsing.ts';
 import type { Transaction } from '../../types/schema';
+import { DEFAULT_FEE_RULES } from './fees';
 
 // Names and numbers are made up; the shapes follow real alerts (masked names, account vs card).
 let seq = 0;
@@ -183,4 +184,21 @@ describe('sender IDs', () => {
       expect(new TransactionParser().parse('InstaPay transfer received with amount EGP 10.00', sender).bank).toBe(bank);
     },
   );
+});
+
+describe('transaction fees', () => {
+  const row = (over: Partial<Transaction>) =>
+    ({ ...tx({ time: '10:00' }), id: 'f1', type: 'expense', direction: 'Out', amount: 1000, transaction_type: 'IPN Transfer', ...over }) as Transaction;
+
+  it('puts a fee on outgoing rows from the rules and adds it to the day total', () => {
+    const { transactions } = analyzeLedger([row({})], { feeRules: DEFAULT_FEE_RULES });
+    expect(transactions[0].fee).toBe(1);
+    const [day] = adjustDailyTotals([{ date: transactions[0].date, income: 0, expense: 1000, balance: -1000 }], transactions);
+    expect(day.expense).toBe(1001);
+    expect(day.balance).toBe(-1001);
+  });
+
+  it('is zero with no rules, so older behaviour is unchanged', () => {
+    expect(analyzeLedger([row({})]).transactions[0].fee).toBe(0);
+  });
 });
