@@ -5668,7 +5668,7 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 **File Purpose:** Lets the WebView and the native background jobs (screen time, bank SMS) share the user's Supabase session. On Android, `supabase.ts` stores auth data through the `LifeOSAndroidBridge` plugin instead of localStorage. The plugin keeps that data in `SecureStore.java`, encrypted with AES-GCM under an Android Keystore key. Native code reads the same session and refreshes the access token itself when it is close to expiring (`NativeSession.java`). It then writes the new session back. supabase-js reads storage again before each use, so the WebView never reuses a refresh token that native has already used, which would revoke the session. Web, iOS, pake and demo builds keep localStorage.
 
 **Function Details:**
-- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `lastScreenTimeSync`), `requestUsageStatsPermission`, `triggerScreenTimeSyncNow`, `getPendingSms`/`ackSms`/`backfillSms` (with `smsPending` event), `getPermissionSnapshot`/`requestCapability`/`openSettingsScreen`, `getSystemPalettes`, `getHapticSettings`, `getHealthStatus`/`triggerHealthSyncNow`/`openHealthConnectStore`.
+- **`LifeOSAndroidBridge`** — The plugin. Methods: `configure` (old name `configureUser`), `clearSession`, `storageGetItem`/`storageSetItem`/`storageRemoveItem`, `getAutomationStatus` (includes `lastScreenTimeSync`), `requestUsageStatsPermission`, `triggerScreenTimeSyncNow`, `getPendingSms`/`ackSms`/`backfillSms`/`backfillSmsChunk` (with `smsPending` event), `getPermissionSnapshot`/`requestCapability`/`openSettingsScreen`, `getSystemPalettes`, `getHapticSettings`, `getHealthStatus`/`triggerHealthSyncNow`/`openHealthConnectStore`.
 - **`shouldUseNativeAuthStorage`** — True only for the `android` Vite mode on an Android device outside demo mode.
 - **`createNativeAuthStorage`** — The supabase-js `auth.storage` adapter. It falls back to localStorage if the bridge fails, and moves sessions that older APKs left in localStorage into the native store.
 - **`buildNativeBridgeConfig`** / **`defaultAuthStorageKey`** — Build the URL, anon key and `sb-<ref>-auth-token` storage key passed to `configure`. If the build has no https URL or anon key, they return null instead of a fallback (no backend address is built in).
@@ -5684,7 +5684,7 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 **File Purpose:** On-device bank SMS → finance transactions (Android APK). Natively, `SmsBroadcastReceiver` and the inbox backfill (`SmsInbox`) put likely bank messages in an encrypted on-device queue (`SmsStore`, logic in `SmsQueue`); `SmsHandoffWorker` tells a running WebView. The message text never leaves the phone.
 
 **Function Details:**
-- **`parseBankSms`** (`bankSms.ts`) — Shared parser plus sender-based bank detection, OTP/promotion/declined/foreign-currency filtering and fallbacks for merchant, direction and account.
+- **`parseBankSms`** (`bankSms.ts`) — Shared parser plus sender-based bank detection, OTP/promotion/declined/foreign-currency filtering and fallbacks for merchant, direction and account. `CONFIRMED_MOVEMENT` and `PROMO_WORDING` live in `_shared/smsParsing.ts`; `withoutTrailingAd()` there cuts an advert that follows a confirmed receipt (used by `TransactionParser.parse`, `parseBankSms`, `triageSms` and `process-sms`). Orange Cash Arabic top-ups (`تم شحن بنجاح لرقم N بقيمة X`) parse as `Mobile Top-up`, entity N, amount X (`بقيمة` amount pattern).
 - **`money.ts`** — Currency tokens and the amounts beside them (`detectCurrency` returns `null` when unclear, `moneyMentions`, `movedAmount`, `hasCurrency`). `SmsQueue.isCandidate` must stay at least as wide.
 - **`triageSms`** (`triage.ts`) — Decides record, review or ignore; the table is in `docs/variety-loop/DESIGN-SMS-REVIEW.md`.
 - **`createReviewStore`** (`reviewStore.ts`), **`smsReviewStore`** (`reviewStorage.ts`) — The bounded review list, kept in the plugin's encrypted store (`demoReview.ts` seeds demo builds).
@@ -5692,10 +5692,11 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 - **`buildTestExport`** (`testExport.ts`) — Masked JSON lines for local evaluation with `scripts/sms-bench/label.ts` and `gate.ts`.
 - **UI** — Route `/sms-review` (`routes/SmsReview.tsx`, `App.ios.tsx`, which Android starts from), `components/finance/{SmsReviewCard,SmsReviewLink,SmsTestExport}.tsx`, `hooks/useSmsReview.ts`.
 - **`smsDedupKey`** / **`matchesExistingRow`** / **`createSeenStore`** (`dedup.ts`) — Message identity, matching against existing rows, and the local seen list.
-- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, triages, dedups, inserts or lists for review, and acknowledges.
+- **`ingestPendingSms`** (`ingest.ts`) — Pages through the queue, triages, dedups, inserts or lists for review, collects non-personal financial SMS into `sms_ai_corpus` via `collectCorpus`, and acknowledges.
+- **`src/lib/smsModel/corpus.ts`** — Uploads Android financial SMS (`sender`, raw `body`, `source`, triage labels, owner corrections) to `public.sms_ai_corpus` (migration `20261209000002_sms_ai_corpus.sql`) with offline retry queue, `syncRememberedMessagesToCorpus` one-time migration for existing accounts, and `updateCorpusOwnerLabel` / `updateCorpusFromTransaction`.
 - **`loadPersonalSmsModel` / `loadSmsModel`** (`../smsModel/`) — Lazy-load the on-device model that assists `parseBankSms`. `personal.ts` adds the learned correction and category layer, `learning.ts` stores messages and corrections on the device (recorded by `useUpdateTransaction`/`useDeleteTransaction`), `history.ts` builds first-use examples via `fetchSmsHistory`. Training and evaluation of the shipped weights are in `scripts/sms-model/`.
-- **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and `fetchSmsImportContext` live in `useFinance.ts`.
-- **`AndroidSmsBackfill`** (`components/integrations/`) — The one-time "Import last 60 days" button in `DeviceSyncHub`.
+- **`useAndroidSmsImport`** — Runs the import on start, resume and the `smsPending` event; `useImportSmsTransactions` and paginated `fetchSmsImportContext` live in `useFinance.ts`.
+- **`AndroidSmsBackfill`** (`components/integrations/`) — Selectable historical inbox sync (`60 days`, `6 months`, `1 year`, `All time`) in `DeviceSyncHub`, using chunked `backfillSmsChunk` with live progress bar, Stop/Cancel, and legacy `backfillSms` fallback.
 
 ---
 
@@ -7625,12 +7626,14 @@ Native side (`android/app/src/main/java/com/ghassanelgendy/lifeos/`): `ScreenTim
 <a name="supabase-functions-process-sms-index-ts"></a>
 ### supabase/functions/process-sms/index.ts
 
-**File Purpose:** Supabase Edge Function. Parses incoming bank SMS (passing `sender` to `TransactionParser`), applies the user's categorization rules, inserts the transaction and registers the detected bank in `user_banks`. No AI service is called.
+**File Purpose:** Supabase Edge Function. Parses incoming bank SMS (passing `sender` to `TransactionParser`), applies the user's categorization rules (the promotion check and the pound-amount check run on the receipt part, before any trailing advert), inserts the transaction, registers the detected bank in `user_banks`, and records every incoming SMS (including skipped promotions, OTPs, declines, foreign currency, and duplicates) in `sms_ai_corpus` (`source = 'ios_shortcut'`). No AI service is called.
 
 **Functions & Classes:**
 - `getMessageFromBody` (Function)
+- `getSenderFromBody` (Function)
 - `getUserIdFromBody` (Function)
 - `parseFormUrlEncoded` (Function)
+- `recordSmsCorpus` (Function)
 
 **Function Details:**
 - **`getMessageFromBody`** — Utility function for get message from body.

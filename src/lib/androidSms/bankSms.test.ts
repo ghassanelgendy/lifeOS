@@ -23,6 +23,7 @@ const EXPECTED: Record<keyof typeof TRANSACTION_SAMPLES, Expected> = {
   vodafoneCashReceivedAr: ['Vodafone Cash', 'In', 'Credit', 150, '01001234567', null],
   vodafoneCashSentAr: ['Vodafone Cash', 'Out', 'Transfer Out', 80, '01111234567', null],
   orangeCashReceivedEn: ['Orange Cash', 'In', 'Transfer In', 200, '01234567890', null],
+  orangeCashTopUpWithAdAr: ['Orange Cash', 'Out', 'Mobile Top-up', 164.29, '01001234567', null],
 };
 
 describe('parseBankSms: transactions from banks used in Egypt', () => {
@@ -47,6 +48,22 @@ describe('parseBankSms: transactions from banks used in Egypt', () => {
     expect(ref('nbeInstantTransferInAr')).toBe('55667788');
     expect(ref('qnbIpnSentEn')).toBe('AB12CD');
     expect(ref('cibCardPurchaseEn')).toBeNull();
+    expect(ref('orangeCashTopUpWithAdAr')).toBe('25000012345678');
+  });
+
+  it('reads a receipt that ends with an advert from the receipt only', () => {
+    const { body } = TRANSACTION_SAMPLES.orangeCashTopUpWithAdAr;
+    // Without the sender the wallet is still found (it is named only in the advert).
+    for (const sender of ['Orange Cash', 'OrangeEG']) {
+      const r = parseBankSms(sender, body);
+      expect(r.kind).toBe('transaction');
+      if (r.kind === 'transaction') expect([r.amount, r.parsed.type, r.parsed.entity]).toEqual([164.29, 'Mobile Top-up', '01001234567']);
+    }
+  });
+
+  it('still ignores the advert on its own', () => {
+    const ad = TRANSACTION_SAMPLES.orangeCashTopUpWithAdAr.body.split('\n')[1];
+    expect(parseBankSms('Orange Cash', ad)).toEqual({ kind: 'ignored', reason: 'promotion' });
   });
 });
 

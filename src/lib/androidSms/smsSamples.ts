@@ -94,6 +94,12 @@ export const TRANSACTION_SAMPLES = {
     sender: 'Orange Cash',
     body: 'You received money transfer of EGP 200.00 from 01234567890 Your new balance is EGP 650.00. Transaction ID: 12345',
   },
+  // The receipt is followed by an advert whose prices (540, 300, 840 جنيه) are not the amount.
+  orangeCashTopUpWithAdAr: {
+    name: 'Orange Cash mobile top-up followed by an advert (AR)',
+    sender: 'Orange Cash',
+    body: 'تم شحن بنجاح لرقم 01001234567 بقيمة 164.29، رصيدك الحالي 155.80 جنيه، رقم المعاملة 25000012345678.\nعرض مايتفوتش! وفّر 540 جنيه واشترك في Yango Play سنة كاملة بخصم 65% بـ300 جنيه بدل 840 جنيه. ادفع دلوقتي باورنچ كاش https://example.com/a https://example.com/b',
+  },
 } satisfies Record<string, SmsSample>;
 
 export const IGNORED_SAMPLES = {

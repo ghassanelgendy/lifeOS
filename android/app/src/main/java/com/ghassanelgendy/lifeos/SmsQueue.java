@@ -67,6 +67,13 @@ public final class SmsQueue {
     /** Appends the message unless already queued; the oldest entries fall off past the cap. */
     public static boolean add(JSONArray queue, String userId, String sender, String body, long timestamp)
             throws JSONException {
+        return add(queue, userId, sender, body, timestamp, "android_live");
+    }
+
+    /** Appends the message with its capture source unless already queued. */
+    public static boolean add(
+            JSONArray queue, String userId, String sender, String body, long timestamp, String source)
+            throws JSONException {
         String id = idFor(sender, timestamp, body);
         for (int i = 0; i < queue.length(); i++) {
             if (id.equals(queue.getJSONObject(i).optString("id"))) return false;
@@ -76,7 +83,8 @@ public final class SmsQueue {
                 .put("userId", userId)
                 .put("sender", sender)
                 .put("body", body.trim())
-                .put("timestamp", timestamp));
+                .put("timestamp", timestamp)
+                .put("source", source != null && !source.isEmpty() ? source : "android_live"));
         while (queue.length() > MAX_ENTRIES) queue.remove(0);
         return true;
     }

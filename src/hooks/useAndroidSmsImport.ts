@@ -13,6 +13,7 @@ import { smsReviewStore } from '../lib/androidSms/reviewStorage';
 import { loadPersonalSmsModel } from '../lib/smsModel';
 import { rememberMessages, trustedDirection } from '../lib/smsModel/learning';
 import { enableSharingByDefault, flushSamples, retryPendingRevoke } from '../lib/smsModel/sharing';
+import { flushCorpusQueue, syncRememberedMessagesToCorpus, uploadCorpusEntries } from '../lib/smsModel/corpus';
 import { DEMO_MODE } from '../lib/demo/demoMode';
 import { isOnline } from '../lib/offlineSync';
 import { useAuth } from './useAuth';
@@ -40,10 +41,10 @@ export function useRunSmsImport() {
   return useCallback((): Promise<SmsIngestResult | null> => {
     return withSmsImportLock(async () => {
       if (!userId || !enabled() || !isOnline()) return null;
-      // Sharing: finish an earlier opt-out, apply the default, send corrections made offline.
+      // Sharing: finish an earlier opt-out, apply the default, send corrections and corpus entries queued offline.
       void retryPendingRevoke(userId)
         .then(() => enableSharingByDefault(userId))
-        .then(() => flushSamples(userId));
+        .then(() => Promise.all([flushSamples(userId), flushCorpusQueue(userId), syncRememberedMessagesToCorpus(userId)]));
       return ingestPendingSms({
         userId,
         readPending: async (limit) => (await LifeOSAndroidBridge.getPendingSms({ limit })).messages,
@@ -55,6 +56,7 @@ export function useRunSmsImport() {
         trusted: (sender, body, entity) => trustedDirection(userId, sender, body, entity),
         loadModel: () => loadPersonalSmsModel(userId, () => fetchSmsHistory(userId)),
         remember: (messages) => rememberMessages(userId, messages),
+        collectCorpus: (entries) => uploadCorpusEntries(userId, entries),
       });
     });
   }, [userId, mutateAsync]);

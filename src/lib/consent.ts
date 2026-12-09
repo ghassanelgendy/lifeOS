@@ -12,8 +12,8 @@ export type ConsentKind = 'sms' | 'usageAccess' | 'healthConnect' | 'ai' | 'smsS
 
 /** Bump when a disclosure starts covering more data, so everyone is asked again. */
 const CONSENT_VERSION = 1;
-/** The bank SMS disclosure now also covers sharing, which agreeing turns on. */
-const KIND_VERSION: Partial<Record<ConsentKind, number>> = { sms: 2 };
+/** The bank SMS disclosure now also covers full historical range and training corpus sharing. */
+const KIND_VERSION: Partial<Record<ConsentKind, number>> = { sms: 3 };
 
 export interface ConsentCopy {
   title: string;
@@ -28,11 +28,11 @@ export const CONSENT_COPY: Record<ConsentKind, ConsentCopy> = {
     points: [
       {
         heading: 'What is read',
-        text: 'New incoming SMS, including while the app is closed. If you tap Import, also the last 60 days of your inbox. Only messages from a named sender (not a phone number) that mention an amount of money are kept. Everything else is ignored.',
+        text: 'New incoming SMS, including while the app is closed. If you tap Import, also the date range you choose up to your entire inbox history. Only messages from a named sender (not a phone number) that mention an amount of money are kept. Personal phone-number chats are ignored.',
       },
       {
         heading: 'What stays on this phone',
-        text: 'The original message. It is processed on this phone and the Android app does not upload it. Messages the app is unsure about are kept on this phone until you add or dismiss them.',
+        text: 'Messages the app is unsure about wait on this phone until you add or dismiss them, alongside your local model memory.',
       },
       {
         heading: 'What is uploaded',
@@ -40,7 +40,7 @@ export const CONSENT_COPY: Record<ConsentKind, ConsentCopy> = {
       },
       {
         heading: 'Improving SMS reading (on by default)',
-        text: 'Agreeing also turns on sharing: when you correct an SMS transaction, the bank name, your correction and the wording with names, numbers, links and unknown words removed are saved under your account to improve SMS reading for everyone. You can turn this off in Settings.',
+        text: 'Agreeing also turns on AI training sharing: non-personal financial SMS (sender name and message wording, excluding phone-number chats) and your corrections are saved under your account to train SMS parsing and categorization models. You can turn this off in Settings.',
       },
       {
         heading: 'How it is used',
@@ -74,19 +74,19 @@ export const CONSENT_COPY: Record<ConsentKind, ConsentCopy> = {
   },
   smsSharing: {
     title: 'Help improve SMS reading',
-    intro: 'Share corrected bank messages, with names and numbers removed, to improve lifeOS for everyone.',
+    intro: 'Share financial SMS and your corrections to improve parsing and categorization in lifeOS.',
     points: [
       {
         heading: 'What is sent',
-        text: 'Only when you correct an SMS transaction: the bank name, your correction, and the wording with names, numbers, links and unknown words removed.',
+        text: 'Non-personal bank and wallet SMS (sender name and message text) plus your corrections. Personal messages from phone numbers are excluded.',
       },
       {
         heading: 'What is never sent',
-        text: 'Amounts, account or card numbers, names, merchants, or the original message.',
+        text: 'Personal phone-number SMS conversations.',
       },
       {
         heading: 'Linked to you',
-        text: 'Samples are stored under your account, so they are redacted, not anonymous.',
+        text: 'Training messages are stored under your account so they remain tied to your consent and can be deleted.',
       },
       { heading: 'Your choice', text: 'It turns on when you allow bank SMS access. Turning it off deletes what you shared.' },
     ],
@@ -126,6 +126,19 @@ const storageKey = (userId: string, kind: ConsentKind) =>
 export function hasConsent(userId: string, kind: ConsentKind): boolean {
   try {
     return window.localStorage.getItem(storageKey(userId, kind)) != null;
+  } catch {
+    return false;
+  }
+}
+
+/** True if the user consented to bank SMS under the current or any previous disclosure version. */
+export function hasAnySmsConsent(userId: string, store: Pick<Storage, 'getItem'> = window.localStorage): boolean {
+  try {
+    const currentVersion = KIND_VERSION.sms ?? CONSENT_VERSION;
+    for (let v = 1; v <= currentVersion; v++) {
+      if (store.getItem(`lifeos_consent:v${v}:${userId}:sms`) != null) return true;
+    }
+    return false;
   } catch {
     return false;
   }

@@ -45,17 +45,17 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: 'Bank SMS (Android)',
     paragraphs: [
-      'Only if you allow it. lifeOS reads new incoming SMS, including while closed, and the last 60 days of the inbox if you ask it to import them. It keeps only messages from a named sender (not a phone number) that mention an amount of money, and processes them on your phone.',
-      'The Android app uploads transaction details only: amount, date and time, bank and sender name, merchant or person named, account or card digits, direction and category. It does not upload the message text unless sharing is on, and sharing sends only redacted wording.',
-      'Sharing turns on when you agree to bank SMS access, and you can turn it off in Settings. While it is on, when you correct an SMS transaction, lifeOS sends the bank name, your correction and the wording with names, numbers, links and unknown words removed. It never sends amounts, account or card numbers, names, merchants or the original message. Samples are stored under your account, so they are redacted, not anonymous. Turning sharing off deletes what you shared.',
+      'Only if you allow it. lifeOS reads new incoming SMS, including while closed, and whichever historical range you pick (up to your entire inbox) if you ask it to import them. It keeps only messages from a named sender (not a phone number) that mention an amount of money, and processes them on your phone.',
+      'The Android app uploads transaction details (amount, date and time, bank and sender name, merchant or person named, account or card digits, direction and category) to your Finance ledger.',
+      'Improving SMS reading turns on when you agree to bank SMS access, and you can turn it off in Settings. While it is on, non-personal financial SMS (sender name and message wording, excluding phone-number personal chats) and your corrections are saved under your account to train SMS parsing and categorization models. Turning sharing off stops collection and deletes your training samples and corpus entries.',
       'Bank messages the app is unsure about, including ones in another currency, stay on this phone, encrypted, until you add or dismiss them or sign out. You can export masked copies of bank messages as test samples; they leave the phone only if you share them yourself.',
-      'SMS data is used only to provide budgeting features. It is not sold, used for ads, or used for credit decisions.',
+      'SMS data is used only to provide budgeting features and improve SMS parsing. It is not sold, used for ads, or used for credit decisions.',
     ],
   },
   {
     heading: 'Bank messages sent by a shortcut or automation',
     paragraphs: [
-      'If you set up an iOS Shortcut or another automation that sends a bank message to lifeOS, the full message text is received and stored with the transaction, and may be sent to an AI provider to read it. Remove the automation to stop this.',
+      'If you set up an iOS Shortcut or another automation that sends a bank message to lifeOS, the sender name and full message text are received, stored with the transaction and in your SMS training corpus (including messages skipped by the parser), and may be sent to an AI provider to read it. Remove the automation to stop this.',
     ],
   },
   {

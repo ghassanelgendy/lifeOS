@@ -45,12 +45,17 @@ public final class SmsStore {
 
     /** Queues the candidates for the signed-in user; returns how many were new. */
     public static synchronized int add(Context context, String userId, List<Message> messages) {
+        return add(context, userId, messages, "android_live");
+    }
+
+    /** Queues the candidates with an explicit capture source; returns how many were new. */
+    public static synchronized int add(Context context, String userId, List<Message> messages, String source) {
         JSONArray queue = load(context);
         int added = 0;
         try {
             for (Message m : messages) {
                 if (SmsQueue.isCandidate(m.sender, m.body)
-                        && SmsQueue.add(queue, userId, m.sender, m.body, m.timestamp)) {
+                        && SmsQueue.add(queue, userId, m.sender, m.body, m.timestamp, source)) {
                     added++;
                 }
             }

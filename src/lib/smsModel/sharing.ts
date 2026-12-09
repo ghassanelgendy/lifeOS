@@ -3,7 +3,7 @@
  * default once the user agrees to the bank SMS disclosure, off once they switch it off, and only from the text this phone remembered at import. Free of model code.
  */
 import { isAndroidNative } from '../androidAuth';
-import { hasConsent, revokeConsent, saveConsent } from '../consent';
+import { hasAnySmsConsent, hasConsent, revokeConsent, saveConsent } from '../consent';
 import { supabase } from '../supabase';
 import { readMemory, type LearnableTransaction } from './learning.ts';
 import { redactSms, type SharedTemplate } from './redact.ts';
@@ -118,13 +118,18 @@ export async function enableSharing(userId: string, client: Client = supabase, s
 export async function disableSharing(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<boolean> {
   revokeConsent(userId, 'smsSharing');
   write(userId, { queue: [], revokePending: true, optedOut: true }, store);
+  try {
+    store.setItem(`lifeos_sms_corpus_queue_v1:${userId}`, '[]');
+  } catch {
+    // Storage full or blocked.
+  }
   window.dispatchEvent(new Event(SHARING_CHANGED));
   return retryPendingRevoke(userId, client, store);
 }
 
-/** Turns sharing on for someone who agreed to the bank SMS disclosure and has not switched it off. */
+/** Turns sharing on for someone who agreed to the bank SMS disclosure (including older versions) and has not switched it off. */
 export async function enableSharingByDefault(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<void> {
-  if (!isAndroidNative() || !hasConsent(userId, 'sms')) return;
+  if (!isAndroidNative() || !hasAnySmsConsent(userId, store)) return;
   if (hasConsent(userId, 'smsSharing') || readShareState(userId, store).optedOut) return;
   await enableSharing(userId, client, store);
 }
@@ -133,7 +138,7 @@ export async function enableSharingByDefault(userId: string, client: Client = su
 export async function retryPendingRevoke(userId: string, client: Client = supabase, store: Store = window.localStorage): Promise<boolean> {
   if (!readShareState(userId, store).revokePending) return true;
   try {
-    for (const table of ['sms_training_samples', 'sms_sharing_consent'] as const) {
+    for (const table of ['sms_ai_corpus', 'sms_training_samples', 'sms_sharing_consent'] as const) {
       const { error } = await client.from(table).delete().eq('user_id', userId);
       if (error) return false;
     }

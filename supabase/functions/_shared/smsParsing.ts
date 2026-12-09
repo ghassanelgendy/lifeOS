@@ -42,6 +42,8 @@ export class TransactionParser {
     /(?:transaction\s+to|successful transaction to)\s+\([^)]*\)\s*,?\s*with amount\s+([\d,]+(?:\.\d+)?)\s*EGP/i,
     /(?:transaction\s+of|transaction\s+with)\s+EGP\s*([\d,]+(?:\.\d+)?)/i,
     /(?:amount|مبلغ|بمبلغ)\s*(?:of\s*)?([\d,]+(?:\.\d+)?)\s*(?:EGP|جم|جنيه|جنية)?/i,
+    // Orange Cash Arabic top-up: "تم شحن بنجاح لرقم 01... بقيمة 164.29، رصيدك ..." (no currency on the amount)
+    /(?:بقيمة|بقيمه)\s*([\d,]+(?:\.\d+)?)/,
     /(?:خصم|تم خصم)\s*([\d,]+(?:\.\d+)?)\s*EGP/i,
     /(?:debited|credited)\s+with\s+(?:IPN[^ for]+)?\s*for\s+EGP\s*([\d,]+(?:\.\d+)?)/i,
     /(?:transfer|sent|received)\s+(?:with\s+)?amount\s+(?:of\s+)?EGP\s*([\d,]+(?:\.\d+)?)/i,
@@ -403,6 +405,11 @@ export class TransactionParser {
       data.direction = 'Out';
       const match = /\(([^)]+)\)/.exec(text);
       if (match) data.entity = match[1].trim();
+    } else if (/تم\s+(?:ال)?شحن[^\d]{0,20}(?:لرقم|للرقم|الى رقم|إلى رقم)\s*\d+/.test(text)) {
+      data.type = 'Mobile Top-up';
+      data.direction = 'Out';
+      const match = /(?:لرقم|للرقم|الى رقم|إلى رقم)\s*(\d+)/.exec(text);
+      if (match) data.entity = match[1];
     } else if (/(?:recharged to|successful recharge for)\s+\d+/i.test(lower)) {
       data.type = 'Mobile Top-up';
       data.direction = 'Out';
@@ -480,8 +487,11 @@ export class TransactionParser {
   }
 
   parse(original: string, sender?: string): ParsedTransaction {
-    const message = normalizeDigits(original);
-    const bank = this.detectBank(message, sender);
+    const whole = normalizeDigits(original);
+    // The wallet may only be named in the advert, so the bank is read from the whole message.
+    const bank = this.detectBank(whole, sender);
+    // Everything else is read from the receipt: an advert after it must not supply the amount.
+    const message = withoutTrailingAd(whole);
     let data: Partial<ParsedTransaction>;
 
     switch (bank) {
@@ -543,6 +553,42 @@ export class TransactionParser {
     }
     return out;
   }
+}
+
+/** Wording that confirms money actually moved (an OTP or promo never says this). */
+export const CONFIRMED_MOVEMENT =
+  /\b(?:debited|credited|charged|withdrawn|was used|has been (?:sent|received|transferred|deducted)|you have (?:sent|received)|received money|successful(?:ly)? (?:money )?(?:transaction|transfer|payment|recharged?|cash ?out)|transfer (?:sent|received))\b|تم\s+(?:خصم|إضافة|اضافة|تنفيذ|استلام|إستلام|سحب|تحويل|دفع|سداد|شراء|إيداع|ايداع|(?:ال)?شحن)|استقبلت/i;
+
+/** Advertising wording (discounts, offers, prizes). Receipts can carry an advert after them. */
+export const PROMO_WORDING =
+  /\d+\s*%|\boffers?\b|\bpromo|\bwin\b|\benjoy\b|T&Cs?\b|terms and conditions|عرض|اكسب|تكسب|استمتع|جوائز|جوايز|الشروط والأحكام|احصل على/i;
+
+/**
+ * The receipt part of a message that ends with an advert ("...رقم المعاملة 123.\nعرض مايتفوتش! وفّر
+ * 540 جنيه..."), or the message unchanged. It cuts only where a sentence or line that reads as an
+ * advert starts after a part that already confirms money moved, so a pure promotion is never
+ * turned into something that looks like a receipt. Expects ASCII digits.
+ */
+export function withoutTrailingAd(text: string): string {
+  // Sentence ends: a line break, or . ! ? ؟ followed by space (a decimal point is not followed by space).
+  const boundary = /\n+|[.!؟?](?=\s)\s*/g;
+  let m: RegExpExecArray | null;
+  while ((m = boundary.exec(text))) {
+    const cut = m.index + m[0].length;
+    if (cut >= text.length) break;
+    const head = text.slice(0, cut);
+    const tail = text.slice(cut);
+    // The first sentence of what follows decides whether the rest is an advert.
+    const next = tail.split(/\n|[.!؟?](?=\s)/)[0];
+    if (
+      CONFIRMED_MOVEMENT.test(head) &&
+      (PROMO_WORDING.test(next) || isPromotionQuickFilter(next)) &&
+      !CONFIRMED_MOVEMENT.test(tail)
+    ) {
+      return head.trim();
+    }
+  }
+  return text;
 }
 
 /** Quick filter: promotions/ads (does not affect transaction detection). */

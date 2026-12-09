@@ -14,8 +14,11 @@
  * Pure: no I/O. The raw body never leaves this module except as the parsed fields.
  */
 import {
+  CONFIRMED_MOVEMENT,
+  PROMO_WORDING,
   TransactionParser,
   isPromotionQuickFilter,
+  withoutTrailingAd,
   type ParsedTransaction,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
 import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
@@ -54,20 +57,13 @@ const BODY_INSTITUTIONS: Array<[string, RegExp]> = [
   ['HSBC', /\bHSBC\b/i],
 ];
 
-/** Wording that confirms money actually moved (an OTP or promo never says this). */
-const CONFIRMED_MOVEMENT =
-  /\b(?:debited|credited|charged|withdrawn|was used|has been (?:sent|received|transferred|deducted)|you have (?:sent|received)|received money|successful(?:ly)? (?:money )?(?:transaction|transfer|payment|recharged?|cash ?out)|transfer (?:sent|received))\b|تم\s+(?:خصم|إضافة|اضافة|تنفيذ|استلام|إستلام|سحب|تحويل|دفع|سداد|شراء|إيداع|ايداع)|استقبلت/i;
-
 const OTP_WORDING =
   /\botp\b|one[\s-]?time (?:password|pin|code)|verification code|activation code|passcode|\b(?:login|security) (?:pin|code)\b|لمرة واحدة|رمز التحقق|كود التحقق|كود التفعيل|رمز التفعيل|الرمز السري|الكود السري|كلمة السر المؤقتة|هذا الكود سر/i;
-
-const PROMO_WORDING =
-  /\d+\s*%|\boffers?\b|\bpromo|\bwin\b|\benjoy\b|T&Cs?\b|terms and conditions|عرض|اكسب|تكسب|استمتع|جوائز|جوايز|الشروط والأحكام|احصل على/i;
 
 const IN_WORDING =
   /\bcredited\b|\breceived\b|\bdeposit(?:ed)?\b|\brefund(?:ed)?\b|تم\s+(?:إضافة|اضافة|استلام|إستلام|إيداع|ايداع)|استقبلت/i;
 const OUT_WORDING =
-  /\bcharged\b|\bdebited\b|\bpurchase\b|\bwas used\b|\bwithdrawn\b|\bwithdrawal\b|\bsent\b|\bpaid\b|\bpayment\b|\bsuccessful (?:money )?transfer\b|\brecharged?\b|تم\s+(?:خصم|سحب|تحويل|دفع|سداد|شراء)/i;
+  /\bcharged\b|\bdebited\b|\bpurchase\b|\bwas used\b|\bwithdrawn\b|\bwithdrawal\b|\bsent\b|\bpaid\b|\bpayment\b|\bsuccessful (?:money )?transfer\b|\brecharged?\b|تم\s+(?:خصم|سحب|تحويل|دفع|سداد|شراء|(?:ال)?شحن\s+(?:بنجاح\s+)?(?:لرقم|للرقم|الى|إلى))/i;
 
 function firstIndex(re: RegExp, text: string): number {
   const m = re.exec(text);
@@ -117,7 +113,7 @@ export function describeSms(sender: string, body: string, direction: 'In' | 'Out
 export function extractReference(body: string): string | null {
   const m =
     /(?:ref(?:erence)?(?:\s*(?:no\.?|number|#))?|transaction id|trx id)\s*[:#.]?\s*([A-Za-z0-9-]{4,})/i.exec(body) ??
-    /(?:رقم مرجعي|الرقم المرجعي|رقم العملية)\s*[:#]?\s*([A-Za-z0-9-]{4,})/.exec(body);
+    /(?:رقم مرجعي|الرقم المرجعي|رقم العملية|رقم المعاملة)\s*[:#]?\s*([A-Za-z0-9-]{4,})/.exec(body);
   return m ? m[1] : null;
 }
 
@@ -159,11 +155,13 @@ export function isPhoneNumberSender(sender: string): boolean {
  * declined, not a bank message...). Ignored messages must never create a transaction.
  */
 export function parseBankSms(sender: string, rawBody: string, model?: SmsModel): BankSmsResult {
-  const body = prepareBody(rawBody);
+  const full = prepareBody(rawBody);
   // Banks and wallets send from alphanumeric IDs or short codes. A message from a phone number is
   // a person (or a spoofing attempt) and must never create a transaction.
   if (isPhoneNumberSender(sender)) return { kind: 'ignored', reason: 'personal_sender' };
-  if (!body || !hasCurrency(body)) return { kind: 'ignored', reason: 'not_financial' };
+  if (!full || !hasCurrency(full)) return { kind: 'ignored', reason: 'not_financial' };
+  // A receipt followed by an advert is read without the advert (its prices are not the amount).
+  const body = withoutTrailingAd(full);
   const verdict = classifySms(body);
   if (verdict === 'declined') return { kind: 'ignored', reason: 'declined' };
   if (verdict === 'unreadable') return { kind: 'ignored', reason: 'not_transaction' };
@@ -171,7 +169,7 @@ export function parseBankSms(sender: string, rawBody: string, model?: SmsModel):
 
   // The model reads the message as it arrived, which is also how it learned the owner's corrections.
   const prediction = model?.predict(sender, rawBody.trim());
-  const result = parseWithRules(sender, body, prediction);
+  const result = parseWithRules(sender, body, prediction, full);
   if (!prediction || prediction.kind.confidence < MODEL_CONFIDENCE) return result;
 
   const kind = prediction.kind.value;
@@ -229,14 +227,15 @@ function fromModel(sender: string, body: string, prediction: SmsPrediction, verd
   };
 }
 
-function parseWithRules(sender: string, body: string, prediction?: SmsPrediction): BankSmsResult {
+function parseWithRules(sender: string, body: string, prediction?: SmsPrediction, full: string = body): BankSmsResult {
   const confirmed = CONFIRMED_MOVEMENT.test(body);
   if (OTP_WORDING.test(body) && !confirmed) return { kind: 'ignored', reason: 'otp' };
   // Receipts often end with an advert, so wording that confirms movement wins.
   if (isPromotionQuickFilter(body) && !confirmed) return { kind: 'ignored', reason: 'promotion' };
   if (PROMO_WORDING.test(body) && !confirmed) return { kind: 'ignored', reason: 'promotion' };
 
-  const parsed = parser.parse(body);
+  // The whole message, so a wallet named only in the advert is still detected.
+  const parsed = parser.parse(full);
   if (parsed.skipInsert) return { kind: 'ignored', reason: 'not_transaction' };
   if (parsed.type === 'Declined' || parsed.direction === 'None') return { kind: 'ignored', reason: 'declined' };
 
@@ -246,7 +245,7 @@ function parseWithRules(sender: string, body: string, prediction?: SmsPrediction
   const refined: ParsedTransaction = { ...parsed };
 
   // Bank: the sender ID is the most reliable signal. The shared parser falls back to "QNB".
-  const institution = detectInstitution(sender, body);
+  const institution = detectInstitution(sender, full);
   const modelBank = confident(prediction?.bank);
   if (institution) refined.bank = institution;
   // The shared parser's "QNB" is a fallback guess; prefer the model when nothing names a bank.

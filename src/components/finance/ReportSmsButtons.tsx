@@ -3,6 +3,7 @@ import { useDeleteTransaction } from '../../hooks/useFinance';
 import { translateUiPhrase } from '../../lib/i18n';
 import { useUIStore } from '../../stores/useUIStore';
 import { flushSamples, previewSample, queueSample } from '../../lib/smsModel/sharing';
+import { updateCorpusFromTransaction } from '../../lib/smsModel/corpus';
 import type { Transaction } from '../../types/schema';
 
 /** For users who share corrections: report a wrongly imported SMS, seeing exactly what is sent. */
@@ -18,6 +19,7 @@ export function ReportSmsButtons({ transaction, onDeleted }: { transaction: Tran
     const question = 'Delete this transaction and share the redacted text?';
     if (!window.confirm(translateUiPhrase(question, lang) ?? question)) return;
     if (queueSample(user.id, transaction, { kind, direction: null })) void flushSamples(user.id);
+    void updateCorpusFromTransaction(user.id, transaction, { kind, direction: null });
     remove.mutate(transaction.id, { onSuccess: onDeleted });
   };
 

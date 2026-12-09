@@ -248,6 +248,36 @@ describe('ingestPendingSms', () => {
     expect(w.inserted[0].type).toBe('income');
     expect(w.inserted[0].category).toBe('other_income');
   });
+
+  it('collects recorded, review, ignored, and duplicate financial SMS for AI corpus while skipping phone senders', async () => {
+    const collectCorpus = vi.fn().mockRejectedValueOnce(new Error('corpus offline'));
+    const w = world();
+    w.deps.seen.add([resolvedKey('dup-resolved')]);
+    w.push(
+      sms(TRANSACTION_SAMPLES.cibCardPurchaseEn, 'rec', { source: 'android_backfill' }),
+      sms(IGNORED_SAMPLES.otpWithAmountEn, 'otp', { source: 'android_backfill' }),
+      sms(IGNORED_SAMPLES.promoWalletAr, 'promo', { source: 'android_backfill' }),
+      sms(UNSEEN, 'rev', { source: 'android_backfill' }),
+      sms(TRANSACTION_SAMPLES.qnbCardPurchaseEn, 'dup-resolved', { source: 'android_backfill' }),
+      { id: 'pers', userId: 'user-1', sender: '+201001234567', body: 'Sent EGP 50', timestamp: AT, source: 'android_backfill' },
+    );
+
+    // Must not fail transaction ingestion even when collectCorpus rejects.
+    const result = await ingestPendingSms({ ...w.deps, collectCorpus });
+    expect(result).toMatchObject({ imported: 1, review: 1, ignored: 3, duplicates: 1 });
+    expect(collectCorpus).toHaveBeenCalledTimes(1);
+    const collected = collectCorpus.mock.calls[0][0] as Array<{ sender: string; triage_kind: string; source: string }>;
+    expect(collected.map((c) => [c.sender, c.triage_kind, c.source])).toEqual(
+      expect.arrayContaining([
+        ['CIB', 'record', 'android_backfill'],
+        [IGNORED_SAMPLES.otpWithAmountEn.sender, 'ignore', 'android_backfill'],
+        [IGNORED_SAMPLES.promoWalletAr.sender, 'ignore', 'android_backfill'],
+        ['NILEVERA', 'review', 'android_backfill'],
+        [TRANSACTION_SAMPLES.qnbCardPurchaseEn.sender, 'record', 'android_backfill'],
+      ]),
+    );
+    expect(collected.some((c) => c.sender === '+201001234567')).toBe(false);
+  });
 });
 
 const UNSEEN: SmsSample = {

@@ -5,6 +5,7 @@ import {
   TransactionParser,
   categorizeParsedTransaction,
   isPromotionQuickFilter,
+  withoutTrailingAd,
   resolveCashFlow,
   type TransactionRule,
 } from '../_shared/smsParsing.ts';
@@ -30,6 +31,64 @@ function getMessageFromBody(body: Record<string, unknown>): string | null {
     if (typeof v === 'string' && v.trim()) return v.trim();
   }
   return null;
+}
+
+/** Get sender from body – iOS Shortcuts may pass sender, Sender, from, or From. */
+function getSenderFromBody(body: Record<string, unknown>): string | undefined {
+  for (const k of ['sender', 'Sender', 'from', 'From']) {
+    const v = body[k];
+    if (typeof v === 'string' && v.trim()) return v.trim();
+  }
+  return undefined;
+}
+
+function corpusDirection(value: unknown): 'In' | 'Out' | 'None' | null {
+  return value === 'In' || value === 'Out' || value === 'None' ? value : null;
+}
+
+async function recordSmsCorpus(
+  client: ReturnType<typeof createClient>,
+  entry: {
+    user_id: string;
+    sender: string;
+    body: string;
+    triage_kind: 'record' | 'review' | 'ignore' | 'skipped' | 'unknown';
+    triage_reason?: string | null;
+    parsed_bank?: string | null;
+    parsed_type?: string | null;
+    parsed_direction?: 'In' | 'Out' | 'None' | null;
+    parsed_amount?: number | null;
+    parsed_currency?: string | null;
+    parsed_entity?: string | null;
+    parsed_category?: string | null;
+  }
+): Promise<void> {
+  const cleanBody = entry.body.trim().slice(0, 4000);
+  if (!cleanBody) return;
+  try {
+    const { error } = await client.from('sms_ai_corpus').upsert(
+      {
+        user_id: entry.user_id,
+        sender: entry.sender.trim(),
+        body: cleanBody,
+        source: 'ios_shortcut',
+        received_at: new Date().toISOString(),
+        triage_kind: entry.triage_kind,
+        triage_reason: entry.triage_reason ?? null,
+        parsed_bank: entry.parsed_bank ?? null,
+        parsed_type: entry.parsed_type ?? null,
+        parsed_direction: entry.parsed_direction ?? null,
+        parsed_amount: entry.parsed_amount ?? null,
+        parsed_currency: entry.parsed_currency ?? null,
+        parsed_entity: entry.parsed_entity ?? null,
+        parsed_category: entry.parsed_category ?? null,
+      },
+      { onConflict: 'user_id,content_hash', ignoreDuplicates: true }
+    );
+    if (error) console.warn('[process-sms] corpus upsert warning:', error.message);
+  } catch (err) {
+    console.warn('[process-sms] corpus upsert failed:', err);
+  }
 }
 
 /** Get user id from body – accept user_id or userId. */
@@ -97,7 +156,7 @@ serve(async (req: Request) => {
     const body = await parseIncoming(req);
     const message = getMessageFromBody(body);
     const userId = getUserIdFromBody(body);
-    const sender = typeof body.sender === 'string' ? body.sender : undefined;
+    const sender = getSenderFromBody(body);
     const rawSms = typeof body.rawSms === 'string' ? body.rawSms : undefined;
     const deviceInfo = body.deviceInfo;
 
@@ -116,10 +175,21 @@ serve(async (req: Request) => {
       );
     }
 
+    const corpusBody = rawSms ?? message;
     console.log('Processing SMS:', { sender, messageLength: message.length, userId });
 
+    // A receipt can end with an advert: the promotion check and the amount look at the receipt only.
+    const receipt = withoutTrailingAd(normalizeDigits(message));
+
     // Skip promotions (marketing, offers, subscription prompts) — does not affect transaction detection
-    if (isPromotionQuickFilter(message)) {
+    if (isPromotionQuickFilter(receipt)) {
+      await recordSmsCorpus(supabaseClient, {
+        user_id: userId,
+        sender: sender ?? '',
+        body: corpusBody,
+        triage_kind: 'skipped',
+        triage_reason: 'promotion',
+      });
       return new Response(
         JSON.stringify({
           success: true,
@@ -133,6 +203,8 @@ serve(async (req: Request) => {
     // Parse the transaction (passing SMS sender header so unknown banks auto-detect accurately)
     const parser = new TransactionParser();
     const parsed = parser.parse(message, sender);
+    const detectedBank = parsed.bank && parsed.bank.toLowerCase() !== 'unknown' ? parsed.bank : null;
+    const corpusSender = sender ?? detectedBank ?? '';
 
     console.log('Parsed transaction:', { bank: parsed.bank, type: parsed.type, verdict: parsed.verdict });
 
@@ -144,6 +216,16 @@ serve(async (req: Request) => {
           : parsed.verdict === 'unreadable'
             ? 'Message text is unreadable (reversed): not recorded.'
             : 'Message is not a transaction (e.g. OTP, PIN update).';
+      await recordSmsCorpus(supabaseClient, {
+        user_id: userId,
+        sender: corpusSender,
+        body: corpusBody,
+        triage_kind: 'skipped',
+        triage_reason: parsed.verdict ?? 'skip_insert',
+        parsed_bank: detectedBank,
+        parsed_type: parsed.type || null,
+        parsed_direction: corpusDirection(parsed.direction),
+      });
       return new Response(
         JSON.stringify({
           success: true,
@@ -157,12 +239,23 @@ serve(async (req: Request) => {
 
     // The ledger has no currency column: anything not read as an amount in pounds is not saved.
     const amount = Number(parsed.amount ?? NaN);
-    const problem = amount > 0 ? unsafeAmount(normalizeDigits(message), amount) : 'not_amount';
+    const problem = amount > 0 ? unsafeAmount(receipt, amount) : 'not_amount';
     if (problem) {
       const reason =
         problem === 'foreign_currency'
           ? 'Not clearly in Egyptian pounds: not recorded. Add it by hand.'
           : 'No amount found: not recorded.';
+      await recordSmsCorpus(supabaseClient, {
+        user_id: userId,
+        sender: corpusSender,
+        body: corpusBody,
+        triage_kind: 'skipped',
+        triage_reason: problem,
+        parsed_bank: detectedBank,
+        parsed_type: parsed.type || null,
+        parsed_direction: corpusDirection(parsed.direction),
+        parsed_amount: Number.isFinite(amount) && amount > 0 ? amount : null,
+      });
       return new Response(
         JSON.stringify({ success: true, skipped: true, reason, parsed: { bank: parsed.bank, type: parsed.type } }),
         { headers: { ...corsHeaders, 'Content-Type': 'application/json' }, status: 200 }
@@ -201,6 +294,20 @@ serve(async (req: Request) => {
 
     if (duplicates.length > 0) {
       console.log('Duplicate detected:', duplicates[0].id);
+      await recordSmsCorpus(supabaseClient, {
+        user_id: userId,
+        sender: corpusSender,
+        body: corpusBody,
+        triage_kind: 'record',
+        triage_reason: 'duplicate',
+        parsed_bank: detectedBank,
+        parsed_type: parsed.type || null,
+        parsed_direction: corpusDirection(parsed.direction),
+        parsed_amount: amount,
+        parsed_currency: 'EGP',
+        parsed_entity: parsed.entity || null,
+        parsed_category: category,
+      });
       return new Response(
         JSON.stringify({
           success: true,
@@ -258,6 +365,20 @@ serve(async (req: Request) => {
     const insertedData = insertedDataRaw as InsertedTransaction;
 
     console.log('Transaction inserted:', insertedData.id);
+    await recordSmsCorpus(supabaseClient, {
+      user_id: userId,
+      sender: corpusSender,
+      body: corpusBody,
+      triage_kind: 'record',
+      triage_reason: null,
+      parsed_bank: finalBank,
+      parsed_type: finalTransactionType,
+      parsed_direction: corpusDirection(parsed.direction),
+      parsed_amount: finalAmount,
+      parsed_currency: 'EGP',
+      parsed_entity: finalEntity,
+      parsed_category: category,
+    });
 
     // Auto-register detected bank in `user_banks` so users never have to add banks manually
     const ensureUserBank = async (bankName: string | null | undefined) => {

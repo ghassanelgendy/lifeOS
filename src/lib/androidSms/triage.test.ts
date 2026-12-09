@@ -69,6 +69,14 @@ describe('triageSms', () => {
     expect(triageSms('+٢٠١٠٠١٢٣٤٥٦٧', UNSEEN, says('transaction'))).toEqual({ kind: 'ignore', reason: 'personal_sender' });
   });
 
+  it('records a receipt that ends with an advert, with the receipt amount', () => {
+    const { sender, body } = TRANSACTION_SAMPLES.orangeCashTopUpWithAdAr;
+    const t = triageSms(sender, body, model);
+    expect(t).toMatchObject({ kind: 'record', result: { amount: 164.29, parsed: { type: 'Mobile Top-up', direction: 'Out' } } });
+    // A new sender is reviewed, and the review is prefilled from the receipt, not the advert's 540.
+    expect(triageSms('ORNGWLT', body)).toMatchObject({ kind: 'review', reading: { amount: 164.29 } });
+  });
+
   it('never offers a foreign amount as pounds', () => {
     const result = triageSms('CIB', 'Your card was charged for SAR 189.25 at PHARMACY');
     expect(result).toMatchObject({ kind: 'review', reason: 'foreign_currency', reading: { amount: null, originalAmount: 189.25, currency: 'SAR' } });

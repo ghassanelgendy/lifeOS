@@ -37,7 +37,7 @@ export function SmsSharingToggle() {
     <div className="basis-full space-y-1">
       <label className="flex min-h-12 items-center gap-2 text-sm">
         <input type="checkbox" checked={on} disabled={busy} onChange={(e) => void change(e.target.checked)} />
-        <span>Share corrected messages (redacted) to improve SMS reading</span>
+        <span>Share bank SMS to improve SMS reading and categorization</span>
       </label>
       {failed && (
         <p role="alert" className="text-xs text-destructive">

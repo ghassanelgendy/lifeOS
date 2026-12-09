@@ -4,7 +4,7 @@
  */
 import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
 import { classifySms } from '../../../supabase/functions/_shared/smsGuard.ts';
-import { TransactionParser, type ParsedTransaction } from '../../../supabase/functions/_shared/smsParsing.ts';
+import { TransactionParser, withoutTrailingAd, type ParsedTransaction } from '../../../supabase/functions/_shared/smsParsing.ts';
 import type { SmsModel } from '../smsModel/model.ts';
 import type { PersonalPrediction } from '../smsModel/personal.ts';
 import {
@@ -64,8 +64,10 @@ const asDirection = (value: string | null | undefined): Direction | null => (val
 export function triageSms(sender: string, rawBody: string, model?: SmsModel, trusted?: TrustedDirection): Triage {
   const ignore = (reason: BankSmsIgnoreReason): Triage => ({ kind: 'ignore', reason });
   if (isPhoneNumberSender(sender)) return ignore('personal_sender');
-  const body = prepareBody(rawBody);
-  if (!body || !hasCurrency(body)) return ignore('not_financial');
+  const full = prepareBody(rawBody);
+  if (!full || !hasCurrency(full)) return ignore('not_financial');
+  // Read a receipt without the advert that can follow it (the advert's prices are not the amount).
+  const body = withoutTrailingAd(full);
   const verdict = classifySms(body);
   // The guard's declines never become money, and are not offered for review either.
   if (verdict === 'declined') return ignore('declined');

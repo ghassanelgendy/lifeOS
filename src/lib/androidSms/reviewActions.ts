@@ -5,6 +5,7 @@
 import type { ParsedTransaction } from '../../../supabase/functions/_shared/smsParsing.ts';
 import { recordSmsCorrection, recordSmsVerdict, rememberMessages, trustFormat } from '../smsModel/learning.ts';
 import { flushSamples, queueSample, type SampleLabel } from '../smsModel/sharing.ts';
+import { updateCorpusOwnerLabel } from '../smsModel/corpus.ts';
 import { fallbackType } from './bankSms';
 import type { SeenStore } from './dedup';
 import { dedupWindow, existingMatch, resolvedKey, smsRow, type SmsIngestDeps, type SmsTransactionInsert } from './ingest';
@@ -94,6 +95,11 @@ async function record(item: ReviewItem, decision: ReviewDecision, deps: ReviewDe
     if (item.direction && item.direction !== decision.direction) {
       share(deps.userId, item.key, { kind: 'transaction', direction: decision.direction });
     }
+    void updateCorpusOwnerLabel(deps.userId, item.sender, item.body, {
+      kind: 'transaction',
+      direction: decision.direction,
+      category: decision.category,
+    });
   }
 
   deps.seen.add([item.key, resolvedKey(item.id)]);
@@ -106,6 +112,7 @@ export async function dismissReview(item: ReviewItem, kind: 'other' | 'declined'
   rememberMessages(deps.userId, [{ ...message, key: item.key }]);
   recordSmsVerdict(deps.userId, item.key, { ...message, entity: item.rules?.entity ?? item.entity }, kind);
   share(deps.userId, item.key, { kind, direction: null });
+  void updateCorpusOwnerLabel(deps.userId, item.sender, item.body, { kind, direction: null });
   deps.seen.add([item.key, resolvedKey(item.id)]);
   await deps.store.remove([item.id]);
 }

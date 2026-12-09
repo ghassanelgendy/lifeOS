@@ -69,6 +69,25 @@ export interface AndroidCompletedLockscreenAction {
   date?: string;
 }
 
+export interface BackfillSmsChunkOptions {
+  sinceMillis: number;
+  cursorDate?: number;
+  cursorId?: number;
+  maxScan?: number;
+  maxCandidates?: number;
+  includeTotal?: boolean;
+}
+
+export interface BackfillSmsChunkResult {
+  scanned: number;
+  candidates: number;
+  queued: number;
+  totalInRange?: number;
+  nextCursorDate: number;
+  nextCursorId: number;
+  hasMore: boolean;
+}
+
 export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   configure(options: NativeBridgeConfig): Promise<{ configured: boolean; userId: string }>;
   clearSession(): Promise<void>;
@@ -81,8 +100,10 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   getPendingSms(options: { limit: number }): Promise<{ messages: PendingSms[] }>;
   /** Removes processed messages from the device queue. */
   ackSms(options: { ids: string[] }): Promise<void>;
-  /** Queues likely bank messages from the last `days` days of the inbox (needs READ_SMS). */
+  /** Queues likely bank messages from the last `days` days (or 0 = All time) of the inbox (needs READ_SMS). */
   backfillSms(options: { days: number }): Promise<{ scanned: number; queued: number }>;
+  /** Cursor-paginated inbox backfill for full historical sync with progress. Missing in older APKs. */
+  backfillSmsChunk?(options: BackfillSmsChunkOptions): Promise<BackfillSmsChunkResult>;
   addListener(event: 'smsPending', listener: () => void): Promise<{ remove: () => Promise<void> }>;
   addListener(
     event: 'mediaAction',

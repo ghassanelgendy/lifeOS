@@ -259,7 +259,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         }
     }
 
-    /** One-off, user-initiated import of the last N days of the inbox into the on-device queue. */
+    /** User-initiated import of the last N days (or 0 = All time) of the inbox into the on-device queue. */
     @PluginMethod
     public void backfillSms(PluginCall call) {
         final Context context = getContext().getApplicationContext();
@@ -270,17 +270,60 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         }
         final NativeConfig config = NativeConfig.load(context);
         if (!config.isComplete()) { call.reject("Not signed in"); return; }
-        final int days = Math.max(1, Math.min(60, call.getInt("days", 60)));
+        final int requestedDays = call.getInt("days", 60);
+        final long sinceMillis = requestedDays <= 0
+                ? 0L
+                : System.currentTimeMillis() - TimeUnit.DAYS.toMillis(Math.min(36500, requestedDays));
         syncExecutor.execute(() -> {
             try {
-                List<SmsStore.Message> inbox =
-                        SmsInbox.since(context, System.currentTimeMillis() - TimeUnit.DAYS.toMillis(days));
+                List<SmsStore.Message> inbox = SmsInbox.since(context, sinceMillis);
                 JSObject ret = new JSObject();
                 ret.put("scanned", inbox.size());
-                ret.put("queued", SmsStore.add(context, config.userId, inbox));
+                ret.put("queued", SmsStore.add(context, config.userId, inbox, "android_backfill"));
                 call.resolve(ret);
             } catch (Exception e) {
                 Log.e(TAG, "SMS backfill failed", e);
+                call.reject("Could not read the SMS inbox");
+            }
+        });
+    }
+
+    /** Chunked, cursor-paginated inbox import for full historical sync with progress updates. */
+    @PluginMethod
+    public void backfillSmsChunk(PluginCall call) {
+        final Context context = getContext().getApplicationContext();
+        if (ContextCompat.checkSelfPermission(context, Manifest.permission.READ_SMS)
+                != PackageManager.PERMISSION_GRANTED) {
+            call.reject("SMS permission is not granted");
+            return;
+        }
+        final NativeConfig config = NativeConfig.load(context);
+        if (!config.isComplete()) { call.reject("Not signed in"); return; }
+        final JSObject data = call.getData();
+        final long sinceMillis = Math.max(0L, data != null ? data.optLong("sinceMillis", 0L) : 0L);
+        final long cursorDate = Math.max(0L, data != null ? data.optLong("cursorDate", 0L) : 0L);
+        final long cursorId = Math.max(0L, data != null ? data.optLong("cursorId", 0L) : 0L);
+        final int maxScan = Math.max(50, Math.min(1000, call.getInt("maxScan", 500)));
+        final int maxCandidates = Math.max(50, Math.min(500, call.getInt("maxCandidates", 200)));
+        final boolean includeTotal = Boolean.TRUE.equals(call.getBoolean("includeTotal", false));
+
+        syncExecutor.execute(() -> {
+            try {
+                int totalInRange = includeTotal ? SmsInbox.countSince(context, sinceMillis) : -1;
+                SmsInbox.Page page = SmsInbox.page(
+                        context, sinceMillis, cursorDate, cursorId, maxScan, maxCandidates);
+                int queued = SmsStore.add(context, config.userId, page.messages, "android_backfill");
+                JSObject ret = new JSObject();
+                ret.put("scanned", page.scanned);
+                ret.put("candidates", page.messages.size());
+                ret.put("queued", queued);
+                ret.put("nextCursorDate", page.nextCursorDate);
+                ret.put("nextCursorId", page.nextCursorId);
+                ret.put("hasMore", page.hasMore);
+                if (includeTotal) ret.put("totalInRange", totalInRange);
+                call.resolve(ret);
+            } catch (Exception e) {
+                Log.e(TAG, "Chunked SMS backfill failed", e);
                 call.reject("Could not read the SMS inbox");
             }
         });

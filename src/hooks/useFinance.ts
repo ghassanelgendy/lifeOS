@@ -12,6 +12,7 @@ import { recordSmsCorrection } from '../lib/smsModel/learning';
 import type { SmsTransactionInsert } from '../lib/androidSms/ingest';
 import type { TransactionRule } from '../../supabase/functions/_shared/smsParsing.ts';
 import { flushSamples, queueSample } from '../lib/smsModel/sharing';
+import { updateCorpusFromTransaction } from '../lib/smsModel/corpus';
 import { analyzeLedger, cashDirection, cashFlowFilter } from '../lib/finance/ledger';
 import { saveLearnedRule } from '../lib/finance/learnRule';
 import { applyCategories, fetchRecatHistory, type CategoryChange } from '../lib/finance/recategorize';
@@ -212,13 +213,20 @@ export function useCreateTransaction() {
 
 /** What on-device SMS import needs before inserting: rows to dedup against and the user's rules. */
 export async function fetchSmsImportContext(userId: string, from: string, to: string) {
-  const [existing, rules] = await Promise.all([
+  const pageSize = 1000;
+  const fetchExistingPage = (offset: number) =>
     supabase
       .from('transactions')
       .select('amount,date,time,type,direction,account,source,processing_notes')
       .eq('user_id', userId)
       .gte('date', from)
-      .lte('date', to),
+      .lte('date', to)
+      .order('date', { ascending: true })
+      .order('id', { ascending: true })
+      .range(offset, offset + pageSize - 1);
+
+  const [firstExisting, rules] = await Promise.all([
+    fetchExistingPage(0),
     supabase
       .from('transaction_rules')
       .select('*')
@@ -228,10 +236,22 @@ export async function fetchSmsImportContext(userId: string, from: string, to: st
       .order('updated_at', { ascending: false }),
   ]);
   // Without the existing rows we can't dedup, so fail and retry later.
-  if (existing.error) throw existing.error;
+  if (firstExisting.error) throw firstExisting.error;
   if (rules.error) throw rules.error;
+
+  const existing = [...(firstExisting.data ?? [])];
+  if (existing.length === pageSize) {
+    for (let offset = pageSize; ; offset += pageSize) {
+      const next = await fetchExistingPage(offset);
+      if (next.error) throw next.error;
+      const rows = next.data ?? [];
+      existing.push(...rows);
+      if (rows.length < pageSize) break;
+    }
+  }
+
   return {
-    existing: (existing.data ?? []) as ExistingSmsRow[],
+    existing: existing as ExistingSmsRow[],
     rules: (rules.data ?? []) as TransactionRule[],
   };
 }
@@ -302,6 +322,16 @@ export function useUpdateTransaction() {
         recordSmsCorrection(user.id, prev, data);
         if (prev && (data.direction === 'In' || data.direction === 'Out') && data.direction !== prev.direction) {
           if (queueSample(user.id, prev, { kind: 'transaction', direction: data.direction })) void flushSamples(user.id);
+        }
+        if (prev?.source === 'sms' && (data.direction !== undefined || data.category !== undefined)) {
+          const direction =
+            data.direction === 'In' || data.direction === 'Out'
+              ? data.direction
+              : prev.direction === 'In' || prev.direction === 'Out'
+                ? prev.direction
+                : null;
+          const category = data.category ?? prev.category ?? null;
+          void updateCorpusFromTransaction(user.id, prev, { kind: 'transaction', direction, category });
         }
       }
 

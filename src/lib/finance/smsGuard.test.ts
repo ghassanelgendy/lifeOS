@@ -4,8 +4,11 @@ import {
   TransactionParser,
   categorizeParsedTransaction,
   getDefaultCategory,
+  isPromotionQuickFilter,
+  withoutTrailingAd,
   type ParsedTransaction,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
+import { moneyMentions, movedAmount, unsafeAmount } from '../../../supabase/functions/_shared/money.ts';
 import { parseBankSms } from '../androidSms/bankSms';
 import { TRANSACTION_SAMPLES } from '../androidSms/smsSamples';
 import { examplesFromHistory } from '../smsModel/history';
@@ -148,6 +151,38 @@ describe('TransactionParser guardrails', () => {
     expect(ref.direction).toBe('In');
     expect(ref.cashFlow).toBe('Cash In (+)');
     expect(categorizeParsedTransaction(ref, []).type).toBe('income');
+  });
+});
+
+describe('receipts followed by an advert (process-sms reads them like the app)', () => {
+  const { body } = TRANSACTION_SAMPLES.orangeCashTopUpWithAdAr;
+
+  it('reads the amount, type and number from the receipt, with or without a sender', () => {
+    for (const sender of ['Orange Cash', undefined]) {
+      const parsed = new TransactionParser().parse(body, sender);
+      expect([parsed.bank, parsed.type, parsed.direction, parsed.amount, parsed.entity, parsed.skipInsert]).toEqual([
+        'Orange Cash', 'Mobile Top-up', 'Out', '164.29', '01001234567', undefined,
+      ]);
+    }
+  });
+
+  it('keeps the advert out of the amount checks the edge function runs', () => {
+    const receipt = withoutTrailingAd(body);
+    expect(receipt.endsWith('رقم المعاملة 25000012345678.')).toBe(true);
+    expect(isPromotionQuickFilter(receipt)).toBe(false);
+    expect(unsafeAmount(receipt, 164.29)).toBeNull();
+    // The balance is never the amount; the advert's 540 is gone.
+    expect(movedAmount(moneyMentions(receipt))).toBeNull();
+    expect(movedAmount(moneyMentions(body))?.value).toBe(540);
+  });
+
+  it('does not turn a promotion, an OTP or a decline into a receipt', () => {
+    const promo = 'عرض خاص! وفّر 540 جنيه. اشترك الآن بخصم 65%';
+    expect(withoutTrailingAd(promo)).toBe(promo);
+    const otp = 'رمز التحقق لعملية بمبلغ 500 جنيه هو 112233.\nعرض: خصم 20% على مشترياتك';
+    expect(withoutTrailingAd(otp)).toBe(otp);
+    const declined = `${ARABIC_DECLINED[0]}.\nعرض مايتفوتش! وفّر 540 جنيه`;
+    expect(new TransactionParser().parse(declined, 'NBE').skipInsert).toBe(true);
   });
 });
 

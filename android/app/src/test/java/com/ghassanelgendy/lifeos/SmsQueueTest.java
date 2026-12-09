@@ -28,6 +28,9 @@ public class SmsQueueTest {
     public void queuesEgyptianAndEnglishBankAlerts() {
         assertTrue(SmsQueue.isCandidate("CIB", "Your card ending 1234 was debited by EGP 450.00 at Talabat."));
         assertTrue(SmsQueue.isCandidate("NBE", "تم خصم مبلغ 1,250.50 جنيه من بطاقتك لدى كارفور"));
+        // Orange Cash top-up: the amount has no currency beside it, only the balance does.
+        assertTrue(SmsQueue.isCandidate("Orange Cash",
+                "تم شحن بنجاح لرقم 01001234567 بقيمة 164.29، رصيدك الحالي 155.80 جنيه، رقم المعاملة 25000012345678."));
         assertTrue(SmsQueue.isCandidate("InstaPay", "You received EGP 2000 via InstaPay transfer from Ahmed"));
         assertTrue(SmsQueue.isCandidate("VF-Cash", "تم تحويل 350 جنيه من محفظتك فودافون كاش"));
         assertTrue(SmsQueue.isCandidate("QNB", "Purchase of 99.00 EGP approved at Amazon EG"));
@@ -67,6 +70,9 @@ public class SmsQueueTest {
         assertEquals(2, queue.length());
         assertEquals("user-1", queue.getJSONObject(0).getString("userId"));
         assertEquals(60_000L, queue.getJSONObject(0).getLong("timestamp"));
+        assertEquals("android_live", queue.getJSONObject(0).getString("source"));
+        assertTrue(SmsQueue.add(queue, "user-1", "CIB", BODY, 180_000L, "android_backfill"));
+        assertEquals("android_backfill", queue.getJSONObject(2).getString("source"));
     }
 
     @Test

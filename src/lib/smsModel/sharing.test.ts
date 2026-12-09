@@ -54,8 +54,10 @@ describe('shared samples', () => {
     remember();
     saveConsent(USER, 'smsSharing');
     queueSample(USER, imported, label);
+    window.localStorage.setItem(`lifeos_sms_corpus_queue_v1:${USER}`, JSON.stringify([{ sender: 'QNB', body: 'x' }]));
     expect(await disableSharing(USER, client({ message: 'offline' }))).toBe(false);
     expect(readShareState(USER)).toEqual({ queue: [], revokePending: true, optedOut: true });
+    expect(window.localStorage.getItem(`lifeos_sms_corpus_queue_v1:${USER}`)).toBe('[]');
     expect(queueSample(USER, imported, label)).toBe(false);
     expect(await retryPendingRevoke(USER, client(null))).toBe(true);
     expect(readShareState(USER).revokePending).toBe(false);
@@ -78,10 +80,10 @@ describe('default-on sharing', () => {
     expect(hasConsent(USER, 'smsSharing')).toBe(false);
   });
 
-  it('does not count agreement to the older disclosure', async () => {
+  it('enrolls existing accounts that agreed to an earlier SMS disclosure version unless opted out', async () => {
     window.localStorage.setItem(`lifeos_consent:v1:${USER}:sms`, '2026-12-01');
     await enableSharingByDefault(USER, client(null));
-    expect(hasConsent(USER, 'smsSharing')).toBe(false);
+    expect(hasConsent(USER, 'smsSharing')).toBe(true);
   });
 });
 

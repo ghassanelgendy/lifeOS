@@ -16,6 +16,8 @@ import { triageSms, type SmsReading, type TrustedDirection } from './triage';
 import { matchesExistingRow, smsDedupKey, type ExistingSmsRow, type SeenStore } from './dedup';
 import type { SmsModel } from '../smsModel/model.ts';
 import type { PersonalPrediction } from '../smsModel/personal.ts';
+import { MODEL_VERSION } from '../smsModel/sharing.ts';
+import type { CorpusSource, SmsCorpusEntry } from '../smsModel/corpus.ts';
 
 export interface PendingSms {
   id: string;
@@ -25,6 +27,8 @@ export interface PendingSms {
   body: string;
   /** SMS timestamp, epoch ms. */
   timestamp: number;
+  /** Native capture source (`android_live` or `android_backfill`). */
+  source?: 'android_live' | 'android_backfill';
 }
 
 export type SmsTransactionInsert = CreateInput<Transaction> & {
@@ -51,6 +55,8 @@ export interface SmsIngestDeps {
   loadModel?(): Promise<SmsModel>;
   /** Keeps imported message texts on the device so later corrections can teach the model. */
   remember?(messages: Array<{ key: string; sender: string; body: string }>): void;
+  /** Captures every non-personal financial SMS (recorded, review, ignored, duplicate) for AI training. */
+  collectCorpus?(entries: SmsCorpusEntry[]): Promise<unknown> | void;
 }
 
 /** Below this the learned category is not used. */
@@ -157,10 +163,48 @@ export function existingMatch(
   );
 }
 
+function buildCorpusEntry(
+  sms: PendingSms,
+  triage: ReturnType<typeof triageSms>,
+  overrideReason?: string | null,
+  parsedCategory?: string | null,
+): SmsCorpusEntry | null {
+  if (triage.kind === 'ignore' && triage.reason === 'personal_sender') return null;
+  const source: CorpusSource = sms.source === 'android_backfill' ? 'android_backfill' : 'android_live';
+  const receivedAt = Number.isFinite(sms.timestamp) ? new Date(sms.timestamp).toISOString() : null;
+  const base: SmsCorpusEntry = {
+    sender: sms.sender,
+    body: sms.body.trim(),
+    source,
+    received_at: receivedAt,
+    triage_kind: triage.kind,
+    triage_reason: overrideReason !== undefined ? overrideReason : triage.kind === 'record' ? null : triage.reason,
+    model_version: MODEL_VERSION,
+  };
+  if (triage.kind === 'ignore') return base;
+  const parsed = triage.kind === 'record' ? triage.result.parsed : triage.reading.parsed;
+  const amount =
+    triage.kind === 'record'
+      ? triage.result.amount
+      : (triage.reading.rules?.amount ?? triage.reading.amount ?? triage.reading.originalAmount ?? null);
+  const currency = triage.kind === 'record' ? triage.result.currency : triage.reading.currency;
+  return {
+    ...base,
+    parsed_bank: parsed.bank === 'Unknown' ? null : parsed.bank,
+    parsed_type: parsed.type === 'Unknown' ? null : parsed.type,
+    parsed_direction: parsed.direction === 'In' || parsed.direction === 'Out' ? parsed.direction : 'None',
+    parsed_amount: amount,
+    parsed_currency: currency ?? null,
+    parsed_entity: parsed.entity ?? null,
+    parsed_category: parsedCategory ?? null,
+  };
+}
+
 async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: SmsIngestResult): Promise<void> {
   const done: string[] = [];
   const keys = new Set<string>();
   const candidates = [];
+  const corpusEntries: SmsCorpusEntry[] = [];
   const model = messages.length > 0 ? await deps.loadModel?.().catch(() => undefined) : undefined;
 
   for (const sms of messages) {
@@ -172,12 +216,21 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
     if (deps.seen.has(resolvedKey(sms.id))) {
       result.duplicates++;
       done.push(sms.id);
+      if (deps.collectCorpus) {
+        const triage = triageSms(sms.sender, sms.body, model, deps.trusted);
+        const entry = buildCorpusEntry(sms, triage, triage.kind === 'ignore' ? triage.reason : 'duplicate');
+        if (entry) corpusEntries.push(entry);
+      }
       continue;
     }
     const triage = triageSms(sms.sender, sms.body, model, deps.trusted);
     if (triage.kind === 'ignore') {
       result.ignored++;
       done.push(sms.id);
+      if (deps.collectCorpus) {
+        const entry = buildCorpusEntry(sms, triage);
+        if (entry) corpusEntries.push(entry);
+      }
       continue;
     }
     const reading: SmsReading | null = triage.kind === 'review' ? triage.reading : null;
@@ -194,14 +247,25 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
       // Without an amount, two messages in one minute would look alike.
       reference: reference ?? (amount ? null : sms.id),
     });
+    const prediction = model?.predict(sms.sender, sms.body) as Partial<PersonalPrediction> | undefined;
+    const learned = prediction?.category;
+    const learnedCategory = learned && learned.confidence >= CATEGORY_CONFIDENCE ? learned.value : null;
     if (keys.has(key) || deps.seen.has(key)) {
       result.duplicates++;
       done.push(sms.id);
+      if (deps.collectCorpus) {
+        const cat = categorize(parsed, [], learnedCategory).category;
+        const entry = buildCorpusEntry(
+          sms,
+          triage,
+          triage.kind === 'review' ? triage.reason : 'duplicate',
+          cat,
+        );
+        if (entry) corpusEntries.push(entry);
+      }
       continue;
     }
     keys.add(key);
-    const prediction = model?.predict(sms.sender, sms.body) as Partial<PersonalPrediction> | undefined;
-    const learned = prediction?.category;
     // What the owner set by hand on this exact wording beats the rules.
     const fixed = prediction?.ownerDirection;
     if (!reading && fixed && fixed !== parsed.direction) {
@@ -209,12 +273,13 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
     }
     candidates.push({
       sms,
+      triage,
       key,
       parsed,
       amount,
       reading,
       reason: triage.kind === 'review' ? triage.reason : null,
-      learnedCategory: learned && learned.confidence >= CATEGORY_CONFIDENCE ? learned.value : null,
+      learnedCategory,
     });
   }
 
@@ -229,14 +294,23 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
 
     // Certain readings claim existing rows first.
     for (const c of [...candidates].sort((a, b) => Number(!!a.reading) - Number(!!b.reading))) {
+      const { type, category } = categorize(c.parsed, activeRules, c.learnedCategory);
       const match = existingMatch({ ...c, timestamp: c.sms.timestamp }, unmatched);
+      if (deps.collectCorpus) {
+        const entry = buildCorpusEntry(
+          c.sms,
+          c.triage,
+          match >= 0 && !c.reading ? 'duplicate' : c.reason,
+          category,
+        );
+        if (entry) corpusEntries.push(entry);
+      }
       if (match >= 0) {
         unmatched.splice(match, 1); // one existing row explains one message
         result.duplicates++;
         settled.push(c.key);
         continue;
       }
-      const { type, category } = categorize(c.parsed, activeRules, c.learnedCategory);
       if (c.reading) {
         const r = c.reading;
         waiting.push({
@@ -289,6 +363,14 @@ async function ingestPage(messages: PendingSms[], deps: SmsIngestDeps, result: S
     result.imported += rows.length;
     deps.seen.add([...settled, ...recorded.map((c) => c.key)]);
     done.push(...candidates.map((c) => c.sms.id));
+  }
+
+  if (corpusEntries.length > 0 && deps.collectCorpus) {
+    try {
+      await deps.collectCorpus(corpusEntries);
+    } catch {
+      // Never block or fail transaction ingestion if corpus collection fails.
+    }
   }
 
   if (done.length > 0) await deps.acknowledge(done);
