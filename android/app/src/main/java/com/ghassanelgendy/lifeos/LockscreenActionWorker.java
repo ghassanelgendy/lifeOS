@@ -61,7 +61,7 @@ public class LockscreenActionWorker extends Worker {
             if (habitId != null && !habitId.isEmpty()) rpcBody.put("p_habit_id", habitId);
 
             Http.Response resp = Http.postJson(
-                    auth.supabaseUrl + "/rest/v1/rpc/perform_notification_action",
+                    auth.config.supabaseUrl + "/rest/v1/rpc/perform_notification_action",
                     auth.headers(),
                     rpcBody.toString()
             );
@@ -106,7 +106,7 @@ public class LockscreenActionWorker extends Worker {
             body.put("is_wont_do", "skip".equals(action));
             body.put("completed_at", nowIso);
             Http.Response r = Http.patchJson(
-                    auth.supabaseUrl + "/rest/v1/tasks?id=eq." + entityId,
+                    auth.config.supabaseUrl + "/rest/v1/tasks?id=eq." + entityId,
                     headers,
                     body.toString()
             );
@@ -132,7 +132,7 @@ public class LockscreenActionWorker extends Worker {
             body.put("prayed_at", "done".equals(action) ? nowIso : JSONObject.NULL);
             body.put("updated_at", nowIso);
             Http.Response r = Http.postJson(
-                    auth.supabaseUrl + "/rest/v1/prayer_logs?on_conflict=user_id,prayer_habit_id,date",
+                    auth.config.supabaseUrl + "/rest/v1/prayer_logs?on_conflict=user_id,prayer_habit_id,date",
                     upsertHeaders,
                     body.toString()
             );
@@ -152,7 +152,7 @@ public class LockscreenActionWorker extends Worker {
             String nowIso
     ) throws Exception {
         Http.Response existing = Http.getJson(
-                auth.supabaseUrl + "/rest/v1/habit_logs?habit_id=eq." + habitId + "&date=eq." + date + "&select=id&limit=1",
+                auth.config.supabaseUrl + "/rest/v1/habit_logs?habit_id=eq." + habitId + "&date=eq." + date + "&select=id&limit=1",
                 auth.headers()
         );
         String existingId = null;
@@ -168,7 +168,7 @@ public class LockscreenActionWorker extends Worker {
 
         if (existingId != null && !existingId.isEmpty()) {
             Http.Response patch = Http.patchJson(
-                    auth.supabaseUrl + "/rest/v1/habit_logs?id=eq." + existingId,
+                    auth.config.supabaseUrl + "/rest/v1/habit_logs?id=eq." + existingId,
                     headers,
                     body.toString()
             );
@@ -178,7 +178,7 @@ public class LockscreenActionWorker extends Worker {
         body.put("habit_id", habitId);
         body.put("user_id", auth.userId);
         body.put("date", date);
-        Http.Response ins = Http.postJson(auth.supabaseUrl + "/rest/v1/habit_logs", headers, body.toString());
+        Http.Response ins = Http.postJson(auth.config.supabaseUrl + "/rest/v1/habit_logs", headers, body.toString());
         return ins.ok();
     }
 

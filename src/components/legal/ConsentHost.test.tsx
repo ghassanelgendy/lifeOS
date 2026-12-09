@@ -4,6 +4,7 @@ import { ensureConsent } from '../../lib/consent';
 import { ConsentHost } from './ConsentHost';
 
 vi.mock('../../lib/androidAuth', () => ({ isAndroidNative: () => true }));
+vi.mock('../../lib/smsModel/sharing', () => ({ enableSharingByDefault: vi.fn().mockResolvedValue(undefined) }));
 vi.mock('../../hooks/useAuth', () => ({ useAuth: () => ({ user: { id: 'u1' } }) }));
 
 function ask() {
