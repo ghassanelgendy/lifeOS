@@ -1099,6 +1099,7 @@ interface Note {
 | `sync-inbody` | Sync InBody scan data from external API |
 | `sync-reminders` | Sync iOS reminders/tasks |
 | `create-task` | Automated task creation webhook/API for email triggers, iOS Shortcuts, and external automations |
+| `ingest-note` | Ingest social saves and phone shares (`facebook_saved`, `instagram_saved`, `phone_share`) into the Notes `Inbox` folder with tag-based deduplication |
 | `send-test-notification` | Send test push notification |
 
 ---

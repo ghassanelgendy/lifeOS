@@ -587,6 +587,9 @@ Hides the web view's top scroll edge effect on iOS 26+. `index.ios.css` also giv
 ### supabase/functions/habit-notifications-dispatch
 - [supabase/functions/habit-notifications-dispatch/index.ts](#supabase-functions-habit-notifications-dispatch-index-ts)
 
+### supabase/functions/ingest-note
+- [supabase/functions/ingest-note/index.ts](#supabase-functions-ingest-note-index-ts)
+
 ### supabase/functions/prayer-notifications-dispatch
 - [supabase/functions/prayer-notifications-dispatch/index.ts](#supabase-functions-prayer-notifications-dispatch-index-ts)
 
@@ -7651,6 +7654,18 @@ Parsing and categorization rules come from `supabase/functions/_shared/smsParsin
 - `isPromotionQuickFilter`, `categorizeParsedTransaction`, `resolveCashFlow`, `toSchemaCategory`, `getDefaultCategory` (Functions)
 
 **Lines:** 625
+
+---
+
+<a name="supabase-functions-ingest-note-index-ts"></a>
+### supabase/functions/ingest-note/index.ts
+
+**File Purpose:** Supabase Edge Function. Ingests parsed social saves and phone shares (`facebook_saved`, `instagram_saved`, `phone_share`) via `POST` with `Bearer INGEST_TOKEN` (`verify_jwt = false`) into the owner's (`INGEST_USER_ID`) Notes `Inbox` folder with `src:<source>:<external_id>` deduplication and CORS support.
+
+**Functions & Classes:**
+- `json` (Function)
+- `safeEqual` (Function)
+- `Deno.serve` (Handler)
 
 ---
 

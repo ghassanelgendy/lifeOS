@@ -53,6 +53,7 @@ const MAX_LISTED = 200;
 /** The cached list can be cut off at the API's row limit. */
 const CACHE_LIMIT = 1000;
 const UNDO_MS = 20_000;
+const EMPTY_TX: Transaction[] = [];
 
 function subscribeOnline(notify: () => void) {
   window.addEventListener('online', notify);
@@ -95,7 +96,32 @@ export function CategorySuggestions({ transactions, correction, onCorrectionDone
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [error, setError] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [hasSuggestions, setHasSuggestions] = useState(false);
+  const [checkVersion, setCheckVersion] = useState(0);
   const request = useRef(0);
+  const stableTransactions = transactions.length === 0 ? EMPTY_TX : transactions;
+
+  useEffect(() => {
+    if (!showButton || !online) return;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [rows, rules] = await Promise.all([
+          stableTransactions.length > 0 && stableTransactions.length < CACHE_LIMIT
+            ? Promise.resolve(stableTransactions as RecatRow[])
+            : loadHistory(),
+          loadRules(),
+        ]);
+        if (cancelled) return;
+        setHasSuggestions(suggestRecategorizations(rows, rules).length > 0);
+      } catch {
+        if (!cancelled) setHasSuggestions(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [showButton, online, stableTransactions, loadHistory, loadRules, checkVersion]);
 
   const show = (next: Item[]) => {
     // Preselected rows first, so the cap never hides them behind unchecked ones.
@@ -121,8 +147,10 @@ export function CategorySuggestions({ transactions, correction, onCorrectionDone
       const [rows, rules] = await Promise.all([loadHistory(), loadRules()]);
       if (request.current !== id) return;
       const byId = new Map(rows.map((r) => [r.id, r]));
+      const suggestions = suggestRecategorizations(rows, rules);
+      setHasSuggestions(suggestions.length > 0);
       show(
-        suggestRecategorizations(rows, rules).map((s) => ({
+        suggestions.map((s) => ({
           row: byId.get(s.id)!,
           change: { id: s.id, from: s.from, to: s.to },
           guess: s.confidence < 0.7,
@@ -165,7 +193,10 @@ export function CategorySuggestions({ transactions, correction, onCorrectionDone
 
   const undo = async (done: CategoryChange[]) => {
     const result = await apply(reverseChanges(done));
-    if (result.applied.length) toast.show(`Restored ${result.applied.length} transactions`);
+    if (result.applied.length) {
+      toast.show(`Restored ${result.applied.length} transactions`);
+      setCheckVersion((v) => v + 1);
+    }
     if (result.skipped.length) {
       toast.show(`${result.skipped.length} transactions changed elsewhere and were left as they are`);
     }
@@ -192,6 +223,7 @@ export function CategorySuggestions({ transactions, correction, onCorrectionDone
         toast.show(`${result.skipped.length} transactions changed elsewhere and were left as they are`);
       }
       if (result.applied.length) {
+        setCheckVersion((v) => v + 1);
         useToastStore.getState().push({
           message: `Updated ${result.applied.length} transactions`,
           actionLabel: 'Undo',
@@ -218,7 +250,7 @@ export function CategorySuggestions({ transactions, correction, onCorrectionDone
 
   return (
     <>
-      {showButton && (
+      {showButton && hasSuggestions && (
         <div className="flex justify-end">
           <Button type="button" size="sm" variant="outline" onClick={() => void openReview()} disabled={!online}>
             Suggested categories

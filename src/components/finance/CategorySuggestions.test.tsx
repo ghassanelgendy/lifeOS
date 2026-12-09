@@ -59,11 +59,18 @@ describe('CategorySuggestions', () => {
     expect(api.apply).not.toHaveBeenCalled();
   });
 
+  it('hides the button when there are no suggestions', async () => {
+    api.loadHistory.mockResolvedValue([tx('a', 'Zorblat', 'other_expense')]);
+    render(<CategorySuggestions transactions={[tx('a', 'Zorblat', 'other_expense')]} correction={null} onCorrectionDone={() => {}} showButton />);
+    await waitFor(() => expect(api.loadRules).toHaveBeenCalled());
+    expect(screen.queryByText('Suggested categories')).toBeNull();
+  });
+
   it('reports a partial failure', async () => {
     api.apply.mockImplementation(async (changes: CategoryChange[]) => ({ applied: [], skipped: [], failed: changes }));
     api.loadHistory.mockResolvedValue([tx('a', 'TALABAT', 'other_expense')]);
     render(<CategorySuggestions transactions={[]} correction={null} onCorrectionDone={() => {}} showButton />);
-    fireEvent.click(screen.getByText('Suggested categories'));
+    fireEvent.click(await screen.findByText('Suggested categories'));
     await screen.findByText('TALABAT');
     fireEvent.click(screen.getByText('Apply selected'));
     await waitFor(() =>
