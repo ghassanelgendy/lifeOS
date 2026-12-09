@@ -126,8 +126,9 @@ decelerate in, accelerate out. Honour `prefers-reduced-motion` (cross-fade only)
 | `@capgo/capacitor-health`, Capawesome Health, `@capacitor/health-fitness` | JS APIs; found nothing documenting that our WorkManager job could read changes-token deltas and upload while the app is closed | Reading would still need the app open, or a second native path beside the plugin |
 | **Own Kotlin code on `androidx.health.connect:connect-client` 1.1.0** (chosen) | Yes: `HealthSyncWorker` reads and uploads with the shared native session | No new npm dependency; one bridge, one permissions screen; Android 9+ |
 
-The app's only Kotlin is the `Health*.kt` files (the library API is coroutine based). `minSdk` stays 24:
-the library is overridden in the manifest and only called from API 28. Sleep goes to `upload-sleep`;
+The app's only Kotlin is the `Health*.kt` files (the library API is coroutine based). `minSdk` is 26
+(Android 8.0+, required by Capacitor 9; Android 7 devices stay on their last compatible version), matching
+`connect-client`'s minimum SDK while `HealthConnect.kt` still guards calls for Android 9+ (API 28). Sleep goes to `upload-sleep`;
 steps, weight and workouts go to `health_daily` / `health_workouts` (SQL queued in `loop/APPROVALS.md`).
 Weight is deliberately not written to `inbody_scans`, whose rows are full body-composition scans.
 The sync card sits at the top of Health and Sleep (M3 card, 48dp buttons).

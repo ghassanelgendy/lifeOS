@@ -13,8 +13,8 @@ public class MainActivity extends BridgeActivity {
         SplashScreen.installSplashScreen(this);
         registerPlugin(LifeOSAndroidBridgePlugin.class);
         super.onCreate(savedInstanceState);
-        // Edge-to-edge on every API level (Android 15+ enforces it for targetSdk 36 anyway).
-        // Capacitor 8 core SystemBars (insetsHandling "css") then passes the bar insets to the WebView
+        // Edge-to-edge on every API level (Android 15+ enforces it for targetSdk 37 anyway).
+        // Capacitor 9 core SystemBars (insetsHandling "css") then passes the bar insets to the WebView
         // as env(safe-area-inset-*) and --safe-area-inset-* (or pads the window on WebView < 140).
         // Called after super.onCreate so it also resets anything the legacy StatusBar plugin's load()
         // did (overlaysWebView / backgroundColor). Icon colours are set from JS via SystemBars.setStyle.

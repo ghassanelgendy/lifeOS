@@ -17,3 +17,12 @@
 # library behind @capawesome/capacitor-badge (instantiates one class per launcher).
 -keep class ee.forgr.capacitor_updater.** { *; }
 -keep class me.leolin.shortcutbadger.** { *; }
+
+# Room/WorkManager create generated *_Impl classes by reflection (getDeclaredConstructor()). Under
+# AGP 9's stricter R8, `-keep class X` no longer keeps the default constructor, so keep it explicitly,
+# otherwise the app dies at launch in androidx.startup (NoSuchMethodException WorkDatabase_Impl.<init>).
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+-keep class androidx.work.impl.WorkDatabase_Impl { <init>(); }
+-keepclassmembers class * extends androidx.work.ListenableWorker {
+    public <init>(android.content.Context, androidx.work.WorkerParameters);
+}

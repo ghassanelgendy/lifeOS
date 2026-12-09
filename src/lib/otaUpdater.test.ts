@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const platformState = { native: true, platform: 'android' as 'android' | 'ios' | 'web' };
@@ -53,14 +55,18 @@ describe('otaUpdater', () => {
     fetchSpy.mockRestore();
   });
 
-  it('skips a bundle that needs a newer app than the installed one', async () => {
-    updaterMock.current.mockResolvedValue({ bundle: { id: 'builtin' }, native: '3.2.6' });
-    const fetchSpy = publish({ ...update, minNativeVersion: '3.3.0' });
-    await run();
+  it.each(['android', 'ios'] as const)(
+    'skips a %s bundle that needs a newer app than the installed one',
+    async (platform) => {
+      platformState.platform = platform;
+      updaterMock.current.mockResolvedValue({ bundle: { id: 'builtin' }, native: '3.4.1' });
+      const fetchSpy = publish({ ...update, minNativeVersion: '3.5.0' });
+      await run();
 
-    expect(updaterMock.download).not.toHaveBeenCalled();
-    fetchSpy.mockRestore();
-  });
+      expect(updaterMock.download).not.toHaveBeenCalled();
+      fetchSpy.mockRestore();
+    }
+  );
 
   it('detects strictly older semver versions so a newer binary is never downgraded by OTA', async () => {
     const { isOlderVersion } = await import('./otaUpdater');
@@ -69,5 +75,23 @@ describe('otaUpdater', () => {
     expect(isOlderVersion('3.2.0', '3.2.0')).toBe(false);
     expect(isOlderVersion('3.2.1', '3.2.0')).toBe(false);
     expect(isOlderVersion('abc', '3.2.0')).toBe(false);
+  });
+
+  it('keeps package.json version at or above scripts/ota-native-floor and in sync with iOS MARKETING_VERSION', async () => {
+    const { isOlderVersion } = await import('./otaUpdater');
+    const read = (file: string) => readFileSync(resolve(process.cwd(), file), 'utf8');
+    const pkgVersion = (JSON.parse(read('package.json')) as { version: string }).version.trim();
+    const floor = read('scripts/ota-native-floor').trim();
+    expect(floor).toMatch(/^\d+\.\d+\.\d+$/);
+    expect(isOlderVersion(pkgVersion, floor)).toBe(false);
+
+    const pbxproj = read('ios/App/App.xcodeproj/project.pbxproj');
+    const marketingVersions = [...pbxproj.matchAll(/MARKETING_VERSION\s*=\s*([^;]+);/g)].map((m) =>
+      m[1].trim()
+    );
+    expect(marketingVersions.length).toBeGreaterThanOrEqual(2);
+    for (const version of marketingVersions) {
+      expect(version).toBe(pkgVersion);
+    }
   });
 });

@@ -589,7 +589,7 @@ Users may share the redacted wording of bank messages they correct so the on-dev
 - Base URL: `/`
 
 ### 8.2 Android Native (Capacitor & WorkManager)
-- Target: Android 7.0+ (API 24+)
+- Target: Android 8.0+ (API 26+, compileSdk/targetSdk 37, Capacitor 9). Android 7 devices stay on their last compatible version.
 - Router: BrowserRouter
 - Start & sign-in: no marketing landing page — `/` opens the dashboard when signed in, otherwise `/login`. Email/password sign-in runs inside the WebView. Google sign-in opens the system browser and returns through `lifeos://auth/callback`, which becomes a Supabase session (`src/lib/androidAuth.ts`). The session is stored in an encrypted on-device store (Android Keystore), not in WebView localStorage. It survives app restarts, and the app's background jobs use the same session.
 - Background sync uses the user's own session: after sign-in, the app gives its native side the backend address and the signed-in session. Screen time uploads are sent as that user, and the native side renews the session by itself while the app is closed. Signing out wipes the session and stops background sync. No backend address is built into the native code.
@@ -605,7 +605,7 @@ Users may share the redacted wording of bank messages they correct so the on-dev
 - Native Bridge Plugin: `LifeOSAndroidBridge` providing user authentication sync, permission inspection, and immediate screentime triggers.
 
 ### 8.2 iOS Native (Capacitor)
-- Target: iOS 13+
+- Target: iOS 16.0+ (Capacitor 9). iOS 15 devices stay on their last compatible version.
 - Router: BrowserRouter (with native navigation)
 - Push: Capacitor Push Notifications (APNs)
 - Local Notifications: Capacitor Local Notifications
@@ -615,7 +615,7 @@ Users may share the redacted wording of bank messages they correct so the on-dev
 - Deep Links & OAuth: `lifeos://` URL scheme (`lifeos://finance?action=new`, `lifeos://braindump`, `lifeos://tasks?action=new`, `lifeos://quran`, and `lifeos://auth/callback` for Supabase Google OAuth handoff).
 - Status Bar: Synced with app theme
 - Badge: Updated based on notification count
-- OTA: Capacitor Updater (manual checks)
+- OTA: Capacitor Updater (`version.json` gated by `minNativeVersion` from `scripts/ota-native-floor`)
 
 ### 8.3 Desktop (Tauri, Windows and Linux)
 - Target: Windows (MSI and NSIS installers), Linux (`.deb` and AppImage). The shell lives in `src-tauri/`.

@@ -2,7 +2,7 @@ import { SystemBars, SystemBarsStyle } from '@capacitor/core';
 import { isAndroidNative } from './androidAuth';
 
 /**
- * Android system bars (Capacitor 8 core SystemBars plugin).
+ * Android system bars (Capacitor 9 core SystemBars plugin).
  *
  * The activity is edge-to-edge (`EdgeToEdge.enable` in MainActivity) and SystemBars runs with
  * `insetsHandling: 'css'`, so the WebView draws behind the status and navigation bars and gets the
