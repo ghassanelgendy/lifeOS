@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { searchExerciseCatalog } from './exerciseCatalog';
-import { alternativesFor, exerciseKey, loadExerciseDb, resolveTarget, variantsOf } from './exerciseDb';
+import { alternativesFor, exerciseKey, groupedAlternativesFor, loadExerciseDb, resolveTarget, variantsOf } from './exerciseDb';
 import { canonicalMuscle, regionOf } from './muscles';
 import { WORKOUT_PROGRAMS } from './workoutPrograms';
 import type { Exercise } from '../types/workout';
@@ -91,5 +91,33 @@ describe('exercise database', () => {
       increment_kg: 2.5,
     };
     expect(resolveTarget(saved, db)).toBeNull();
+  });
+
+  it('groups exact upper-chest alternatives separately from flat/lower chest and excludes Incline Push-Up', async () => {
+    const db = await loadExerciseDb();
+    const incline = db.find((e) => e.slug === 'incline-dumbbell-press')!;
+    const grouped = groupedAlternativesFor(incline, db);
+    expect(grouped.targetRegion).toBe('upper');
+    expect(grouped.areaTitle).toBe('Upper chest');
+    expect(grouped.exactArea.length).toBeGreaterThanOrEqual(10);
+    expect(grouped.exactArea.some((e) => /Incline Push-Up/i.test(e.name))).toBe(false);
+    expect(grouped.exactArea.some((e) => e.name === 'Barbell Bench Press')).toBe(false);
+    expect(grouped.sameMuscleOther.some((e) => e.name === 'Barbell Bench Press')).toBe(true);
+    expect(grouped.exactArea.every((e) => regionOf(e.name, e.primary_muscles[0]) === 'upper')).toBe(true);
+  });
+
+  it('preserves user-assigned Upper chest muscle_group in resolveTarget', async () => {
+    const db = await loadExerciseDb();
+    const saved: Exercise = {
+      id: 'custom-upper-1',
+      name: 'Custom Chest Cable',
+      muscle_group: 'Upper chest',
+      primary_muscles: ['chest'],
+      increment_kg: 2.5,
+    };
+    const resolved = resolveTarget(saved, db)!;
+    const grouped = groupedAlternativesFor(resolved, db);
+    expect(grouped.targetRegion).toBe('upper');
+    expect(grouped.areaTitle).toBe('Upper chest');
   });
 });

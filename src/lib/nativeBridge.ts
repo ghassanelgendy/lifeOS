@@ -15,14 +15,16 @@ import { buildPlanReminders, planReminderSettled } from './planReminders';
 import { enqueuePlanAction } from './planActions';
 import { announceReminderChange, remindersOff } from './reminderSwitch';
 import { reminderLanguage, reminderText, type ReminderTextKey } from './reminderText';
-import { addToOfflineQueue, isOnline, isPermanentError, queueState, writeHabitLog, writePrayerDone } from './offlineSync';
+import { isOnline, isPermanentError, performNotificationAction, queueState, writePrayerDone } from './offlineSync';
 import { allocateBudget, REMINDER_FLOORS, reminderBudget } from './notificationBudget';
 import { isPrayerStatusComplete } from './prayerStatus';
 import { systemHapticsEnabled } from './haptics';
 import { DEMO_MODE } from './demo/demoMode';
-import { LifeOSAndroidBridge, buildNativeBridgeConfig, shouldUseNativeAuthStorage } from './androidNativeSession';
+import { isAndroidNative } from './androidAuth';
+import { LifeOSAndroidBridge, buildNativeBridgeConfig, shouldUseNativeAuthStorage, type AndroidLockscreenReminder } from './androidNativeSession';
+import { LifeOSIosBridge } from './iosNativeSession';
 import { getCurrentWirdInfo, advanceWirdOnHabitComplete } from '../../lib/quran-memorizer/src/services/quranData';
-import { ensureReminderChannels, REMINDER_CHANNELS, replaceableReminders, snoozedExtra, withAndroidOptions } from './androidNotifications';
+import { ensureReminderChannels, REMINDER_CHANNELS, replaceableReminders, routeForExtra, snoozedExtra, withAndroidOptions } from './androidNotifications';
 
 export { ensureReminderChannels as ensureAndroidNotificationChannels, REMINDER_CHANNELS as ANDROID_NOTIFICATION_CHANNELS };
 
@@ -293,6 +295,14 @@ export async function syncAllLocalNotifications(
     const say = (key: ReminderTextKey, value?: string) => reminderText(key, value, language);
     // The action buttons carry text too: registering again picks up a language change.
     await registerNotificationActionTypes();
+    if (Capacitor.getPlatform() === 'ios' && typeof LifeOSIosBridge?.syncActionLabels === 'function') {
+      void LifeOSIosBridge.syncActionLabels({
+        done: say('done'),
+        skip: say('skip'),
+        postpone: say('postpone'),
+        snooze5: say('snooze5'),
+      }).catch(() => undefined);
+    }
 
     // 1. Sync Tasks (how many of each kind are scheduled is decided at the end)
     // Helper: parse "YYYY-MM-DD" + "HH:MM" into a safe local Date
@@ -342,11 +352,11 @@ export async function syncAllLocalNotifications(
       for (const habit of activeHabits) {
         if (!isHabitScheduledForDate(habit, targetDate)) continue;
 
-        // Skip scheduling if it's already completed today
-        const isCompletedToday = todayHabitLogs.some(
-          (log) => log.habit_id === habit.id && log.completed === true
+        // Skip scheduling if it's already completed or skipped today
+        const isSettledToday = todayHabitLogs.some(
+          (log) => log.habit_id === habit.id && (log.completed === true || log.skipped === true)
         );
-        if (isCompletedToday && dateString === todayStr) continue;
+        if (isSettledToday && dateString === todayStr) continue;
 
         let h = 9, m = 0;
         const rawTime = habit.notify_time || habit.time;
@@ -517,11 +527,11 @@ export async function syncAllLocalNotifications(
 
             if (isInQuietHours(triggerAt, setting.quiet_hours_start, setting.quiet_hours_end)) continue;
 
-            // Skip scheduling if this prayer was already completed today
-            const isCompletedToday = todayPrayerLogs.some(
-              (log) => log.prayer_habit_id === setting.prayer_habit_id && isPrayerStatusComplete(log.status)
+            // Skip scheduling if this prayer was already completed or skipped today
+            const isSettledToday = todayPrayerLogs.some(
+              (log) => log.prayer_habit_id === setting.prayer_habit_id && (isPrayerStatusComplete(log.status) || log.status === 'Skipped')
             );
-            if (isCompletedToday && dateString === todayStr) continue;
+            if (isSettledToday && dateString === todayStr) continue;
 
             if (triggerAt.getTime() > nowMs && triggerAt.getTime() <= endLimit.getTime()) {
               prayerAlerts.push({
@@ -558,9 +568,9 @@ export async function syncAllLocalNotifications(
       if (extra.taskId) return tasks.some((t) => t.id === extra.taskId && (t.is_completed || t.is_wont_do));
       if (extra.date !== todayStr) return false;
       if (extra.prayerName) {
-        return todayPrayerLogs.some((l) => l.prayer_habit_id === extra.prayerHabitId && isPrayerStatusComplete(l.status));
+        return todayPrayerLogs.some((l) => l.prayer_habit_id === extra.prayerHabitId && (isPrayerStatusComplete(l.status) || l.status === 'Skipped'));
       }
-      return todayHabitLogs.some((l) => l.habit_id === extra.habitId && l.completed === true);
+      return todayHabitLogs.some((l) => l.habit_id === extra.habitId && (l.completed === true || l.skipped === true));
     };
 
     // Clear all pending notifications first to prevent stale dates/rescheduling bugs
@@ -575,9 +585,72 @@ export async function syncAllLocalNotifications(
       await LocalNotifications.cancel({ notifications: idsToCancel });
     }
 
-    if (finalUpcoming.length > 0) {
+    let capacitorUpcoming = finalUpcoming;
+    if (isAndroidNative() && typeof LifeOSAndroidBridge?.syncLockscreenReminders === 'function') {
+      const lockscreenReminders: AndroidLockscreenReminder[] = [];
+      const remaining: typeof finalUpcoming = [];
+      for (const n of finalUpcoming) {
+        if (n.actionTypeId === 'task-actions' && n.extra?.taskId) {
+          lockscreenReminders.push({
+            id: n.id,
+            entity: 'task',
+            entityId: String(n.extra.taskId),
+            title: n.title,
+            body: n.body,
+            channelId: 'tasks',
+            triggerAtMs: n.at.getTime(),
+            route: routeForExtra(n.extra),
+          });
+        } else if (n.actionTypeId === 'habit-actions' && n.extra?.habitId) {
+          lockscreenReminders.push({
+            id: n.id,
+            entity: 'habit',
+            entityId: String(n.extra.habitId),
+            date: String(n.extra.date ?? todayStr),
+            title: n.title,
+            body: n.body,
+            channelId: 'habits',
+            triggerAtMs: n.at.getTime(),
+            route: routeForExtra(n.extra),
+          });
+        } else if (n.actionTypeId === 'prayer-actions' && n.extra?.prayerHabitId) {
+          lockscreenReminders.push({
+            id: n.id,
+            entity: 'prayer',
+            entityId: String(n.extra.prayerHabitId),
+            habitId: n.extra.habitId ? String(n.extra.habitId) : undefined,
+            date: String(n.extra.date ?? todayStr),
+            title: n.title,
+            body: n.body,
+            channelId: 'prayers',
+            triggerAtMs: n.at.getTime(),
+            route: routeForExtra(n.extra),
+          });
+        } else {
+          remaining.push(n);
+        }
+      }
+      try {
+        await LifeOSAndroidBridge.syncLockscreenReminders({
+          reminders: lockscreenReminders,
+          labels: {
+            done: say('done'),
+            skip: say('skip'),
+            postpone: say('postpone'),
+            snooze5: say('snooze5'),
+          },
+          privacyPrivate: useUIStore.getState().privacyMode,
+        });
+        capacitorUpcoming = remaining;
+      } catch {
+        // Fallback to LocalNotifications if native lockscreen scheduler is unavailable
+        capacitorUpcoming = finalUpcoming;
+      }
+    }
+
+    if (capacitorUpcoming.length > 0) {
       await LocalNotifications.schedule({
-        notifications: await withAndroidOptions(finalUpcoming.map((n) => ({
+        notifications: await withAndroidOptions(capacitorUpcoming.map((n) => ({
           id: n.id,
           title: n.title,
           body: n.body,
@@ -590,7 +663,7 @@ export async function syncAllLocalNotifications(
       addSystemLog(`syncAllLocalNotifications: Successfully scheduled ${finalUpcoming.length} notifications (cleared ${pending.notifications.length} old ones)`, 'info');
       console.log(`[LocalNotifications] Synced ${finalUpcoming.length} active reminders`);
     } else {
-      addSystemLog(`syncAllLocalNotifications: No upcoming notifications to schedule (cleared ${pending.notifications.length} old ones)`, 'info');
+      addSystemLog(`syncAllLocalNotifications: Synced ${finalUpcoming.length} lockscreen notifications (cleared ${pending.notifications.length} old ones)`, 'info');
     }
   } catch (e: any) {
     addSystemLog(`syncAllLocalNotifications failed: ${e?.message || e}`, 'error');
@@ -603,6 +676,9 @@ export async function cancelAllReminders(): Promise<void> {
   const { notifications } = await LocalNotifications.getPending();
   if (notifications.length > 0) {
     await LocalNotifications.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
+  }
+  if (isAndroidNative() && typeof LifeOSAndroidBridge?.clearLockscreenReminders === 'function') {
+    await LifeOSAndroidBridge.clearLockscreenReminders().catch(() => undefined);
   }
 }
 
@@ -696,26 +772,29 @@ export async function registerNotificationActionTypes(): Promise<void> {
     await LocalNotifications.registerActionTypes({
       types: [
         {
-          // Tasks: mark done or postpone by 1 hour
+          // Tasks: mark done, skip (won't do), or postpone by 1 hour
           id: 'task-actions',
           actions: [
             { id: 'done', title: reminderText('done') },
+            { id: 'skip', title: reminderText('skip') },
             { id: 'postpone', title: reminderText('postpone') },
           ],
         },
         {
-          // Habits: done or snooze 5 mins
+          // Habits: done, skip, or snooze 5 mins
           id: 'habit-actions',
           actions: [
             { id: 'done', title: reminderText('done') },
+            { id: 'skip', title: reminderText('skip') },
             { id: 'snooze5', title: reminderText('snooze5') },
           ],
         },
         {
-          // Prayers: done or snooze 5 mins
+          // Prayers: done, skip, or snooze 5 mins
           id: 'prayer-actions',
           actions: [
             { id: 'done', title: reminderText('done') },
+            { id: 'skip', title: reminderText('skip') },
             { id: 'snooze5', title: reminderText('snooze5') },
           ],
         },
@@ -824,19 +903,20 @@ export function setupNotificationActionListeners(
       console.error('[Notif] Failed to get user session:', e);
     }
 
-    // TASK: Done or Postpone 1h
+    // TASK: Done, Skip (won't do), or Postpone 1h
     if (extra.taskId) {
-      if (actionId === 'done') {
+      if (actionId === 'done' || actionId === 'skip') {
         try {
-          const data = { is_completed: true, completed_at: new Date().toISOString() };
-          await sendOrQueue(
-            () => supabaseClient.from('tasks').update(data).eq('id', extra.taskId),
-            () => addToOfflineQueue({ entity: 'tasks', op: 'update', id: extra.taskId, payload: data }),
-          );
+          await performNotificationAction(supabaseClient, {
+            entity: 'task',
+            action: actionId,
+            id: String(extra.taskId),
+            userId,
+          });
           void queryClient.invalidateQueries({ queryKey: ['tasks'] });
-          console.log('[Notif] Task marked done:', extra.taskId);
+          console.log(`[Notif] Task marked ${actionId}:`, extra.taskId);
         } catch (e) {
-          console.error('[Notif] Failed to complete task:', e);
+          console.error(`[Notif] Failed to mark task ${actionId}:`, e);
         }
       } else if (actionId === 'postpone') {
         try {
@@ -854,36 +934,36 @@ export function setupNotificationActionListeners(
       }
     }
 
-    // HABIT: Done or Snooze 5 mins. Prayer reminders carry a habitId too; they are handled below.
+    // HABIT: Done, Skip, or Snooze 5 mins. Prayer reminders carry a habitId too; they are handled below.
     if (extra.habitId && extra.date && !extra.prayerName) {
-      if (actionId === 'done') {
+      if (actionId === 'done' || actionId === 'skip') {
         try {
-          const log = {
-            habit_id: extra.habitId as string,
-            date: extra.date.split('T')[0] as string,
-            completed: true,
-            completed_at: new Date().toISOString(),
-          };
-          await sendOrQueue(
-            () => writeHabitLog(log, supabaseClient),
-            () => queueState({ entity: 'habit_logs', op: 'set', payload: log }),
-          );
+          const dateStr = String(extra.date).split('T')[0];
+          await performNotificationAction(supabaseClient, {
+            entity: 'habit',
+            action: actionId,
+            id: String(extra.habitId),
+            date: dateStr,
+            userId,
+          });
 
           void queryClient.invalidateQueries({ queryKey: ['habit-logs'] });
           void queryClient.invalidateQueries({ queryKey: ['habits'] });
-          console.log('[Notif] Habit logged done:', extra.habitId, extra.date);
+          console.log(`[Notif] Habit logged ${actionId}:`, extra.habitId, dateStr);
 
-          // Completing a linked Quran habit (الورد اليومي / حفظ صفحه) advances the wird.
-          try {
-            const { data: h } = await supabaseClient
-              .from('habits')
-              .select('title')
-              .eq('id', extra.habitId)
-              .maybeSingle();
-            if (h?.title) advanceWirdOnHabitComplete(h.title);
-          } catch {}
+          if (actionId === 'done') {
+            // Completing a linked Quran habit (الورد اليومي / حفظ صفحه) advances the wird.
+            try {
+              const { data: h } = await supabaseClient
+                .from('habits')
+                .select('title')
+                .eq('id', extra.habitId)
+                .maybeSingle();
+              if (h?.title) advanceWirdOnHabitComplete(h.title);
+            } catch {}
+          }
         } catch (e) {
-          console.error('[Notif] Failed to log habit:', e);
+          console.error(`[Notif] Failed to log habit ${actionId}:`, e);
         }
       } else if (actionId === 'snooze5') {
         try {
@@ -901,16 +981,34 @@ export function setupNotificationActionListeners(
       }
     }
 
-    // PRAYER: Done or Snooze +5m
+    // PRAYER: Done, Skip, Late, or Snooze +5m
     if (extra.prayerName && extra.date && extra.prayerHabitId && extra.habitId) {
-      if (actionId === 'done' || actionId === 'late') {
+      if (actionId === 'done' || actionId === 'skip') {
+        try {
+          await performNotificationAction(supabaseClient, {
+            entity: 'prayer',
+            action: actionId,
+            id: String(extra.prayerHabitId),
+            habitId: String(extra.habitId),
+            date: String(extra.date),
+            userId,
+          });
+
+          void queryClient.invalidateQueries({ queryKey: ['prayer-logs'] });
+          void queryClient.invalidateQueries({ queryKey: ['prayer-tracker'] });
+          void queryClient.invalidateQueries({ queryKey: ['habit-logs'] });
+          void queryClient.invalidateQueries({ queryKey: ['habits'] });
+          console.log(`[Notif] Prayer logged ${actionId}:`, extra.prayerName);
+        } catch (e) {
+          console.error(`[Notif] Failed to log prayer ${actionId}:`, e);
+        }
+      } else if (actionId === 'late') {
         try {
           const prayer = {
             prayerHabitId: extra.prayerHabitId as string,
             habitId: extra.habitId as string,
             date: extra.date as string,
-            // The database only accepts Prayed, Missed, Skipped and Late.
-            status: actionId === 'late' ? ('Late' as const) : ('Prayed' as const),
+            status: 'Late' as const,
             userId,
           };
           await sendOrQueue(

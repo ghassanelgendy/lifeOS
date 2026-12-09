@@ -7,6 +7,7 @@ import {
   installNativeSignOutSync,
   shouldUseNativeAuthStorage,
 } from './androidNativeSession';
+import { installIosNativeSessionSync } from './iosNativeSession';
 import { installApiLimiter } from './api-limiter';
 import { DEMO_ANON_KEY, DEMO_MODE, DEMO_STORAGE_KEY, DEMO_SUPABASE_URL, seedDemoSession } from './demo/demoMode';
 
@@ -71,3 +72,6 @@ export const supabase = createClient(
 });
 
 if (useNativeAuthStorage) installNativeSignOutSync(supabase.auth, LifeOSAndroidBridge);
+if (!DEMO_MODE && Capacitor.getPlatform() === 'ios' && supabaseUrl && supabaseAnonKey) {
+  installIosNativeSessionSync(supabase.auth, supabaseUrl, supabaseAnonKey);
+}

@@ -1,7 +1,8 @@
 import { useMemo, useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { endOfYear, format, min, startOfYear } from 'date-fns';
 import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import { BookOpen } from 'lucide-react';
+import { BookOpen, Sparkles } from 'lucide-react';
 import { useAnalyticsDailyRange } from '../../hooks/useAnalytics';
 import { useUIStore } from '../../stores/useUIStore';
 import { cn } from '../../lib/utils';
@@ -133,6 +134,13 @@ export function DashboardAnnualReview() {
               </option>
             ))}
           </select>
+          <Link
+            to={`/yearly-wrap/${selectedYear}`}
+            className="inline-flex items-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground hover:bg-primary/90"
+          >
+            <Sparkles size={14} />
+            {`Open ${selectedYear} Yearly Wrap`}
+          </Link>
         </div>
       </div>
 

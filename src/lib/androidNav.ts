@@ -37,12 +37,13 @@ export function addAction(pathname: string): AddAction | undefined {
 }
 
 /** Screens with their own bottom input; the navigation bar is hidden there. */
-const FULL_SCREEN_HREFS = ['/chat'];
+const FULL_SCREEN_HREFS = ['/chat', '/yearly-wrap'];
 
 const TITLES: Record<string, string> = {
   '/points': 'Points & Rewards',
   '/quran': 'Quran Memorizer',
   '/azkar': 'Daily Azkar',
+  '/yearly-wrap': 'Yearly Wrap',
 };
 
 const isUnder = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);
@@ -57,6 +58,7 @@ export function showsNavigationBar(pathname: string): boolean {
 
 export function screenTitle(pathname: string): string {
   if (pathname === '/') return 'Dashboard';
+  if (isUnder(pathname, '/yearly-wrap')) return TITLES['/yearly-wrap'];
   const found = NAV_ITEMS.find((item) => isUnder(pathname, item.href));
   if (!found) return 'LifeOS';
   return TITLES[found.href] ?? found.label;

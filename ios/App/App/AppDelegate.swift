@@ -10,6 +10,8 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     func application(_ application: UIApplication, didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]?) -> Bool {
         // Quran recitation keeps playing with the screen locked (with UIBackgroundModes "audio").
         try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio)
+        LifeOSLockscreenNotificationHandler.shared.install()
+        LifeOSLockscreenNotificationHandler.shared.registerDefaultCategories()
         return true
     }
 

@@ -816,6 +816,15 @@ html.dark footer.chat-blend-surface {
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
+[data-lifeos-modal] [data-nowrap-tabs] > * {
+  min-width: max-content;
+  flex-shrink: 0;
+}
+[data-lifeos-modal] [data-nowrap-tabs] :where(button, span) {
+  overflow-wrap: normal;
+  word-break: normal;
+  white-space: nowrap;
+}
 
 /* Recharts draws left-to-right; an inherited rtl direction flips label anchors onto the bars. */
 .recharts-wrapper { direction: ltr; }

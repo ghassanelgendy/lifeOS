@@ -3,10 +3,12 @@ import { FOOD_POOL, type Allergen, type Slot } from '../data/foodDb';
 import { MEAL_TEMPLATES } from '../data/mealTemplates';
 import {
   bounds,
+  generateAllMeals,
   generateMeals,
   slotOf,
   swapOptions,
   toPoolPortion,
+  toSwapPortion,
   type Target,
 } from './mealGen';
 
@@ -318,5 +320,46 @@ describe('meal quality', () => {
     const meals = generateMeals({ kcal: 700, protein_g: 55, carbs_g: null, fat_g: null }, 'main', MEAL_TEMPLATES, FOOD_POOL, [], 1);
     expect(meals).toHaveLength(6);
     for (const meal of meals) expect(meal.protein_g, meal.name).toBeGreaterThanOrEqual(40);
+  });
+
+  it('generateAllMeals provides >= 20 distinct alternatives across normal, high-kcal, low-kcal, and allergen-restricted meals', () => {
+    const main600 = generateAllMeals({ kcal: 600, protein_g: 45, carbs_g: 60, fat_g: 15 }, 'main', MEAL_TEMPLATES, FOOD_POOL, [], 1);
+    expect(main600.length).toBeGreaterThanOrEqual(40);
+
+    const breakfast400 = generateAllMeals({ kcal: 400, protein_g: 25, carbs_g: 45, fat_g: 12 }, 'breakfast', MEAL_TEMPLATES, FOOD_POOL, [], 1);
+    expect(breakfast400.length).toBeGreaterThanOrEqual(30);
+
+    const snack200 = generateAllMeals({ kcal: 200, protein_g: null, carbs_g: null, fat_g: null }, 'snack', MEAL_TEMPLATES, FOOD_POOL, [], 1);
+    expect(snack200.length).toBeGreaterThanOrEqual(25);
+
+    const iftar1600 = generateAllMeals({ kcal: 1600, protein_g: 90, carbs_g: 160, fat_g: 50 }, 'main', MEAL_TEMPLATES, FOOD_POOL, [], 1);
+    expect(iftar1600.length).toBeGreaterThanOrEqual(20);
+
+    const restrictedBreakfast = generateAllMeals({ kcal: 500, protein_g: 30, carbs_g: null, fat_g: null }, 'breakfast', MEAL_TEMPLATES, FOOD_POOL, ['gluten', 'dairy'], 1);
+    expect(restrictedBreakfast.length).toBeGreaterThanOrEqual(20);
+  });
+
+  it('infers macro role for custom/external foods via toSwapPortion and returns swaps', () => {
+    const customProtein = toSwapPortion(
+      {
+        amount: 150,
+        food: {
+          id: 'custom-fish',
+          name: 'Grilled Hammour Fillet',
+          unit: 'g',
+          per_amount: 100,
+          kcal: 120,
+          protein_g: 23,
+          carbs_g: 0,
+          fat_g: 2.5,
+        },
+      },
+      FOOD_POOL,
+    );
+    expect(customProtein).not.toBeNull();
+    expect(customProtein!.food.role).toBe('protein');
+
+    const swaps = swapOptions(customProtein!, FOOD_POOL, [], [], 40, undefined, 'main', true);
+    expect(swaps.length).toBeGreaterThanOrEqual(15);
   });
 });

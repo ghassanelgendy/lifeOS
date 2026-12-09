@@ -1,8 +1,12 @@
 import { getDisplayName } from '../lib/utils';
 import { Menu, X, Sparkles, Brain } from 'lucide-react';
 import { useEffect, useRef, useCallback, useMemo, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { cn } from './ui/cn';
 import { NavLink, Outlet, useMatch, useLocation, useNavigate } from 'react-router-dom';
+import { supabase } from '../lib/supabase';
+import { performNotificationAction } from '../lib/offlineSync';
+import type { DesktopReminderActionDetail } from '../hooks/useDesktopLocalNotifications';
 import { CommandPalette } from './CommandPalette';
 import { useUIStore } from '../stores/useUIStore';
 import { PullToRefresh } from './PullToRefresh';
@@ -287,6 +291,38 @@ function AppShellInner() {
   const isOnNotes = location.pathname === '/notes';
 
   const [activeToast, setActiveToast] = useState<'weekly' | 'monthly' | null>(null);
+  const [desktopReminder, setDesktopReminder] = useState<DesktopReminderActionDetail | null>(null);
+  const shellQueryClient = useQueryClient();
+
+  useEffect(() => {
+    const onDesktopReminder = (e: Event) => {
+      const detail = (e as CustomEvent<DesktopReminderActionDetail>).detail;
+      if (detail?.id) setDesktopReminder(detail);
+    };
+    window.addEventListener('lifeos:desktop-reminder', onDesktopReminder);
+    return () => window.removeEventListener('lifeos:desktop-reminder', onDesktopReminder);
+  }, []);
+
+  const handleDesktopAction = async (action: 'done' | 'skip') => {
+    if (!desktopReminder) return;
+    const item = desktopReminder;
+    setDesktopReminder(null);
+    try {
+      await performNotificationAction(supabase, {
+        entity: item.entity,
+        action,
+        id: item.id,
+        habitId: item.habitId,
+        date: item.date,
+        userId: user?.id,
+      });
+      void shellQueryClient.invalidateQueries({ queryKey: ['tasks'] });
+      void shellQueryClient.invalidateQueries({ queryKey: ['habits'] });
+      void shellQueryClient.invalidateQueries({ queryKey: ['habit-logs'] });
+      void shellQueryClient.invalidateQueries({ queryKey: ['prayer-logs'] });
+      void shellQueryClient.invalidateQueries({ queryKey: ['prayer-tracker'] });
+    } catch {}
+  };
 
   useEffect(() => {
     let localNotifiedWeekly: string | null = null;
@@ -793,6 +829,48 @@ function AppShellInner() {
         <AIChatModal isOpen={isChatModalOpen} onClose={() => setIsChatModalOpen(false)} initialPrompt={chatModalPrompt} />
         <OnboardingWizardModal />
         <AppJoyrideTour />
+
+        {desktopReminder && (
+          <div className="fixed bottom-20 md:bottom-6 end-4 sm:end-6 z-[101] w-[calc(100%-2rem)] max-w-sm animate-in fade-in slide-in-from-bottom-4 duration-300">
+            <div className="relative overflow-hidden rounded-2xl border border-border/80 bg-card p-4 shadow-xl flex gap-3 items-start">
+              <div className="flex-1 min-w-0">
+                <h4 className="font-semibold text-sm text-foreground">{desktopReminder.title}</h4>
+                <p className="text-xs text-muted-foreground mt-0.5 leading-relaxed">{desktopReminder.body}</p>
+                <div className="flex gap-2 mt-3">
+                  <button
+                    type="button"
+                    onClick={() => void handleDesktopAction('done')}
+                    className="px-3 py-1.5 text-xs font-semibold bg-primary text-primary-foreground hover:bg-primary/90 rounded-lg cursor-pointer"
+                  >
+                    Done
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => void handleDesktopAction('skip')}
+                    className="px-3 py-1.5 text-xs font-semibold bg-secondary text-foreground hover:bg-secondary/80 rounded-lg cursor-pointer"
+                  >
+                    Skip
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDesktopReminder(null)}
+                    className="px-2.5 py-1.5 text-xs font-semibold text-muted-foreground hover:text-foreground rounded-lg cursor-pointer"
+                  >
+                    Dismiss
+                  </button>
+                </div>
+              </div>
+              <button
+                type="button"
+                aria-label="Dismiss reminder"
+                onClick={() => setDesktopReminder(null)}
+                className="p-1 hover:bg-secondary rounded-lg text-muted-foreground hover:text-foreground cursor-pointer"
+              >
+                <X size={16} />
+              </button>
+            </div>
+          </div>
+        )}
 
         {/* Wrap Toast Notification */}
         {activeToast && (

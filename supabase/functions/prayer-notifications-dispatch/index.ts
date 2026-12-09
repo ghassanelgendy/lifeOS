@@ -132,7 +132,7 @@ Deno.serve(async (req: Request) => {
         timezone,
         quiet_hours_start,
         quiet_hours_end,
-        prayer_habit:prayer_habits!inner(id, prayer_name, default_time, is_active)
+        prayer_habit:prayer_habits!inner(id, prayer_name, default_time, is_active, habit_id)
       `)
       .eq('enabled', true);
 
@@ -178,6 +178,20 @@ Deno.serve(async (req: Request) => {
         if (dueInTz.length === 0) continue;
 
         const userIds = [...new Set(dueInTz.map((r: any) => r.user_id))];
+        const duePrayerHabitIds = [...new Set(dueInTz.map((r: any) => r.prayer_habit.id))];
+        const { data: todayPrayerLogs } = await (supabase
+          .from('prayer_logs')
+          .select('prayer_habit_id, status') as any)
+          .in('prayer_habit_id', duePrayerHabitIds)
+          .eq('date', local.date);
+        const settledPrayerIds = new Set(
+          ((todayPrayerLogs ?? []) as Array<{ prayer_habit_id: string; status: string }>)
+            .filter((l) => l.status === 'Prayed' || l.status === 'Late' || l.status === 'Skipped')
+            .map((l) => l.prayer_habit_id)
+        );
+        const pendingDueInTz = dueInTz.filter((r: any) => !settledPrayerIds.has(r.prayer_habit.id));
+        if (pendingDueInTz.length === 0) continue;
+
         const { data: subs, error: subsError } = await (supabase
           .from('push_subscriptions')
           .select('endpoint, p256dh, auth, user_id') as any).in('user_id', userIds);
@@ -189,7 +203,7 @@ Deno.serve(async (req: Request) => {
 
         const subList = (subs || []) as any[];
         if (!subList.length) {
-          results.push({ timezone: tz, due: dueInTz.length, sent: 0 });
+          results.push({ timezone: tz, due: pendingDueInTz.length, sent: 0 });
           continue;
         }
 
@@ -201,11 +215,14 @@ Deno.serve(async (req: Request) => {
         }
 
         let sent = 0;
-        for (const row of dueInTz) {
+        for (const row of pendingDueInTz) {
           const title = `Time to pray ${row.prayer_habit.prayer_name}`;
           const payload = JSON.stringify({
             title,
             prayerName: row.prayer_habit.prayer_name,
+            prayerHabitId: row.prayer_habit.id,
+            habitId: row.prayer_habit.habit_id,
+            date: local.date,
           });
 
           const userSubs = subsByUser.get(row.user_id) || [];

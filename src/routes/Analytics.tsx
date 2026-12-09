@@ -1,4 +1,5 @@
 import { useMemo, useState, useEffect } from 'react';
+import { Link } from 'react-router-dom';
 import { Sparkles, Flame, Monitor, Moon, Activity, Coins } from 'lucide-react';
 import { cn } from '../lib/utils';
 import { useUIStore } from '../stores/useUIStore';
@@ -27,7 +28,7 @@ import { AnalyticsPoints } from '../components/analytics/AnalyticsPoints';
 import { AnalyticsDeepInsights } from '../components/analytics/AnalyticsDeepInsights';
 import { DayDetailsModal } from '../components/analytics/DayDetailsModal';
 import { AnalyticsReport } from '../components/analytics/AnalyticsReport';
-import { checkWrapStatus } from '../lib/wrapHelpers';
+import { checkWrapStatus, getDefaultWrapYear } from '../lib/wrapHelpers';
 import { SectionLoader } from '../components/ui';
 
 type RelationshipPoint = { x: number; y: number; date: string };
@@ -674,7 +675,14 @@ export default function Analytics() {
           </div>
         </div>
 
-        <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+        <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+        <Link
+          to={`/yearly-wrap/${getDefaultWrapYear()}`}
+          className="flex items-center justify-center gap-1.5 px-3 py-2 text-xs font-semibold bg-gradient-to-r from-indigo-600 to-violet-600 text-white rounded-lg shadow-sm hover:opacity-95 transition-all w-fit"
+        >
+          <Sparkles size={14} />
+          Yearly Wrap
+        </Link>
         {isWrapDay && (
           <button
             onClick={() => setShowWrap(true)}

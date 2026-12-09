@@ -6,6 +6,7 @@ import { Button } from '../ui/Button';
 import { Card, ListRow, SectionTitle } from '../ui/Card';
 import { cn } from '../ui/cn';
 import type { CatalogExercise } from '../../data/exerciseCatalog';
+import { areaLabel, canonicalMuscle, musclesForGroup, regionOf } from '../../data/muscles';
 import { useExerciseDb } from '../../hooks/useExerciseDb';
 import {
   useDayLogs, useExercises, useExerciseStats, usePlanExercises, useSaveSets, useSaveSlot, useSetLogs,
@@ -26,6 +27,45 @@ import { toExercise } from './ProgramsModal';
 import { RestBar, useRestTimer, type Rest } from './RestTimer';
 
 const wKey = (workout: string) => workout.trim().toLowerCase();
+
+function exerciseAreaInfo(ex: Exercise) {
+  const primaryWord = ex.primary_muscles?.[0] ?? musclesForGroup(ex.muscle_group ?? '')[0] ?? ex.muscle_group ?? '';
+  const parsed = canonicalMuscle(primaryWord);
+  const region = regionOf(ex.name, primaryWord) ?? canonicalMuscle(ex.muscle_group ?? '').region;
+  return { main: parsed.muscle, region, label: areaLabel(parsed.muscle, region) };
+}
+
+function quickSwapOptionsForExercise(current: Exercise, available: Exercise[]) {
+  const targetInfo = exerciseAreaInfo(current);
+  if (!targetInfo.main) {
+    return [{ value: current.id, label: current.name }];
+  }
+  const exact: Exercise[] = [];
+  const sameMuscle: Exercise[] = [];
+  for (const candidate of available) {
+    if (candidate.id === current.id) continue;
+    const info = exerciseAreaInfo(candidate);
+    if (info.main !== targetInfo.main) continue;
+    if (targetInfo.region && info.region === targetInfo.region) {
+      exact.push(candidate);
+    } else {
+      sameMuscle.push(candidate);
+    }
+  }
+  return [
+    { value: current.id, label: current.name },
+    ...exact.map((x) => ({ value: x.id, label: x.name })),
+    ...sameMuscle.map((x) => {
+      const info = exerciseAreaInfo(x);
+      return { value: x.id, label: targetInfo.region ? `${x.name} (${info.label})` : x.name };
+    }),
+  ];
+}
+
+function altButtonLabelFor(ex: Exercise) {
+  const info = exerciseAreaInfo(ex);
+  return info.main ? `Find ${info.label} alternatives` : 'Find alternatives';
+}
 
 /** The exercises of one date's workout, with warm-ups, all-time max, last-time values and set logging. */
 export function WorkoutSection({ workout, date, canLog, onSetsSaved }: {
@@ -268,7 +308,7 @@ export function WorkoutSection({ workout, date, canLog, onSetsSaved }: {
                 setAltSlotId(openSlot.id);
               }}
             >
-              Find alternatives
+              {altButtonLabelFor(openExercise)}
             </Button>
           </div>
         </Modal>
@@ -415,16 +455,19 @@ function LogForm({ date, slot, exercise, exercises, logs, lastSets, allTimeMax, 
         }}
       >
         <ExerciseGuide key={exercise.id} exercise={exercise} />
-        {done.length === 0 && (
-          <Select
-            label="Exercise (swap for this day)"
-            value={exercise.id}
-            onChange={(e) => onSwap(e.target.value)}
-            options={exercises.map((x) => ({ value: x.id, label: x.name }))}
-          />
-        )}
+        {done.length === 0 && (() => {
+          const swapOpts = quickSwapOptionsForExercise(exercise, exercises);
+          return swapOpts.length > 1 ? (
+            <Select
+              label="Exercise (swap for this day)"
+              value={exercise.id}
+              onChange={(e) => onSwap(e.target.value)}
+              options={swapOpts}
+            />
+          ) : null;
+        })()}
         <Button type="button" variant="outline" onClick={onFindAlternatives}>
-          Find alternatives
+          {altButtonLabelFor(exercise)}
         </Button>
         {(allTimeMax || last.length > 0) && (
           <div className={cn('space-y-1 text-label tabular-nums text-ink-2', privacy && 'blur-sm')}>

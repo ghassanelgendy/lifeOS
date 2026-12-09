@@ -374,6 +374,7 @@ export interface HabitLog {
   user_id?: string;
   date: string; // ISO-8601 date only (YYYY-MM-DD)
   completed: boolean;
+  skipped?: boolean;
   note?: string;
   source?: string;
   completed_at?: string; // when it was marked complete (no created_at in DB)

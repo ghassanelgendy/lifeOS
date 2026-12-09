@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { format } from 'date-fns';
+import { Search, Shuffle } from 'lucide-react';
 import { Input, Modal } from '../ui';
 import { Button } from '../ui/Button';
 import { Card } from '../ui/Card';
@@ -9,12 +10,15 @@ import { FOOD_POOL, type Allergen, type PoolFood } from '../../data/foodDb';
 import { MEAL_TEMPLATES } from '../../data/mealTemplates';
 import { useAuth } from '../../hooks/useAuth';
 import { useDayMeals, useReplacePlanMeal, useSaveDayMeal } from '../../hooks/useDayMeals';
-import { useMealLogs } from '../../hooks/useFood';
+import { useFoods, useMealLogs } from '../../hooks/useFood';
 import {
-  generateMeals,
+  categorizeMeal,
+  generateAllMeals,
   slotOf,
   swapOptions,
   toPoolPortion,
+  toSwapPortion,
+  type MealCategory,
   type Portion,
   type Target,
 } from '../../lib/mealGen';
@@ -27,9 +31,21 @@ import { useUIStore } from '../../stores/useUIStore';
 import type { MealItem, PlanMeal } from '../../types/bioPlan';
 
 type SwapTab = 'new' | 'food';
+type CategoryFilter = 'all' | MealCategory;
 
+const PAGE_MEALS = 12;
+const PAGE_FOODS = 10;
 const EMPTY_EXCLUSIONS: Allergen[] = [];
 const EMPTY_MEAL_ITEMS: MealItem[] = [];
+
+const CATEGORY_CHIPS: { value: CategoryFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'poultry', label: 'Poultry' },
+  { value: 'beef_lamb', label: 'Meat' },
+  { value: 'seafood', label: 'Seafood' },
+  { value: 'eggs_dairy', label: 'Eggs & Dairy' },
+  { value: 'plant', label: 'Plant-based' },
+];
 
 const ALLERGEN_CHIPS: { value: Allergen; label: string }[] = [
   { value: 'dairy', label: 'Dairy' },
@@ -91,13 +107,18 @@ export function MealSwapModal({
   const veil = privacy && 'select-none blur-sm';
   const d = useDayMeals(x, x);
   const logs = useMealLogs(today);
+  const foodsQuery = useFoods();
   const saveDayMeal = useSaveDayMeal();
   const replacePlanMeal = useReplacePlanMeal();
 
   const [typedKcal, setTypedKcal] = useState('');
   const [tab, setTab] = useState<SwapTab>('new');
   const [seed, setSeed] = useState(1);
-  const [skipIds, setSkipIds] = useState<string[]>([]);
+  const [mealQuery, setMealQuery] = useState('');
+  const [category, setCategory] = useState<CategoryFilter>('all');
+  const [visibleCount, setVisibleCount] = useState(PAGE_MEALS);
+  const [foodQuery, setFoodQuery] = useState('');
+  const [foodLimit, setFoodLimit] = useState(PAGE_FOODS);
   const [chosenOptionKey, setChosenOptionKey] = useState<string | null>(null);
   const [expandedItemKey, setExpandedItemKey] = useState<string | null>(null);
   const [chosenReplacement, setChosenReplacement] = useState<{
@@ -111,7 +132,7 @@ export function MealSwapModal({
   const needsKcalInput = planTargetMeal.kcal == null || planTargetMeal.kcal <= 0;
   const parsedTypedKcal = typedKcal.trim() === '' ? NaN : Number(typedKcal);
   const validTypedKcal =
-    Number.isFinite(parsedTypedKcal) && parsedTypedKcal >= 100 && parsedTypedKcal <= 2000
+    Number.isFinite(parsedTypedKcal) && parsedTypedKcal >= 100 && parsedTypedKcal <= 2500
       ? Math.round(parsedTypedKcal)
       : null;
 
@@ -146,7 +167,7 @@ export function MealSwapModal({
     if (prevResetKeyRef.current !== resetKey) {
       prevResetKeyRef.current = resetKey;
       setSeed(1);
-      setSkipIds([]);
+      setVisibleCount(PAGE_MEALS);
       setChosenOptionKey(null);
       setChosenReplacement(null);
       setError(false);
@@ -158,17 +179,50 @@ export function MealSwapModal({
   const activeTab: SwapTab = hasFoodItems ? tab : 'new';
 
   const slot = useMemo(() => slotOf(meal), [meal]);
-  const slotTemplateCount = useMemo(
-    () => MEAL_TEMPLATES.filter((t) => t.slots.includes(slot)).length,
-    [slot],
-  );
 
-  const options = useMemo(
+  const allOptions = useMemo(
     () =>
       target
-        ? generateMeals(target, slot, MEAL_TEMPLATES, FOOD_POOL, exclusions, seed, 6, skipIds)
+        ? generateAllMeals(target, slot, MEAL_TEMPLATES, FOOD_POOL, exclusions, seed)
         : [],
-    [target, slot, exclusions, seed, skipIds],
+    [target, slot, exclusions, seed],
+  );
+
+  const categoryCounts = useMemo(() => {
+    const counts: Record<CategoryFilter, number> = {
+      all: allOptions.length,
+      poultry: 0,
+      beef_lamb: 0,
+      seafood: 0,
+      eggs_dairy: 0,
+      plant: 0,
+      other: 0,
+    };
+    for (const opt of allOptions) {
+      counts[categorizeMeal(opt)]++;
+    }
+    return counts;
+  }, [allOptions]);
+
+  const filteredOptions = useMemo(() => {
+    const q = mealQuery.trim().toLowerCase();
+    return allOptions.filter((opt) => {
+      if (category !== 'all' && categorizeMeal(opt) !== category) return false;
+      if (!q) return true;
+      const haystack = [
+        opt.name,
+        opt.nameAr ?? '',
+        ...opt.portions.flatMap((p) => [p.food.name, p.food.nameAr ?? '']),
+      ]
+        .join(' ')
+        .toLowerCase();
+      return q.split(/\s+/).every((term) => haystack.includes(term));
+    });
+  }, [allOptions, category, mealQuery]);
+
+  const visibleOptions = useMemo(
+    () => filteredOptions.slice(0, visibleCount),
+    [filteredOptions, visibleCount],
   );
 
   const mappedItems = useMemo(
@@ -178,6 +232,7 @@ export function MealSwapModal({
         index,
         key: `${item.food_id}-${index}`,
         poolPortion: toPoolPortion(item, FOOD_POOL),
+        swapPortion: toSwapPortion(item, FOOD_POOL),
       })),
     [mealItems],
   );
@@ -216,19 +271,20 @@ export function MealSwapModal({
   const handleToggleAllergen = (allergen: Allergen) => {
     toggleExclusion(userId, allergen);
     setSeed(1);
-    setSkipIds([]);
+    setVisibleCount(PAGE_MEALS);
     setChosenOptionKey(null);
     setChosenReplacement(null);
     setError(false);
   };
 
   const handleMoreOptions = () => {
-    const addedIds = options
-      .map((o) => o.templateId)
-      .filter((id): id is string => id !== null);
-    const nextSkip = [...skipIds, ...addedIds];
-    setSkipIds(nextSkip.length >= slotTemplateCount ? [] : nextSkip);
+    setVisibleCount((c) => c + PAGE_MEALS);
+    setError(false);
+  };
+
+  const handleShuffle = () => {
     setSeed((s) => s + 1);
+    setVisibleCount(PAGE_MEALS);
     setChosenOptionKey(null);
     setError(false);
   };
@@ -347,12 +403,12 @@ export function MealSwapModal({
             label="Calorie target"
             type="number"
             min={100}
-            max={2000}
+            max={2500}
             value={typedKcal}
             onChange={(e) => {
               setTypedKcal(e.target.value);
               setSeed(1);
-              setSkipIds([]);
+              setVisibleCount(PAGE_MEALS);
               setChosenOptionKey(null);
               setError(false);
             }}
@@ -383,13 +439,70 @@ export function MealSwapModal({
 
         {activeTab === 'new' && target !== null && (
           <div className="space-y-3">
-            {options.length === 0 ? (
+            <div className="relative">
+              <Search size={15} className="pointer-events-none absolute start-3 top-1/2 -translate-y-1/2 text-ink-3" />
+              <input
+                type="search"
+                aria-label="Search meals or ingredients"
+                placeholder="Search meals or ingredients..."
+                value={mealQuery}
+                onChange={(e) => {
+                  setMealQuery(e.target.value);
+                  setVisibleCount(PAGE_MEALS);
+                  setChosenOptionKey(null);
+                }}
+                className="w-full rounded-control border border-separator bg-sunken/50 py-2 ps-9 pe-3 text-label text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-ink/30"
+              />
+            </div>
+
+            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+              {CATEGORY_CHIPS.map(({ value, label }) => {
+                const count = categoryCounts[value];
+                if (value !== 'all' && count === 0) return null;
+                const active = category === value;
+                return (
+                  <Button
+                    key={value}
+                    type="button"
+                    size="sm"
+                    variant={active ? 'default' : 'outline'}
+                    aria-pressed={active}
+                    className="shrink-0 whitespace-nowrap"
+                    onClick={() => {
+                      setCategory(value);
+                      setVisibleCount(PAGE_MEALS);
+                      setChosenOptionKey(null);
+                    }}
+                  >
+                    {`${label} (${count})`}
+                  </Button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center justify-between gap-2">
+              <p className="text-caption text-ink-3">{`${filteredOptions.length} alternatives`}</p>
+              {allOptions.length > 1 && (
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="gap-1.5"
+                  onClick={handleShuffle}
+                >
+                  <Shuffle size={13} aria-hidden="true" />
+                  Shuffle
+                </Button>
+              )}
+            </div>
+
+            {visibleOptions.length === 0 ? (
               <p className="text-label text-ink-3">
-                No options match. Remove an exclusion or try More options.
+                No options match. Clear search or remove an exclusion.
               </p>
             ) : (
               <div className="space-y-3">
-                {options.map((option, index) => {
+                {visibleOptions.map((option, index) => {
                   const optionKey = option.templateId ?? `opt-${index}`;
                   const isChosen = chosenOptionKey === optionKey;
                   return (
@@ -440,9 +553,16 @@ export function MealSwapModal({
               </div>
             )}
 
-            <Button type="button" variant="outline" onClick={handleMoreOptions}>
-              More options
-            </Button>
+            {visibleOptions.length < filteredOptions.length && (
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="outline" onClick={handleMoreOptions}>
+                  More options
+                </Button>
+                <span className="text-caption text-ink-3">
+                  {`${filteredOptions.length - visibleOptions.length} more`}
+                </span>
+              </div>
+            )}
           </div>
         )}
 
@@ -467,7 +587,7 @@ export function MealSwapModal({
             )}
             <div className="divide-y divide-separator overflow-hidden rounded-card border border-separator bg-raised">
               {mappedItems.map((entry) => {
-                if (!entry.poolPortion) {
+                if (!entry.swapPortion) {
                   return (
                     <div key={entry.key} className="p-3">
                       <p className={cn('text-body text-ink', veil)}>
@@ -482,18 +602,27 @@ export function MealSwapModal({
 
                 const isExpanded = expandedItemKey === entry.key;
                 const origMacros = isExpanded ? portionMacros([entry.item]) : null;
-                const alts =
+                const allAlts =
                   isExpanded && origMacros
                     ? swapOptions(
-                        entry.poolPortion,
+                        entry.swapPortion,
                         FOOD_POOL,
                         exclusions,
                         mealPoolIds,
-                        10,
+                        40,
                         origMacros,
                         slot,
+                        true,
+                        foodsQuery.data ?? [],
                       )
                     : [];
+                const fq = foodQuery.trim().toLowerCase();
+                const alts = fq
+                  ? allAlts.filter((alt) =>
+                      `${alt.food.name} ${alt.food.nameAr ?? ''}`.toLowerCase().includes(fq),
+                    )
+                  : allAlts;
+                const visibleAlts = alts.slice(0, foodLimit);
 
                 return (
                   <div key={entry.key}>
@@ -502,6 +631,8 @@ export function MealSwapModal({
                       aria-expanded={isExpanded}
                       onClick={() => {
                         setExpandedItemKey(isExpanded ? null : entry.key);
+                        setFoodQuery('');
+                        setFoodLimit(PAGE_FOODS);
                         setChosenReplacement(null);
                         setError(false);
                       }}
@@ -515,11 +646,27 @@ export function MealSwapModal({
                     </button>
                     {isExpanded && (
                       <div className="space-y-2 border-t border-separator bg-sunken/40 p-3">
-                        {alts.length === 0 ? (
+                        {allAlts.length > 6 && (
+                          <div className="relative">
+                            <Search size={14} className="pointer-events-none absolute start-2.5 top-1/2 -translate-y-1/2 text-ink-3" />
+                            <input
+                              type="search"
+                              aria-label="Filter food alternatives"
+                              placeholder="Search alternatives..."
+                              value={foodQuery}
+                              onChange={(e) => {
+                                setFoodQuery(e.target.value);
+                                setFoodLimit(PAGE_FOODS);
+                              }}
+                              className="w-full rounded-control border border-separator bg-raised py-1.5 ps-8 pe-3 text-caption text-ink placeholder:text-ink-3 focus:outline-none focus:ring-2 focus:ring-ink/30"
+                            />
+                          </div>
+                        )}
+                        {visibleAlts.length === 0 ? (
                           <p className="text-label text-ink-3">No alternatives for this food</p>
                         ) : (
                           <div className="space-y-2">
-                            {alts.map((alt) => {
+                            {visibleAlts.map((alt) => {
                               const altMacros = portionMacros([alt]);
                               const proteinDiff =
                                 altMacros.protein_g - (origMacros?.protein_g ?? 0);
@@ -583,6 +730,16 @@ export function MealSwapModal({
                                 </Card>
                               );
                             })}
+                            {visibleAlts.length < alts.length && (
+                              <Button
+                                type="button"
+                                size="sm"
+                                variant="outline"
+                                onClick={() => setFoodLimit((l) => l + PAGE_FOODS)}
+                              >
+                                {`Show more (${alts.length - visibleAlts.length})`}
+                              </Button>
+                            )}
                           </div>
                         )}
                       </div>

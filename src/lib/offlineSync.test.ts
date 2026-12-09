@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { addToOfflineQueue, processOfflineQueue, queueState, writeHabitLog } from './offlineSync';
+import { addToOfflineQueue, performNotificationAction, processOfflineQueue, queueState, writeHabitLog } from './offlineSync';
 
 type Result = { data?: unknown; error?: { message: string; code?: string } | null };
 const mocks = vi.hoisted(() => ({
@@ -84,5 +84,27 @@ describe('writeHabitLog', () => {
     expect((await writeHabitLog(log(true))).changed).toBe(true);
     mocks.answers.push({ data: { id: 'l1', completed: true } }, { data: { id: 'l1' } });
     expect((await writeHabitLog(log(true))).changed).toBe(false);
+  });
+});
+
+describe('performNotificationAction', () => {
+  it('uses atomic RPC when available and falls back to direct writes if RPC is missing', async () => {
+    const rpc = vi.fn().mockResolvedValueOnce({ error: null });
+    const res1 = await performNotificationAction({ rpc }, { entity: 'task', action: 'skip', id: 't1' });
+    expect(res1).toEqual({ queued: false });
+    expect(rpc).toHaveBeenCalledWith('perform_notification_action', expect.objectContaining({
+      p_entity: 'task',
+      p_action: 'skip',
+      p_id: 't1',
+    }));
+
+    const update = vi.fn().mockReturnValue({ eq: vi.fn().mockResolvedValue({ error: null }) });
+    const missingRpc = vi.fn().mockResolvedValue({ error: { code: 'PGRST202', message: 'perform_notification_action missing' } });
+    const res2 = await performNotificationAction(
+      { rpc: missingRpc, from: () => ({ update }) },
+      { entity: 'task', action: 'done', id: 't2' },
+    );
+    expect(res2).toEqual({ queued: false });
+    expect(update).toHaveBeenCalledWith(expect.objectContaining({ is_completed: true, is_wont_do: false }));
   });
 });

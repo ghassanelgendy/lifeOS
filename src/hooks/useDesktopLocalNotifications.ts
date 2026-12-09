@@ -2,6 +2,8 @@ import { planEntry, planSourceOf } from '../lib/planHabits';
 import { buildPlanReminders } from '../lib/planReminders';
 import { useUIStore } from '../stores/useUIStore';
 import { useEffect, useRef } from 'react';
+import { useQuery } from '@tanstack/react-query';
+import { CalculationMethod, Coordinates, Madhab, PrayerTimes } from 'adhan';
 import { useTasks } from './useTasks';
 import { useHabits, useTodayHabitLogs, useHabitAverages } from './useHabits';
 import { useCalendarEvents } from './useCalendar';
@@ -9,7 +11,23 @@ import { useAuth } from './useAuth';
 import { isDesktopApp } from '../lib/platform';
 import { sendDesktopNotification } from '../lib/desktop';
 import { desktopRemindersEnabled } from '../lib/desktopReminders';
+import { supabase } from '../lib/supabase';
+import { isPrayerStatusComplete } from '../lib/prayerStatus';
 import { getCurrentWirdInfo } from '../../lib/quran-memorizer/src/services/quranData';
+
+export interface DesktopReminderActionDetail {
+  entity: 'task' | 'habit' | 'prayer';
+  id: string;
+  habitId?: string;
+  date?: string;
+  title: string;
+  body: string;
+}
+
+function emitDesktopReminderAction(detail: DesktopReminderActionDetail) {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent('lifeos:desktop-reminder', { detail }));
+}
 
 function generateEventInstances(event: any, daysAhead = 1): Date[] {
   const instances: Date[] = [];
@@ -105,6 +123,36 @@ export function useDesktopLocalNotifications() {
   const { data: habitAverages = {} } = useHabitAverages();
 
   const isDesktop = isDesktopApp();
+  const todayKey = new Date().toLocaleDateString('en-CA');
+  const lat = useUIStore((s) => s.prayerLatitude);
+  const lng = useUIStore((s) => s.prayerLongitude);
+
+  const { data: prayerSettings = [] } = useQuery({
+    queryKey: ['prayer-tracker', user?.id, 'settings', 'reminders'],
+    enabled: isDesktop && !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('prayer_notification_settings')
+        .select('*, prayer_habit:prayer_habits(*)')
+        .eq('user_id', user!.id);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
+
+  const { data: todayPrayerLogs = [] } = useQuery({
+    queryKey: ['prayer-tracker', user?.id, 'today', todayKey, 'reminders'],
+    enabled: isDesktop && !!user?.id,
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from('prayer_logs')
+        .select('*')
+        .eq('user_id', user!.id)
+        .eq('date', todayKey);
+      if (error) throw error;
+      return data ?? [];
+    },
+  });
 
   const shownNotifsRef = useRef<Set<string>>(new Set());
 
@@ -153,10 +201,10 @@ export function useDesktopLocalNotifications() {
             localStorage.setItem('desktop_shown_notifications', JSON.stringify(Array.from(shownNotifsRef.current)));
 
             const isAr = /[\u0600-\u06FF]/.test(task.title);
-            sendNativeNotification(
-              'Task Reminder',
-              isAr ? `يلا عشان وراك مهمة ${task.title}` : `Ready to tackle ${task.title}`
-            );
+            const title = 'Task Reminder';
+            const body = isAr ? `يلا عشان وراك مهمة ${task.title}` : `Ready to tackle ${task.title}`;
+            sendNativeNotification(title, body);
+            emitDesktopReminderAction({ entity: 'task', id: task.id, title, body });
           }
         }
       });
@@ -166,10 +214,10 @@ export function useDesktopLocalNotifications() {
       activeHabits.forEach((habit) => {
         if (!isHabitScheduledForDate(habit, now)) return;
 
-        const isCompletedToday = todayHabitLogs.some(
-          (log) => log.habit_id === habit.id && log.completed === true
+        const isSettledToday = todayHabitLogs.some(
+          (log) => log.habit_id === habit.id && (log.completed === true || log.skipped === true)
         );
-        if (isCompletedToday) return;
+        if (isSettledToday) return;
 
         let h = 9, m = 0;
         const rawTime = habit.notify_time || habit.time;
@@ -233,9 +281,60 @@ export function useDesktopLocalNotifications() {
             }
 
             sendNativeNotification(notifTitle, notifBody);
+            emitDesktopReminderAction({
+              entity: 'habit',
+              id: habit.id,
+              date: todayStr,
+              title: notifTitle,
+              body: notifBody,
+            });
           }
         }
       });
+
+      // 2b. Check Prayer Reminders (when location is configured)
+      const enabledPrayers = (prayerSettings as any[]).filter((s) => s.enabled);
+      if (enabledPrayers.length > 0 && lat && lng) {
+        try {
+          const params = CalculationMethod.MuslimWorldLeague();
+          params.madhab = Madhab.Shafi;
+          const times = new PrayerTimes(new Coordinates(lat, lng), now, params);
+          const dailyPrayers = [
+            { name: 'Fajr', time: times.fajr },
+            { name: 'Dhuhr', time: times.dhuhr },
+            { name: 'Asr', time: times.asr },
+            { name: 'Maghrib', time: times.maghrib },
+            { name: 'Isha', time: times.isha },
+          ];
+          for (const prayer of dailyPrayers) {
+            const setting = enabledPrayers.find((s) => s.prayer_habit?.prayer_name === prayer.name);
+            if (!setting || !prayer.time) continue;
+            const settled = (todayPrayerLogs as any[]).some(
+              (l) => l.prayer_habit_id === setting.prayer_habit_id && (isPrayerStatusComplete(l.status) || l.status === 'Skipped')
+            );
+            if (settled) continue;
+            const triggerTime = prayer.time.getTime() + (setting.offset_minutes || 0) * 60000;
+            if (triggerTime > fifteenMinsAgo && triggerTime <= nowMs) {
+              const key = `prayer-${prayer.name}-${todayStr}`;
+              if (!shownNotifsRef.current.has(key)) {
+                shownNotifsRef.current.add(key);
+                localStorage.setItem('desktop_shown_notifications', JSON.stringify(Array.from(shownNotifsRef.current)));
+                const title = `${prayer.name} Prayer`;
+                const body = `Time for ${prayer.name}`;
+                sendNativeNotification(title, body);
+                emitDesktopReminderAction({
+                  entity: 'prayer',
+                  id: setting.prayer_habit_id,
+                  habitId: setting.prayer_habit?.habit_id,
+                  date: todayStr,
+                  title,
+                  body,
+                });
+              }
+            }
+          }
+        } catch {}
+      }
 
       // Gym, meals and fasting
       const { language, privacyMode } = useUIStore.getState();
@@ -303,5 +402,5 @@ export function useDesktopLocalNotifications() {
     }, 120_000); // 🔇 Reduced from 30s → 120s to stop burning API egress via dependency refetches
 
     return () => clearInterval(checkInterval);
-  }, [isDesktop, user, tasks, habits, events, todayHabitLogs, habitAverages]);
+  }, [isDesktop, user, tasks, habits, events, todayHabitLogs, habitAverages, prayerSettings, todayPrayerLogs, lat, lng]);
 }

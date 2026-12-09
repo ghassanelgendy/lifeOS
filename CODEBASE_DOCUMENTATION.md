@@ -8135,3 +8135,22 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 
 **File Purpose:** `effectiveCategory` (a thin wrapper over `classifyApp` in `_shared/appCategories.ts`) and Arabic/English display labels (`categoryLabel`) for `Screentime.web.tsx` and `Screentime.ios.tsx`, unit-tested in `src/lib/screentimeCategory.test.ts`. Paired with cross-platform Recharts RTL/theme CSS rules (`src/index.web.css`, `src/index.ios.css`, `src/index.android.css`), fixed Screen Time series colors, readable Health/Sleep/Analytics charts, light-mode card/pill text contrast updates, and Focus route typography/wrapping (`src/routes/Focus.tsx`).
 
+
+---
+
+## Lockscreen Actions, Yearly Wrap, Swap Upgrades & UI Fixes (Dec 2026)
+
+### Lockscreen Done/Skip Infrastructure
+- **Database (`supabase/migrations/20261209000001_lockscreen_actions_and_habit_skip.sql`)**: Adds `habit_logs.skipped` (`NOT (completed AND skipped)`) and `perform_notification_action(p_entity, p_action, p_id, p_date, p_habit_id)` RPC.
+- **Frontend (`src/lib/offlineSync.ts`, `src/lib/nativeBridge.ts`, `src/lib/iosNativeSession.ts`, `src/lib/androidNativeSession.ts`, `src/components/AndroidNotifications.tsx`, `src/hooks/useNotificationUrlAction.ts`, `src/sw.ts`, `src/hooks/useDesktopLocalNotifications.ts`)**: Registers Done/Skip/Snooze actions, skips settled (`completed`/`skipped`/`Prayed`/`Late`/`Skipped`) items, delegates Android task/habit/prayer reminders to native `AlarmManager`, mirrors iOS sessions to Keychain, and drains native action logs on resume.
+- **Android (`android/app/src/main/java/com/ghassanelgendy/lifeos/`)**: `LockscreenReminderStore.java`, `LockscreenReminderScheduler.java`, `LockscreenReminderReceiver.java`, `LockscreenActionReceiver.java`, `LockscreenActionWorker.java`, `LockscreenBootReceiver.java`, `Http.java` (`getJson`/`patchJson`), and `LifeOSAndroidBridgePlugin.java`.
+- **iOS (`ios/App/App/`)**: `LifeOSKeychainStore.swift`, `LifeOSNativeSession.swift`, `LifeOSLockscreenNotificationHandler.swift`, `LifeOSIosBridgePlugin.swift`, wired in `AppDelegate.swift`, `SceneDelegate.swift`, and `App.xcodeproj/project.pbxproj`.
+
+### Yearly Wrap
+- **Database (`supabase/migrations/20261209000000_analytics_yearly_wrap.sql`)**: `analytics_yearly_wrap(target_year)` RPC aggregating Tasks, Habits, Prayers (plus Qadaa & Azkar), Workouts (`set_logs` + `exercises`), and Quran (wird days, `quran_hifdh_records`, `quran_khatmah_plans`).
+- **Frontend**: `src/hooks/useYearlyWrap.ts`, `src/lib/wrapHelpers.ts`, `src/lib/yearlyWrapCard.ts` (1080×1920 Canvas PNG export/share), `src/components/analytics/YearlyWrap.tsx`, `src/routes/YearlyWrap.tsx`, `src/lib/i18n/phrases/yearly-wrap.json`.
+
+### Meal Swap & Specific Exercise Substitution + UI Fixes
+- **Meals**: `src/data/mealTemplates.ts` (175 templates), `src/lib/mealGen.ts` (`generateAllMeals`, `categorizeMeal`, `toSwapPortion`), `src/components/health/MealSwapModal.tsx` (search, category chips, pagination, shuffle).
+- **Workouts**: `src/data/muscles.ts` (`Region`, `areaLabel`, `SPECIFIC_MUSCLE_OPTIONS`), `src/data/exerciseDb.ts` (`groupedAlternativesFor`, `targetRegionFor`, `EXTRA` upper/lower chest staples), `src/components/health/ExerciseAlternatives.tsx`, `src/components/health/WorkoutSection.tsx`, `src/components/health/ExercisePlan.tsx`.
+- **UI Fixes**: `src/components/health/TodayView.tsx` (single `Take off day` + `Change this day` symmetric row) and `src/components/BrainDumpModal.tsx` + `src/index.ios.css` (`[data-nowrap-tabs]`).

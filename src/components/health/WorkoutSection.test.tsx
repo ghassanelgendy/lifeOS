@@ -31,6 +31,26 @@ vi.mock('../../hooks/useWorkouts', () => ({
         image_urls: [],
         instructions: [],
       },
+      {
+        id: 'ex-db-bench',
+        name: 'Dumbbell Bench Press',
+        muscle_group: 'Chest',
+        increment_kg: 2,
+        primary_muscles: ['chest'],
+        secondary_muscles: ['shoulders', 'triceps'],
+        image_urls: [],
+        instructions: [],
+      },
+      {
+        id: 'ex-squat',
+        name: 'Barbell Squat',
+        muscle_group: 'Quadriceps',
+        increment_kg: 2.5,
+        primary_muscles: ['quadriceps'],
+        secondary_muscles: ['glutes'],
+        image_urls: [],
+        instructions: [],
+      },
     ],
     isError: false,
   }),
@@ -196,5 +216,16 @@ describe('WorkoutSection', () => {
     expect(saveSetsMock).toHaveBeenCalledTimes(1);
     const [payload] = saveSetsMock.mock.calls[0];
     expect(payload.sets).toEqual([{ reps: 12, weight_kg: 80 }]);
+  });
+
+  it('filters inline swap dropdown to same-muscle exercises and labels alternatives button by area', () => {
+    render(<WorkoutSection workout="Push" date="2026-12-07" canLog />);
+    fireEvent.click(screen.getByText('Machine Bench Press'));
+
+    const select = screen.getByLabelText('Exercise (swap for this day)') as HTMLSelectElement;
+    const optionTexts = Array.from(select.options).map((o) => o.text);
+    expect(optionTexts).toContain('Dumbbell Bench Press');
+    expect(optionTexts).not.toContain('Barbell Squat');
+    expect(screen.getByRole('button', { name: 'Find Mid chest alternatives' })).toBeInTheDocument();
   });
 });

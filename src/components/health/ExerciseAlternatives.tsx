@@ -1,8 +1,10 @@
 import { useMemo, useState } from 'react';
 import { Input, Modal, Select } from '../ui';
 import { Button } from '../ui/Button';
+import { Segmented } from '../ui/Segmented';
 import { searchExerciseCatalog, type CatalogExercise } from '../../data/exerciseCatalog';
-import { alternativesFor, resolveTarget } from '../../data/exerciseDb';
+import { groupedAlternativesFor, resolveTarget } from '../../data/exerciseDb';
+import { areaLabel, regionOf, SPECIFIC_MUSCLE_OPTIONS } from '../../data/muscles';
 import { useExerciseDb } from '../../hooks/useExerciseDb';
 import { useEnsureExercise } from '../../hooks/useWorkouts';
 import { isOnline } from '../../lib/offlineSync';
@@ -11,26 +13,7 @@ import { DemoImage } from './DemoImage';
 import { ExerciseGuide } from './ExerciseGuide';
 
 const PAGE = 30;
-
-const MUSCLE_OPTIONS = [
-  'chest',
-  'lats',
-  'middle back',
-  'lower back',
-  'shoulders',
-  'traps',
-  'biceps',
-  'triceps',
-  'quadriceps',
-  'hamstrings',
-  'glutes',
-  'calves',
-  'forearms',
-  'abdominals',
-  'adductors',
-  'abductors',
-  'neck',
-] as const;
+type AlternativeScope = 'exact' | 'muscle';
 
 export function ExerciseAlternatives({
   target,
@@ -51,6 +34,7 @@ export function ExerciseAlternatives({
   const ensureExercise = useEnsureExercise();
 
   const [chosenMuscle, setChosenMuscle] = useState('');
+  const [scope, setScope] = useState<AlternativeScope>('exact');
   const [query, setQuery] = useState('');
   const [equipment, setEquipment] = useState('All');
   const [limit, setLimit] = useState(PAGE);
@@ -69,10 +53,10 @@ export function ExerciseAlternatives({
     return {
       slug: `saved-${target.id}`,
       name: target.name,
-      muscle_group: target.muscle_group ?? 'Other',
+      muscle_group: chosenMuscle,
       equipment: 'Other',
       increment_kg: target.increment_kg,
-      primary_muscles: [chosenMuscle],
+      primary_muscles: [chosenMuscle.toLowerCase()],
       secondary_muscles: [],
       instructions: target.instructions ?? [],
       image_urls: target.image_urls ?? [],
@@ -95,12 +79,30 @@ export function ExerciseAlternatives({
     [library]
   );
 
-  const list = useMemo(() => {
-    if (!effectiveTarget) return [];
-    return alternativesFor(effectiveTarget, db.data).filter(
-      (item) => !excludedNames.has(item.name.trim().toLowerCase())
-    );
+  const grouped = useMemo(() => {
+    if (!effectiveTarget) return null;
+    const raw = groupedAlternativesFor(effectiveTarget, db.data);
+    const keep = (items: CatalogExercise[]) =>
+      items.filter((item) => !excludedNames.has(item.name.trim().toLowerCase()));
+    return {
+      ...raw,
+      exactArea: keep(raw.exactArea),
+      sameMuscleOther: keep(raw.sameMuscleOther),
+      secondary: keep(raw.secondary),
+    };
   }, [effectiveTarget, db.data, excludedNames]);
+
+  const activeScope: AlternativeScope =
+    grouped && grouped.exactArea.length > 0 ? scope : 'muscle';
+
+  const list = useMemo(() => {
+    if (!grouped) return [];
+    if (activeScope === 'exact' && grouped.exactArea.length > 0) {
+      return grouped.exactArea;
+    }
+    const primaryCombined = [...grouped.exactArea, ...grouped.sameMuscleOther];
+    return primaryCombined.length > 0 ? primaryCombined : grouped.secondary;
+  }, [grouped, activeScope]);
 
   const equipmentOptions = useMemo(
     () => ['All', ...[...new Set(list.map((e) => e.equipment))].sort()],
@@ -132,6 +134,16 @@ export function ExerciseAlternatives({
     }
   };
 
+  const formatItemSubtitle = (item: CatalogExercise): string => {
+    const primary = item.primary_muscles[0] ?? item.muscle_group;
+    const region = primary ? regionOf(item.name, primary) : undefined;
+    const area = primary ? areaLabel(primary, region) : item.muscle_group;
+    const mechanic = item.mechanic
+      ? item.mechanic[0].toUpperCase() + item.mechanic.slice(1)
+      : null;
+    return [area, item.equipment, mechanic].filter(Boolean).join(' · ');
+  };
+
   return (
     <Modal isOpen onClose={onClose} title="Alternatives" className="max-w-2xl">
       <div className="space-y-4">
@@ -149,6 +161,7 @@ export function ExerciseAlternatives({
                 value={chosenMuscle}
                 onChange={(e) => {
                   setChosenMuscle(e.target.value);
+                  setScope('exact');
                   setEquipment('All');
                   setLimit(PAGE);
                   setExpandedSlug(null);
@@ -156,13 +169,41 @@ export function ExerciseAlternatives({
                 }}
                 options={[
                   { value: '', label: 'Select' },
-                  ...MUSCLE_OPTIONS.map((m) => ({ value: m, label: m })),
+                  ...SPECIFIC_MUSCLE_OPTIONS.map((m) => ({ value: m, label: m })),
                 ]}
               />
             )}
 
-            {effectiveTarget && (
+            {effectiveTarget && grouped && (
               <>
+                <div className="rounded-control border border-separator bg-sunken/60 px-3 py-2 text-label text-ink-2">
+                  <span>{`Replacing ${target.name} · Targets `}</span>
+                  <strong className="font-semibold text-ink">{grouped.areaTitle}</strong>
+                </div>
+
+                {grouped.targetRegion && grouped.sameMuscleOther.length > 0 && (
+                  <Segmented<AlternativeScope>
+                    label="Target area filter"
+                    value={activeScope}
+                    onChange={(next) => {
+                      setScope(next);
+                      setEquipment('All');
+                      setLimit(PAGE);
+                      setExpandedSlug(null);
+                    }}
+                    options={[
+                      {
+                        value: 'exact',
+                        label: `${grouped.areaTitle} (${grouped.exactArea.length})`,
+                      },
+                      {
+                        value: 'muscle',
+                        label: `All ${grouped.muscleTitle} (${grouped.exactArea.length + grouped.sameMuscleOther.length})`,
+                      },
+                    ]}
+                  />
+                )}
+
                 <Input
                   label="Search exercises"
                   placeholder="Search exercises"
@@ -216,7 +257,7 @@ export function ExerciseAlternatives({
                                 {item.name}
                               </span>
                               <span className="block truncate text-caption text-ink-3">
-                                {item.equipment}
+                                {formatItemSubtitle(item)}
                               </span>
                             </span>
                           </button>

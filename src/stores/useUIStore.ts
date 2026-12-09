@@ -244,10 +244,12 @@ interface UIState {
   // Wrap Notifications & Tracking
   lastViewedWeeklyWrap: string | null;
   lastViewedMonthlyWrap: string | null;
+  lastViewedYearlyWrap: string | null;
   lastNotifiedWeeklyWrap: string | null;
   lastNotifiedMonthlyWrap: string | null;
   setLastViewedWeeklyWrap: (key: string | null) => void;
   setLastViewedMonthlyWrap: (key: string | null) => void;
+  setLastViewedYearlyWrap: (key: string | null) => void;
   setLastNotifiedWeeklyWrap: (key: string | null) => void;
   setLastNotifiedMonthlyWrap: (key: string | null) => void;
 
@@ -376,6 +378,7 @@ export type PersistedUiSlice = {
   annualReviewNotesByYear: Record<string, string>;
   lastViewedWeeklyWrap: string | null;
   lastViewedMonthlyWrap: string | null;
+  lastViewedYearlyWrap: string | null;
   lastNotifiedWeeklyWrap: string | null;
   lastNotifiedMonthlyWrap: string | null;
   reportSleepTarget: number;
@@ -439,10 +442,12 @@ export const useUIStore = create<UIState>()(
       // Wrap Notifications & Tracking
       lastViewedWeeklyWrap: null,
       lastViewedMonthlyWrap: null,
+      lastViewedYearlyWrap: null,
       lastNotifiedWeeklyWrap: null,
       lastNotifiedMonthlyWrap: null,
       setLastViewedWeeklyWrap: (key) => set({ lastViewedWeeklyWrap: key }),
       setLastViewedMonthlyWrap: (key) => set({ lastViewedMonthlyWrap: key }),
+      setLastViewedYearlyWrap: (key) => set({ lastViewedYearlyWrap: key }),
       setLastNotifiedWeeklyWrap: (key) => set({ lastNotifiedWeeklyWrap: key }),
       setLastNotifiedMonthlyWrap: (key) => set({ lastNotifiedMonthlyWrap: key }),
 
@@ -848,6 +853,7 @@ export function getPersistedUiSlice(state: UIState): PersistedUiSlice {
     annualReviewNotesByYear: state.annualReviewNotesByYear,
     lastViewedWeeklyWrap: state.lastViewedWeeklyWrap,
     lastViewedMonthlyWrap: state.lastViewedMonthlyWrap,
+    lastViewedYearlyWrap: state.lastViewedYearlyWrap,
     lastNotifiedWeeklyWrap: state.lastNotifiedWeeklyWrap,
     lastNotifiedMonthlyWrap: state.lastNotifiedMonthlyWrap,
     reportSleepTarget: state.reportSleepTarget,

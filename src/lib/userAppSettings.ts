@@ -238,6 +238,7 @@ export function parsePersistedUiFromRemote(remote: unknown): Partial<PersistedUi
   patch.annualReviewNotesByYear = asAnnualReviewNotesByYear(remote.annualReviewNotesByYear);
   patch.lastViewedWeeklyWrap = asStrOrNull(remote.lastViewedWeeklyWrap);
   patch.lastViewedMonthlyWrap = asStrOrNull(remote.lastViewedMonthlyWrap);
+  patch.lastViewedYearlyWrap = asStrOrNull(remote.lastViewedYearlyWrap);
   patch.lastNotifiedWeeklyWrap = asStrOrNull(remote.lastNotifiedWeeklyWrap);
   patch.lastNotifiedMonthlyWrap = asStrOrNull(remote.lastNotifiedMonthlyWrap);
   patch.reportSleepTarget = asNum(remote.reportSleepTarget, 8);

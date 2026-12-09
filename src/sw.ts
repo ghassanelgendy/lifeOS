@@ -64,11 +64,11 @@ self.addEventListener('sync', (event: SyncEvent) => {
   );
 });
 
-// --- Push notifications (task reminders) ---
+// --- Push notifications (tasks, habits, prayers) ---
 
 const NOTIFICATION_ACTIONS = [
-  { action: 'done', title: 'Mark as done' },
-  { action: 'postpone', title: 'Postpone 1 Hour' },
+  { action: 'done', title: 'Done' },
+  { action: 'skip', title: 'Skip' },
 ] as const;
 
 self.addEventListener('push', (event: PushEvent) => {
@@ -77,6 +77,8 @@ self.addEventListener('push', (event: PushEvent) => {
   let payload: {
     taskId?: string;
     habitId?: string;
+    prayerHabitId?: string;
+    date?: string;
     kind?: string;
     title?: string;
     body?: string;
@@ -95,10 +97,12 @@ self.addEventListener('push', (event: PushEvent) => {
 
   const taskId = payload.taskId ?? '';
   const habitId = payload.habitId ?? '';
+  const prayerHabitId = payload.prayerHabitId ?? '';
+  const date = payload.date ?? '';
   const reportType = payload.reportType ?? '';
   const route = payload.route ?? payload.url ?? '';
-  const isHabit = payload.kind === 'habit' || !!habitId;
   const isPrayer = !!payload.prayerName;
+  const isHabit = !isPrayer && (payload.kind === 'habit' || !!habitId);
   const isCalendar = !!payload.calendarEventId;
   const isReport = !!reportType;
   const isCustom = !!payload.isCustom || isCalendar || isHabit || isReport;
@@ -123,6 +127,8 @@ self.addEventListener('push', (event: PushEvent) => {
     ? (payload.body ?? '') 
     : `Ready to "${payload.title ?? 'Task'}"`;
 
+  const supportsDoneSkip = (!!taskId && !isCalendar && !isReport) || (isHabit && !!habitId) || (isPrayer && !!prayerHabitId);
+
   event.waitUntil(
     self.registration.showNotification(notificationTitle, {
       body: body || undefined,
@@ -140,13 +146,15 @@ self.addEventListener('push', (event: PushEvent) => {
       data: {
         taskId,
         habitId,
+        prayerHabitId,
+        date,
         prayerName: payload.prayerName,
         calendarEventId: payload.calendarEventId,
         reportType,
         title: payload.title,
         route,
       },
-      actions: (isPrayer || isCalendar || isHabit || isReport) ? [] : [...NOTIFICATION_ACTIONS],
+      actions: supportsDoneSkip ? [...NOTIFICATION_ACTIONS] : [],
       icon: '/web-app-manifest-192x192.png',
     })
   );
@@ -155,25 +163,43 @@ self.addEventListener('push', (event: PushEvent) => {
 self.addEventListener('notificationclick', (event: NotificationEvent) => {
   event.notification.close();
 
-  const { taskId, habitId, calendarEventId, prayerName, reportType, route } = event.notification.data ?? {};
-  const action = event.action === 'done' ? 'done' : event.action === 'postpone' ? 'postpone' : '';
+  const { taskId, habitId, prayerHabitId, date, calendarEventId, prayerName, reportType, route } = event.notification.data ?? {};
+  const action = event.action === 'done' || event.action === 'skip' ? event.action : '';
 
-  const url = route
-    ? new URL(route, self.location.origin)
-    : new URL(reportType ? '/analytics' : '/dashboard', self.location.origin);
+  const fallbackRoute = reportType
+    ? '/analytics'
+    : taskId
+      ? '/tasks'
+      : habitId || prayerName
+        ? '/habits'
+        : calendarEventId
+          ? '/calendar'
+          : '/dashboard';
 
-  if (taskId && !route) {
-    url.searchParams.set('taskId', taskId);
-    if (action) url.searchParams.set('notification', action);
-  }
-  if (habitId && !route) {
-    url.searchParams.set('habitId', habitId);
-  }
-  if (calendarEventId && !route) {
-    url.searchParams.set('calendarEventId', calendarEventId);
-  }
-  if (prayerName && !route) {
-    url.searchParams.set('prayerName', prayerName);
+  const url = new URL(route || fallbackRoute, self.location.origin);
+
+  if (action === 'done' || action === 'skip') {
+    if (prayerName && prayerHabitId) {
+      url.searchParams.set('notifEntity', 'prayer');
+      url.searchParams.set('notifAction', action);
+      url.searchParams.set('notifId', prayerHabitId);
+      if (habitId) url.searchParams.set('notifHabitId', habitId);
+      if (date) url.searchParams.set('notifDate', date);
+    } else if (habitId) {
+      url.searchParams.set('notifEntity', 'habit');
+      url.searchParams.set('notifAction', action);
+      url.searchParams.set('notifId', habitId);
+      if (date) url.searchParams.set('notifDate', date);
+    } else if (taskId) {
+      url.searchParams.set('notifEntity', 'task');
+      url.searchParams.set('notifAction', action);
+      url.searchParams.set('notifId', taskId);
+    }
+  } else {
+    if (taskId && !route) url.searchParams.set('taskId', taskId);
+    if (habitId && !route) url.searchParams.set('habitId', habitId);
+    if (calendarEventId && !route) url.searchParams.set('calendarEventId', calendarEventId);
+    if (prayerName && !route) url.searchParams.set('prayerName', prayerName);
   }
 
   event.waitUntil(

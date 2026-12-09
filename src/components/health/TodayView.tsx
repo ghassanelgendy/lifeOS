@@ -143,36 +143,45 @@ export function TodayView({ plan }: { plan: TrainingPlan }) {
             </li>
           </ul>
 
-          <div className="mt-6 flex flex-wrap gap-2">
-            {gymHabit && planDay.ready && (
-              <Button variant={planDay.done('gym') ? 'ghost' : 'default'} onClick={() => planDay.mark('gym', !planDay.done('gym'))}>
-                {planDay.done('gym') ? 'Undo workout done' : 'Mark workout done'}
-              </Button>
-            )}
-            {fastHabit && planDay.ready && (
-              <Button variant={planDay.done('fasting') ? 'ghost' : 'secondary'} onClick={() => planDay.mark('fasting', !planDay.done('fasting'))}>
-                {planDay.done('fasting') ? 'Undo fast kept' : 'Fast kept'}
-              </Button>
-            )}
+          {planDay.ready && (gymHabit || fastHabit) && (
+            <div className="mt-5 grid auto-cols-fr grid-flow-col gap-2">
+              {gymHabit && (
+                <Button className="w-full px-3 text-center" variant={planDay.done('gym') ? 'ghost' : 'default'} onClick={() => planDay.mark('gym', !planDay.done('gym'))}>
+                  {planDay.done('gym') ? 'Undo workout done' : 'Mark workout done'}
+                </Button>
+              )}
+              {fastHabit && (
+                <Button className="w-full px-3 text-center" variant={planDay.done('fasting') ? 'ghost' : 'secondary'} onClick={() => planDay.mark('fasting', !planDay.done('fasting'))}>
+                  {planDay.done('fasting') ? 'Undo fast kept' : 'Fast kept'}
+                </Button>
+              )}
+            </div>
+          )}
+
+          <div className={cn(planDay.ready && (gymHabit || fastHabit) ? 'mt-3' : 'mt-6', 'grid auto-cols-fr grid-flow-col gap-2')}>
             {day.skipped && (
-              <Button variant="secondary" onClick={() => { setLastReset(null); unskipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>Undo skip</Button>
+              <Button className="w-full px-3 text-center" variant="secondary" onClick={() => { setLastReset(null); unskipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>Undo skip</Button>
             )}
             {day.offDay && (
-              <Button variant="secondary" onClick={() => { setLastReset(null); removeOffWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'off', date: selected }); }}>Undo off day</Button>
-            )}
-            {canShiftDay && !isFuture && (
-              <Button variant="secondary" onClick={() => { setLastReset(null); skipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>
-                {isToday ? 'Not going today' : 'Mark as skipped'}
-              </Button>
+              <Button className="w-full px-3 text-center" variant="secondary" onClick={() => { setLastReset(null); removeOffWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'off', date: selected }); }}>Undo off day</Button>
             )}
             {canShiftDay && (isToday || isFuture) && (
-              <Button variant="secondary" onClick={() => { setLastReset(null); addOffWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'off', date: selected }); }}>
+              <Button className="w-full px-3 text-center" variant="secondary" onClick={() => { setLastReset(null); addOffWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'off', date: selected }); }}>
                 {isFuture ? 'Mark as off day' : 'Take off day'}
               </Button>
             )}
-            <Button variant="secondary" onClick={() => setEditing(true)}>Change this day</Button>
-            {!isToday && <Button variant="ghost" onClick={() => setSelected(iso(today))}>Back to today</Button>}
+            {canShiftDay && !isToday && !isFuture && (
+              <Button className="w-full px-3 text-center" variant="secondary" onClick={() => { setLastReset(null); skipWorkoutDay(selected); requestPlanSync(user?.id, { kind: 'skip', date: selected }); }}>
+                Mark as skipped
+              </Button>
+            )}
+            <Button className="w-full px-3 text-center" variant="secondary" onClick={() => setEditing(true)}>Change this day</Button>
           </div>
+          {!isToday && (
+            <Button variant="ghost" className="mt-2 w-full" onClick={() => setSelected(iso(today))}>
+              Back to today
+            </Button>
+          )}
           {day.shift > 0 && (
             <p className="mt-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-ink-3">
               <span>{`Schedule shifted by ${day.shift} ${day.shift === 1 ? 'day' : 'days'}`}</span>

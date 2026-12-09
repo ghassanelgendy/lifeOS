@@ -91,6 +91,28 @@ describe('prayer reminders', () => {
     expect(mocks.schedule).toHaveBeenCalledTimes(1);
   });
 
+  it('handles skip actions on tasks, habits, and prayers', async () => {
+    const db = fakeSupabase();
+    setupNotificationActionListeners(db.client, queryClient);
+
+    await act('skip', { taskId: 't-skip' });
+    expect(db.writes.find((w) => w.table === 'tasks')?.values).toMatchObject({
+      is_completed: true,
+      is_wont_do: true,
+    });
+
+    await act('skip', { habitId: 'h-skip', date: '2026-12-05' });
+    expect(db.writes.find((w) => w.table === 'habit_logs' && w.values.habit_id === 'h-skip')?.values).toMatchObject({
+      completed: false,
+      skipped: true,
+    });
+
+    await act('skip', prayerExtra);
+    expect(db.writes.filter((w) => w.table === 'prayer_logs' && w.op === 'insert').map((w) => w.values.status)).toEqual([
+      'Skipped',
+    ]);
+  });
+
   it('does not remind again for a prayer already logged', async () => {
     vi.useFakeTimers({ now: new Date(2026, 11, 5, 0, 30) });
     const settings = [{ enabled: true, prayer_habit_id: 'p1', offset_minutes: 0, prayer_habit: { prayer_name: 'Asr', habit_id: 'h1' } }];
@@ -102,6 +124,7 @@ describe('prayer reminders', () => {
     expect(await todayAsr('Missed')).toBe(1);
     expect(await todayAsr('Prayed')).toBe(0);
     expect(await todayAsr('Late')).toBe(0);
+    expect(await todayAsr('Skipped')).toBe(0);
     vi.useRealTimers();
   });
 });
@@ -160,11 +183,11 @@ describe('reminder language', () => {
   it('follows the app, not the title', async () => {
     useUIStore.setState({ language: 'ar-EG' });
     expect(await scheduled('Pay rent')).toEqual({
-      heading: 'فكّرني بالمهمة', body: 'يلا عشان وراك مهمة Pay rent', buttons: ['خلاص', 'أجّلها ساعة'],
+      heading: 'فكّرني بالمهمة', body: 'يلا عشان وراك مهمة Pay rent', buttons: ['خلاص', 'فوّتها', 'أجّلها ساعة'],
     });
     useUIStore.setState({ language: 'en' });
     expect(await scheduled('ادفع الإيجار')).toEqual({
-      heading: 'Task Reminder', body: 'Ready to tackle ادفع الإيجار', buttons: ['Done', 'Postpone 1h'],
+      heading: 'Task Reminder', body: 'Ready to tackle ادفع الإيجار', buttons: ['Done', 'Skip', 'Postpone 1h'],
     });
   });
 });

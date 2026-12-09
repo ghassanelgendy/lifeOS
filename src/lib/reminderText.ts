@@ -7,6 +7,7 @@ import type { AppLanguage } from './i18n/types';
 
 const TEXT = {
   done: ['Done', 'تم', 'خلاص'],
+  skip: ['Skip', 'تخطي', 'فوّتها'],
   postpone: ['Postpone 1h', 'تأجيل ساعة', 'أجّلها ساعة'],
   snooze5: ['+5 mins', 'بعد 5 دقائق', 'كمان 5 دقايق'],
   taskTitle: ['Task Reminder', 'تذكير بمهمة', 'فكّرني بالمهمة'],

@@ -37,6 +37,7 @@ export interface HabitLogSet {
   habit_id: string;
   date: string;
   completed: boolean;
+  skipped?: boolean;
   completed_at: string | null;
   note?: string;
 }
@@ -52,7 +53,7 @@ export interface PrayerDone {
   prayerHabitId: string;
   habitId: string;
   date: string;
-  status: 'Prayed' | 'Late';
+  status: 'Prayed' | 'Late' | 'Skipped' | 'Missed';
   userId?: string;
 }
 
@@ -105,9 +106,11 @@ export async function writeMealLog({ eaten, ...row }: MealLogSet) {
     : supabase.from('meal_logs').delete().eq('user_id', row.user_id).eq('date', row.date).eq('meal_id', row.meal_id);
 }
 
-/** Marks a prayer as prayed and ticks the habit linked to it. Throws on any failed step. */
+/** Marks a prayer as prayed, late, skipped, or missed and updates the linked habit log. Throws on any failed step. */
 export async function writePrayerDone(input: PrayerDone, client: any = supabase): Promise<void> {
-  const prayedAt = new Date().toISOString();
+  const nowIso = new Date().toISOString();
+  const isComplete = input.status === 'Prayed' || input.status === 'Late';
+  const prayedAt = isComplete ? nowIso : null;
   const save = async (table: string, id: string | undefined, values: Record<string, unknown>, extra: Record<string, unknown>) => {
     const query = id
       ? client.from(table).update(values).eq('id', id)
@@ -125,17 +128,141 @@ export async function writePrayerDone(input: PrayerDone, client: any = supabase)
   const prayerLogId = await save(
     'prayer_logs',
     await find('prayer_logs', 'prayer_habit_id', input.prayerHabitId),
-    { status: input.status, prayed_at: prayedAt, updated_at: prayedAt },
+    { status: input.status, prayed_at: prayedAt, updated_at: nowIso },
     { prayer_habit_id: input.prayerHabitId, date: input.date },
   );
+  const habitValues: Record<string, unknown> = {
+    completed: isComplete,
+    source: 'prayer',
+    ...(input.status === 'Skipped' ? { skipped: true } : {}),
+  };
   const habitLogId = await save(
     'habit_logs',
     await find('habit_logs', 'habit_id', input.habitId),
-    { completed: true, source: 'prayer' },
+    habitValues,
     { habit_id: input.habitId, date: input.date },
   );
   const { error } = await client.from('prayer_logs').update({ habit_log_id: habitLogId }).eq('id', prayerLogId);
   if (error) throw error;
+}
+
+export interface NotificationActionPayload {
+  entity: 'task' | 'habit' | 'prayer';
+  action: 'done' | 'skip';
+  id: string;
+  date?: string;
+  habitId?: string;
+  userId?: string;
+}
+
+/**
+ * Applies a lockscreen / notification Done or Skip action atomically via `perform_notification_action`,
+ * falling back to direct table writes or offline queue when needed.
+ */
+export async function performNotificationAction(
+  client: any,
+  input: NotificationActionPayload,
+): Promise<{ queued: boolean }> {
+  const nowIso = new Date().toISOString();
+  const dateStr = input.date ? input.date.split('T')[0] : new Date().toLocaleDateString('en-CA');
+
+  // 1. Try atomic RPC when available
+  if (typeof client?.rpc === 'function') {
+    try {
+      const { error } = await client.rpc('perform_notification_action', {
+        p_entity: input.entity,
+        p_action: input.action,
+        p_id: input.id,
+        p_date: dateStr,
+        p_habit_id: input.habitId ?? null,
+      });
+      if (!error) return { queued: false };
+      const code = (error as { code?: string }).code;
+      const msg = (error as { message?: string }).message ?? '';
+      const missingRpc = code === '42883' || code === 'PGRST202' || msg.includes('perform_notification_action');
+      if (!missingRpc && isNetworkError(error)) {
+        // Offline / transient network error -> queue directly below
+        throw error;
+      }
+      if (!missingRpc) {
+        throw error;
+      }
+    } catch (err) {
+      if (isNetworkError(err)) {
+        await enqueueFallbackAction(input, dateStr, nowIso);
+        return { queued: true };
+      }
+      // Fall through to direct table writes if RPC isn't deployed
+    }
+  }
+
+  // 2. Direct table write fallback (+ offline queue on network failure)
+  try {
+    if (input.entity === 'task') {
+      const payload = {
+        is_completed: true,
+        is_wont_do: input.action === 'skip',
+        completed_at: nowIso,
+      };
+      const { error } = await client.from('tasks').update(payload).eq('id', input.id);
+      if (error) throw error;
+    } else if (input.entity === 'habit') {
+      const log: HabitLogSet = {
+        habit_id: input.id,
+        date: dateStr,
+        completed: input.action === 'done',
+        ...(input.action === 'skip' ? { skipped: true } : { skipped: false }),
+        completed_at: input.action === 'done' ? nowIso : null,
+      };
+      const { error } = await writeHabitLog(log, client);
+      if (error) throw error;
+    } else if (input.entity === 'prayer') {
+      const prayer: PrayerDone = {
+        prayerHabitId: input.id,
+        habitId: input.habitId ?? '',
+        date: dateStr,
+        status: input.action === 'done' ? 'Prayed' : 'Skipped',
+        userId: input.userId,
+      };
+      await writePrayerDone(prayer, client);
+    }
+    return { queued: false };
+  } catch (err) {
+    if (isNetworkError(err)) {
+      await enqueueFallbackAction(input, dateStr, nowIso);
+      return { queued: true };
+    }
+    throw err;
+  }
+}
+
+async function enqueueFallbackAction(input: NotificationActionPayload, dateStr: string, nowIso: string) {
+  if (input.entity === 'task') {
+    const payload = {
+      is_completed: true,
+      is_wont_do: input.action === 'skip',
+      completed_at: nowIso,
+    };
+    await addToOfflineQueue({ entity: 'tasks', op: 'update', id: input.id, payload });
+  } else if (input.entity === 'habit') {
+    const payload: HabitLogSet = {
+      habit_id: input.id,
+      date: dateStr,
+      completed: input.action === 'done',
+      ...(input.action === 'skip' ? { skipped: true } : {}),
+      completed_at: input.action === 'done' ? nowIso : null,
+    };
+    await queueState({ entity: 'habit_logs', op: 'set', payload });
+  } else if (input.entity === 'prayer') {
+    const payload: PrayerDone = {
+      prayerHabitId: input.id,
+      habitId: input.habitId ?? '',
+      date: dateStr,
+      status: input.action === 'done' ? 'Prayed' : 'Skipped',
+      userId: input.userId,
+    };
+    await queueState({ entity: 'prayer_logs', op: 'mark', payload });
+  }
 }
 
 /** Upsert first, so a failure never loses logged sets. */

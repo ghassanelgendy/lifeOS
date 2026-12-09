@@ -3,7 +3,7 @@ import { format } from 'date-fns';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { FOOD_POOL } from '../../data/foodDb';
 import { MEAL_TEMPLATES } from '../../data/mealTemplates';
-import { generateMeals, swapOptions, toPoolPortion } from '../../lib/mealGen';
+import { generateAllMeals, swapOptions, toPoolPortion } from '../../lib/mealGen';
 import { portionMacros } from '../../lib/nutrition';
 import { useMealPrefsStore } from '../../stores/useMealPrefsStore';
 import { useUIStore } from '../../stores/useUIStore';
@@ -23,6 +23,7 @@ vi.mock('../../hooks/useDayMeals', () => ({
 
 vi.mock('../../hooks/useFood', () => ({
   useMealLogs: (...args: unknown[]) => mockUseMealLogs(...args),
+  useFoods: () => ({ data: [] }),
 }));
 
 vi.mock('../../hooks/useAuth', () => ({
@@ -66,23 +67,22 @@ describe('MealSwapModal', () => {
   });
 
   it('shows meal options for a meal with kcal 600', () => {
-    const expected = generateMeals(
+    const expected = generateAllMeals(
       { kcal: 600, protein_g: 45, carbs_g: 60, fat_g: 15 },
       'main',
       MEAL_TEMPLATES,
       FOOD_POOL,
       [],
       1,
-      6,
-      [],
     );
-    expect(expected.length).toBeGreaterThan(0);
+    expect(expected.length).toBeGreaterThanOrEqual(20);
 
     render(<MealSwapModal meal={baseMeal} date="2026-05-01" onClose={vi.fn()} />);
 
     expect(screen.getByText('Swap Lunch')).toBeTruthy();
     expect(screen.getByText(expected[0].name)).toBeTruthy();
-    expect(screen.getAllByText(/Difference:/).length).toBe(expected.length);
+    expect(screen.getAllByText(/Difference:/).length).toBe(12);
+    expect(screen.getByText(`${expected.length} alternatives`)).toBeTruthy();
   });
 
   it('disables both apply buttons and shows the database message when available is false', () => {
@@ -90,15 +90,13 @@ describe('MealSwapModal', () => {
       data: { available: false, rows: [] },
       isError: false,
     });
-    const expected = generateMeals(
+    const expected = generateAllMeals(
       { kcal: 600, protein_g: 45, carbs_g: 60, fat_g: 15 },
       'main',
       MEAL_TEMPLATES,
       FOOD_POOL,
       [],
       1,
-      6,
-      [],
     );
 
     render(<MealSwapModal meal={baseMeal} date="2026-05-01" onClose={vi.fn()} />);
@@ -114,15 +112,13 @@ describe('MealSwapModal', () => {
   });
 
   it('calls the save mutation with portions when choosing an option and clicking "Just this day"', async () => {
-    const expected = generateMeals(
+    const expected = generateAllMeals(
       { kcal: 600, protein_g: 45, carbs_g: 60, fat_g: 15 },
       'main',
       MEAL_TEMPLATES,
       FOOD_POOL,
       [],
       1,
-      6,
-      [],
     );
     const onClose = vi.fn();
 
@@ -163,15 +159,13 @@ describe('MealSwapModal', () => {
   it('shows the ticked-today caption next to "Change the plan" when today is ticked', () => {
     mockUseMealLogs.mockReturnValue({ data: ['meal-1'] });
     const today = format(new Date(), 'yyyy-MM-dd');
-    const expected = generateMeals(
+    const expected = generateAllMeals(
       { kcal: 600, protein_g: 45, carbs_g: 60, fat_g: 15 },
       'main',
       MEAL_TEMPLATES,
       FOOD_POOL,
       [],
       1,
-      6,
-      [],
     );
 
     render(<MealSwapModal meal={baseMeal} date={today} onClose={vi.fn()} />);
@@ -187,15 +181,13 @@ describe('MealSwapModal', () => {
       carbs_g: 30,
       fat_g: 10,
     };
-    const expected = generateMeals(
+    const expected = generateAllMeals(
       { kcal: 600, protein_g: 45, carbs_g: 60, fat_g: 15 },
       'main',
       MEAL_TEMPLATES,
       FOOD_POOL,
       [],
       1,
-      6,
-      [],
     );
 
     render(
@@ -286,5 +278,18 @@ describe('MealSwapModal', () => {
     fireEvent.click(screen.getByText('Swap a food'));
     expect(screen.getByText('This meal still contains a food you left out')).toBeTruthy();
     expect(screen.getByRole('note').textContent).toContain('Grandma cheese pie');
+  });
+
+  it('filters meals by search and category and loads more options on click', () => {
+    render(<MealSwapModal meal={baseMeal} date="2026-05-01" onClose={vi.fn()} />);
+
+    expect(screen.getAllByText(/Difference:/).length).toBe(12);
+    fireEvent.click(screen.getByRole('button', { name: 'More options' }));
+    expect(screen.getAllByText(/Difference:/).length).toBe(24);
+
+    fireEvent.click(screen.getByRole('button', { name: /^Seafood/i }));
+    const search = screen.getByLabelText('Search meals or ingredients');
+    fireEvent.change(search, { target: { value: 'Salmon' } });
+    expect(screen.getAllByText(/Salmon/i).length).toBeGreaterThan(0);
   });
 });

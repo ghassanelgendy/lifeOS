@@ -17,6 +17,8 @@ import { useUIStore } from '../stores/useUIStore';
 import { supabase } from '../lib/supabase';
 import { queryClient } from '../lib/queryClient';
 import { isAndroidNative } from '../lib/androidAuth';
+import { LifeOSAndroidBridge } from '../lib/androidNativeSession';
+import { LifeOSIosBridge } from '../lib/iosNativeSession';
 import { ensureReminderChannels, type NotificationExtra } from '../lib/androidNotifications';
 import { useOpenReminderTap } from '../hooks/useOpenReminderTap';
 import {
@@ -65,6 +67,29 @@ function ReminderSync({ userId }: { userId: string }) {
   const resumed = useResumeRevision();
   const [revision, setRevision] = useState(0);
   const today = new Date().toLocaleDateString('en-CA');
+
+  // Drain any lockscreen Done/Skip actions executed natively while the app was closed or backgrounded.
+  useEffect(() => {
+    const drain = async () => {
+      try {
+        const res = isAndroidNative()
+          ? await LifeOSAndroidBridge?.drainCompletedLockscreenActions?.()
+          : Capacitor.getPlatform() === 'ios'
+            ? await LifeOSIosBridge?.drainCompletedLockscreenActions?.()
+            : undefined;
+        if (res?.actions?.length && typeof queryClient?.invalidateQueries === 'function') {
+          void queryClient.invalidateQueries({ queryKey: ['tasks'] });
+          void queryClient.invalidateQueries({ queryKey: ['habits'] });
+          void queryClient.invalidateQueries({ queryKey: ['habit-logs'] });
+          void queryClient.invalidateQueries({ queryKey: ['prayer-logs'] });
+          void queryClient.invalidateQueries({ queryKey: ['prayer-tracker'] });
+        }
+      } catch {
+        // Older native shells or test mocks without bridge methods
+      }
+    };
+    void drain();
+  }, [resumed]);
 
   // Keys sit under 'prayer-tracker' so the app's prayer edits invalidate them.
   const prayerSettings = useQuery({
@@ -135,6 +160,9 @@ async function clearReminders() {
       await LocalNotifications.cancel({ notifications: notifications.map(({ id }) => ({ id })) });
     }
     await LocalNotifications.removeAllDeliveredNotifications();
+    if (isAndroidNative()) {
+      await LifeOSAndroidBridge?.clearLockscreenReminders?.().catch(() => undefined);
+    }
   } catch (error) {
     console.warn('Could not clear reminders', error);
   }

@@ -6,6 +6,9 @@ import Capacitor
 class MainViewController: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
+        bridge?.registerPluginInstance(LifeOSIosBridgePlugin())
+        LifeOSLockscreenNotificationHandler.shared.install()
+        LifeOSLockscreenNotificationHandler.shared.flushPendingQueue()
         #if compiler(>=6.2)
         if #available(iOS 26.0, *) {
             webView?.scrollView.topEdgeEffect.isHidden = true

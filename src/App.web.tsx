@@ -48,6 +48,7 @@ import Habits from './routes/Habits';
 import Screentime from './routes/Screentime';
 import Sleep from './routes/Sleep';
 import AnalyticsPage from './routes/Analytics';
+import YearlyWrapPage from './routes/YearlyWrap';
 import SettingsPage from './routes/Settings';
 import Points from './routes/Points';
 import Wiki from './routes/Wiki';
@@ -69,6 +70,7 @@ import { AndroidBackNavigation } from './components/AndroidBackNavigation';
 import { AndroidNotifications } from './components/AndroidNotifications';
 import { PlanHabitSync } from './components/PlanHabitSync';
 import { I18nSync } from './components/I18nSync';
+import { NotificationUrlActionHandler } from './hooks/useNotificationUrlAction';
 import './App.css';
 
 const persister = createSyncStoragePersister({
@@ -476,6 +478,7 @@ function AppInner() {
         <AndroidAuthDeepLinks />
         <AndroidBackNavigation />
         <AndroidNotifications />
+        <NotificationUrlActionHandler />
         <PlanHabitSync />
         <Routes>
           <Route path="/" element={<PublicHome />} />
@@ -508,6 +511,8 @@ function AppInner() {
               <Route path="screentime" element={<Screentime />} />
               <Route path="sleep" element={<Sleep />} />
               <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="yearly-wrap" element={<YearlyWrapPage />} />
+              <Route path="yearly-wrap/:year" element={<YearlyWrapPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="chat" element={<Chat />} />
               <Route path="*" element={<Navigate to="/dashboard" replace />} />

@@ -48,6 +48,34 @@ const CATALOG: CatalogExercise[] = [
     mechanic: 'isolation',
   },
   {
+    slug: 'incline-dumbbell-press',
+    name: 'Incline Dumbbell Press',
+    muscle_group: 'Upper chest',
+    equipment: 'Dumbbell',
+    increment_kg: 2,
+    primary_muscles: ['upper chest'],
+    secondary_muscles: ['front shoulders', 'triceps'],
+    instructions: ['Press on an incline bench.'],
+    image_urls: [],
+    category: 'strength',
+    force: 'push',
+    mechanic: 'compound',
+  },
+  {
+    slug: 'low-to-high-cable-fly',
+    name: 'Low-to-High Cable Fly',
+    muscle_group: 'Upper chest',
+    equipment: 'Cable',
+    increment_kg: 2.5,
+    primary_muscles: ['upper chest'],
+    secondary_muscles: ['front shoulders'],
+    instructions: ['Sweep handles upward.'],
+    image_urls: [],
+    category: 'strength',
+    force: 'push',
+    mechanic: 'isolation',
+  },
+  {
     slug: 'pull-up',
     name: 'Pull-Up',
     muscle_group: 'Back',
@@ -82,7 +110,7 @@ describe('ExerciseAlternatives', () => {
     ensureMutateAsync.mockClear();
   });
 
-  it('renders ranked chest alternatives and calls onPick with the library id on "Just this day"', async () => {
+  it('defaults to exact area (Mid chest) and allows switching to All Chest', async () => {
     const target: Exercise = {
       id: 'ex-bench',
       name: 'Barbell Bench Press',
@@ -117,6 +145,8 @@ describe('ExerciseAlternatives', () => {
     const flyBtn = screen.getByRole('button', { name: /Cable Chest Fly/i });
     expect(dbBenchBtn).toBeTruthy();
     expect(flyBtn).toBeTruthy();
+    // Upper-chest exercises are excluded in default exact-area view
+    expect(screen.queryByRole('button', { name: /Incline Dumbbell Press/i })).toBeNull();
     expect(screen.queryByRole('button', { name: /Pull-Up/i })).toBeNull();
     expect(dbBenchBtn.compareDocumentPosition(flyBtn) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
 
@@ -126,5 +156,33 @@ describe('ExerciseAlternatives', () => {
     await waitFor(() => expect(onPick).toHaveBeenCalledWith('lib-db-bench', 'day'));
     expect(ensureMutateAsync).not.toHaveBeenCalled();
     expect(onClose).toHaveBeenCalled();
+  });
+
+  it('shows only upper-chest exercises by default when swapping an upper-chest exercise, with toggle to All Chest', () => {
+    const target: Exercise = {
+      id: 'ex-incline',
+      name: 'Incline Dumbbell Press',
+      muscle_group: 'Upper chest',
+      increment_kg: 2,
+      primary_muscles: ['upper chest'],
+      secondary_muscles: ['front shoulders', 'triceps'],
+    };
+
+    render(
+      <ExerciseAlternatives
+        target={target}
+        library={[target]}
+        excludeIds={['ex-incline']}
+        modes={['day', 'plan']}
+        onPick={vi.fn()}
+        onClose={vi.fn()}
+      />
+    );
+
+    expect(screen.getByRole('button', { name: /Low-to-High Cable Fly/i })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: /Barbell Bench Press/i })).toBeNull();
+
+    fireEvent.click(screen.getByRole('radio', { name: /All Chest/i }));
+    expect(screen.getByRole('button', { name: /Barbell Bench Press/i })).toBeTruthy();
   });
 });

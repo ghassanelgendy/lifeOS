@@ -30,6 +30,7 @@ import { AndroidBackNavigation } from './components/AndroidBackNavigation';
 import { AndroidNotifications, IosNotifications } from './components/AndroidNotifications';
 import { NotificationTapRouter } from './components/NotificationTapRouter';
 import { PlanHabitSync } from './components/PlanHabitSync';
+import { NotificationUrlActionHandler } from './hooks/useNotificationUrlAction';
 import { openInAppRoute } from './lib/openInAppRoute';
 import { AndroidOnboardingGate } from './components/AndroidOnboardingGate';
 import { ConsentHost } from './components/legal/ConsentHost';
@@ -55,6 +56,7 @@ import Habits from './routes/Habits';
 import Screentime from './routes/Screentime';
 import Sleep from './routes/Sleep';
 import AnalyticsPage from './routes/Analytics';
+import YearlyWrapPage from './routes/YearlyWrap';
 import SettingsPage from './routes/Settings';
 import SmsReview from './routes/SmsReview';
 import Points from './routes/Points';
@@ -227,6 +229,9 @@ function AppInner() {
           openInAppRoute('/habits');
         } else if (parsedUrl.host === 'calendar') {
           openInAppRoute('/calendar');
+        } else if (parsedUrl.host === 'yearly-wrap') {
+          const yearSegment = parsedUrl.pathname.replace(/^\/+/, '');
+          openInAppRoute(yearSegment ? `/yearly-wrap/${yearSegment}` : '/yearly-wrap');
         } else if (parsedUrl.host === 'finance') {
           const params = new URLSearchParams(parsedUrl.search);
           if (params.get('quick') === 'expense' || params.get('action') === 'new') {
@@ -511,6 +516,7 @@ function AppInner() {
         <PlanHabitSync />
         <IosNotifications />
         <NotificationTapRouter />
+        <NotificationUrlActionHandler />
         <ConsentHost />
         <Routes>
           {/* Android APK only (redirects home elsewhere). Outside AppShell: full screen, no account data. */}
@@ -542,6 +548,8 @@ function AppInner() {
               <Route path="screentime" element={<Screentime />} />
               <Route path="sleep" element={<Sleep />} />
               <Route path="analytics" element={<AnalyticsPage />} />
+              <Route path="yearly-wrap" element={<YearlyWrapPage />} />
+              <Route path="yearly-wrap/:year" element={<YearlyWrapPage />} />
               <Route path="settings" element={<SettingsPage />} />
               <Route path="chat" element={<Chat />} />
               <Route path="*" element={<Navigate to="/" replace />} />

@@ -10,6 +10,7 @@ import {
 } from '../../hooks/useWorkouts';
 import { describeMax, describeSets, describeSlot, formatSetDate, sameWorkout, slotsFor } from '../../lib/workout';
 import { WEEK_ORDER } from '../../lib/bioPlan';
+import { musclesForGroup } from '../../data/muscles';
 import { useDaySwapStore } from '../../stores/useDaySwapStore';
 import { useUIStore } from '../../stores/useUIStore';
 import type { TrainingPlan } from '../../types/bioPlan';
@@ -265,8 +266,16 @@ function ExerciseForm({ exercise, stat, onClose }: { exercise?: Exercise; stat?:
         onSubmit={(e) => {
           e.preventDefault();
           if (!name.trim()) return;
+          const trimmedGroup = group.trim() || null;
+          const mappedMuscles = trimmedGroup ? musclesForGroup(trimmedGroup) : [];
           save.mutate(
-            { id: exercise?.id, name: name.trim(), muscle_group: group.trim() || null, increment_kg: Number(step) || 2.5 },
+            {
+              id: exercise?.id,
+              name: name.trim(),
+              muscle_group: trimmedGroup,
+              ...(mappedMuscles.length > 0 ? { primary_muscles: mappedMuscles } : {}),
+              increment_kg: Number(step) || 2.5,
+            },
             { onSuccess: onClose }
           );
         }}

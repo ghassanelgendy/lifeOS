@@ -49,6 +49,26 @@ export interface NativeAuthStorageBridge {
   storageRemoveItem(options: { key: string }): Promise<void>;
 }
 
+export interface AndroidLockscreenReminder {
+  id: number;
+  entity: 'task' | 'habit' | 'prayer';
+  entityId: string;
+  habitId?: string;
+  date?: string;
+  title: string;
+  body: string;
+  channelId: 'tasks' | 'habits' | 'prayers';
+  triggerAtMs: number;
+  route: string;
+}
+
+export interface AndroidCompletedLockscreenAction {
+  entity: 'task' | 'habit' | 'prayer';
+  action: 'done' | 'skip';
+  id: string;
+  date?: string;
+}
+
 export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   configure(options: NativeBridgeConfig): Promise<{ configured: boolean; userId: string }>;
   clearSession(): Promise<void>;
@@ -90,6 +110,14 @@ export interface LifeOSAndroidBridgePluginType extends NativeAuthStorageBridge {
   openHealthConnectStore(): Promise<void>;
   /** Android's own category per installed package; stays on the device. Missing in older APKs. */
   getAppCategories(options: { packages: string[] }): Promise<{ categories: Record<string, string> }>;
+  /** Schedules task, habit, and prayer reminders natively with PendingIntent.getBroadcast lockscreen buttons. */
+  syncLockscreenReminders?(options: {
+    reminders: AndroidLockscreenReminder[];
+    labels: { done: string; skip: string; postpone: string; snooze5: string };
+    privacyPrivate: boolean;
+  }): Promise<{ scheduled: number }>;
+  clearLockscreenReminders?(): Promise<void>;
+  drainCompletedLockscreenActions?(): Promise<{ actions: AndroidCompletedLockscreenAction[] }>;
 }
 
 export const LifeOSAndroidBridge = registerPlugin<LifeOSAndroidBridgePluginType>('LifeOSAndroidBridge');

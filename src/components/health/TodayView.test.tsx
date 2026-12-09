@@ -204,4 +204,20 @@ describe('schedule reset and OverrideForm off-day regressions', () => {
     expect(useUIStore.getState().offWorkoutDays).toEqual([]);
     expect(requestPlanSyncMock).toHaveBeenCalledWith('u1', { kind: 'off', date: todayIso });
   });
+
+  it('shows a single shift button (Take off day) alongside Change this day in one symmetric row on Today', () => {
+    render(<TodayView plan={makePlan()} />);
+
+    const takeOffBtn = screen.getByRole('button', { name: 'Take off day' });
+    const changeBtn = screen.getByRole('button', { name: 'Change this day' });
+    expect(screen.queryByRole('button', { name: 'Not going today' })).toBeNull();
+    expect(takeOffBtn.parentElement).toBe(changeBtn.parentElement);
+    expect(takeOffBtn.parentElement?.className).toContain('grid');
+    expect(takeOffBtn.parentElement?.className).toContain('grid-flow-col');
+
+    fireEvent.click(takeOffBtn);
+    expect(useUIStore.getState().offWorkoutDays).toEqual([todayIso]);
+    expect(screen.getByRole('button', { name: 'Undo off day' })).toBeTruthy();
+    expect(requestPlanSyncMock).toHaveBeenCalledWith('u1', { kind: 'off', date: todayIso });
+  });
 });

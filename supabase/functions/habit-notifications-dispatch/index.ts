@@ -387,20 +387,23 @@ Deno.serve(async (req: Request) => {
 
         if (!scheduledHabits.length) continue;
 
-        // ---- NEW: Filter out habits already completed today ----
+        // ---- NEW: Filter out habits already completed or skipped today ----
         const scheduledHabitIds = scheduledHabits.map(h => h.id);
         const { data: todayLogsData, error: todayLogsError } = await (supabase
           .from('habit_logs')
-          .select('habit_id') as any)
+          .select('*') as any)
           .in('habit_id', scheduledHabitIds)
-          .eq('date', local.date)
-          .eq('completed', true);
+          .eq('date', local.date);
           
         if (todayLogsError) throw todayLogsError;
         
-        const completedTodayIds = new Set(((todayLogsData ?? []) as Array<{ habit_id: string }>).map(log => log.habit_id));
+        const settledTodayIds = new Set(
+          ((todayLogsData ?? []) as Array<{ habit_id: string; completed?: boolean; skipped?: boolean }>)
+            .filter((log) => log.completed === true || log.skipped === true)
+            .map((log) => log.habit_id),
+        );
         
-        const pendingHabits = scheduledHabits.filter(habit => !completedTodayIds.has(habit.id));
+        const pendingHabits = scheduledHabits.filter(habit => !settledTodayIds.has(habit.id));
         
         if (!pendingHabits.length) continue;
         // --------------------------------------------------------
@@ -557,6 +560,7 @@ Deno.serve(async (req: Request) => {
           const payload = JSON.stringify({
             kind: 'habit',
             habitId: candidate.habit.id,
+            date: local.date,
             title: titleText,
             body: bodyText,
             route,

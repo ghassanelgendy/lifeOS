@@ -11,6 +11,23 @@ export function getMonthlyWrapKey(d: Date): string {
   return `${d.getFullYear()}-${(d.getMonth() + 1).toString().padStart(2, '0')}`;
 }
 
+export function getYearlyWrapKey(year: number): string {
+  return `yearly-${year}`;
+}
+
+/** Returns the featured wrap year during Dec 15–31 (current year) or Jan 1–15 (previous year), else null. */
+export function isYearlyWrapWindow(now: Date = new Date()): number | null {
+  const month = now.getMonth(); // 0-indexed: 0 = Jan, 11 = Dec
+  const day = now.getDate();
+  if (month === 11 && day >= 15) return now.getFullYear();
+  if (month === 0 && day <= 15) return now.getFullYear() - 1;
+  return null;
+}
+
+export function getDefaultWrapYear(now: Date = new Date()): number {
+  return isYearlyWrapWindow(now) ?? now.getFullYear();
+}
+
 export function checkWrapStatus(now: Date = new Date()) {
   const dayOfWeek = now.getDay();
   const dayOfMonth = now.getDate();

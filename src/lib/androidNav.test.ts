@@ -63,6 +63,8 @@ describe('android navigation', () => {
     expect(isPrimaryDestination('/settings')).toBe(false);
     expect(showsNavigationBar('/tasks')).toBe(true);
     expect(showsNavigationBar('/chat')).toBe(false);
+    expect(showsNavigationBar('/yearly-wrap')).toBe(false);
+    expect(showsNavigationBar('/yearly-wrap/2026')).toBe(false);
     expect(showsNavigationBar('/quran')).toBe(true);
   });
 

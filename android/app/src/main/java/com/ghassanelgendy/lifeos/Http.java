@@ -8,7 +8,7 @@ import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.util.Map;
 
-/** Minimal JSON POST helper for the background workers. */
+/** Minimal JSON HTTP helper for background workers. */
 final class Http {
     static final class Response {
         final int code;
@@ -19,20 +19,37 @@ final class Http {
 
     private Http() {}
 
+    static Response getJson(String endpoint, Map<String, String> headers) throws Exception {
+        return requestJson("GET", endpoint, headers, null);
+    }
+
     static Response postJson(String endpoint, Map<String, String> headers, String body) throws Exception {
+        return requestJson("POST", endpoint, headers, body);
+    }
+
+    static Response patchJson(String endpoint, Map<String, String> headers, String body) throws Exception {
+        return requestJson("PATCH", endpoint, headers, body);
+    }
+
+    private static Response requestJson(String method, String endpoint, Map<String, String> headers, String body) throws Exception {
         HttpURLConnection conn = null;
         try {
             conn = (HttpURLConnection) new URL(endpoint).openConnection();
-            conn.setRequestMethod("POST");
-            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            conn.setRequestMethod(method);
+            conn.setRequestProperty("Accept", "application/json");
+            if (body != null) {
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            }
             for (Map.Entry<String, String> h : headers.entrySet()) {
                 conn.setRequestProperty(h.getKey(), h.getValue());
             }
             conn.setConnectTimeout(15000);
             conn.setReadTimeout(30000);
-            conn.setDoOutput(true);
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(body.getBytes(StandardCharsets.UTF_8));
+            if (body != null) {
+                conn.setDoOutput(true);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(body.getBytes(StandardCharsets.UTF_8));
+                }
             }
             int code = conn.getResponseCode();
             InputStream in = code >= 400 ? conn.getErrorStream() : conn.getInputStream();

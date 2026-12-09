@@ -118,6 +118,7 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         WorkManager.getInstance(context).cancelUniqueWork(UNIQUE_WORK_NAME);
         SmsHandoffWorker.cancel(context);
         FinanceNotifications.cancelSmsWaiting(context);
+        LockscreenReminderScheduler.cancelAll(context);
         HealthSyncWorker.cancel(context);
         SecureStore.clear(context); // session and queued SMS
         NativeConfig.clearUser(context);
@@ -152,6 +153,31 @@ public class LifeOSAndroidBridgePlugin extends Plugin {
         if (key == null) { call.reject("key is required"); return; }
         SecureStore.remove(getContext(), key);
         call.resolve();
+    }
+
+    @PluginMethod
+    public void syncLockscreenReminders(PluginCall call) {
+        JSArray reminders = call.getArray("reminders");
+        JSObject labels = call.getObject("labels");
+        boolean privacyPrivate = Boolean.TRUE.equals(call.getBoolean("privacyPrivate", false));
+        LockscreenReminderScheduler.sync(getContext(), reminders, labels, privacyPrivate);
+        JSObject ret = new JSObject();
+        ret.put("scheduled", reminders != null ? reminders.length() : 0);
+        call.resolve(ret);
+    }
+
+    @PluginMethod
+    public void clearLockscreenReminders(PluginCall call) {
+        LockscreenReminderScheduler.cancelAll(getContext());
+        call.resolve();
+    }
+
+    @PluginMethod
+    public void drainCompletedLockscreenActions(PluginCall call) {
+        org.json.JSONArray actions = LockscreenReminderStore.drainCompleted(getContext());
+        JSObject ret = new JSObject();
+        ret.put("actions", actions);
+        call.resolve(ret);
     }
 
     /** Whether system touch feedback is on; the haptics plugin doesn't check it itself. */

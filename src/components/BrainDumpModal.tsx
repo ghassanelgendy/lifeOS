@@ -877,18 +877,21 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
         {/* Navigation Tabs Header */}
         <div className="flex items-center justify-between border-b border-border pb-2.5 flex-wrap gap-2">
           {/* iOS Segmented Navigation Pills */}
-          <div className="flex items-center p-1 bg-secondary/60 rounded-xl border border-border text-xs font-semibold w-full sm:w-auto justify-between sm:justify-start">
+          <div
+            data-nowrap-tabs
+            className="flex items-center p-1 bg-secondary/60 rounded-xl border border-border text-[11px] sm:text-xs font-semibold w-full sm:w-auto gap-0.5 sm:gap-1 overflow-x-auto no-scrollbar"
+          >
             <button
               type="button"
               onClick={() => setActiveTab('capture')}
               className={cn(
-                "px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer flex-1 sm:flex-initial",
+                "px-2 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer flex-auto sm:flex-initial whitespace-nowrap shrink-0 [overflow-wrap:normal]",
                 activeTab === 'capture'
                   ? "bg-card text-primary shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <PenTool size={13} />
+              <PenTool size={13} className="hidden min-[400px]:inline-block shrink-0" />
               <span className="sm:hidden">Dump</span>
               <span className="hidden sm:inline">Quick Dump</span>
             </button>
@@ -897,17 +900,17 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
               type="button"
               onClick={() => setActiveTab('inbox')}
               className={cn(
-                "px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer flex-1 sm:flex-initial",
+                "px-2 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer flex-auto sm:flex-initial whitespace-nowrap shrink-0 [overflow-wrap:normal]",
                 activeTab === 'inbox'
                   ? "bg-card text-primary shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Inbox size={13} />
+              <Inbox size={13} className="hidden min-[400px]:inline-block shrink-0" />
               <span className="sm:hidden">Inbox</span>
               <span className="hidden sm:inline">Thought Inbox</span>
               {unprocessedNotes.length > 0 && (
-                <span className="ms-1 px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 leading-none rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold tabular-nums whitespace-nowrap shrink-0 [overflow-wrap:normal]">
                   {unprocessedNotes.length}
                 </span>
               )}
@@ -917,17 +920,17 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
               type="button"
               onClick={() => setActiveTab('plan')}
               className={cn(
-                "px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer flex-1 sm:flex-initial",
+                "px-2 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer flex-auto sm:flex-initial whitespace-nowrap shrink-0 [overflow-wrap:normal]",
                 activeTab === 'plan'
                   ? "bg-card text-primary shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               )}
             >
-              <Brain size={13} />
+              <Brain size={13} className="hidden min-[400px]:inline-block shrink-0" />
               <span className="sm:hidden">Organize</span>
               <span className="hidden sm:inline">AI Organizer</span>
               {analysis && (
-                <span className="ms-1 w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0" />
               )}
             </button>
 
@@ -935,18 +938,18 @@ Return JSON: {"summary": "...", "clarity_score": 90, "insights": ["..."], "tasks
               type="button"
               onClick={() => setActiveTab('all')}
               className={cn(
-                "px-2.5 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1.5 cursor-pointer flex-1 sm:flex-initial",
+                "px-2 sm:px-3 py-1.5 rounded-lg transition-all flex items-center justify-center gap-1 sm:gap-1.5 cursor-pointer flex-auto sm:flex-initial whitespace-nowrap shrink-0 [overflow-wrap:normal]",
                 activeTab === 'all'
                   ? "bg-card text-primary shadow-sm"
                   : "text-muted-foreground hover:text-foreground"
               )}
               title="Every task proposed across all brain dumps, synced against your To-Do List"
             >
-              <ListTodo size={13} />
+              <ListTodo size={13} className="hidden min-[400px]:inline-block shrink-0" />
               <span className="sm:hidden">Tasks</span>
               <span className="hidden sm:inline">All Tasks</span>
               {unaddedBrainDumpTasks.length > 0 && (
-                <span className="ms-1 px-1.5 py-0.2 rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold">
+                <span className="inline-flex items-center justify-center px-1.5 py-0.5 leading-none rounded-full bg-amber-500/20 text-amber-500 text-[10px] font-bold tabular-nums whitespace-nowrap shrink-0 [overflow-wrap:normal]">
                   {unaddedBrainDumpTasks.length}
                 </span>
               )}
