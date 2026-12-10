@@ -2,7 +2,7 @@
  * What happens to one captured SMS: recorded, shown to the owner for review, or ignored. The table in
  * docs/variety-loop/DESIGN-SMS-REVIEW.md is the specification. Pure: no I/O.
  */
-import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
+import { bankFromSender, isNonTransactionNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
 import { classifySms } from '../../../supabase/functions/_shared/smsGuard.ts';
 import { TransactionParser, withoutTrailingAd, type ParsedTransaction } from '../../../supabase/functions/_shared/smsParsing.ts';
 import type { SmsModel } from '../smsModel/model.ts';
@@ -71,7 +71,7 @@ export function triageSms(sender: string, rawBody: string, model?: SmsModel, tru
   const verdict = classifySms(body);
   // The guard's declines never become money, and are not offered for review either.
   if (verdict === 'declined') return ignore('declined');
-  if (isPaymentDueNotice(body)) return ignore('not_transaction');
+  if (isNonTransactionNotice(body)) return ignore('not_transaction');
   const wording = readWording(body);
   if (wording.otp && !wording.confirmed) return ignore('otp');
 

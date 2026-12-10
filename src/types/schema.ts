@@ -430,6 +430,8 @@ export interface UserBank {
   id: string;
   user_id?: string | null;
   name: string;
+  /** Card / account numbers registered in Settings, stored as "****dddd". */
+  accounts?: string[];
   created_at: string;
 }
 

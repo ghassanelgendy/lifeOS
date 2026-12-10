@@ -10,6 +10,7 @@ import { classifySms, normalizeSms } from '../../../supabase/functions/_shared/s
 import { normalizeBankName } from '../bankDetection';
 import type { Transaction } from '../../types/schema';
 import { computeFee, type FeeRule } from './fees';
+import { normalizeAccountLabel } from './accountFormat';
 
 export type TransferOverride = 'transfer' | 'normal';
 
@@ -411,16 +412,18 @@ function withBanks(rows: Transaction[]): Transaction[] {
   const placed = rows.map((t) => ({
     ...t,
     bank: resolveBank(t) ?? undefined,
+    account: normalizeAccountLabel(t.account),
     is_notice: /^(?:to )?be paid (?:before|by)\b/i.test(t.entity ?? ''),
   }));
-  // Still unplaced (e.g. an InstaPay alert): the account number says which bank it is.
+  // Still unplaced (an InstaPay alert, or a card SMS saved without a sender): the account number
+  // says which bank it is.
   const owners = new Map<string, Set<string>>();
   for (const t of placed) {
     if (!t.bank) continue;
     for (const id of accountIds(t.account)) owners.set(id, (owners.get(id) ?? new Set()).add(t.bank));
   }
-  return placed.map((t, i) => {
-    if (t.bank || !rows[i].bank) return t;
+  return placed.map((t) => {
+    if (t.bank) return t;
     const banks = owners.get(accountIds(t.account)[0] ?? '');
     return banks?.size === 1 ? { ...t, bank: [...banks][0] } : t;
   });

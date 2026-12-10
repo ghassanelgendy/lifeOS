@@ -62,6 +62,7 @@ import { ReportSmsButtons } from '../components/finance/ReportSmsButtons';
 import { SmsReviewLink } from '../components/finance/SmsReviewLink';
 import { BankAccountList, accountLabel } from '../components/finance/BankAccountList';
 import { detectActiveBanks } from '../lib/bankDetection';
+import { BankAccountPicker } from '../components/finance/BankAccountPicker';
 import { isSmsImportedTransaction } from '../lib/androidSms/badge';
 import {
   useInvestmentAccounts,
@@ -338,7 +339,7 @@ export default function Finance() {
       direction: isPositive ? 'In' : 'Out',
       ...(correctionBank === 'QNB'
         ? {
-            account: correctionQNBCard === 'debit' ? '0050/**7893' : '****1473',
+            account: correctionQNBCard === 'debit' ? '****0050/****7893' : '****1473',
           }
         : {}),
     };
@@ -395,11 +396,6 @@ export default function Finance() {
   const bankOptions = useMemo(
     () => detectActiveBanks(banks, transactions),
     [banks, transactions]
-  );
-
-  const bankInputSuggestions = useMemo(
-    () => (bankOptions.some((b) => b.toLowerCase() === 'cash') ? bankOptions : [...bankOptions, 'Cash']),
-    [bankOptions]
   );
 
   const perBankStats = useMemo(() => {
@@ -1769,31 +1765,22 @@ Return ONLY raw JSON object.`;
             />
           </div>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <Input
-                label="Bank"
-                list="finance-bank-options"
-                value={formData.bank ?? ''}
-                onChange={(e) => setFormData((prev) => ({ ...prev, bank: e.target.value || undefined }))}
-                placeholder="e.g. Cash, CIB, NBE…"
-              />
-              <datalist id="finance-bank-options">
-                {bankInputSuggestions.map((name) => (
-                  <option key={name} value={name} />
-                ))}
-              </datalist>
-            </div>
-            <Select
-              label="Direction"
-              value={formData.direction ?? 'Out'}
-              onChange={(e) => setFormData((prev) => ({ ...prev, direction: e.target.value as 'In' | 'Out' }))}
-              options={[
-                { value: 'In', label: 'In' },
-                { value: 'Out', label: 'Out' },
-              ]}
-            />
-          </div>
+          <BankAccountPicker
+            banks={bankOptions}
+            bank={formData.bank}
+            account={formData.account}
+            onChange={({ bank, account }) => setFormData((prev) => ({ ...prev, bank, account }))}
+          />
+
+          <Select
+            label="Direction"
+            value={formData.direction ?? 'Out'}
+            onChange={(e) => setFormData((prev) => ({ ...prev, direction: e.target.value as 'In' | 'Out' }))}
+            options={[
+              { value: 'In', label: 'In' },
+              { value: 'Out', label: 'Out' },
+            ]}
+          />
 
           <Input
             label="Type"
@@ -1802,20 +1789,12 @@ Return ONLY raw JSON object.`;
             placeholder="e.g. IPN Transfer"
           />
 
-          <div className="grid grid-cols-2 gap-3">
-            <Input
-              label="Entity"
-              value={formData.entity ?? ''}
-              onChange={(e) => setFormData((prev) => ({ ...prev, entity: e.target.value || undefined }))}
-              placeholder="Counterparty"
-            />
-            <Input
-              label="Account"
-              value={formData.account ?? ''}
-              onChange={(e) => setFormData((prev) => ({ ...prev, account: e.target.value || undefined }))}
-              placeholder="e.g. ***50"
-            />
-          </div>
+          <Input
+            label="Entity"
+            value={formData.entity ?? ''}
+            onChange={(e) => setFormData((prev) => ({ ...prev, entity: e.target.value || undefined }))}
+            placeholder="Counterparty"
+          />
 
           <Input
             label="Details"

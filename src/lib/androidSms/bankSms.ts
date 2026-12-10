@@ -21,7 +21,7 @@ import {
   withoutTrailingAd,
   type ParsedTransaction,
 } from '../../../supabase/functions/_shared/smsParsing.ts';
-import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
+import { bankFromSender, isNonTransactionNotice, isPaymentNetwork } from '../../../supabase/functions/_shared/banks.ts';
 import { classifySms, normalizeDigits, type SmsVerdict } from '../../../supabase/functions/_shared/smsGuard.ts';
 import { detectCurrency, hasCurrency, unsafeAmount } from '../../../supabase/functions/_shared/money.ts';
 import type { SmsModel, SmsPrediction } from '../smsModel/model.ts';
@@ -165,7 +165,7 @@ export function parseBankSms(sender: string, rawBody: string, model?: SmsModel):
   const verdict = classifySms(body);
   if (verdict === 'declined') return { kind: 'ignored', reason: 'declined' };
   if (verdict === 'unreadable') return { kind: 'ignored', reason: 'not_transaction' };
-  if (isPaymentDueNotice(body)) return { kind: 'ignored', reason: 'not_transaction' };
+  if (isNonTransactionNotice(body)) return { kind: 'ignored', reason: 'not_transaction' };
 
   // The model reads the message as it arrived, which is also how it learned the owner's corrections.
   const prediction = model?.predict(sender, rawBody.trim());

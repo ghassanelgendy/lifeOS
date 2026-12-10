@@ -7,10 +7,65 @@ import {
   useAddBank,
   useRenameBank,
   useRemoveBank,
+  useSetBankAccounts,
 } from '../hooks/useUserBanks';
 import { useTransactions } from '../hooks/useFinance';
 import { normalizeBankName } from '../lib/bankDetection';
 import { BankAccountList } from './finance/BankAccountList';
+import { normalizeAccountLabel } from '../lib/finance/accountFormat';
+import type { UserBank } from '../types/schema';
+
+/** The card / account numbers a bank carries; the transaction form picks from these. */
+function RegisteredAccounts({ bank }: { bank: UserBank }) {
+  const setAccounts = useSetBankAccounts();
+  const [draft, setDraft] = useState('');
+  const accounts = bank.accounts ?? [];
+  const label = normalizeAccountLabel(draft);
+  const valid = !!label && /^\*{4}\d{4}$/.test(label) && draft.replace(/\D/g, '').length >= 2;
+
+  const add = () => {
+    if (!valid || !label) return;
+    setAccounts.mutate({ id: bank.id, accounts: [...accounts, label] }, { onSuccess: () => setDraft('') });
+  };
+
+  return (
+    <div className="space-y-2 border-t border-border pt-2">
+      <p className="text-xs text-muted-foreground">Cards and accounts (last 4 digits)</p>
+      {accounts.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {accounts.map((a) => (
+            <span key={a} className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs tabular-nums">
+              {a}
+              <button
+                type="button"
+                aria-label={`Remove ${a}`}
+                onClick={() => setAccounts.mutate({ id: bank.id, accounts: accounts.filter((x) => x !== a) })}
+              >
+                <X size={12} />
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="flex gap-2">
+        <Input
+          value={draft}
+          inputMode="numeric"
+          maxLength={8}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter') add();
+          }}
+          placeholder="e.g. 0050"
+          className="flex-1 h-8"
+        />
+        <Button size="sm" variant="ghost" onClick={add} disabled={!valid || setAccounts.isPending}>
+          Add
+        </Button>
+      </div>
+    </div>
+  );
+}
 
 export function BankAccountsSettingsSection() {
   const { data: savedBanks = [], isLoading } = useUserBanks();
@@ -58,8 +113,7 @@ export function BankAccountsSettingsSection() {
       <div className="p-4 border-b border-border">
         <h2 className="font-semibold">Bank accounts</h2>
         <p className="text-sm text-muted-foreground mt-1">
-          Banks are detected automatically from incoming bank SMS and transactions. You can also add, rename,
-          or remove accounts here — renaming keeps all past transactions linked under the new name.
+          Create your banks here and register each card or account by its last digits. New transactions pick the bank and card from this list instead of typing it. Banks are also detected from bank SMS; renaming keeps all past transactions linked.
         </p>
       </div>
       <div className="p-4 space-y-3">
@@ -70,7 +124,7 @@ export function BankAccountsSettingsSection() {
             onKeyDown={(e) => {
               if (e.key === 'Enter') handleAdd();
             }}
-            placeholder="Optional: add an account manually (e.g. Cash, CIB)…"
+            placeholder="Add a bank (e.g. QNB, CIB, Cash)…"
             className="flex-1"
           />
           <AddButton
@@ -120,6 +174,7 @@ export function BankAccountsSettingsSection() {
                         <p className="font-medium truncate">{bank.name}</p>
                       </div>
                       <BankAccountList bank={bank.name} />
+                      <RegisteredAccounts bank={bank} />
                     </div>
                     <div className="flex items-center gap-1 shrink-0">
                       <Button size="sm" variant="ghost" onClick={() => startEditing(bank.id, bank.name)}>

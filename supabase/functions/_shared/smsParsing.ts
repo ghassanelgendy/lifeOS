@@ -4,7 +4,7 @@
 // the Android app's on-device SMS ingestion (src/lib/androidSms/). Keep it dependency-free so both
 // runtimes can import it. Changing a rule here changes the edge function's behaviour too.
 
-import { bankFromSender, isPaymentDueNotice, isPaymentNetwork } from './banks.ts';
+import { bankFromSender, isNonTransactionNotice, isPaymentNetwork } from './banks.ts';
 import { classifySms, normalizeDigits, type SmsVerdict } from './smsGuard.ts';
 import { lookupMerchant, keywordMerchant } from './merchants.ts';
 
@@ -253,7 +253,7 @@ export class TransactionParser {
 
   /** Returns true if message should not create a transaction (OTP, PIN update, request id only) */
   shouldSkipInsert(text: string, parsed: Partial<ParsedTransaction>): boolean {
-    if (isPaymentDueNotice(text)) return true;
+    if (isNonTransactionNotice(text)) return true;
     if (/your otp\s+\d+\s+available for|otp:\s*\d+.*الرقم السرى|هذا الكود سرى|nbe otp:\s*\d+/i.test(text)) return true;
     if (/pin has been updated|تم تقديم طلبكم رقم/i.test(text) && !parsed.amount) return true;
     if (/كشف حساب كارتك|الحد الادني للسداد/i.test(text)) return true;

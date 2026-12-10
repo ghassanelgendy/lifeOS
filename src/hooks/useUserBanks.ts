@@ -3,6 +3,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { supabase } from '../lib/supabase';
 import { useAuth } from './useAuth';
 import { findMissingUserBanks, normalizeBankName } from '../lib/bankDetection';
+import { normalizeAccountLabel } from '../lib/finance/accountFormat';
 import type { Transaction, UserBank } from '../types/schema';
 
 const USER_BANKS_KEY = ['user_banks'];
@@ -175,6 +176,26 @@ export function useRemoveBank() {
   return useMutation({
     mutationFn: async (id: string) => {
       const { error } = await supabase.from('user_banks').delete().eq('id', id);
+      if (error) throw error;
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: key });
+    },
+  });
+}
+
+/** Replace the card / account numbers registered under a bank (kept as "****dddd", deduplicated). */
+export function useSetBankAccounts() {
+  const queryClient = useQueryClient();
+  const { user } = useAuth();
+  const key = userBanksKey(user?.id);
+
+  return useMutation({
+    mutationFn: async ({ id, accounts }: { id: string; accounts: string[] }) => {
+      const clean = [
+        ...new Set(accounts.map((a) => normalizeAccountLabel(a)).filter((a): a is string => !!a)),
+      ].sort();
+      const { error } = await supabase.from('user_banks').update({ accounts: clean }).eq('id', id);
       if (error) throw error;
     },
     onSuccess: () => {

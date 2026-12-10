@@ -47,6 +47,25 @@ describe('banks', () => {
   });
 });
 
+describe('unplaced card rows', () => {
+  it('puts a card SMS saved without a bank or sender at the bank that owns the number', () => {
+    const rows = [
+      tx({ time: '09:00', account: '****1473', bank: 'QNB', transaction_type: 'Card Purchase', category: 'food' }),
+      tx({ time: '10:00', account: '****1473', bank: undefined, sender: undefined, transaction_type: 'Card Purchase', category: 'food' }),
+    ];
+    expect(analyzeLedger(rows).transactions.map((t) => t.bank)).toEqual(['QNB', 'QNB']);
+  });
+
+  it('writes every spelling of a QNB number the same way', () => {
+    const rows = ['0050', '***50', '****0050', '0050/**7893', '**7893'].map((account, i) =>
+      tx({ time: `0${i}:00`, account, bank: 'QNB' }),
+    );
+    expect(analyzeLedger(rows).transactions.map((t) => t.account)).toEqual([
+      '****0050', '****0050', '****0050', '****0050/****7893', '****7893',
+    ]);
+  });
+});
+
 describe('accounts', () => {
   const card = (account: string) => tx({ time: '09:00', account, transaction_type: 'Card Purchase', category: 'food' });
 

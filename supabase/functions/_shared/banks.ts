@@ -43,3 +43,16 @@ export function isPaymentDueNotice(message: string): boolean {
   }
   return /\bbe\s+paid\s+(?:before|by)\b|\bpayment\s+due\s+date\b|\bminimum\s+(?:amount\s+|payment\s+)?due\b|الحد\s*ال[أا]دن[يى]\s*للسداد|(?:برجاء|يرجى|رجاء)\s+(?:سرعة\s+)?سداد/i.test(message);
 }
+
+/** Marketing texts ("BUY 2 GET 40% OFF ... EGP 1,000 Gift Voucher") name amounts but move no money. */
+export function isPromotionalMessage(message: string): boolean {
+  if (/\b(?:has been|was)\s+(?:debited|credited|received|paid|charged)\b|\b(?:successful|approved)\s+(?:transaction|purchase|payment)\b|\btransaction\s+of\b|تم\s+(?:خصم|استلام|إستلام|إضافة|اضافة|سداد|تنفيذ)/i.test(message)) {
+    return false;
+  }
+  return /\b\d{1,3}\s?%\s?off\b|\bbuy\s+\d+\+?\s+get\b|\bgift\s+(?:voucher|card)\b|\b(?:white|black|cyber)\s+friday\b|\blast\s+chance\b|\blimited[-\s]time\b|\bpromo\s?code\b|\bflash\s+sale\b|\bmega\s+sale\b|\bshop\s+now\b/i.test(message);
+}
+
+/** Anything that quotes an amount without moving money: bill reminders and promotions. */
+export function isNonTransactionNotice(message: string): boolean {
+  return isPaymentDueNotice(message) || isPromotionalMessage(message);
+}
