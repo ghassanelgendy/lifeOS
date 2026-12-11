@@ -8173,3 +8173,10 @@ Build with `pnpm desktop:build` (needs Rust; on Linux also the WebKitGTK 4.1 dev
 - **Meals**: `src/data/mealTemplates.ts` (175 templates), `src/lib/mealGen.ts` (`generateAllMeals`, `categorizeMeal`, `toSwapPortion`), `src/components/health/MealSwapModal.tsx` (search, category chips, pagination, shuffle).
 - **Workouts**: `src/data/muscles.ts` (`Region`, `areaLabel`, `SPECIFIC_MUSCLE_OPTIONS`), `src/data/exerciseDb.ts` (`groupedAlternativesFor`, `targetRegionFor`, `EXTRA` upper/lower chest staples), `src/components/health/ExerciseAlternatives.tsx`, `src/components/health/WorkoutSection.tsx`, `src/components/health/ExercisePlan.tsx`.
 - **UI Fixes**: `src/components/health/TodayView.tsx` (single `Take off day` + `Change this day` symmetric row) and `src/components/BrainDumpModal.tsx` + `src/index.ios.css` (`[data-nowrap-tabs]`).
+
+## Body measurements
+
+- `src/components/health/Measurements.tsx`: the Measurements card on the Scans tab.
+- `src/hooks/useMeasurements.ts`: reads, upserts (by user and date) and deletes `body_measurements`.
+- `src/lib/measurements.ts`: the list of measures and `latestChange`.
+- `supabase/migrations/20261211000000_body_measurements.sql`: table and row-level security.

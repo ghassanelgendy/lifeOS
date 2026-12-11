@@ -1151,3 +1151,8 @@ The iOS app follows Apple Human Interface Guidelines: system colors, a single co
 - **Specific Muscle & Area Workout Substitution**: Expanded anatomical sub-region taxonomy in `src/data/muscles.ts` (including inverted push-up chest biomechanics, mid/upper/lower chest, front/side/rear shoulders, lats vertical/horizontal, triceps/biceps heads, hamstring curl vs hinge, gastroc/soleus calves, upper/lower/obliques/core abs), `groupedAlternativesFor` in `src/data/exerciseDb.ts`, exact-area default filtering + `All {Muscle}` toggle in `ExerciseAlternatives.tsx`, and same-muscle/area quick-swap filtering in `WorkoutSection.tsx`.
 - **Yearly Wrap (`/yearly-wrap`)**: 7-slide interactive Story Mode + Full Summary Mode across **Tasks, Habits, Prayers, Workouts, and Quran**, powered by `analytics_yearly_wrap(target_year)` RPC (`20261209000000_analytics_yearly_wrap.sql`), client fallback, `1080×1920` HTML5 Canvas PNG poster generator (`src/lib/yearlyWrapCard.ts`), and cross-platform share/download/copy from Analytics and Dashboard Annual Review.
 - **Bio-Metrics & Brain Dump UI Fixes**: `TodayView.tsx` consolidates Today's duplicate `Not going today` / `Take off day` buttons into a single `Take off day` control paired symmetrically with `Change this day` in a single-row `grid-flow-col` layout; `BrainDumpModal.tsx` + `src/index.ios.css` prevent `"Tasks"` mid-word wrapping and multi-digit count badge stacking inside `[data-lifeos-modal]`.
+
+## Body measurements (Bio-Metrics → Scans)
+
+- Log waist, chest, upper arm (flexed) and mid-thigh in cm, one entry per day; any of the four may be left empty.
+- Shows the latest value and change for each, a trend chart and the history. Stored per user in `body_measurements`.
