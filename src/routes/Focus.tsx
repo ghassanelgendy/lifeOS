@@ -110,10 +110,11 @@ export default function Focus() {
 
   const handleDurationChange = (field: 'focus' | 'shortBreak' | 'longBreak', value: number) => {
     if (Number.isNaN(value) || value <= 0) return;
+    const minutes = Math.min(value, 999);
     setDurations({
-      focus: field === 'focus' ? value : focusDuration,
-      shortBreak: field === 'shortBreak' ? value : shortBreakDuration,
-      longBreak: field === 'longBreak' ? value : longBreakDuration,
+      focus: field === 'focus' ? minutes : focusDuration,
+      shortBreak: field === 'shortBreak' ? minutes : shortBreakDuration,
+      longBreak: field === 'longBreak' ? minutes : longBreakDuration,
     });
   };
 

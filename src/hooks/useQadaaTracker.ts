@@ -45,7 +45,8 @@ export function calculateQadaaBaseline(params: QadaaCalculationParams) {
     effectiveTakleef = MADHAB_MINIMUMS[madhab]?.male ?? 14;
   }
 
-  const missedYears = Math.max(0, currentAge - effectiveTakleef);
+  // Capped at a human lifetime: absurd ages overflow the finish date and crash date formatting.
+  const missedYears = Math.max(0, Math.min(currentAge, 120) - effectiveTakleef);
   const daysPerYear = isLunarCalendar ? LUNAR_DAYS_PER_YEAR : SOLAR_DAYS_PER_YEAR;
   const missedDays = Math.round(missedYears * daysPerYear);
 

@@ -788,8 +788,12 @@ export default function Habits() {
                 onClick={async () => {
                   const { data: { session } } = await supabase.auth.getSession();
                   if (!session?.user?.id) return;
-                  await seedStarterHabits(session.user.id, [...SPIRITUAL_STARTER_HABITS, ...DETOX_STARTER_HABITS]);
-                  queryClient.invalidateQueries({ queryKey: ['habits'] });
+                  try {
+                    await seedStarterHabits(session.user.id, [...SPIRITUAL_STARTER_HABITS, ...DETOX_STARTER_HABITS]);
+                    queryClient.invalidateQueries({ queryKey: ['habits'] });
+                  } catch (err: any) {
+                    alert(err?.message || 'Failed to load the starter pack');
+                  }
                 }}
               >
                 Load Jannah &amp; Detox Starter Pack

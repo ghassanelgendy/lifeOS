@@ -212,7 +212,7 @@ export const QadaaSetupModal: React.FC<QadaaSetupModalProps> = ({
                 min={10}
                 max={120}
                 value={currentAge}
-                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCurrentAge(Number(e.target.value) || 0)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCurrentAge(Math.min(120, Math.max(0, Number(e.target.value) || 0)))}
               />
             </div>
 
