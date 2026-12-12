@@ -41,3 +41,8 @@
 |---|---|---|
 | B6-1 | Health plan (gym, meals, other biometrics) appears natively as habits or tasks when the user wants: scheduled from the plan, with notifications, shown in Habits and Calendar | designing |
 | B6-2 | Better Android and iOS user experience | to audit |
+
+## Next release (user, 2026-12-11)
+| id | item | status |
+|---|---|---|
+| B7-1 | InstaPay fees are counted on IN and OUT transactions; they must apply to OUT only. Note: `computeFee` in `src/lib/finance/fees.ts` (3.6.0) already returns 0 for `direction = 'In'`, so reproduce first (need the screen or transaction where it shows) | todo |
