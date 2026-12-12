@@ -671,6 +671,8 @@ The system shall support InBody data synchronization via Supabase Edge Function 
 #### FR-HEALTH-005: Metric Comparison
 The system shall show metric deltas (improvements/declines) between consecutive scans.
 
+The system shall let the user log waist, chest, upper arm and mid-thigh measurements in cm (one entry per day), show the change since the previous entry, a trend per measure and the history.
+
 #### FR-HEALTH-006: Daily Plan View
 On web and desktop the system shall show, for a selected date, the fasting state and its reason, the gym time, the workout or rest, the meals and their macro totals.
 
@@ -1794,6 +1796,7 @@ The system manages the following core entities (as defined in `src/types/schema.
 
 #### Health
 - `inbody_scans` — weight, bmi, skeletal_muscle, body_fat, visceral_fat, bmr, date
+- `body_measurements` — date, waist_cm, chest_cm, arm_cm, thigh_cm
 - `sleep_sessions` — start_time, end_time, quality, score
 - `sleep_stages` — session_id, type, start_time, end_time
 

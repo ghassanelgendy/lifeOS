@@ -21,6 +21,7 @@ import {
 } from '../hooks/useHealthData';
 import { Modal, Button, AddButton, Input, ConfirmSheet, SectionLoader } from '../components/ui';
 import { useUIStore } from '../stores/useUIStore';
+import { Measurements } from '../components/health/Measurements';
 import type { InBodyScan, CreateInput } from '../types/schema';
 
 /** InBody scans. `embedded` drops the page chrome when shown as a tab. */
@@ -317,6 +318,8 @@ export default function Health({ embedded = false }: { embedded?: boolean }) {
           </table>
         </div>
       </div>
+
+      <Measurements />
 
       {/* Add/Edit Modal */}
       <Modal
