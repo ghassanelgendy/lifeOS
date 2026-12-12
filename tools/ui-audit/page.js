@@ -59,7 +59,8 @@ window.__ui = (() => {
       const tall = el.clientHeight > 0 && el.scrollHeight > el.clientHeight + 3;
       const clips = (v) => v === 'hidden' || v === 'clip';
       if (wide && clips(s.overflowX) && s.textOverflow !== 'ellipsis') add('text-cut-off', el);
-      else if (wide && s.overflowX === 'visible') add('text-spills-out', el);
+      // An absolute ::after (the iOS tap area, 3px past the control) is not text spilling out.
+      else if (wide && s.overflowX === 'visible' && !(el.scrollWidth - el.clientWidth <= 3 && getComputedStyle(el, '::after').position === 'absolute')) add('text-spills-out', el);
       else if (tall && clips(s.overflowY) && s.webkitLineClamp === 'none') add('text-cut-off', el);
     });
     controls().forEach(({ el, kind, label: text }) => {

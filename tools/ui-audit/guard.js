@@ -40,6 +40,10 @@
   window.prompt = () => null;
   window.print = () => {};
   window.open = () => null;
+  // Speech recognition raises a permission popup that stays on screen for the rest of the run.
+  window.SpeechRecognition = window.webkitSpeechRecognition = undefined;
+  // Safari hides the clipboard on plain HTTP, which the audit server uses. The app itself has it.
+  if (!navigator.clipboard) Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.resolve() } });
 
   window.addEventListener('error', (e) => state.errors.push(`${e.message || 'resource error'} (${String(e.filename || '').split('/').pop()}:${e.lineno || 0})`));
   window.addEventListener('unhandledrejection', (e) => state.errors.push(String((e.reason && e.reason.message) || e.reason)));
